@@ -64,7 +64,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && pnpm run copy-assets && chmod +x ./dist/index.js",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && pnpm run copy-assets && chmod +x ./dist/index.js && node ../../apps/octo-docs/scripts/write-package-docs.mjs .",
     "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "copy-assets": "copyfiles -u 1 \"src/**/*.{ejs,json}\" dist/",
