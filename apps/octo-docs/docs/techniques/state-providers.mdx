@@ -59,9 +59,8 @@ env:
 settings:
   stateProvider:
     type: RemoteStateProvider
-    stateManagementServiceUrl: https://state.example.com/api/v1/state   # your backend's address
-    organizationId: shop-organization                                   # your organization
-    appId: shop                                                         # the app in the backend
+    organizationId: shop-organization   # your organization
+    appId: shop                         # the app in Octo
     sessionId: "${env.STATE_SESSION_ID}"
     statePath: .octo
 ```

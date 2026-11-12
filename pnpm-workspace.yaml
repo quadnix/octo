@@ -10,3 +10,4 @@ nodeLinker: hoisted
 packages:
   - 'packages/*' # Shares local builds.
 preferWorkspacePackages: true
+verifyDepsBeforeRun: false

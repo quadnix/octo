@@ -1,9 +1,21 @@
-import { link, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { createWriteStream, openAsBlob } from 'node:fs';
+import { link, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { extname, join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import {
+  type AppLockResponseDto,
+  type Environment,
+  StateFilesError,
+  type StateResponseDto,
+  type StateWithFiles,
+  createClient,
+} from '@quadnix-private/octo-backend-state-management-service-sdk';
+import axios, { type AxiosResponse } from 'axios';
 import { AppLockError, TransactionError } from '../../errors/index.js';
 import { FileUtility } from '../../utilities/file/file.utility.js';
-import { HttpUtility } from '../../utilities/http/http.utility.js';
 import { LocalStateProvider } from './local.state-provider.js';
 import {
   type IStateProvider,
@@ -18,32 +30,7 @@ const STATE_FILE_NAME_PATTERN = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
 const UPLOAD_LOCK_FILE_NAME = 'remote-state-upload.lock';
 const UPLOAD_LOCK_RETRY_IN_MS = 50;
 
-/**
- * A lock the backend holds on this app.
- */
-interface RemoteAppLock {
-  commitId: string;
-  context: string;
-  lockId: string;
-  takenAt: number;
-  takenBy: string;
-}
-
-/**
- * A state record the backend holds, as far as this provider reads one.
- */
-interface RemoteState {
-  commitId: string;
-  phase: 'apply' | 'commit';
-}
-
-/**
- * A state record and every file it holds, each with a URL its bytes can be read from for a while.
- */
-interface RemoteStateFiles {
-  state: RemoteState;
-  stateFiles: { downloadUrl: string; filename: string; sha256: string }[];
-}
+type StateManagementServiceClient = ReturnType<typeof createClient>;
 
 /**
  * The provider's lock file, `remote-state.lock`, beside the state files. It is never uploaded.
@@ -84,7 +71,6 @@ interface RemoteStateLockFile {
  *     localStateDirectoryPath: './.octo',
  *     organizationId: 'my-organization',
  *     sessionId: process.env.OCTO_SESSION!,
- *     stateManagementServiceUrl: 'https://octo.quadnix.com/api/v1/state',
  *   }),
  * );
  * ```
@@ -96,6 +82,8 @@ interface RemoteStateLockFile {
 export class RemoteStateProvider implements IStateProvider {
   private readonly appId: string;
 
+  private readonly client: StateManagementServiceClient;
+
   private readonly localStateDirectoryPath: string;
 
   private readonly localStateProvider: LocalStateProvider;
@@ -106,29 +94,30 @@ export class RemoteStateProvider implements IStateProvider {
 
   private readonly sessionId: string;
 
-  private readonly stateManagementServiceUrl: string;
-
   /**
    * @param options `organizationId` and `appId` name the app whose state this is, and `sessionId`
-   * is the session the run acts as. `stateManagementServiceUrl` is the backend service, including
-   * the prefix its routes sit behind. `localStateDirectoryPath` is the directory state files are
-   * written into. `lockContext` is what a blocked run is shown about the holder.
+   * is the session the run acts as. `environment` is the backend the state is kept in, production
+   * unless named. `localStateDirectoryPath` is the directory state files are written into.
+   * `lockContext` is what a blocked run is shown about the holder.
    */
   constructor(options: {
     appId: string;
+    environment?: Environment;
     localStateDirectoryPath: string;
     lockContext?: string;
     organizationId: string;
     sessionId: string;
-    stateManagementServiceUrl: string;
   }) {
     this.appId = options.appId;
+    this.client = createClient({
+      axios: axios.create({ validateStatus: () => true }),
+      env: options.environment ?? 'production',
+    });
     this.localStateDirectoryPath = resolve(options.localStateDirectoryPath);
     this.localStateProvider = new LocalStateProvider(options.localStateDirectoryPath);
     this.lockContext = options.lockContext ?? `octo on ${hostname()}`;
     this.organizationId = options.organizationId;
     this.sessionId = options.sessionId;
-    this.stateManagementServiceUrl = options.stateManagementServiceUrl.replace(/\/+$/, '');
   }
 
   /**
@@ -220,13 +209,16 @@ export class RemoteStateProvider implements IStateProvider {
       const lockFile = await this.readLockFile();
 
       // Take the lock.
-      const response = await HttpUtility.sendJson(`${this.appStateUrl()}/lock`, {
-        body: { commitId: lock.commitId, context: this.lockContext, scope: APP_LOCK_SCOPE },
-        headers: this.sessionHeader(),
-        method: 'POST',
-      });
-      if (!response.ok) {
-        const message = await HttpUtility.readErrorMessage(response);
+      const response = await this.call(() =>
+        this.client.createAppLock(
+          this.organizationId,
+          this.appId,
+          { commitId: lock.commitId, context: this.lockContext, scope: APP_LOCK_SCOPE },
+          this.requestOptions(),
+        ),
+      );
+      if (!this.isSuccess(response)) {
+        const message = this.readErrorMessage(response);
         const [holder] = response.status === 409 ? await this.readAppLocks() : [];
         if (holder) {
           const heldFor = this.describeAge(holder.takenAt);
@@ -246,7 +238,7 @@ export class RemoteStateProvider implements IStateProvider {
         }
         throw new TransactionError(`Failed to lock the app: ${message}`);
       }
-      const taken = (await response.json()) as RemoteAppLock;
+      const taken = response.data;
 
       // Refuse a run on a state that moved since the directory was refreshed, and open its record.
       // Nothing is sealed by releasing a lock whose record was never written.
@@ -362,10 +354,18 @@ export class RemoteStateProvider implements IStateProvider {
   }
 
   /**
-   * The route this app's state and locks are read and written at.
+   * Sends one request, and turns a backend that could not be reached into a `TransactionError`. A
+   * response is answered whatever its status, so the caller decides what a refusal means.
    */
-  private appStateUrl(): string {
-    return `${this.stateManagementServiceUrl}/organization/${this.organizationId}/app/${this.appId}`;
+  private async call<T>(request: () => Promise<T>): Promise<T> {
+    try {
+      return await request();
+    } catch (error) {
+      if (error instanceof StateFilesError || error instanceof TransactionError) {
+        throw error;
+      }
+      throw new TransactionError(`Cannot reach the state management service: ${error?.message ?? String(error)}!`);
+    }
   }
 
   /**
@@ -401,6 +401,10 @@ export class RemoteStateProvider implements IStateProvider {
     return `${Math.floor(hours / 24)}d ${hours % 24}h`;
   }
 
+  private isSuccess<T>(response: AxiosResponse<T>): boolean {
+    return response.status >= 200 && response.status <= 299;
+  }
+
   /**
    * Writes the directory into the run's record, when this directory belongs to an open run.
    */
@@ -421,13 +425,25 @@ export class RemoteStateProvider implements IStateProvider {
   /**
    * Every lock the backend holds on this app, oldest first.
    */
-  private async readAppLocks(): Promise<RemoteAppLock[]> {
-    const response = await HttpUtility.send(`${this.appStateUrl()}/locks`, { headers: this.sessionHeader() });
-    if (!response.ok) {
-      throw new TransactionError(`Failed to read the app lock: ${await HttpUtility.readErrorMessage(response)}`);
+  private async readAppLocks(): Promise<AppLockResponseDto[]> {
+    const response = await this.call(() =>
+      this.client.getAppLocks(this.organizationId, this.appId, this.requestOptions()),
+    );
+    if (!this.isSuccess(response)) {
+      throw new TransactionError(`Failed to read the app lock: ${this.readErrorMessage(response)}`);
     }
 
-    return ((await response.json()) as { locks: RemoteAppLock[] }).locks;
+    return response.data.locks;
+  }
+
+  /**
+   * What a refused request said went wrong, as one line. A refusal that answers a list, as a failed
+   * validation does, is read as a sentence.
+   */
+  private readErrorMessage(response: AxiosResponse<unknown>): string {
+    const message = (response.data as { message?: string | string[] } | undefined)?.message;
+    const line = Array.isArray(message) ? message.join(', ') : message;
+    return line || `${response.status} ${response.statusText}`;
   }
 
   /**
@@ -449,13 +465,32 @@ export class RemoteStateProvider implements IStateProvider {
    *
    * One run holds the whole app at a time, so records are opened in the order they are sealed.
    */
-  private async readNewestState(): Promise<RemoteState | undefined> {
-    const response = await HttpUtility.send(`${this.appStateUrl()}?limit=1`, { headers: this.sessionHeader() });
-    if (!response.ok) {
-      throw new TransactionError(`Failed to read the app state: ${await HttpUtility.readErrorMessage(response)}`);
+  private async readNewestState(): Promise<StateResponseDto | undefined> {
+    const response = await this.call(() =>
+      this.client.getStates(this.organizationId, this.appId, undefined, 1, undefined, this.requestOptions()),
+    );
+    if (!this.isSuccess(response)) {
+      throw new TransactionError(`Failed to read the app state: ${this.readErrorMessage(response)}`);
     }
 
-    return ((await response.json()) as { states: RemoteState[] }).states[0];
+    return response.data.states[0];
+  }
+
+  /**
+   * A state and a stream of every file it holds, or `undefined` when the backend holds no such state.
+   */
+  private async readStateFiles(request: () => Promise<StateWithFiles>): Promise<StateWithFiles | undefined> {
+    try {
+      return await this.call(request);
+    } catch (error) {
+      if (error instanceof StateFilesError && error.status === 404) {
+        return undefined;
+      }
+      if (error instanceof StateFilesError) {
+        throw new TransactionError(`Failed to read the app state: ${error.message}`);
+      }
+      throw error;
+    }
   }
 
   /**
@@ -479,18 +514,15 @@ export class RemoteStateProvider implements IStateProvider {
       return { commitId: lockFile.refreshedCommitId, replaced: false };
     }
 
-    const response = await HttpUtility.send(`${this.appStateUrl()}/latest`, {
-      headers: this.sessionHeader(),
-    });
-    if (response.status === 404) {
+    const stateWithFiles = await this.readStateFiles(() =>
+      this.client.downloadLatestStateFiles(this.organizationId, this.appId, this.requestOptions()),
+    );
+    if (!stateWithFiles) {
       await this.deleteLockFile();
       return { replaced: false };
     }
-    if (!response.ok) {
-      throw new TransactionError(`Failed to read the app state: ${await HttpUtility.readErrorMessage(response)}`);
-    }
 
-    const { state } = await this.replaceStateFiles(response, { takeJournal: false });
+    const { state } = await this.replaceStateFiles(stateWithFiles, { takeJournal: false });
     await this.writeLockFile({ refreshedCommitId: state.commitId });
     return { commitId: state.commitId, previousCommitId: lockFile.refreshedCommitId, replaced: true };
   }
@@ -499,51 +531,50 @@ export class RemoteStateProvider implements IStateProvider {
    * Releases a lock, sealing the record its commit names. False when the lock is not held.
    */
   private async releaseAppLock(lockId: string): Promise<boolean> {
-    const response = await HttpUtility.send(`${this.appStateUrl()}/lock/${lockId}/unlock`, {
-      headers: this.sessionHeader(),
-      method: 'POST',
-    });
-    if (response.ok) {
+    const response = await this.call(() =>
+      this.client.unlockAppLock(this.organizationId, this.appId, lockId, this.requestOptions()),
+    );
+    if (this.isSuccess(response)) {
       return true;
     }
     if (response.status === 404) {
       return false;
     }
 
-    throw new TransactionError(`Failed to unlock the app: ${await HttpUtility.readErrorMessage(response)}`);
+    throw new TransactionError(`Failed to unlock the app: ${this.readErrorMessage(response)}`);
   }
 
   /**
-   * Replaces every state file in the directory with the ones a state body names, downloading each
-   * from its URL and checking it against its SHA-256, and returns the body. The directory's journal
-   * files are kept; with `takeJournal`, the body's are written beside them.
+   * Replaces every state file in the directory with the ones a state holds, and returns the state. The
+   * directory's journal files are kept; with `takeJournal`, the state's are written beside them.
    *
    * Each file is streamed into a temporary file, so a state is not bounded by memory, and the directory
-   * is changed only once every file downloaded whole.
+   * is changed only once every file downloaded whole and matched the SHA-256 the backend holds for it.
    */
   private async replaceStateFiles(
-    response: Response,
+    stateFiles: StateWithFiles,
     { takeJournal }: { takeJournal: boolean },
-  ): Promise<RemoteStateFiles> {
-    const stateFiles = (await response.json()) as RemoteStateFiles;
+  ): Promise<StateWithFiles> {
     const isJournal = (stateFileName: string): boolean => stateFileName.startsWith(JOURNAL_STATE_FILE_NAME_PREFIX);
 
     // Download every file before the directory changes, so a failed download leaves it as it was.
     const downloads: { filePath: string; stateFileName: string }[] = [];
     try {
-      for (const stateFile of stateFiles.stateFiles.filter((f) => takeJournal || !isJournal(f.filename))) {
+      for (const stateFile of stateFiles.stateFiles) {
+        if (!takeJournal && isJournal(stateFile.filename)) {
+          await stateFile.content.cancel();
+          continue;
+        }
         const temporaryFilePath = await this.localStateProvider.getTemporaryFilePath(stateFile.filename);
         downloads.push({ filePath: temporaryFilePath, stateFileName: stateFile.filename });
 
-        if (!(await HttpUtility.downloadToFile(stateFile.downloadUrl, temporaryFilePath))) {
-          throw new TransactionError(
-            `Failed to read the app state: state file "${stateFile.filename}" did not download!`,
+        try {
+          await pipeline(
+            Readable.fromWeb(stateFile.content as NodeReadableStream<Uint8Array>),
+            createWriteStream(temporaryFilePath),
           );
-        }
-        if ((await FileUtility.getSha256Digest(temporaryFilePath)) !== stateFile.sha256) {
-          throw new TransactionError(
-            `Failed to read the app state: state file "${stateFile.filename}" did not download whole!`,
-          );
+        } catch (error) {
+          throw new TransactionError(`Failed to read the app state: ${error?.message ?? String(error)}`);
         }
       }
 
@@ -560,6 +591,13 @@ export class RemoteStateProvider implements IStateProvider {
     }
 
     return stateFiles;
+  }
+
+  /**
+   * The session this run acts as, on every request. Every route but the health check is behind it.
+   */
+  private requestOptions(): { headers: { 'x-session-id': string } } {
+    return { headers: { 'x-session-id': this.sessionId } };
   }
 
   /**
@@ -584,20 +622,19 @@ export class RemoteStateProvider implements IStateProvider {
 
       // Read what the run wrote so far. A run that wrote nothing started from the newest sealed state,
       // which is read as a refresh reads it, without its journal.
-      let response = await HttpUtility.send(`${this.appStateUrl()}/commit/${lock.commitId}/files`, {
-        headers: this.sessionHeader(),
-      });
-      const isRunWritten = response.status !== 404;
+      let stateWithFiles = await this.readStateFiles(() =>
+        this.client.downloadStateFiles(this.organizationId, this.appId, lock.commitId, this.requestOptions()),
+      );
+      const isRunWritten = stateWithFiles !== undefined;
       if (!isRunWritten) {
-        response = await HttpUtility.send(`${this.appStateUrl()}/latest`, { headers: this.sessionHeader() });
-      }
-      if (!response.ok && response.status !== 404) {
-        throw new TransactionError(`Failed to read the app state: ${await HttpUtility.readErrorMessage(response)}`);
+        stateWithFiles = await this.readStateFiles(() =>
+          this.client.downloadLatestStateFiles(this.organizationId, this.appId, this.requestOptions()),
+        );
       }
 
       const run = { commitId: lock.commitId, lockId, stateFiles: {} as { [stateFileName: string]: string } };
-      if (response.ok) {
-        const { state, stateFiles } = await this.replaceStateFiles(response, { takeJournal: isRunWritten });
+      if (stateWithFiles) {
+        const { state, stateFiles } = await this.replaceStateFiles(stateWithFiles, { takeJournal: isRunWritten });
         if (state.commitId === lock.commitId) {
           for (const stateFile of stateFiles) {
             run.stateFiles[stateFile.filename] = stateFile.sha256;
@@ -609,13 +646,6 @@ export class RemoteStateProvider implements IStateProvider {
 
       return { commitId: lock.commitId, lockId, resumedFrom: isRunWritten ? 'run' : 'sealed' };
     });
-  }
-
-  /**
-   * The session this run acts as. Every route but the health check is behind it.
-   */
-  private sessionHeader(): { 'x-session-id': string } {
-    return { 'x-session-id': this.sessionId };
   }
 
   /**
@@ -700,12 +730,8 @@ export class RemoteStateProvider implements IStateProvider {
    * Writes the directory into the run's record as it stands, and returns the SHA-256 of every file the
    * record holds afterwards.
    *
-   * A write is three requests: the upload is asked for naming every file and its digest, the files
-   * the backend does not already hold are PUT to the URLs it answered with, and the upload is
-   * claimed. A file that fails to upload stops the write before the claim, and a claim with a file
-   * missing is refused, so a write lands whole or not at all. An upload left unclaimed is thrown away by
-   * the backend at the next write or when the lock is released. A directory holding nothing writes
-   * nothing, since the backend holds no empty state.
+   * The SDK's `uploadState` lands every file or none, so the record never holds part of a write. A
+   * directory holding nothing writes nothing, since the backend holds no empty state.
    *
    * The files are hard linked into a snapshot directory first and streamed from there, so a state is
    * not bounded by memory, and a file another process replaces meanwhile is uploaded as it was
@@ -722,7 +748,7 @@ export class RemoteStateProvider implements IStateProvider {
     await FileUtility.ensureDirectory(snapshotDirectoryPath);
     try {
       // Describe every file, and stop where nothing changed since the record was last written.
-      const stateFiles: { filename: string; filePath: string; sha256: string; sizeInBytes: number }[] = [];
+      const stateFiles: { filename: string; filePath: string; sha256: string }[] = [];
       for (const stateFileName of stateFileNames) {
         const filePath = join(snapshotDirectoryPath, stateFileName);
         try {
@@ -738,7 +764,6 @@ export class RemoteStateProvider implements IStateProvider {
           filename: stateFileName,
           filePath,
           sha256: await FileUtility.getSha256Digest(filePath),
-          sizeInBytes: (await stat(filePath)).size,
         });
       }
       if (
@@ -748,45 +773,27 @@ export class RemoteStateProvider implements IStateProvider {
         return run.stateFiles;
       }
 
-      // Ask for the upload, naming every file the record should hold.
-      const lockUrl = `${this.appStateUrl()}/lock/${run.lockId}`;
-      const created = await HttpUtility.sendJson(`${lockUrl}/upload`, {
-        body: {
-          stateFiles: stateFiles.map(({ filename, sha256, sizeInBytes }) => ({ filename, sha256, sizeInBytes })),
-        },
-        headers: this.sessionHeader(),
-        method: 'POST',
-      });
-      if (created.status === 404) {
-        throw new TransactionError(`App is not locked with lock ID "${run.lockId}"!`);
-      }
-      if (!created.ok) {
-        throw new TransactionError(`Failed to write the app state: ${await HttpUtility.readErrorMessage(created)}`);
-      }
-      const { uploadId, uploads } = (await created.json()) as {
-        uploadId: string;
-        uploads: { filename: string; headers: { name: string; value: string }[]; url: string }[];
-      };
-
-      // Upload each file the backend asked for, with the headers its URL was signed with.
-      for (const upload of uploads) {
-        const response = await HttpUtility.uploadFile(
-          upload.url,
-          stateFiles.find((f) => f.filename === upload.filename)!.filePath,
-          Object.fromEntries(upload.headers.map((header) => [header.name, header.value])),
+      // Write every file into the record, which lands whole or not at all.
+      try {
+        await this.call(async () =>
+          this.client.uploadState(
+            this.organizationId,
+            this.appId,
+            run.lockId,
+            await Promise.all(
+              stateFiles.map(async ({ filename, filePath }) => ({ content: await openAsBlob(filePath), filename })),
+            ),
+            this.requestOptions(),
+          ),
         );
-        if (!response.ok) {
-          throw new TransactionError(`Failed to write the app state: state file "${upload.filename}" did not upload!`);
+      } catch (error) {
+        if (error instanceof StateFilesError && error.status === 404) {
+          throw new TransactionError(`App is not locked with lock ID "${run.lockId}"!`);
         }
-      }
-
-      // Claim the upload, which the backend refuses and throws away where a file is missing.
-      const claimed = await HttpUtility.send(`${lockUrl}/upload/${uploadId}/claim`, {
-        headers: this.sessionHeader(),
-        method: 'POST',
-      });
-      if (!claimed.ok) {
-        throw new TransactionError(`Failed to write the app state: ${await HttpUtility.readErrorMessage(claimed)}`);
+        if (error instanceof StateFilesError) {
+          throw new TransactionError(`Failed to write the app state: ${error.message}`);
+        }
+        throw error;
       }
 
       return Object.fromEntries(stateFiles.map((stateFile) => [stateFile.filename, stateFile.sha256]));

@@ -48,6 +48,10 @@
                 "minimum": 5,
                 "type": "integer"
               },
+              "environment": {
+                "enum": ["local", "production"],
+                "type": "string"
+              },
               "lockContext": {
                 "type": "string"
               },
@@ -55,9 +59,6 @@
                 "type": "string"
               },
               "sessionId": {
-                "type": "string"
-              },
-              "stateManagementServiceUrl": {
                 "type": "string"
               },
               "statePath": {
@@ -68,7 +69,7 @@
                 "type": "string"
               }
             },
-            "required": ["appId", "organizationId", "sessionId", "stateManagementServiceUrl", "statePath", "type"],
+            "required": ["appId", "organizationId", "sessionId", "statePath", "type"],
             "type": "object"
           }
         ]
@@ -193,6 +194,10 @@
                   "minimum": 5,
                   "type": "integer"
                 },
+                "environment": {
+                  "enum": ["local", "production"],
+                  "type": "string"
+                },
                 "lockContext": {
                   "type": "string"
                 },
@@ -200,9 +205,6 @@
                   "type": "string"
                 },
                 "sessionId": {
-                  "type": "string"
-                },
-                "stateManagementServiceUrl": {
                   "type": "string"
                 },
                 "statePath": {
@@ -213,7 +215,7 @@
                   "type": "string"
                 }
               },
-              "required": ["appId", "organizationId", "sessionId", "stateManagementServiceUrl", "statePath", "type"],
+              "required": ["appId", "organizationId", "sessionId", "statePath", "type"],
               "type": "object"
             },
             {
@@ -268,6 +270,10 @@
                     "minimum": 5,
                     "type": "integer"
                   },
+                  "environment": {
+                    "enum": ["local", "production"],
+                    "type": "string"
+                  },
                   "lockContext": {
                     "type": "string"
                   },
@@ -275,9 +281,6 @@
                     "type": "string"
                   },
                   "sessionId": {
-                    "type": "string"
-                  },
-                  "stateManagementServiceUrl": {
                     "type": "string"
                   },
                   "statePath": {
@@ -288,7 +291,7 @@
                     "type": "string"
                   }
                 },
-                "required": ["appId", "organizationId", "sessionId", "stateManagementServiceUrl", "statePath", "type"],
+                "required": ["appId", "organizationId", "sessionId", "statePath", "type"],
                 "type": "object"
               }
             ]

@@ -45,10 +45,10 @@ const sha256 = (content: string | Buffer): string => createHash('sha256').update
  * is three requests and a PUT to a URL the service signed, and that conversation is the half worth
  * testing. S3 sits under `/s3`, outside the service's routes.
  */
-async function startBackend(backend: Backend): Promise<{ close: () => Promise<void>; url: string }> {
+async function startBackend(backend: Backend): Promise<{ close: () => Promise<void> }> {
   let clock = 0;
   let uploadCount = 0;
-  const appUrl = '/state/organization/an-organization/app/an-app';
+  const appUrl = '/api/v1/state/organization/an-organization/app/an-app';
   let origin = '';
 
   const server: Server = createServer(async (request, response) => {
@@ -254,13 +254,12 @@ async function startBackend(backend: Backend): Promise<{ close: () => Promise<vo
     refuse(404, 'Not found!');
   });
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as { port: number };
-  origin = `http://127.0.0.1:${port}`;
+  // Listen where the SDK's local environment points.
+  await new Promise<void>((resolve) => server.listen(3619, 'localhost', resolve));
+  origin = 'http://localhost:3619';
 
   return {
     close: (): Promise<void> => new Promise((resolve) => server.close(() => resolve())),
-    url: `http://127.0.0.1:${port}`,
   };
 }
 
@@ -273,16 +272,15 @@ describe('RemoteStateProvider UT', () => {
   let localStateDirectoryPath: string;
   let otherLocalStateDirectoryPath: string;
   let remoteStateProvider: RemoteStateProvider;
-  let url: string;
 
   const build = (path: string): RemoteStateProvider =>
     new RemoteStateProvider({
       appId: 'an-app',
+      environment: 'local',
       localStateDirectoryPath: path,
       lockContext: 'a-context',
       organizationId: 'an-organization',
       sessionId: 'a-session',
-      stateManagementServiceUrl: `${url}/state/`,
     });
 
   const seal = (commitId: string, files: { [stateFileName: string]: string }): void => {
@@ -295,7 +293,7 @@ describe('RemoteStateProvider UT', () => {
 
   beforeEach(async () => {
     backend = { locks: [], objects: {}, requests: [], states: [], uploads: {} };
-    ({ close, url } = await startBackend(backend));
+    ({ close } = await startBackend(backend));
 
     localStateDirectoryPath = await mkdtemp(join(tmpdir(), 'octo-remote-state-'));
     otherLocalStateDirectoryPath = await mkdtemp(join(tmpdir(), 'octo-remote-state-'));
@@ -335,13 +333,10 @@ describe('RemoteStateProvider UT', () => {
 
     it('should read every file from one refresh', async () => {
       seal('commit-1', { 'a.json': '{"a":1}', 'b.json': '{"b":1}' });
-      const fetchMock = jest.spyOn(globalThis, 'fetch');
-
       const states = await remoteStateProvider.getSealedStates(['a.json', 'b.json']);
 
       expect(states).toEqual([Buffer.from('{"a":1}'), Buffer.from('{"b":1}')]);
-      const newestStateReads = fetchMock.mock.calls.filter(([url]) => String(url).includes('?limit=1'));
-      expect(newestStateReads).toHaveLength(1);
+      expect(backend.requests.filter((route) => route.includes('?limit=1'))).toHaveLength(1);
     });
   });
 
@@ -546,7 +541,7 @@ describe('RemoteStateProvider UT', () => {
       backend.corruptsDownloads = true;
 
       await expect(remoteStateProvider.refreshState()).rejects.toThrow(
-        'Failed to read the app state: state file "a.json" did not download whole!',
+        'Failed to read the app state: State file "a.json" could not be downloaded!',
       );
       expect(await readdir(localStateDirectoryPath)).toEqual(['b.json']);
     });
@@ -642,16 +637,15 @@ describe('RemoteStateProvider UT', () => {
       ).rejects.toThrow('Failed to write the app state: An upload may name at most 1 files!');
     });
 
-    it('should throw without claiming the upload when a file does not upload', async () => {
+    it('should throw and leave the record as it was when a file does not upload', async () => {
       await remoteStateProvider.saveStates([{ data: Buffer.from('{"a":1}'), stateFileName: 'a.json' }]);
       await remoteStateProvider.lockApp({ commitId: newCommitId() });
       backend.refusesObjects = true;
 
       await expect(
         remoteStateProvider.saveStates([{ data: Buffer.from('{"b":1}'), stateFileName: 'b.json' }]),
-      ).rejects.toThrow('Failed to write the app state: state file "b.json" did not upload!');
+      ).rejects.toThrow('Failed to write the app state: State file "b.json" could not be uploaded!');
       expect(backend.states[0].files).toEqual({ 'a.json': '{"a":1}' });
-      expect(backend.requests.filter((r) => r.endsWith('/claim'))).toHaveLength(1);
       expect(await readdir(localStateDirectoryPath)).toEqual(['a.json', 'b.json', 'remote-state.lock']);
     });
 
@@ -806,7 +800,7 @@ describe('RemoteStateProvider UT', () => {
       backend.refusesObjects = true;
       await expect(
         remoteStateProvider.saveStates([{ data: Buffer.from('{"a":1}'), stateFileName: 'a.json' }]),
-      ).rejects.toThrow('Failed to write the app state: state file "a.json" did not upload!');
+      ).rejects.toThrow('Failed to write the app state: State file "a.json" could not be uploaded!');
       backend.refusesObjects = false;
 
       await remoteStateProvider.unlockApp(lockId);
@@ -821,10 +815,10 @@ describe('RemoteStateProvider UT', () => {
       backend.refusesObjects = true;
       await expect(
         remoteStateProvider.saveStates([{ data: Buffer.from('{"a":1}'), stateFileName: 'a.json' }]),
-      ).rejects.toThrow('did not upload!');
+      ).rejects.toThrow('could not be uploaded!');
 
       await expect(remoteStateProvider.unlockApp(lockId)).rejects.toThrow(
-        'Failed to write the app state: state file "a.json" did not upload!',
+        'Failed to write the app state: State file "a.json" could not be uploaded!',
       );
       expect(backend.locks.map((lock) => lock.lockId)).toEqual([lockId]);
       expect(backend.states[0]).toMatchObject({ files: { 'b.json': '{"b":1}' }, phase: 'apply' });

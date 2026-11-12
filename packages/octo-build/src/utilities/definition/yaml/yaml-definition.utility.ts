@@ -21,10 +21,10 @@ type IYamlStateProvider =
   | {
       appId: string;
       checkInIntervalInSeconds?: number;
+      environment?: ConstructorParameters<typeof RemoteStateProvider>[0]['environment'];
       lockContext?: string;
       organizationId: string;
       sessionId: string;
-      stateManagementServiceUrl: string;
       statePath: string;
       type: 'RemoteStateProvider';
     };
@@ -422,6 +422,7 @@ export class YamlDefinitionUtility {
     } else if (stateProvider.type === 'RemoteStateProvider') {
       return new RemoteStateProvider({
         appId: this.resolveEnvironmentValue<string>(stateProvider.appId),
+        environment: stateProvider.environment,
         localStateDirectoryPath: resolve(this.definitionDir, stateProvider.statePath),
         lockContext: stateProvider.lockContext
           ? this.resolveEnvironmentValue<string>(stateProvider.lockContext)
@@ -430,7 +431,6 @@ export class YamlDefinitionUtility {
         // Resolved from the shell: a session is a credential, and a credential written into the
         // definition file is a credential committed beside the state it reaches.
         sessionId: this.resolveEnvironmentValue<string>(stateProvider.sessionId),
-        stateManagementServiceUrl: this.resolveEnvironmentValue<string>(stateProvider.stateManagementServiceUrl),
       });
     } else {
       throw new Error(`Invalid state provider!`);
