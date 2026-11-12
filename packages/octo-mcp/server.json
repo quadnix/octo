@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "description": "Teaches an AI agent Octo, signs it in to Octo, and runs the project's own Octo CLI for it.",
+  "name": "io.github.quadnix/octo",
+  "packages": [
+    {
+      "identifier": "@quadnix/octo-mcp",
+      "registryType": "npm",
+      "transport": { "type": "stdio" },
+      "version": "0.0.0"
+    }
+  ],
+  "repository": { "source": "github", "subfolder": "packages/octo-mcp", "url": "https://github.com/quadnix/octo" },
+  "version": "0.0.0"
+}

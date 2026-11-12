@@ -52,6 +52,7 @@
     }
   },
   "main": "./dist/index.js",
+  "mcpName": "io.github.quadnix/octo",
   "name": "@quadnix/octo-mcp",
   "nx": {
     "tags": [
