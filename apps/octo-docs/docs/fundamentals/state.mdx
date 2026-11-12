@@ -3,124 +3,70 @@ title: State
 ---
 
 Terraform records what exists in the cloud. That is enough to plan a change and not enough to
-explain one: a plan that recreates a bucket cannot say that the request behind it was "checkout
-keeps receipts", because nothing in Terraform's state ever knew.
+explain one: a plan that recreates a bucket cannot say the bucket is where checkout keeps receipts,
+because nothing in Terraform's state ever knew.
 
-Octo keeps its own record, in three files under `.octo/`. They hold what you asked for, what exists,
-and the link between the two, and they are what turns a line in a plan into a sentence about your
-infrastructure.
+Octo keeps a record of its own beside Terraform's, under `.octo/`. It holds what you asked for, what
+exists, and the link between the two, and that link is what turns a line in a plan into a sentence
+about your infrastructure.
 
-Commit them. This is not a cache.
+## What it holds
 
-## The three files
+**`models.json`** is your intent as the last run understood it: every model, the relationships
+between them, and the module that built each one, with the inputs `octo.yaml` gave it.
 
-```text
-.octo/
-├── models.json              your intent, as it was last applied
-├── resources-actual.json    what Octo believes exists in the cloud
-└── resources-old.json       the previous resource graph
-```
-
-**`models.json`** is the [model](/docs/fundamentals/models) graph: every model, anchor, overlay, and
-edge between them, each model and overlay with the module that produced it, and each model with the
-base model it extends. The shop's receipts service is in there as a service in the region, with the
-bucket name somebody typed and the access prefix it was told to declare. Beside the graph, it lists
-every module that ran, with the inputs `octo.yaml` gave it.
-
-**`resources-actual.json`** is what Octo believes exists. Here is the receipts bucket, after an
-apply and a commit:
+**`resources-actual.json`** is what Octo believes exists. For every resource it holds the
+configuration Octo asked for, what the provider answered with once it existed, and which model the
+resource was created for. Here is the receipts bucket after an apply and a commit, abridged:
 
 ```json
 "@octo/s3-storage=bucket-shop-receipts": {
   "className": "@octo/S3Storage",
   "createdBy": "service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop",
   "kind": "terraform",
-  "models": ["service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop"],
   "moduleId": "receipts-module",
   "resource": {
-    "parents": [
-      {
-        "context": "@octo/iam-role=iam-role-ServerRole-checkout"
-      }
-    ],
     "properties": {
       "awsAccountId": "123456789012",
       "awsRegionId": "eu-west-1",
-      "Bucket": "shop-receipts",
-      "permissions": [
-        {
-          "accessPrefix": "uploads",
-          "allowRead": true,
-          "allowWrite": true,
-          "principalResourceId": "iam-role-ServerRole-checkout",
-        }
-      ]
+      "Bucket": "shop-receipts"
     },
     "resourceId": "bucket-shop-receipts",
     "response": {
       "Arn": "arn:aws:s3:::shop-receipts"
-    },
-    "tags": {}
+    }
   }
 }
 ```
 
-The first lines say where the bucket came from: the receipts service's action created it, in the
-receipts module, and Terraform owns it. `models` lists every model and overlay whose action returned
-the bucket; here that is the service alone. A resource Octo creates itself, through an action of its own
-rather than through Terraform, is `external`.
+`createdBy` is the receipts service in your intent, and `response` holds the ARN AWS assigned.
+Before the first commit `response` is empty, because there is no bucket yet. Afterwards it is what
+any other resource reads when it has to point at this bucket.
 
-Checkout's grant is in there twice over: as the permission the bucket carries, and as the parent
-edge that puts the role before the bucket.
+The same file records which Terraform addresses each resource wrote. That mapping is how a report
+can put `aws_s3_bucket_policy.bucket-shop-receipts-policy` under the receipts service, and how it
+spots drift: a change to an address nobody's resource wrote came from outside Octo.
 
-The `response` is the part only a real apply can produce. Before the first commit it is empty;
-afterwards it holds the ARN, and that is what any other resource reads when it needs to point at
-this bucket.
+**`resources-old.json`** is the previous record, kept so that a run can tell a settled state from a
+change that was started and not finished.
 
-The same file records which Terraform addresses each resource rendered into. That is the whole trick
-behind a report: Terraform says `aws_s3_bucket_policy.bucket-shop-receipts-policy` changed, and this
-record says that address belongs to the receipts bucket, which belongs to the receipts service,
-which is in your intent. An address that appears in a plan and in nobody's list is drift.
+## Two records, two jobs
 
-**`resources-old.json`** is the previous resource graph, kept so a re-run can tell a settled state
-from one where a change was started and not finished.
+|            | Records                                  | Written by        | Kept in                    |
+|------------|------------------------------------------|-------------------|----------------------------|
+| Octo's     | Intent, resources, and the link between them | `generate` and `commit` | `.octo/*.json`     |
+| Terraform's | Cloud objects and their attributes      | `apply`           | `.octo/<moduleId>.tfstate` |
 
-## Two states, two jobs
-
-|                 | Records                                                | Written by                        | Lives in                   |
-|-----------------|--------------------------------------------------------|-----------------------------------|----------------------------|
-| Octo state      | Your intent, your resources, and the link between them | `octo generate` and `octo commit` | `.octo/`                   |
-| Terraform state | Cloud objects and their attributes                     | `terraform apply`                 | `.octo/<moduleId>.tfstate` |
-
-Neither replaces the other. Terraform state is what lets Terraform know a bucket exists. Octo state
-is what lets a report say the bucket is checkout's receipts storage.
-
-Both need to survive, and both go through the same state provider. Terraform writes its file into
-the module folder as it always has; Octo checks that file out before every Terraform command and
-back in after, so whoever can reach Octo state can reach Terraform state with it.
-
-## When it is written
-
-| Step       | Model state | Resource state |
-|------------|-------------|----------------|
-| `generate` | written     |                |
-| `validate` |             |                |
-| `apply`    |             |                |
-| `commit`   | written     | written        |
-
-`generate` saves the model graph because the run has established what your intent is. Resource state
-waits for `commit`, because until an apply has happened there is nothing to record.
-[What Octo Saves and When](/docs/using-octo/what-octo-saves-and-when) follows every command,
-Terraform's state and the lock included.
-
-Commit is all or nothing. If an expected Terraform output is missing, it throws before touching any
-file rather than writing half a record, so a commit that failed can be re-run once you have fixed
-what made the apply incomplete.
+Neither replaces the other. Terraform's state lets Terraform know the bucket exists. Octo's lets a
+report say that the bucket is checkout's receipts storage. Both are kept in the same place, so
+whoever can reach one can reach the other. [The
+Lifecycle](/docs/getting-started/the-lifecycle#what-each-step-touches) shows which command writes
+what.
 
 ## Where it is kept
 
-A **state provider** decides where these files live, and holds the lock that stops two runs writing
-at once. Three ship with Octo, chosen in the definition file:
+A **state provider** decides where these files live, and holds the lock that keeps two runs from
+writing at once. The definition file picks one:
 
 ```yaml
 settings:
@@ -129,18 +75,17 @@ settings:
     statePath: .octo
 ```
 
-`LocalStateProvider` writes plain JSON to a directory, which is what the shop uses. [State
-Providers](/docs/techniques/state-providers) covers the other two, and which one a team needs.
+`LocalStateProvider` keeps them in a directory on your machine, which is what the shop uses and what
+suits one person. [State Providers](/docs/techniques/state-providers) covers keeping them where a
+whole team can reach them.
 
 ## Losing it
 
 Deleting `.octo/` does nothing to your cloud account and everything to what Octo and Terraform know
-about it, because both records are in there. The next `octo generate` finds no prior state, treats
-the run as a first run, and proposes creating your entire infrastructure again. Terraform, with no
-state of its own left to object, agrees.
+about it. The next run treats itself as the first one and proposes creating your whole
+infrastructure again, and Terraform, with no state left either, agrees. An apply then fails on
+whatever has a unique name, such as the bucket, and quietly builds a second copy of whatever does
+not, such as the VPC.
 
-The apply that follows fails on whatever is unique: a bucket name already taken, a role that
-already exists. Whatever is not unique it builds a second time without complaint, so the shop would
-gain a second VPC in the same apply that failed on its bucket. Recovering means restoring the files
-before anything applies, which is the argument for keeping them somewhere they cannot be lost
-rather than for having a recovery procedure.
+Recovering means restoring the files before anything applies, which is the case for keeping them
+where they cannot be lost.

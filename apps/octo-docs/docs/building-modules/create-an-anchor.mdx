@@ -136,7 +136,8 @@ each one exists because a consumer cannot work without it.
 
 **Treat a change as breaking.** A consumer matches on shape, so removing a property or changing its
 type breaks every module that matched. Adding one is safe. When you do have to change the shape,
-[schema translation](/docs/techniques/schema) keeps the old consumers working while they catch up.
+publish the old anchor and the new one side by side for a release, as
+[Schema](/docs/techniques/schema#when-a-shape-has-to-change) describes.
 
 ## Anchors are also for overlays
 

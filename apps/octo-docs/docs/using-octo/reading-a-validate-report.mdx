@@ -193,11 +193,6 @@ mock_outputs = {
 The bucket policy in that plan names a role that does not exist yet. The plan is still worth
 reading, but it is not the last word.
 
-One placeholder never shows. An [external resource](/docs/building-modules/create-an-external-resource)
-renamed with its properties unchanged, such as an image tag module given a new id, takes the
-response of the one it replaces at apply instead of running its action, so validate shows the
-values it keeps, not its placeholder.
-
 The practical habit that follows: apply, commit, then run validate again. The second one is exact,
 and it is the one that tells you whether anything is out of place.
 
@@ -271,23 +266,8 @@ The opposite end from failures: observations that judge nothing, such as a folde
 directory that Octo does not track, or a delete it cannot line up with a Terraform address. Read
 them and carry on.
 
-One kind names something that already exists in your cloud account. An external resource is
-published by an action that runs in the middle of an apply, and Octo records what it produced
-separately until `octo commit` folds it into the resource graph. A run that stopped before its
-commit leaves that record behind, and validate names it:
-
-```text
-NOTES
-  External resource "ecr-image-tag-eu-west-1-shop/checkout-0-0-2" is published but not recorded in octo state; the next successful commit records it.
-```
-
-Nothing to do beyond finishing the run that stopped, which [Recovering a Failed
-Run](/docs/using-octo/recovering-a-failed-run) covers: its commit picks the record up, without
-publishing anything a second time.
-
-The same note ends differently when the record has been orphaned, with `and neither intent nor the
-committed graph declares it any more, so octo will never delete it`. Something is then in your cloud
-account that no run will remove, because Octo deletes only what it has recorded. That happens when
-the resource left your definition file, or when its resource ID changed, before any commit recorded
-the first version.
-[Troubleshooting](/docs/using-octo/troubleshooting) has the two ways out.
+Two kinds are worth knowing. One says an image or another thing Octo publishes itself was published
+by an apply whose commit never ran; finishing that run records it. The other says something your
+intent still declares is gone from the cloud, such as an image tag deleted by hand or expired from
+its repository; an apply cannot bring it back, so publish a new one.
+[Troubleshooting](/docs/using-octo/troubleshooting#afterwards) has the exact messages.

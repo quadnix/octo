@@ -298,7 +298,7 @@ checkout, so this directory holds none of what that run wrote. Resume it here wi
 
 **`State holds the journal of a run that was never archived: journal.1791692481268-593d89e5.commit.json! Move or delete these files, then lock again.`**
 
-The state directory holds a [journal](/docs/using-octo/what-octo-saves-and-when#the-journal) file of
+The state directory holds a [journal](/docs/techniques/events-and-listeners#the-journal) file of
 a command that only runs under a lock, and no lock is held, so the file belongs to no run. Either
 somebody finished your lock from another machine, with `octo lock --lockId`, and the files are this
 machine's copies of what that lock already uploaded; or, with remote state, the last run released
@@ -327,8 +327,8 @@ finishes, and the next one is refused. Nothing on the Octo side raises the limit
 **`This apply would DESTROY: ...`**
 
 Working as intended. `octo apply` plans first and refuses when anything would be destroyed. Read the
-list, run `octo validate` for the reason behind each one, then re-run with `--auto-approve` and the
-same lock ID. A line ending `- the data it holds is lost with it` destroys a table's rows, a bucket's
+list, run `octo validate` for the reason behind each one, then re-run with one `--allowDestroy` for
+each destroy you mean, as the refusal prints them. A line ending `- the data it holds is lost with it` destroys a table's rows, a bucket's
 objects, a filesystem's files, or a repository's images along with the resource. A line ending
 `- an action octo does not know, which may destroy it` comes from a newer Terraform that plans an
 action Octo was not written against; Octo asks rather than assume it is harmless, and `octo validate`
@@ -362,7 +362,7 @@ finishes, and the skipped ones run for the first time.
 A `validate` in that state exits zero, because a skipped folder plans against `mock_outputs` rather
 than against nothing. Read it as approximate until a run completes.
 
-**`Failed to check terraform state in: ...`, just before the apply's own error**
+**`Failed to check terraform state in: ...`, right before the apply's own error**
 
 The apply failed, and copying Terraform's state into Octo's state afterwards failed too, usually
 because remote state refused the write. Fix the error the apply ended with, printed right after this
@@ -424,6 +424,13 @@ is harmless and can be deleted. Occasionally it is a second definition file writ
 directory, which is worth fixing.
 
 ## Afterwards
+
+**`Image shop/checkout:0.0.2 is no longer in its repository! Publish a new tag to replace it.`**
+
+A note in a validate report, about an image tag your intent still declares. Somebody deleted it by
+hand, or ECR expired it because the repository keeps only its newest images. An apply cannot bring
+it back, because nothing about the tag changed in your intent, so change `imageTag` to a new one and
+run the lifecycle.
 
 **Drift you did not cause**
 

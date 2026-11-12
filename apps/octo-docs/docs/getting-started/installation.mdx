@@ -6,131 +6,90 @@ import { Link } from '@site/src/components/links';
 
 This page gets the tools onto your machine and an Octo project onto disk, ready to deploy.
 
-Octo writes Terraform and hands it to Terragrunt to run, so most of the list below is tools your
-team already has, plus Node.js to run Octo itself.
+Octo writes Terraform and hands it to Terragrunt to run, so most of what you need is tooling your
+team probably has already, plus Node.js to run Octo itself.
 
 ## Prerequisites
 
-| Tool                  | Version       | Why                                                                                                                                                                               |
-|-----------------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Node.js               | 20 or newer   | Octo is a TypeScript toolchain, and the generated project declares `"engines": { "node": ">=20.0.0" }`.                                                                           |
-| Terraform or OpenTofu | 1.6 or newer  | Creates the infrastructure. The floor comes from `terraform.requiredVersion` in your definition file, which the scaffolder sets to `1.6.0`.                                       |
-| Terragrunt            | 1.0 or newer  | Octo writes one Terragrunt module folder per module and plans them together with `terragrunt run --all`, reading each folder's result from its run report, stable since 1.0.      |
-| AWS credentials       |               | Only if you deploy to AWS. A named profile in `~/.aws/credentials` is enough. The <Link display="AWS local setup guide" id="blog" path="/aws-local-setup" /> starts from nothing. |
+| Tool                  | Version      |
+|-----------------------|--------------|
+| Node.js               | 20 or newer  |
+| Terraform or OpenTofu | 1.6 or newer |
+| Terragrunt            | 1.0 or newer |
+
+You also need credentials for the AWS account you deploy into. A named profile in
+`~/.aws/credentials` is enough, and the
+<Link display="AWS local setup guide" id="blog" path="/aws-local-setup" /> starts from nothing.
 
 ```bash
-node --version                 # v20.x or newer
-terraform --version            # v1.6.0 or newer, or: tofu --version
+node --version
+terraform --version            # or: tofu --version
 terragrunt --version
-aws sts get-caller-identity    # prints the account you are about to deploy into
+aws sts get-caller-identity    # the account you are about to deploy into
 ```
 
 ## Creating a project
 
-There is nothing to install globally. The `octo` command lives inside `@quadnix/octo-build`, and the
-scaffolder pulls it in as a project dependency:
+Nothing is installed globally. The `octo` command comes with the project, so one command creates
+both:
 
 ```bash
 npx @quadnix/octo-build create-app -t aws-s3-website -n hello-website
 cd hello-website
 ```
 
-That writes a directory called `hello-website`, runs `npm install`, and prints the four commands you
-will be running from now on. The `-t` flag picks which starting definition you get:
-`aws-s3-website`, `aws-ecs-server`, or `aws-dynamodb-service`. It changes only `octo.yaml` and, for
-the website template, a folder of files to upload. Everything else in the project is the same
-whichever one you pick.
-
-Take `aws-s3-website`. [Static Website](/docs/getting-started/static-website) deploys it, once you
-have put your own account number and a bucket name into it. The shop, the application the rest of
-the docs use, is built in a project of its own.
-
-Here is what you get:
+That writes a directory called `hello-website` and runs `npm install` in it. The `-t` flag picks the
+starting point, and [Templates](/docs/reference/templates) lists the others. `aws-s3-website` is the
+smallest, and [Static Website](/docs/getting-started/static-website) deploys it.
 
 ```text
 hello-website/
-├── octo.yaml           the definition file: what infrastructure you want
-├── package.json        four octo:* scripts, one per lifecycle step
-├── src/index.ts        where your own modules go, empty to start
-├── .octo/              Octo's state, and it belongs in version control
-├── tsconfig.json
-└── website/            only from the aws-s3-website template
+├── octo.yaml       what infrastructure you want
+├── package.json    one script per Octo command
+├── src/            your own modules, if you ever write any
+├── .octo/          what Octo has built so far
+└── website/        the pages this template uploads
 ```
 
-Two of those are worth knowing about before you touch anything.
+`octo.yaml` is the **definition file**. It names the modules your infrastructure is made of and the
+inputs each one takes, and it is the file you edit. `.octo/` is where Octo keeps its record of what
+exists, so it belongs in version control alongside the definition file. [Project
+Structure](/docs/getting-started/project-structure) covers every file in detail.
 
-`octo.yaml` is the definition file. It names the modules your infrastructure is made of and the
-inputs each one takes, and it is the only file most people edit. [The Definition
-File](/docs/using-octo/the-definition-file) covers it section by section.
+## Running Octo
 
-`.octo/` is where Octo records what it built. It is not a cache: delete it and the next run believes
-your infrastructure does not exist, which is why the scaffolded `.gitignore` keeps it in version
-control on purpose. [Project Structure](/docs/getting-started/project-structure) covers which files
-are committed and why.
-
-:::info
-The scaffolded `.gitignore` is a starting point. Change it to suit your team.
-:::
-
-## Running the CLI
-
-The generated `package.json` wraps the four lifecycle steps as scripts:
+The project's `package.json` wraps each command as a script:
 
 ```bash
 npm run octo:generate    # write the Terraform
-npm run octo:validate    # plan it, and report the plan against your intent
+npm run octo:validate    # plan it, and report the plan against what you asked for
 
-npm run octo:lock        # apply and commit write shared state
+npm run octo:lock        # take the lock for the two steps that change things
 npm run octo:apply       # create the infrastructure
 npm run octo:commit      # record what was created, and release the lock
 ```
 
-Each script points at `.octo-tf`, so the four steps cannot drift apart. Prefer the scripts to the
-binary: `npm run` puts `node_modules/.bin` on `PATH`, and Terraform needs to find `octo` there when it calls back mid-run.
+Run Octo through these scripts rather than calling the binary yourself. During an apply, Terraform
+calls back into `octo`, and `npm run` is what puts it on the `PATH` for that call.
 
-Running the binary directly works too, as long as you name the output directory yourself:
+To use OpenTofu instead of Terraform, pass `--terraformBinary tofu` to `validate`, `apply` and
+`commit`.
 
-```bash
-node_modules/.bin/octo generate
-```
+## Adding Octo to an existing project
 
-## Using OpenTofu
-
-Octo does not invoke the Terraform binary; Terragrunt does. Point Terragrunt at `tofu` through its
-own configuration, or per command:
+If you would rather not scaffold, install the packages yourself:
 
 ```bash
-npm run octo:validate -- --terraformBinary tofu
-
-npm run octo:lock
-npm run octo:apply -- --terraformBinary tofu
+npm install @quadnix/octo @quadnix/octo-build @quadnix/octo-event-listeners @quadnix/octo-aws-cdk
 ```
 
-The flag sets `TG_TF_PATH` for that invocation only.
+`@quadnix/octo` is the framework, `@quadnix/octo-build` provides the `octo` command, and
+`@quadnix/octo-event-listeners` prints what each command does. `@quadnix/octo-aws-cdk` is our
+library of AWS modules, and you only need it if you use them.
 
-## Adding Octo to a project you already have
+Keep every `@quadnix` package on its latest release, and upgrade them together. The packages are
+released against each other, and an older one beside a newer one fails in ways that look nothing
+like a version problem. `npm ls @quadnix/octo` should show a single copy.
 
-If you would rather not scaffold, install the packages directly:
-
-```bash
-npm install @quadnix/octo @quadnix/octo-aws-cdk @quadnix/octo-build @quadnix/octo-event-listeners
-```
-
-| Package                         | Needed when                                                                               |
-|---------------------------------|-------------------------------------------------------------------------------------------|
-| `@quadnix/octo`                 | Always. The framework itself.                                                             |
-| `@quadnix/octo-build`           | Always. Provides the `octo` command.                                                      |
-| `@quadnix/octo-aws-cdk`         | You are deploying to AWS using our modules.                                               |
-| `@quadnix/octo-event-listeners` | You want the console output and the journal. The definition file names them by class.     |
-
-Install them at the same time and upgrade them the same way: the combination we support is the
-latest release of each, and [Package Versions](/docs/reference/package-versions) says what happens when they
-drift apart.
-
-Your `package.json` must declare `"type": "module"`, because Octo is ESM only. Calling it from a
-CommonJS codebase works, and is covered in
-<Link display="this blog post" id="blog" path="/octo-in-cjs" />, but that path is not regularly
-tested.
-
-Then write an `octo.yaml`, and create a directory for state to live in. [The Definition
-File](/docs/using-octo/the-definition-file) covers what goes in it.
+Your `package.json` must declare `"type": "module"`, because Octo is published as ESM only. Then
+write an `octo.yaml`, which [The Definition File](/docs/using-octo/the-definition-file) covers.

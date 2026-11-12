@@ -2,187 +2,111 @@
 title: The Lifecycle
 ---
 
-Working out what a change will do, and doing it, are usually the same command. Somebody types
-`apply`, reads what scrolls past, and answers a prompt while the process holding the plan waits for
-them. That works until the person who should read the plan is not the person at the keyboard, and
-until an approval has to live somewhere other than a terminal session.
+With most infrastructure tools, working out what a change will do and doing it happen in one
+command. Somebody runs `apply`, reads the plan as it scrolls past, and types yes. That works until
+the person who should read the plan is not the person at the keyboard, or until an approval has to
+happen in a pull request rather than in a terminal.
 
-Octo splits the work into four commands, each its own process:
+Octo splits the work into separate commands, so each one can run on its own, on a different machine,
+or with somebody's approval in between:
 
 ```bash
-npm run octo:generate                       # 1. intent   -> terragrunt module folders
-npm run octo:validate                       # 2. folders  -> a report against intent  (optional)
+npm run octo:generate    # your intent      -> Terraform
+npm run octo:validate    # the Terraform    -> a report on what would change
 
-LOCK_ID=$(npm run --silent octo:lock)       # steps 3 and 4 write shared state
-npm run octo:apply                          # 3. folders  -> real infrastructure
-npm run octo:commit                         # 4. outputs  -> octo state, and the lock is released
+npm run octo:lock        # nobody else may change the app until the commit
+npm run octo:apply       # the Terraform    -> real infrastructure
+npm run octo:commit      # what was created -> Octo's record, and the lock is released
 ```
 
-Nothing reaches the cloud before step 3, the first two need no permission to change anything, and a
-pipeline can put a human between any two of them.
-
-Steps 3 and 4 are the two that write shared state, so both require the **app lock**, which keeps
-two runs from writing at once. A commit that succeeds releases it, so a run that completes leaves
-nothing behind. [The app lock](/docs/reference/cli#the-app-lock) covers taking it, and finishing a
-run that died holding one.
+Nothing in your cloud account changes before `apply`, and the two commands before it need no
+permission to change anything.
 
 ```mermaid
 graph LR
 ;
-    intent["octo.yaml"] -->|generate| folders[".octo-tf/&lt;moduleId&gt;/"];
-    folders -->|validate| report["validate report"];
+    intent["octo.yaml"] -->|generate| folders[".octo-tf/"];
+    folders -->|validate| report["report"];
     folders -->|apply| cloud["cloud"];
     cloud -->|commit| state[".octo/"];
-    state -.->|the next run diffs against this| intent;
+    state -.->|the next run compares against this| intent;
 ```
 
-The dotted line is the part that makes the cycle a cycle. Octo does not read your cloud account to
-work out what exists; it reads what it recorded the last time it ran. The shop from [Shop
-Stack](/docs/getting-started/shop-stack) is the example throughout: a region, a receipts bucket, and
-a checkout server that can read and write it.
+The dotted line is what makes it a cycle. Octo does not scan your cloud account to learn what
+exists; it reads the record the last commit left, and compares your intent against that.
 
 ## Generate
 
-```bash
-octo generate
-```
+`generate` turns the definition file into Terraform, writing one folder per module under `.octo-tf`.
+It needs no credentials, it touches nothing in the cloud, and the same definition file always
+produces the same folders.
 
-Generate turns your definition file into Terraform: one Terragrunt folder per module, holding
-`main.tf`, `variables.tf`, `outputs.tf`, and `terragrunt.hcl`. It needs no credentials and touches
-nothing in the cloud, and the same definition file produces the same folders whatever ran before it.
+A mistake in the definition file stops it before any Terraform is written: a misspelled key, a
+module handed the wrong kind of input, or a reference to a module that is not there. Each error
+names the input it is about.
 
-It records your intent in `.octo/models.json` as it goes. There is no resource state yet, because
-nothing has been created.
-
-Three things about how it writes, all of which matter the first time you delete something:
-
-- Folders are overwritten in place, not wiped. `terraform.tfstate`, `.terragrunt-cache`, and any
-  folder Octo does not recognize survive a regenerate.
-- A module you removed from your intent has its folder emptied, keeping the Terraform block and the
-  providers but no resources. An empty configuration is what makes the next apply destroy the
-  infrastructure that folder holds.
-- Generate never deletes a folder. Deleting it would orphan whatever is in its state file. The
-  commit after the destroy deletes it, once its state holds nothing.
-
-If a module's inputs fail validation, generate throws before writing anything. A graph that does not
-hold together never becomes a folder.
+A module you removed from your intent keeps its folder, emptied of resources. That empty folder is
+what makes the next apply destroy what the module had built, and the commit after it deletes the
+folder.
 
 ## Validate
 
-```bash
-octo validate
-```
+`validate` plans every folder with Terraform and reports the plans against your intent. It answers
+two questions and keeps them apart: what will change because of what you asked for, and what
+changed that nothing you asked for explains, which is drift.
 
-Validate runs `terraform plan` on every folder itself, so there is no separate plan step, and then
-correlates each plan against Octo's own diff. It answers two questions, and keeps them apart:
+Validate reports; it does not judge. Drift and destroys are findings for you to read, and the only
+thing that fails the command is a folder Terraform could not plan. [Reading a Validate
+Report](/docs/using-octo/reading-a-validate-report) covers what a report contains.
 
-- What will change, and why. Including Terraform changes Octo did not ask for directly but can
-  attribute to something it did, such as a referenced resource whose identity moved.
-- What changed that your intent does not explain. That is drift, and it means somebody edited
-  infrastructure outside Octo.
+## Lock
 
-Validate is a report rather than a verdict. Drift and unexplained changes are findings to act on,
-not exit codes. The only thing that fails the command is being unable to read a plan at all.
+`lock` takes the app's lock and prints its ID. Apply and commit both require it, so two people can
+never change the same app at once, and the commit that ends the run releases it. Apply and commit
+find the lock on their own when it was taken in the same directory, so you rarely need the ID.
 
-The report carries a confidence level, and it changes how much the drift section is worth. [Reading
-a Validate Report](/docs/using-octo/reading-a-validate-report) covers it before you rely on one.
+A run that dies keeps its lock, and is finished rather than released. [Recovering a Failed
+Run](/docs/using-octo/recovering-a-failed-run) covers it.
 
 ## Apply
 
-```bash
-octo apply
-```
+`apply` is the only command that changes your infrastructure. It runs Terragrunt over the generated
+folders, which applies them in the order their dependencies need, and prints Terraform's progress
+as it goes. It never stops to ask for a yes.
 
-The only step that changes live infrastructure. It verifies the lock before it plans anything, so a
-run without one fails having done nothing.
+It stops for one thing: a destroy. Before it applies anything, it plans, and if the plan would
+destroy something it refuses and prints what, with the flag that approves each one. A destroy that
+loses data, a table's rows or a bucket's objects, says so on its line. [Destroying
+Infrastructure](/docs/using-octo/destroying-infrastructure) covers approving them.
 
-It runs `terragrunt run --all -- apply` over the directory, and the logging listener prints the
-output as it goes, because an ECS apply can run for tens of minutes and its progress is the only sign
-it is alive. Without `LoggingEventListener` in `listeners`, the apply prints nothing unless it fails
-or refuses a destroy.
-
-Terragrunt is given `-auto-approve`, so there is no prompt to answer. Octo puts its own gate in
-front instead: apply plans first, and refuses to run if anything would be destroyed. A destroy that
-takes data with it, the bucket's objects here, says so on its line.
-
-```text
-This apply would DESTROY:
-  [region-module] aws_internet_gateway.igw-eu-west-1 (delete)
-  [receipts-module] aws_s3_bucket.bucket-shop-receipts (delete) - the data it holds is lost with it
-
-Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --auto-approve to proceed!
-```
-
-`--auto-approve` skips that check, and it is required for every destroy, including one you meant.
-Only removing an [external resource](/docs/building-modules/create-an-external-resource#deletes-run-at-commit),
-such as an old image tag, goes through without it, since Octo deletes that at commit, and so does
-re-applying one whose action failed, which replaces only its placeholder. If
-a folder cannot be planned at all, apply also refuses, because it cannot say whether that folder
-would destroy something and will not guess. Either way the lock stays held: re-run the apply, or
-release it with `octo unlock --lockId $LOCK_ID` if you are not going ahead.
-
-[CLI](/docs/reference/cli#apply) lists every flag it takes.
+If the apply fails part way, it prints the command that records what it did build.
 
 ## Commit
 
-```bash
-octo commit
-```
+`commit` reads what the apply produced, the IDs, ARNs and endpoints only the cloud could know, and
+records them in `.octo/`. That record is what the next run compares against, and what other
+resources read when they need to point at these ones. Then it releases the lock.
 
-Commit reads what the apply produced, the ARNs and IDs and endpoints the provider handed back, and
-records them as [state](/docs/fundamentals/state). It is also the step that ends a run, so a commit
-that succeeds releases the app lock.
+Apply is plain Terragrunt and knows nothing of Octo, which is why reading the results back is a
+command of its own. A commit that is skipped leaves Octo believing none of it exists, and the next
+run proposes building it all again.
 
-It is all or nothing. It plans every folder first, and if a plan still holds changes or an expected
-output is missing, which is what a partial apply looks like, commit throws before touching state
-rather than writing half a record, and keeps the lock, so
-running it again once you have fixed the apply is safe. After an apply that failed and is not going
-to succeed as it stands, `--partial` records the half that was built and reports what it skipped.
-[Recovering a Failed Run](/docs/using-octo/recovering-a-failed-run) covers every way a run can stop
-short of its commit.
-
-:::warning[Do not skip it]
-Without a commit, the next run has no record that any of this exists and proposes creating all of it
-again.
-:::
+A commit records all of it or none of it. If a folder's apply did not finish, the commit refuses
+and keeps the lock, and `--partial` records the part that did.
 
 ## What each step touches
 
-|            | Cloud         | Model state | Resource state | Generated folders | App lock           |
-|------------|---------------|-------------|----------------|-------------------|--------------------|
-| `generate` |               | writes      |                | writes            |                    |
-| `validate` | reads a plan  |             |                | reads             |                    |
-| `apply`    | **writes**    |             |                | reads             | requires           |
-| `commit`   | reads outputs | writes      | writes         | reads             | requires, releases |
-
-Generate is the only step that runs without credentials of any kind, and the only one you can run
-freely while somebody else holds the lock.
+|            | Cloud         | Octo's record | Generated folders | Lock               |
+|------------|---------------|---------------|-------------------|--------------------|
+| `generate` |               | intent        | writes            |                    |
+| `validate` | reads a plan  |               | reads             |                    |
+| `lock`     |               |               |                   | takes              |
+| `apply`    | **writes**    |               | reads             | requires           |
+| `commit`   | reads outputs | everything    | reads             | requires, releases |
 
 ## In a pipeline
 
-The split is what makes gating possible. A pull-request job runs the two read-only steps and
-publishes the report. An apply job, after somebody has read it, applies.
-
-```yaml
-# On a pull request. No credentials that can change anything, and no lock.
-- run: npm run octo:generate
-- run: npm run octo:validate
-
-# Once a human has approved the report above.
-- run: npm run octo:generate
-- run: npm run octo:lock
-- run: npm run octo:apply
-- run: npm run octo:commit
-```
-
-Regenerate on the apply job rather than carrying the folders over from the pull-request job.
-Generate is deterministic and takes milliseconds, and doing it again guarantees the folders match
-the state as it is when the apply starts, not as it was when the report was written. [GitHub Actions
-Pipeline](/docs/techniques/github-actions-pipeline) has the complete workflow, including where the
-state directory has to live for any of this to be safe.
-
-## The commands you never run
-
-`octo run-action` and `octo get-response` are not part of the cycle. Terraform calls them itself,
-mid-run, for the kind of [resource](/docs/fundamentals/resources) it does not manage. Nothing is
-required of you: `validate` and `apply` set up what those callbacks need.
+The split is what makes a reviewed deploy possible. A job on the pull request runs `generate` and
+`validate` and publishes the report, with credentials that can only read. Once somebody has approved
+it, a second job runs all five commands with credentials that can change things. [GitHub Actions
+Pipeline](/docs/techniques/github-actions-pipeline) has the complete setup.

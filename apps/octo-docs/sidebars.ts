@@ -94,11 +94,6 @@ const sidebars: SidebarsConfig = {
           label: 'State',
           type: 'doc',
         },
-        {
-          id: 'fundamentals/shop-stack-explained',
-          label: 'Shop Stack Explained',
-          type: 'doc',
-        },
       ],
       label: 'Fundamentals',
       link: {
@@ -112,6 +107,11 @@ const sidebars: SidebarsConfig = {
         {
           id: 'using-octo/the-definition-file',
           label: 'The Definition File',
+          type: 'doc',
+        },
+        {
+          id: 'using-octo/building-on-other-apps',
+          label: 'Building on Other Apps',
           type: 'doc',
         },
         {
@@ -132,11 +132,6 @@ const sidebars: SidebarsConfig = {
         {
           id: 'using-octo/destroying-infrastructure',
           label: 'Destroying Infrastructure',
-          type: 'doc',
-        },
-        {
-          id: 'using-octo/what-octo-saves-and-when',
-          label: 'What Octo Saves and When',
           type: 'doc',
         },
         {
@@ -260,18 +255,8 @@ const sidebars: SidebarsConfig = {
           type: 'doc',
         },
         {
-          id: 'reference/aws-module-catalog',
-          label: 'AWS Module Catalog',
-          type: 'doc',
-        },
-        {
           id: 'reference/templates',
           label: 'Templates',
-          type: 'doc',
-        },
-        {
-          id: 'reference/package-versions',
-          label: 'Package Versions',
           type: 'doc',
         },
       ],

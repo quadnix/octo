@@ -2,10 +2,10 @@
 title: Shop Stack
 ---
 
-This page builds the shop, the application the rest of these pages refer back to. By the end it
-exists in your own AWS account: a network to run in, a bucket where the checkout service keeps the
-receipts customers upload, and permission for checkout to read and write that bucket and nothing
-else.
+This page builds the shop, the application the rest of these pages use as their example. By the
+end it exists in your own AWS account: a network to run in, a bucket where the checkout service
+keeps the receipts customers upload, and permission for checkout to read and write that bucket and
+nothing else.
 
 ```mermaid
 graph TD
@@ -22,26 +22,25 @@ graph TD
     checkout -. " read and write /uploads " .-> receipts;
 ```
 
-Five nodes, none of which mentions AWS. The work happens in two passes: the first four go in
-together and get applied, then checkout arrives on top of live infrastructure, which is where the
-dotted line turns into a policy.
+None of the five boxes mentions AWS. You build it in two passes: first the region and the bucket,
+then checkout on top of them, which is where the dotted line becomes a permission.
 
 :::info[Costs]
-Everything on this page is free to create in an empty AWS account: a VPC, an internet gateway, an S3
-bucket with nothing in it, and an IAM role. The teardown at the end removes all of it.
+Everything here is free to create: a VPC, an internet gateway, an empty S3 bucket and an IAM role.
+The teardown at the end removes all of it.
 :::
 
 ## The definition file
 
-Give the shop a project of its own, so it does not share `.octo/` state with anything else you have
-deployed:
+Give the shop a project of its own:
 
 ```bash
 npx @quadnix/octo-build create-app -t aws-s3-website -n shop
 cd shop
+rm -r website
 ```
 
-Then replace `octo.yaml` with this, and delete the `website/` directory the template wrote:
+Then replace `octo.yaml` with this:
 
 ```yaml title="octo.yaml"
 version: 1
@@ -52,7 +51,7 @@ env:
     value: "123456789012"      # your AWS account number
   - key: RECEIPTS_BUCKET_NAME
     kind: string
-    value: shop-receipts       # your own name, not this one
+    value: shop-receipts       # a name of your own
 
 terraform:
   requiredVersion: "1.6.0"
@@ -112,104 +111,34 @@ modules:
         - uploads
 ```
 
-Three values are yours. Your account number in `AWS_ACCOUNT_ID`, a `RECEIPTS_BUCKET_NAME` nobody has
-taken, because S3 bucket names are unique across the whole of AWS rather than within your account,
-and `spec.profile` if your credentials do not live under `default`.
+The file has five parts. `env` holds the values you change, `terraform` is the provider setup that
+would otherwise open every `.tf` file, and `settings` says where Octo keeps its state. `imports`
+names the module classes the file uses, and `modules` is the infrastructure itself. [The Definition
+File](/docs/using-octo/the-definition-file) covers each part.
 
-Four sections carry the whole file, and [The Definition File](/docs/using-octo/the-definition-file)
-covers each one properly. For now:
+The account module is handed the app the app module built, through `${{app-module.model.app}}`, and
+not the string `"shop"`. That is what makes the list a graph: the region knows its account, and
+the bucket knows its region, without anybody repeating an account number or a region name.
 
-- `terraform` is the provider setup that would otherwise sit at the top of every `.tf` file. One
-  entry per account and region you deploy into.
-- `imports` lists the module classes this project uses, and where to import them from.
-- `modules` is your infrastructure. Each entry loads one module under a `moduleId` of your choosing,
-  with the inputs that module's schema declares.
-- `${{...}}` is how one module receives what another produced. The account module
-  is handed the app that the app module built, not the string `"shop"`, and that is the difference
-  between a list of four entries in Terraform and a graph in Octo.
-
-## Generate
+## Generate and validate
 
 ```bash
 npm run octo:generate
+npm run octo:validate
 ```
 
-```text
-INFO: Started "generate" on "shop". {"appName":"shop","mode":"generate"}
-INFO: Wrote 2 terragrunt folder(s) to ".octo-tf". {"emptied":[],"outputDir":".octo-tf","written":["receipts-module","region-module"]}
-INFO: Finished "generate" in 5ms. {"appName":"shop","durationInMs":5,"mode":"generate","terraformInMs":0}
-```
-
-Two folders for four modules. Every module contributes to the graph, but only some of them have
-cloud resources to create:
-
-```mermaid
-graph LR
-;
-    m1["app-module"];
-    m2["account-module"];
-    m3["region-module"];
-    m4["receipts-module"];
-    f3[".octo-tf/region-module/"];
-    f4[".octo-tf/receipts-module/"];
-    m1 --- none1["nothing to create"];
-    m2 --- none2["nothing to create"];
-    m3 --> f3;
-    m4 --> f4;
-```
-
-An app is a name everything else hangs off, and an account is which credentials to use and which
-provider block to render into the other folders. Neither creates anything. The region and the bucket
-do.
-
-Look at what it wrote:
-
-```text
-.octo-tf/
-├── receipts-module/
-│   ├── main.tf
-│   ├── outputs.tf
-│   ├── terragrunt.hcl
-│   └── variables.tf
-└── region-module/
-    ├── ...
-```
+`generate` writes two folders of Terraform into `.octo-tf`, one for the region and one for the
+bucket. The app and the account create nothing in AWS, so they have no folder. The Terraform inside
+is ordinary, and it is committed with the change so a reviewer sees what the YAML turned into:
 
 ```hcl title=".octo-tf/receipts-module/main.tf"
-terraform {
-  required_version = ">= 1.6.0"
-  required_providers {
-    aws = {
-      source = "hashicorp/aws"
-    }
-  }
-}
-
-provider "aws" {
-  alias = "_123456789012-eu-west-1"
-  region = "eu-west-1"
-  allowed_account_ids = ["123456789012"]
-  profile = "default"
-}
-
 resource "aws_s3_bucket" "bucket-shop-receipts" {
   provider = aws._123456789012-eu-west-1
   bucket = "shop-receipts"
 }
 ```
 
-That is ordinary Terraform, with no Octo in it. You can read it and `terraform plan` it by hand, and
-it is checked into your repository so that a reviewer sees the resources a change produced next to
-the intent that produced them.
-
-## Validate
-
-```bash
-npm run octo:validate
-```
-
-This runs `terraform plan` on every folder and then reports the plans against what changed in your
-intent. It creates nothing.
+`validate` plans both folders and reports the plans against what you asked for:
 
 ```text
 shop — octo validate — changes (approximate)
@@ -233,59 +162,23 @@ WHAT WILL CHANGE
           + aws_s3_bucket.bucket-shop-receipts
 ```
 
-The three levels are what you asked for, what Octo decided that needs, and what Terraform will
-create, so you can start at "I added a region" and follow it down to
-`aws_internet_gateway.igw-eu-west-1` without leaving the report.
-
-It says approximate because your intent changed on this run. Once your infrastructure and your
-intent agree, planning becomes exact and the same command reports drift you did not cause. [Reading
-a Validate Report](/docs/using-octo/reading-a-validate-report) is the page for that.
+Each card starts at something you asked for, a region or a receipts service, and goes down to the
+Terraform resources it takes. The report calls itself approximate because the infrastructure does
+not exist yet; [Reading a Validate Report](/docs/using-octo/reading-a-validate-report#confidence)
+explains what that changes.
 
 ## Apply and commit
 
 ```bash
 npm run octo:lock
 npm run octo:apply
-```
-
-`octo lock` takes the app lock and prints its ID. Apply and commit are the two steps that write
-shared state, so both require it, which is what stops two people writing at once. The commit
-releases it, so you take it once per run and never think about it again.
-
-This is the only step that changes anything. The logging listener prints Terragrunt's own output as
-it arrives, because an apply can run for a long time and its progress is the only sign it is alive.
-At the end:
-
-```text
-INFO: ❯❯ Run Summary  2 units  6s {"command":"apply","processId":1,"stream":"stdout"}
-INFO:    ──────────────────────────── {"command":"apply","processId":1,"stream":"stdout"}
-INFO:    Succeeded    2 {"command":"apply","processId":1,"stream":"stdout"}
-INFO: Terraform "apply" finished in 6214ms. {"command":"apply","dir":"/home/you/shop/.octo-tf","durationInMs":6214,"exitCode":0}
-```
-
-Then record what happened:
-
-```bash
 npm run octo:commit
 ```
 
+The apply prints Terraform's progress as it goes and takes a few seconds here. The commit then
+records the values only AWS could know:
+
 ```text
-shop — octo commit — changes
-2026-08-19 01:38:44 UTC · 6ms octo · 4.5s terraform
-
-You added region=eu-west-1 (+1 other change). That created 3 new things.
-- 0 destroy   ± 0 replace   + 3 create   ~ 0 update
-
-WHAT CHANGED
-  + added region=eu-west-1  [region=eu-west-1,account=123456789012,app=shop | region-module | +2]
-      + vpc-eu-west-1
-          + aws_vpc.vpc-eu-west-1
-      + igw-eu-west-1
-          + aws_internet_gateway.igw-eu-west-1
-  + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      + bucket-shop-receipts
-          + aws_s3_bucket.bucket-shop-receipts
-
 WHAT OCTO RECORDED — values that moved
   @octo/s3-storage=bucket-shop-receipts Arn: - → arn:aws:s3:::shop-receipts
   @octo/vpc=vpc-eu-west-1 VpcArn: - → arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0d8d555c656b950ad
@@ -294,29 +187,20 @@ WHAT OCTO RECORDED — values that moved
   @octo/internet-gateway=igw-eu-west-1 InternetGatewayId: - → igw-046856f4d8c6a86dd
 ```
 
-The last block is what commit is for. Only AWS could say what the VPC's id is, and it said so to
-Terraform. Commit is the step that copies those answers back into Octo, so that the next run knows
-the bucket in your intent is that bucket in AWS. Apply is pure Terragrunt and has never heard of
-Octo, which is why reading the results back is a command of its own rather than the tail end of the
-apply.
+From now on, anything that needs to point at the bucket or the VPC reads these values from Octo's
+record rather than from a string somebody typed.
 
-Your bucket exists:
+## Give checkout access
 
-```bash
-aws s3 ls | grep shop-receipts
-```
-
-## Give checkout access to it
-
-Checkout needs to read and write the `uploads` prefix in the receipts bucket. Add the server to
-`octo.yaml`, under `imports`:
+Checkout needs to read and write the `uploads` folder of the receipts bucket. Add the server module
+to `imports`:
 
 ```yaml title="octo.yaml"
   - className: AwsEcsServerModule
     importPath: "@quadnix/octo-aws-cdk/modules/server/aws-ecs-server"
 ```
 
-and at the end of `modules`:
+and add checkout at the end of `modules`:
 
 ```yaml title="octo.yaml"
   - moduleId: checkout-server-module
@@ -331,13 +215,8 @@ and at the end of `modules`:
               accessPrefix: uploads
 ```
 
-There is no policy document in there, and no ARN. The server module is handed the receipts service
-itself, and `READ_WRITE` on a prefix in it. Which S3 actions that means is the server module's
-business.
-
-```bash
-npm run octo:generate && npm run octo:validate
-```
+There is no policy document in there, and no ARN. Checkout is handed the receipts service itself,
+and asks for `READ_WRITE` on one folder of it. Run `generate` and `validate` again:
 
 ```text
 You added server=checkout (+1 other change). That creates 5 new things.
@@ -355,83 +234,14 @@ WHAT WILL CHANGE
           + aws_s3_bucket_policy.bucket-shop-receipts-policy
 ```
 
-Five Terraform resources from those eleven lines, and they land in two different folders. Checkout's
-folder gets the role, the managed policy, and both attachments. The receipts folder gets a bucket
-policy naming that role. AWS wants the grant written on both sides, so the module that owns servers
-writes the role half and the module that owns buckets writes the bucket half, and one request
-produced both.
+One request produced five resources in two places. AWS wants an S3 grant written on both sides, so
+checkout's folder gets a role with a policy, and the receipts folder gets a bucket policy naming
+that role. The policy holds the S3 actions `READ_WRITE` means, confined to `uploads`, as somebody
+worked them out once inside the server module.
 
-```mermaid
-graph LR
-;
-    ask["s3: receipts, uploads, READ_WRITE<br/>on checkout-server-module"];
-    ask --> a[".octo-tf/checkout-server-module/<br/>IAM role, policy, 2 attachments"];
-    ask --> b[".octo-tf/receipts-module/<br/>bucket policy naming that role"];
-    a -. " role ARN, via terragrunt.hcl " .-> b;
-```
-
-The actions are in the generated file, if you want to see exactly what `READ_WRITE` bought:
-
-```hcl title=".octo-tf/checkout-server-module/main.tf"
-resource "aws_iam_policy" "iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4" {
-  provider = aws._123456789012-eu-west-1
-  name = "aws-ecs-server-s3-access-overlay-937a53bb02a4"
-  policy = jsonencode({
-    Statement = [{
-        Action = ["s3:GetObject", "s3:GetObjectAttributes", "s3:GetObjectTagging", "s3:GetObjectVersionAcl", "s3:GetObjectVersionAttributes", "s3:GetObjectVersionTagging"]
-        Effect = "Allow"
-        Resource = ["arn:aws:s3:::shop-receipts/uploads", "arn:aws:s3:::shop-receipts/uploads/*"]
-        Sid = "Allowreadfrombucketshopreceipts"
-      }, {
-        Action = ["s3:ListBucket"]
-        Effect = "Allow"
-        Resource = ["arn:aws:s3:::shop-receipts"]
-        Sid = "Allowlistfrombucketshopreceipts"
-        Condition = {
-          StringLike = {
-            "s3:prefix" = ["uploads", "uploads/*"]
-          }
-        }
-      }, {
-        Action = ["s3:PutObject", "s3:PutObjectTagging", "s3:DeleteObjectVersion", "s3:DeleteObject", "s3:DeleteObjectTagging"]
-        Effect = "Allow"
-        Resource = ["arn:aws:s3:::shop-receipts/uploads/*"]
-        Sid = "Allowwritefrombucketshopreceipts"
-      }]
-    Version = "2012-10-17"
-  })
-}
-```
-
-Six actions for read, three for write, and listing on its own. Listing is separate because
-`s3:ListBucket` is answered against the bucket rather than against an object, so the prefix it is
-confined to has to be written as a condition. Somebody worked that out once, inside the server
-module, and every service that ever asks for `READ_WRITE` gets the same answer.
-
-The two folders also have to be applied in a particular order, since the bucket policy names a role
-that does not exist yet. Nobody wrote that ordering down. Octo emitted it, into the receipts folder:
-
-```hcl title=".octo-tf/receipts-module/terragrunt.hcl"
-dependency "checkout-server-module" {
-  config_path = "../checkout-server-module"
-
-  mock_outputs = {
-    "iam-role-ServerRole-checkout-Arn" = "arn:aws:iam::000000000000:role/mock-role"
-  }
-  mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
-  mock_outputs_merge_strategy_with_state = "shallow"
-}
-
-inputs = {
-  iam_role_ServerRole_checkout_Arn = dependency.checkout-server-module.outputs["iam-role-ServerRole-checkout-Arn"]
-}
-```
-
-The `mock_outputs` block is what lets the receipts folder be planned before the role it names
-exists, and it is why the report above called itself approximate: each folder is planned on its own,
-against whatever its dependencies last produced.
-
-Apply and record it:
+The bucket policy names a role that does not exist yet, so the two folders have to be applied in
+order. Octo wrote that order into the generated Terraform, so the role is created first without
+anybody saying so.
 
 ```bash
 npm run octo:lock
@@ -441,9 +251,8 @@ npm run octo:commit
 
 ## Tear it down
 
-You remove infrastructure by removing it from your intent. Comment out the region, receipts, and
-checkout modules in `octo.yaml`, leaving the app and account modules in place, and run the same
-commands again:
+Comment out the region, receipts and checkout modules, leaving the app and the account, and run
+the lifecycle again:
 
 ```bash
 npm run octo:generate
@@ -453,18 +262,7 @@ npm run octo:apply -- --auto-approve
 npm run octo:commit
 ```
 
-Without `--auto-approve`, the apply refuses and shows you what it would have removed:
-
-```text
-This apply would DESTROY:
-  [checkout-server-module] aws_iam_role.iam-role-ServerRole-checkout (delete)
-  [receipts-module] aws_s3_bucket.bucket-shop-receipts (delete)
-  [region-module] aws_vpc.vpc-eu-west-1 (delete)
-  ...
-
-Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --auto-approve to proceed!
-```
-
-The commit at the end is not optional here either.
-[Destroying Infrastructure](/docs/using-octo/destroying-infrastructure) explains why, and what Octo
-does with a module folder whose module no longer exists.
+Without `--auto-approve`, the apply refuses and lists what it would remove, marking the bucket as
+one that takes its data with it. [Destroying
+Infrastructure](/docs/using-octo/destroying-infrastructure) covers reading that list and approving
+one destroy at a time.

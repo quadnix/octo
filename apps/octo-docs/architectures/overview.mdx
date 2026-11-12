@@ -1,0 +1,18 @@
+---
+title: Overview
+slug: /
+---
+
+Each page here builds one complete architecture on AWS, from an empty project to something
+answering on the internet. It names what you end up with and what it costs, gives you the whole
+`octo.yaml`, and then explains what Octo did for you along the way.
+
+The pages assume you have Octo installed and have deployed something with it once.
+[Installation](/docs/getting-started/installation) and [Static
+Website](/docs/getting-started/static-website) cover both in a few minutes.
+
+- [Zero-Cost API on Lambda](/architectures/zero-cost-api-on-lambda) runs an HTTP API as a Lambda
+  function behind CloudFront, with a DynamoDB table behind it. Every part of it bills per request,
+  so with no traffic it costs nothing to keep running.
+- [Website on CloudFront](/architectures/website-on-cloudfront) serves a static site over HTTPS from
+  a bucket nobody else can read, and drops the edge caches every time the files change.

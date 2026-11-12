@@ -99,26 +99,17 @@ destroy of a resource holding data, a table or a bucket, is marked `- the data i
 The refusal ends with one `--allowDestroy '<folder>/<address>'` per destroy; pass the ones you mean
 and the apply lets exactly those through, refusing any other.
 
-A resource `generate` moved into another module folder, because its `moduleId` was renamed, has its
-Terraform state moved into the new folder before the plan, so it is not listed. Only the apply checks
-that move into the state provider; a plan or a validate runs on it and puts the state back.
-
 An apply that fails part way prints the `octo commit --partial` that records what it did build,
 with this run's directory and lock ID already in it. A run that fails before applying anything does
 not, because there is nothing to record.
 
-It runs without a time limit unless `--timeoutInMs` gives it one. How long a stack legitimately
-takes is a fact about that stack, and a limit that fires part way through leaves infrastructure
-half changed, which is worse than an apply that took longer than you expected. The limits that
-belong here are your CI job's own, and the terminal you can interrupt. `validate` and `commit` only
-read, so both keep the sixty-minute default that ends a hang.
+It runs without a time limit unless `--timeoutInMs` gives it one, because a limit that fires part
+way through leaves infrastructure half changed.
 
 ```bash
 npm run octo:apply -- --auto-approve
 ```
 
-`octo apply --help` prints the flag as `--autoApprove`, which is the same flag. Yargs accepts either
-spelling, and these pages use the hyphenated one because it matches Terraform's.
 
 ### commit
 
@@ -168,7 +159,7 @@ Fails if a lock is already held, naming the ID that holds it. Nothing else runs,
 stops before it reads state or plans anything. With
 [`RemoteStateProvider`](/docs/techniques/state-providers#remote-state) it also fails when another
 run finished after your `generate`, so there `generate` comes first. It also fails while the state
-directory holds [journal](/docs/using-octo/what-octo-saves-and-when#the-journal) files a released
+directory holds [journal](/docs/techniques/events-and-listeners#the-journal) files a released
 lock could not archive, naming them.
 
 | Flag       |                                                               |
@@ -304,10 +295,8 @@ Its stdout carries only the action's JSON result, because Terraform reads it as 
 response. Octo's own listeners are routed to stderr for this command.
 
 What the action produced is recorded against the resource as soon as it succeeds, and `octo commit`
-folds that record into the resource graph and clears it. The record is also what keeps the action to
-one run: Terraform never updates a `null_resource` in place, so a changed trigger destroys and
-recreates it and the provisioner is invoked twice for one change. The second invocation finds the
-work already done and returns what the first produced.
+folds that record into the resource graph and clears it. Running it twice for the same change does
+the work once.
 
 ### get-response
 
@@ -323,20 +312,6 @@ It reads Octo state and nothing else: no modules are composed and nothing is cal
 makes it safe during a plan. The response comes from what `octo run-action` recorded when the commit
 has not folded it in yet, and from the committed resource graph after that. A resource that has
 neither is an error, and the plan or apply that asked for it fails with that error.
-
-### build
-
-A small job runner, unrelated to the infrastructure lifecycle. It reads a `build.yml` describing
-jobs and their dependencies, and runs them with a concurrency limit.
-
-| Flag                    |  |                                                                    |
-|-------------------------|--|--------------------------------------------------------------------|
-| `-b`, `--buildFilePath` |  | The build file, relative to `sourcePath`. Defaults to `build.yml`. |
-| `-s`, `--sourcePath`    |  | The project source. Defaults to `.`.                               |
-| `-c`, `--concurrency`   |  | How many jobs at once. Defaults to 5.                              |
-| `--dryRun`              |  | Resolve the jobs without running them.                             |
-| `--logsDir`             |  | Write each job's log to this directory.                            |
-| `--timeout`             |  | Overall limit, in minutes. `0` for none.                           |
 
 ## Environment
 

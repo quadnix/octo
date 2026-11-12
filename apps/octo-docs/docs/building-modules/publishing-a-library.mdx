@@ -93,8 +93,8 @@ match.
 List `@quadnix/octo` as a normal dependency, through a tilde range on the major and minor you build
 against, which is what `@quadnix/octo-aws-cdk` does. Move it with each Octo release. A library that
 holds its consumers on an older release than the one their application installs is how a project
-ends up with two copies of the framework running at once, which
-[Package Versions](/docs/reference/package-versions#one-copy-of-the-framework) covers.
+ends up with two copies of the framework running at once, and constructs registered in one copy
+are never found by the other.
 
 If you build on top of another Octo library, for example your modules take a region from
 `@quadnix/octo-aws-cdk`, depend on it only for the anchor schema. Importing
@@ -110,8 +110,9 @@ definition file that loads it. Adding an optional input is safe.
 
 **An anchor schema.** Removing a property or changing its type breaks every module that matched on
 it, and the failure is a lookup returning nothing rather than a compile error, which is worse.
-Adding a property is safe. When you have to change one, [schema
-translation](/docs/techniques/schema) is what keeps existing consumers working during the migration.
+Adding a property is safe. When you have to change one, publish the
+old and the new side by side for a release, as
+[Schema](/docs/techniques/schema#when-a-shape-has-to-change) describes.
 
 **A resource ID.** This one does not look like an API and is the most expensive. Resource IDs derive
 from module inputs, and Octo uses them as identity, so changing how one is built means every

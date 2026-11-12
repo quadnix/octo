@@ -43,9 +43,9 @@ needs a `@Factory` alongside it.
 
 ## The stream
 
-Sixty-one event classes, in eleven families. You rarely want a specific one; you want a family.
-`ModuleEvent` and `ActionEvent` are emitted as they are; every other family is abstract, so you
-listen for it and Octo emits its members.
+Events come in families, and you usually want a family rather than one event. `ModuleEvent` and
+`ActionEvent` are emitted as they are; every other family is abstract, so you listen for it and Octo
+emits its members. [The API](/sdk/octo) lists every event and its payload.
 
 | Family               | Emitted when                                                                                                                                                                                                                     |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -92,16 +92,45 @@ There is no way to name your own listener class from `octo.yaml` today; the defi
 
 ## The journal
 
-`JournalEventListener` records every Octo event of every `octo` command into your state directory,
-failures included, along with everything Terraform printed and a copy of each state file a command
-wrote. Octo's state says what your infrastructure is now; the journal says how it got there. It is
-present when `listeners` names it, and absent otherwise, like the other two.
+The terminal that ran a command is often gone by the time somebody needs to know what it did: a CI
+job is cleaned up, a laptop is closed. `JournalEventListener` keeps the record on disk instead. It
+writes every event of every command into your state directory, failures included, along with
+everything Terraform printed and a copy of each state file the command wrote. Octo's state says
+what your infrastructure is now, and the journal says how it got there.
 
-Each command writes its own files, and the commands of one lock are kept together: the `generate`
-and `validate` before it, and everything up to the `commit` or `unlock` that releases it. When the
-lock is released, the files move into a folder named after the lock ID.
-[What Octo Saves and When](/docs/using-octo/what-octo-saves-and-when#the-journal) follows the files
-through a change, and says when each is written.
+Each command writes a few files into `.octo/`, named after the command and an ID that starts with
+the time it started, so they sort in order:
+
+```text
+journal.1791692243700-a690d91d.generate.json
+journal.1791692244187-30dd727f.validate.json
+journal.1791692244187-30dd727f.validate.terraform.json
+journal.1791692253700-032b3e64.lock.json
+```
+
+The `.terraform.json` file holds what each Terraform and Terragrunt process printed, as it printed
+it. A long apply saves its journal every ten seconds, so a run that was killed keeps what it had
+done up to then.
+
+When the lock is released, the files of that change move together into
+`.octo/archives/<commitId>/`, beside a copy of the state the change left. A change that needed
+three tries at `apply` has all three in its folder. Archives are never deleted for you.
+
+Every file is JSON, so [jq](https://jqlang.org) reads it. The error a command failed with, and the
+next command it suggested, if it had one:
+
+```bash
+jq -r '.entries[]? | select(.type == "CommandFailedEvent") | .payload.error.message, .payload.nextStep // empty' .octo/journal.*.json
+```
+
+The journal is gitignored in a new project. It records each module's inputs as given, so a secret
+passed as an input is in it in plain text. Nothing in Octo reads it back, and deleting it changes
+nothing about your infrastructure.
+
+To read the files from code, their shapes are published as TypeScript types in
+[`@quadnix/octo-event-listeners/types`](/sdk/octo-event-listeners-types), and
+[`@quadnix/octo-event-listeners/wording`](/sdk/octo-event-listeners-wording) prints an entry as the
+terminal printed it.
 
 ## Emitting your own
 

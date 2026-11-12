@@ -6,9 +6,7 @@ Starting from an empty definition file means knowing which modules exist, which 
 takes, and which order they have to run in. A template is a working stack that already answers all
 three, so the first thing you do is change something rather than assemble something.
 
-There are two sets, and they are for different moments.
-
-## Scaffold templates
+## Starting a project
 
 ```bash
 npx @quadnix/octo-build create-app -t <template> -n <app-name>
@@ -94,52 +92,10 @@ streams, and a TTL attribute. Four modules, and the interesting part is the comm
 generated definition file, which mark which of those can change on a live table and which recreate
 it.
 
-## The reference suites
+## More complete stacks
 
-`@quadnix/octo-templates` in the Octo repository holds the three stacks above as end-to-end test
-suites, and three more that have no scaffold. They are not something you install; they are where the
-templates are actually verified, and they run the real lifecycle against a real AWS account.
-
-Every suite runs the `octo` binary against an `octo.yaml` of its own, the way you would. A case that
-changes an input writes a copy of that file with the one edit, runs the lifecycle on it, and reads the
-report `validate` printed, so what a suite checks is what you would read before an apply.
-
-They are worth reading for the things a definition file cannot show. `aws-ecs-server` applies its
-stack once, then breaks it from outside Octo and checks that validate reports the drift and the next
-apply repairs it. It then plans one input change at a time against the live stack, and checks that
-each touches only what it has to: in place where AWS allows it, replaced where it does not. Its stack
-runs the container in a public subnet with no NAT gateway, which keeps the suite to minutes; the
-scaffold above has one. `aws-dynamodb-service` adds and removes an index on a live table and checks
-the items written before are still there, then shows apply refusing to destroy the table until it is
-named.
-
-The three below each hold an [external resource](/docs/building-modules/create-an-external-resource):
-Terraform shells back out to a second `octo` process mid-apply.
-
-`aws-ecr-image` publishes container images into ECR and needs Docker as well as an AWS account. It
-carries a second definition file alongside its own, `octo-ecs.yaml`, where a version and an ECS
-service running that version are declared together and created by one apply.
-
-`aws-cloudfront-website` serves a private bucket through a CloudFront distribution, and its external
-resource is the invalidation that drops what the edge locations are holding when the published files
-change. It is the slowest suite here — a distribution takes minutes to create and longer to delete —
-so it asks its questions of one live distribution rather than creating several: a re-apply that has
-to change nothing, a content change that has to invalidate exactly once, and a price class edit that
-has to come back with the same distribution id.
-
-`aws-lambda-api` publishes one image and runs it on Lambda as three functions, in a serverless
-region, two of them behind a CloudFront distribution. It needs Docker, and builds the image for
-`arm64`, the processor the functions are declared to run on. It calls a function's URL with a signed
-request, calls it again through the distribution, and changes an environment variable to see the
-function answer differently. One function streams a response past Lambda's 6 MB buffered limit. Another
-is not behind the distribution and its URL admits no one, so the only way in is the IAM statements
-the first function's server grants: the suite calls through them, then takes the invoke away and sees
-the call refused. Its servers and deployments create nothing; each execution creates its function, its
-URL, and the role it runs as.
-
-If you are writing modules of your own, these are the closest thing to a worked example of testing
-them against something real. [Testing a Module](/docs/building-modules/testing-a-module) is the page
-for that.
+The [Architectures](/architectures) pages build larger stacks end to end, such as an API on Lambda
+behind CloudFront, each with its whole definition file.
 
 ## Your own
 

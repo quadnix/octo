@@ -8,9 +8,7 @@ mistake surfaces when the provider rejects it, partway through an apply. So the 
 somebody else's module is to read its source, which is not much better than not using it.
 
 Octo modules are wired by handing over nodes. The shop's storage module is not given a region ID, it
-is given the region, and its schema states what it will accept. This page is what that looks like in
-practice: connecting modules, running one twice, replacing one, and what happens when a connection
-is wrong.
+is given the region, and its schema states what it will accept.
 
 ## Handing over a node
 
@@ -130,14 +128,13 @@ Nothing downstream changes. The receipts module is still handed
 because neither was ever given an ID. They were handed a region, and both region modules publish
 the same `AwsRegionAnchor`.
 
-What actually differs after the swap is worth being precise about. The generated `region-module/`
-folder is the same VPC and internet gateway, because both modules define a region as one VPC. The
-change is in what the region advertises: its anchor now lists two availability zones instead of one,
-and that is what a subnet module reads when it decides where it can place itself.
+After the swap, the generated `region-module/` folder holds the same VPC and internet gateway,
+because both modules define a region as one VPC. What changes is what the region advertises: its
+anchor now lists two availability zones instead of one, and a subnet module reads that when it
+decides where it can place itself.
 
-The honest limit is that on live infrastructure this is still a migration. Octo will tell you
-exactly what gets created, replaced, and destroyed, and it does not sequence that transition for
-you.
+On live infrastructure this is still a migration. Octo tells you exactly what gets created,
+replaced, and destroyed, and leaves the order of that transition to you.
 
 ## Mixing libraries
 
@@ -147,9 +144,8 @@ region module you wrote in-house works with our storage module, provided it publ
 `AwsRegionAnchor`.
 
 That is also the constraint. Composition works when the two sides agree on an anchor schema, and
-there is no automatic bridge when they do not. If your region publishes `AcmeRegionAnchor` and a
-module wants `AwsRegionAnchor`, you either publish both anchors from your region, or register a
-[schema translation](/docs/techniques/schema) between them.
+nothing bridges them when they do not. If your region publishes `AcmeRegionAnchor` and a module
+wants `AwsRegionAnchor`, your region publishes both.
 
 ## When a connection is wrong
 

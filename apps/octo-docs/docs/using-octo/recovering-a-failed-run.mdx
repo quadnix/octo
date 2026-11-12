@@ -17,7 +17,7 @@ What to do depends on where the run stopped, and the terminal tells you which:
 | No error at all: the terminal closed, you pressed Ctrl-C, the machine restarted, a CI job was cancelled | [The run died](#the-run-died)           |
 
 When the terminal is gone, as it is once a CI job is cleaned up, the
-[journal](/docs/using-octo/what-octo-saves-and-when#the-journal), if your definition file lists it,
+[journal](/docs/techniques/events-and-listeners#the-journal), if your definition file lists it,
 still holds each command's error, what to run next where the command knew it, and everything
 Terraform printed.
 

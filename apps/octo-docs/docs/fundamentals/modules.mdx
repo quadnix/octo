@@ -46,22 +46,16 @@ alternative is finding out partway through an apply with half a stack standing.
 
 ## Order
 
-The `moduleId` is yours to pick, and it does two things: it scopes everything that instance
-produces, and it names the folder that instance generates. Renaming it renames the folder, and Octo
-carries the Terraform state of everything in it across, so nothing is rebuilt. Each module needs an id of its own, and
-an id cannot contain a dot, since a reference such as `${{region-module.model.region}}` is read by
-splitting it on dots. Load the same class twice under two IDs and you get two independent instances,
-which is how the shop would get several subnets out of one subnet module.
+The `moduleId` is yours to pick. It names the folder of Terraform the instance generates, and
+everything the instance produces is recorded against it. Load the same class twice under two IDs
+and you get two independent instances, which is how the shop would get several subnets out of one
+subnet module.
 
-Modules run in the order the definition file lists them, and that order matters for one reason: a
-module can only be handed something an earlier module has already built. The region module runs
-before the storage module because the storage module is handed the region. Instances of one class
-run together, where the first of them is listed, so whatever any of them is handed has to be listed
-above the first one.
-
-What happens in what order during an apply is decided by the
-[dependencies](/docs/fundamentals/dependencies) between nodes, not by this list. Module order
-decides who can see whom.
+Modules run in the order the definition file lists them, because a module can only be handed
+something an earlier one has already built: the region module comes before the storage module that
+is handed the region. [Composing Modules](/docs/using-octo/composing-modules#order) covers the
+details. The order things are created in during an apply is a separate matter, decided by the
+[dependencies](/docs/fundamentals/dependencies) between them.
 
 ## Where a swap stops
 

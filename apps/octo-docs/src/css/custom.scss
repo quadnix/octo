@@ -105,3 +105,23 @@ body.octo-landing .navbar .clean-btn {
 body.octo-landing .navbar__link:hover {
   color: var(--landing-accent);
 }
+
+/* The navbar's link into the Octo app, drawn as a button so it reads as the way in. */
+.navbar-app-button {
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 6px;
+  color: var(--ifm-color-primary);
+  font-weight: 600;
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.9rem;
+
+  &:hover {
+    background-color: var(--ifm-color-primary);
+    color: #fff;
+    text-decoration: none;
+  }
+
+  svg {
+    display: none;
+  }
+}

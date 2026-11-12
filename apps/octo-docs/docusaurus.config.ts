@@ -21,6 +21,20 @@ const config: Config = {
   plugins: [
     'docusaurus-plugin-sass',
     [
+      '@docusaurus/plugin-content-docs',
+      {
+        editUrl: (params: { docPath: string }): string => {
+          const body = `Doc+Path:+\`${params.docPath}\``;
+          return `https://github.com/quadnix/octo/issues/new?labels=octo-docs,documentation&body=${body}`;
+        },
+        id: 'architectures',
+        path: 'architectures',
+        routeBasePath: 'architectures',
+        sidebarCollapsed: false,
+        sidebarPath: './sidebars-architectures.ts',
+      },
+    ],
+    [
       require.resolve('./plugins/typedoc-api/lib'),
       {
         gitRefName: 'main',
@@ -100,8 +114,16 @@ const config: Config = {
               to: '/docs/introduction',
             },
             {
+              label: 'Architectures',
+              to: '/architectures',
+            },
+            {
               label: 'Blog',
               to: '/blog',
+            },
+            {
+              href: 'https://octo.quadnix.com/ui/',
+              label: 'Octo App',
             },
           ],
           title: 'Resources',
@@ -145,6 +167,13 @@ const config: Config = {
           type: 'docSidebar',
         },
         {
+          docsPluginId: 'architectures',
+          label: 'Architectures',
+          position: 'left',
+          sidebarId: 'architecturesSidebar',
+          type: 'docSidebar',
+        },
+        {
           label: 'SDK',
           position: 'left',
           to: '/sdk',
@@ -157,6 +186,12 @@ const config: Config = {
         {
           href: 'https://github.com/quadnix/octo',
           label: 'GitHub',
+          position: 'right',
+        },
+        {
+          className: 'navbar-app-button',
+          href: 'https://octo.quadnix.com/ui/',
+          label: 'Sign in',
           position: 'right',
         },
       ],

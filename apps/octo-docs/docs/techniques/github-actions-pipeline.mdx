@@ -151,8 +151,7 @@ provider, so the job needs a role. Give it one that can only read.
 exists now, not against whatever was on the branch when it was cut.
 
 Terragrunt is installed by hand because the action Gruntwork publishes for it runs in a container,
-which leaves nothing on the runner for the steps below to call. Expect a run to download a few
-hundred megabytes of tooling and cache none of it.
+which leaves nothing on the runner for the later steps to call.
 
 ## 3. Applying
 
@@ -304,11 +303,6 @@ jobs:
         if: steps.apply.outcome != 'success'
         run: exit 1
 ```
-
-The `--` in front of `--lockId` is npm's, and belongs only to npm. `pnpm run` hands it to the script
-instead of consuming it, and it then terminates the CLI's own options, so the flag behind it is
-parsed as a positional and silently ignored: `octo apply` fails asking for the lock id it was just
-given. On pnpm the separator comes out: `pnpm run octo:apply --lockId "$LOCK_ID"`.
 
 A comment workflow always runs the copy of itself that is on `main`, never the one on the branch it
 was asked to apply, so a pull request cannot change the checks it is about to go through. The checks
