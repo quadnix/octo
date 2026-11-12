@@ -1,0 +1,42 @@
+---
+title: Working with an Agent
+---
+
+An AI agent can run Octo for you: write the change into `octo.yaml`, run the lifecycle, read the
+validate report with you, and work out why a run failed. What it needs is the Octo MCP server, which
+gives the agent the documentation of the exact Octo version your project installed, signs it in to
+Octo, and runs your project's own CLI.
+
+## Add Octo to your agent
+
+The server runs on your machine, and your agent starts it. In Claude Code:
+
+```sh
+claude mcp add octo -- npx -y @quadnix/octo-mcp
+```
+
+Any agent that speaks MCP takes the same command, `npx -y @quadnix/octo-mcp`, in its own MCP
+settings.
+
+## Sign in
+
+Your agent signs in when it first needs remote state. It opens a page in Octo and shows you a code.
+There you sign in, pick one of your [Personal Access Tokens](/docs/techniques/state-providers#remote-state),
+and approve the code. Then go back to your agent and tell it you are done.
+
+The agent now acts as that token, and your project's CLI does too when the agent runs it. Approving
+replaces the token's session, so anything else using that token signs in again. A token made for the
+agent alone avoids that.
+
+The session is kept in `~/.config/octo/credentials.json`, readable by you alone, until the token
+expires. Ask the agent to sign out to forget it.
+
+## What the agent does
+
+The agent asks before anything is deleted. When a validate report lists a `DELETE` or a `REPLACE`,
+the agent shows it to you and waits for your answer before it passes `--allowDestroy`. An agent that
+can put a question to you itself asks you there.
+
+Everything else follows the [lifecycle](/docs/getting-started/the-lifecycle): the agent changes
+infrastructure only through `octo.yaml` and the CLI, and reads the journal when a command fails. It
+can also open the graph of your app's newest state in the Octo web app.

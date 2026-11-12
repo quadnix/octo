@@ -14,12 +14,14 @@ ascii
 aws
 awslogs
 awsvpc
+axios
 balancer
 balancers
 bool
 brotli
 buildx
 cdk
+changelog
 cidr
 cipheriv
 cjs
@@ -104,6 +106,7 @@ lsi
 lstat
 marshall
 matcher
+mcp
 mdx
 mjs
 mkdtemp

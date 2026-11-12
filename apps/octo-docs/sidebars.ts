@@ -144,6 +144,11 @@ const sidebars: SidebarsConfig = {
           label: 'Troubleshooting',
           type: 'doc',
         },
+        {
+          id: 'using-octo/working-with-an-agent',
+          label: 'Working with an Agent',
+          type: 'doc',
+        },
       ],
       label: 'Using Octo',
       link: {

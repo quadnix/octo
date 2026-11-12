@@ -1,0 +1,82 @@
+{
+  "bin": {
+    "octo-mcp": "./dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "~1.32.2",
+    "@quadnix-private/octo-backend-account-service-sdk": "~0.0.2",
+    "@quadnix-private/octo-backend-state-management-service-sdk": "~0.0.2",
+    "axios": "~1.12.2",
+    "js-yaml": "~4.1.0",
+    "zod": "~4.6.7"
+  },
+  "description": "Octo-MCP is the MCP server that teaches an AI agent Octo, signs it in to Octo, and runs the installed Octo CLI for it.",
+  "devDependencies": {
+    "@quadnix/octo-event-listeners": "~0.2.2",
+    "@types/js-yaml": "~4.0.9"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": "./dist/index.js",
+  "files": [
+    "dist",
+    "!dist/tsconfig.build.tsbuildinfo",
+    "package.json"
+  ],
+  "jest": {
+    "coverageDirectory": "./coverage",
+    "extensionsToTreatAsEsm": [
+      ".ts"
+    ],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "moduleNameMapper": {
+      "(.+)\\.js": "$1"
+    },
+    "passWithNoTests": true,
+    "preset": "ts-jest/presets/default-esm",
+    "rootDir": ".",
+    "testEnvironment": "node",
+    "testRegex": ".*spec\\.ts$",
+    "transform": {
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "useESM": true
+        }
+      ]
+    }
+  },
+  "main": "./dist/index.js",
+  "name": "@quadnix/octo-mcp",
+  "nx": {
+    "tags": [
+      "scope:octo-mcp"
+    ]
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node ../../apps/octo-docs/scripts/write-package-docs.mjs .",
+    "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
+    "check:types": "tsc --noEmit -p tsconfig.json",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\"",
+    "lint": "eslint .",
+    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest --testRegex=\"\\.spec.ts$\"",
+    "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --coverage --testRegex=\"\\.spec.ts$\"",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
+    "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --testRegex=\"\\.e2e-spec.ts$\"",
+    "test:integration": "NODE_OPTIONS=--experimental-vm-modules jest --testRegex=\"\\.ispec.ts$\"",
+    "test:watch": "jest --watch"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.0.0"
+}
