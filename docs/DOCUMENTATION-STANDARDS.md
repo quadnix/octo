@@ -31,6 +31,25 @@ justification: a working result the shop cannot show, on a page nothing else bui
 
 ---
 
+## Lean pages
+
+- **Teach the straight path.** A page shows how to do the thing, in the order the reader does it.
+  The reader did not come for every exception, limit and internal mechanism, and a page that
+  explains them all buries the one they needed.
+- **No catalogs.** Never list every module, every event, every file or every flag on a prose page.
+  Show the one the reader uses and link [the API](/sdk) for the rest. A page that lists everything
+  we have built is our inventory, not the reader's guide.
+- **One fact, one place.** Every fact has one home page, and every other page links to it. Before
+  writing a paragraph, find the page that owns its subject.
+- **A detail lives where the reader meets it.** Terraform's wait for a new IAM role belongs where a
+  reader hits that failure, not on the page about project structure. Ask where somebody would look
+  when this detail bites them, and put it there.
+- **Read like prose.** Paragraphs carry an idea from start to finish. No sentence ends abruptly, and
+  no paragraph switches subject halfway through. The reader should enjoy reading it, not decode it.
+- **Architectures** are a section of their own, at `/architectures`. Each page builds one complete
+  architecture end to end, gives its whole `octo.yaml`, says what it costs, and then explains what
+  Octo did for the reader. Build each one from a template the e2e suites prove.
+
 ## What a page is allowed to contain
 
 Every page is one of four kinds, and the kind decides what may go on it. A page that mixes two
@@ -88,9 +107,11 @@ now come out different — and then by re-capturing, never by hand-editing.
 |----------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | A key in `octo.yaml` — `octo-v1.schema.json`, `yaml-definition.utility.ts`                                                       | `using-octo/the-definition-file`             | `getting-started/shop-stack`, `getting-started/static-website`, and the `techniques/` page owning that key                                         |
 | A CLI command, its flags, or what it prints — `octo-build/src/commands`                                                          | `reference/cli`                              | `getting-started/the-lifecycle`, `getting-started/installation`, `using-octo/destroying-infrastructure`, `techniques/github-actions-pipeline`      |
-| An `octo-aws-cdk` module, its name, or its inputs                                                                                | `reference/aws-module-catalog`               | `getting-started/shop-stack`, `fundamentals/shop-stack-explained`                                                                                  |
+| An `octo-aws-cdk` module, its name, or its inputs                                                                                | the module's JSDoc, at `/sdk/octo-aws-cdk`   | `getting-started/shop-stack`, every `architectures/` page using it                                                                                 |
 | A template in `octo-templates`                                                                                                   | `reference/templates`                        | `getting-started/static-website`                                                                                                                   |
-| How the packages are versioned, or which combinations of them are supported — `nx.json`                                          | `reference/package-versions`                 | `getting-started/installation`, `building-modules/publishing-a-library`                                                                            |
+| How the packages are versioned, or which combinations of them are supported — `nx.json`                                          | `getting-started/installation`               | `building-modules/publishing-a-library`                                                                                                            |
+| `extends` or `stores` in `octo.yaml`                                                                                             | `using-octo/building-on-other-apps`          | `using-octo/the-definition-file`                                                                                                                   |
+| The journal, its files, or what it records                                                                                       | `techniques/events-and-listeners#the-journal` | `getting-started/project-structure`                                                                                                               |
 | The validate report's shape or rendering — `validate.mode.ts`, `octo-event-listeners`                                            | `using-octo/reading-a-validate-report`       | `getting-started/the-lifecycle`, `getting-started/shop-stack`, `using-octo/troubleshooting`                                                        |
 | A state provider or what it writes — `state-management/`                                                                         | `techniques/state-providers`                 | `fundamentals/state`, `getting-started/project-structure`                                                                                          |
 | An event or listener                                                                                                             | `techniques/events-and-listeners`            | `using-octo/the-definition-file`                                                                                                                   |
@@ -105,7 +126,7 @@ now come out different — and then by re-capturing, never by hand-editing.
 | What the `create-app` scaffold writes into a new project — `octo-build/.../generators/app/templates`                             | `getting-started/project-structure`          | `getting-started/static-website`, which reproduces the scaffold's files as the reader will find them                                               |
 | A user-facing error message, new or reworded                                                                                     | `using-octo/troubleshooting`                 | —                                                                                                                                                  |
 | What a run that stops before its commit leaves behind, or how one is finished — the lock, `commit`, the Terraform state check-in | `using-octo/recovering-a-failed-run`         | `reference/cli`, `using-octo/troubleshooting`, `techniques/github-actions-pipeline`                                                                |
-| A first of its kind in `octo-aws-cdk`, e.g. its first external resource                                                          | `reference/aws-module-catalog`               | `fundamentals/how-octo-works`, `techniques/state-providers`, and whatever else grep finds asserting the old set                                    |
+| A first of its kind in `octo-aws-cdk`, e.g. its first external resource                                                          | `fundamentals/resources`                     | `fundamentals/how-octo-works`, `techniques/state-providers`, and whatever else grep finds asserting the old set                                    |
 
 Two pages are deliberately absent. `introduction.mdx` and `why-octo.mdx` argue from problems rather
 than from surfaces, so a surface change never reaches them; they change when the argument does.
@@ -452,8 +473,8 @@ For pages the reader runs, not only reads.
   requirement the reader has to meet and it comes from the code: Node 20 or newer, Terraform 1.6 or
   newer from `terraform.requiredVersion`, Terragrunt 0.78 for `run --all`. Floors move rarely, and
   when one does, `getting-started/installation` owns it. The numbering scheme is not a version
-  either: `reference/package-versions` owns which combinations of our packages are supported, and says it
-  as `major.minor.patch` and `0.x.y` rather than as a release anybody has to re-check.
+  either: `getting-started/installation` owns which combinations of our packages are supported, and says
+  it as "the latest release of each" rather than as a release anybody has to re-check.
 - Count before you write a number. "Ten modules", "seventy-seven exports", "around forty events"
   are claims, and three of them were wrong at once because each was written from memory of the
   source rather than from the source. `grep -c`, or count the keys, every time.
