@@ -4,6 +4,9 @@ import {
   createClient as createStateManagementServiceClient,
 } from '@quadnix/octo-backend-state-management-service-sdk';
 import axios, { type AxiosResponse } from 'axios';
+import { AnswerUtility } from '../answer/answer.utility.js';
+import { CredentialUtility } from '../credential/credential.utility.js';
+import type { ProjectStateProvider } from '../project/project.utility.js';
 
 /**
  * Where each environment of Octo is reached: its backend, through the SDKs, and its web app.
@@ -31,6 +34,32 @@ export class BackendUtility {
       axios: axios.create({ validateStatus: () => true }),
       env: environment,
     });
+  }
+
+  /**
+   * Who holds the app's lock, as one line, for remote state this machine is signed in to.
+   */
+  static async describeLock(stateProvider: ProjectStateProvider): Promise<string> {
+    if (stateProvider.type !== 'RemoteStateProvider') {
+      return 'State is local, so no lock is shared.';
+    }
+    const credential = await CredentialUtility.read(stateProvider.environment);
+    if (!credential) {
+      return 'Sign in to read who holds the lock.';
+    }
+
+    const client = this.createStateManagementServiceClient(stateProvider.environment);
+    const response = await client.getAppLocks(stateProvider.organizationId, stateProvider.appId, {
+      headers: { 'x-session-id': credential.session },
+    });
+    if (!this.isSuccess(response)) {
+      return `Cannot read the lock: ${this.readErrorMessage(response)}`;
+    }
+    const [lock] = response.data.locks;
+    return lock
+      ? `The app is locked with lock ID "${lock.lockId}", taken by "${lock.context}" at ` +
+          `${AnswerUtility.formatInstant(lock.takenAt)}.`
+      : 'The app is not locked.';
   }
 
   static isSuccess(response: AxiosResponse<unknown>): boolean {

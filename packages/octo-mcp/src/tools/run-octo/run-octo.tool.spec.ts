@@ -1,0 +1,111 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+// eslint-disable-next-line import/no-unresolved
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+// eslint-disable-next-line import/no-unresolved
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+// eslint-disable-next-line import/no-unresolved
+import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { OctoMcpServer } from '../../octo-mcp.server.js';
+
+/**
+ * A client connected to a new server, asking nothing of the user unless `elicit` answers for them.
+ */
+async function connect(
+  elicit?: () => { action: 'accept' | 'decline'; content?: { allowDestroy: boolean } },
+): Promise<Client> {
+  const client = new Client(
+    { name: 'a-client', version: '0.0.0' },
+    { capabilities: elicit ? { elicitation: {} } : {} },
+  );
+  if (elicit) {
+    client.setRequestHandler(ElicitRequestSchema, async () => elicit());
+  }
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await new OctoMcpServer('0.2.2', '').mcpServer.connect(serverTransport);
+  await client.connect(clientTransport);
+  return client;
+}
+
+const textOf = (result: Awaited<ReturnType<Client['callTool']>>): string =>
+  (result.content as { text: string }[]).map(({ text }) => text).join('\n');
+
+describe('RunOctoTool UT', () => {
+  let projectDirectory: string;
+
+  beforeEach(async () => {
+    projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-run-octo-'));
+    await writeFile(
+      join(projectDirectory, 'octo.yaml'),
+      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
+    );
+
+    // Install an octo-build whose CLI prints what it ran.
+    const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
+    await mkdir(join(cliDirectory, 'dist'), { recursive: true });
+    await writeFile(
+      join(cliDirectory, 'package.json'),
+      JSON.stringify({ name: '@quadnix/octo-build', version: '0.2.2' }),
+    );
+    await writeFile(
+      join(cliDirectory, 'dist', 'index.js'),
+      "console.log('ran ' + process.argv.slice(2).join(' '));\nprocess.exit(process.argv.includes('--fail') ? 1 : 0);\n",
+    );
+  });
+
+  afterEach(async () => {
+    await rm(projectDirectory, { force: true, recursive: true });
+  });
+
+  describe('handle()', () => {
+    it('should refuse --allowDestroy the user did not confirm, where the client cannot ask them', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('Refusing --allowDestroy');
+    });
+
+    it('should run nothing when the user declines the deletions', async () => {
+      const client = await connect(() => ({ action: 'decline' }));
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(textOf(result)).toBe('The user did not allow the deletions, so nothing ran.');
+    });
+
+    it('should report a failed command, and point at its journal', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--fail'], command: 'validate', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('exited with 1');
+      expect(textOf(result)).toContain('explain_last_run');
+    });
+
+    it('should run the installed CLI once the user allowed the deletions', async () => {
+      const client = await connect(() => ({ action: 'accept', content: { allowDestroy: true } }));
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBeUndefined();
+      expect(textOf(result)).toContain('ran apply --allowDestroy');
+      expect(result.structuredContent).toEqual({ exitCode: 0, output: 'ran apply --allowDestroy\n' });
+    });
+  });
+});

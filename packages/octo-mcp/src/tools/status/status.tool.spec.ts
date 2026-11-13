@@ -1,0 +1,55 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+// eslint-disable-next-line import/no-unresolved
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { StatusTool } from './status.tool.js';
+
+const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
+
+describe('StatusTool UT', () => {
+  let projectDirectory: string;
+
+  const createTool = (version: string): StatusTool =>
+    new StatusTool({ docsDirectory: '', server: new McpServer({ name: 'octo', version }), version });
+
+  beforeEach(async () => {
+    projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-status-'));
+    await writeFile(
+      join(projectDirectory, 'octo.yaml'),
+      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
+    );
+    const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
+    await mkdir(cliDirectory, { recursive: true });
+    await writeFile(
+      join(cliDirectory, 'package.json'),
+      JSON.stringify({ name: '@quadnix/octo-build', version: '0.2.2' }),
+    );
+  });
+
+  afterEach(async () => {
+    await rm(projectDirectory, { force: true, recursive: true });
+  });
+
+  describe('handle()', () => {
+    it('should name the installed packages and the local state', async () => {
+      const result = await createTool('0.2.2').handle({ projectDirectory });
+
+      expect(textOf(result)).toContain('Installed: @quadnix/octo-build@0.2.2.');
+      expect(textOf(result)).toContain(`State is local, in "${join(projectDirectory, '.octo')}".`);
+      expect(result.structuredContent).toMatchObject({
+        installedPackages: [{ name: '@quadnix/octo-build', version: '0.2.2' }],
+        state: { statePath: join(projectDirectory, '.octo'), type: 'LocalStateProvider' },
+        versionMismatch: false,
+      });
+    });
+
+    it('should name a project running another version than the docs describe', async () => {
+      const result = await createTool('0.2.3').handle({ projectDirectory });
+
+      expect(textOf(result)).toContain('The docs describe octo 0.2.3, but the project runs octo 0.2.2.');
+      expect(result.structuredContent).toMatchObject({ versionMismatch: true });
+    });
+  });
+});

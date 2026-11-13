@@ -1,0 +1,127 @@
+import { execFile } from 'node:child_process';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { z } from 'zod';
+import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
+import { BackendUtility } from '../../utilities/backend/backend.utility.js';
+import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
+import { ProjectUtility } from '../../utilities/project/project.utility.js';
+import {
+  type IOctoTool,
+  type OctoToolContext,
+  TOOL_INPUTS,
+  type ToolInput,
+  type ToolOutput,
+} from '../octo-tool.interface.js';
+
+const INPUT = { projectDirectory: TOOL_INPUTS.projectDirectory };
+
+const OUTPUT = {
+  installedPackages: z.array(z.object({ name: z.string(), version: z.string() })),
+  lock: z.string().optional().describe("Who holds the app's lock, for remote state."),
+  nodeVersion: z.string(),
+  signedInAs: z.object({ botName: z.string(), expiresAt: z.number() }).optional(),
+  state: z
+    .object({
+      appId: z.string().optional(),
+      environment: z.enum(['local', 'production']).optional(),
+      organizationId: z.string().optional(),
+      statePath: z.string(),
+      type: z.enum(['LocalStateProvider', 'RemoteStateProvider']),
+    })
+    .optional()
+    .describe('Absent when the project has no octo.yaml.'),
+  terraformVersion: z.string(),
+  terragruntVersion: z.string(),
+  versionMismatch: z.boolean().describe("Whether the project's octo differs from the version the docs describe."),
+};
+
+/**
+ * `status`: what octo a project runs, where its state is, and whether this machine can reach it.
+ */
+export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly description =
+    'What octo a project runs: its installed @quadnix packages, Node, Terraform and Terragrunt, its state ' +
+    'provider, whether you are signed in to it, and who holds its lock.';
+
+  readonly inputSchema = INPUT;
+
+  readonly name = 'status';
+
+  readonly outputSchema = OUTPUT;
+
+  constructor(private readonly context: OctoToolContext) {}
+
+  async handle({ projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+    const lines: string[] = [];
+
+    // Name what octo the project runs.
+    const packages = await ProjectUtility.findInstalledPackages(projectDirectory);
+    lines.push(
+      packages.length > 0
+        ? `Installed: ${packages.map((installed) => `${installed.name}@${installed.version}`).join(', ')}.`
+        : "No @quadnix package is installed. Install the project's dependencies first.",
+    );
+    const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
+    const versionMismatch = !!cli && cli.version !== this.context.version;
+    if (versionMismatch) {
+      lines.push(
+        `The docs describe octo ${this.context.version}, but the project runs octo ${cli.version}. Ask the user ` +
+          `to install @quadnix/octo-mcp@${cli.version} in the project, then restart this server.`,
+      );
+    }
+    const terraformVersion = await this.readBinaryVersion('terraform', '-version');
+    const terragruntVersion = await this.readBinaryVersion('terragrunt', '--version');
+    lines.push(`Node ${process.version}.`, `terraform: ${terraformVersion}`, `terragrunt: ${terragruntVersion}`);
+    const output: ToolOutput<typeof OUTPUT> = {
+      installedPackages: packages.map(({ name, version }) => ({ name, version })),
+      nodeVersion: process.version,
+      terraformVersion,
+      terragruntVersion,
+      versionMismatch,
+    };
+
+    // Name where its state is kept, and whether this machine can reach it.
+    const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
+    if (!stateProvider) {
+      lines.push(`No octo.yaml in "${projectDirectory}".`);
+    } else if (stateProvider.type === 'LocalStateProvider') {
+      lines.push(`State is local, in "${stateProvider.statePath}". Octo sign-in is not needed.`);
+      output.state = { statePath: stateProvider.statePath, type: stateProvider.type };
+    } else {
+      const credential = await CredentialUtility.read(stateProvider.environment);
+      lines.push(
+        `State is remote (${stateProvider.environment}), for app "${stateProvider.appId}" of organization ` +
+          `"${stateProvider.organizationId}", with a working copy in "${stateProvider.statePath}".`,
+        credential
+          ? `Signed in as the token "${credential.botName}", until ${AnswerUtility.formatInstant(credential.expiresAt)}.`
+          : 'Not signed in. Call `sign_in`.',
+      );
+      if (!stateProvider.sessionEnvironmentKey) {
+        lines.push(
+          'octo.yaml writes sessionId itself rather than reading it from `env`, so `run_octo` cannot sign it in.',
+        );
+      }
+      const lock = await BackendUtility.describeLock(stateProvider);
+      lines.push(lock);
+      output.lock = lock;
+      output.signedInAs = credential ? { botName: credential.botName, expiresAt: credential.expiresAt } : undefined;
+      output.state = {
+        appId: stateProvider.appId,
+        environment: stateProvider.environment,
+        organizationId: stateProvider.organizationId,
+        statePath: stateProvider.statePath,
+        type: stateProvider.type,
+      };
+    }
+
+    return AnswerUtility.success(lines.join('\n'), output);
+  }
+
+  private readBinaryVersion(binary: string, versionArgument: string): Promise<string> {
+    return new Promise((resolveVersion) => {
+      execFile(binary, [versionArgument], { timeout: 10_000 }, (error, stdout) => {
+        resolveVersion(error ? 'not found on PATH' : (stdout.split('\n')[0] ?? '').trim());
+      });
+    });
+  }
+}

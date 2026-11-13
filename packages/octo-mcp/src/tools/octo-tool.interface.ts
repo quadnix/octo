@@ -1,0 +1,49 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
+import { z } from 'zod';
+
+/**
+ * A bot session request this process asked for and has not claimed yet.
+ */
+export type PendingSignIn = { claimSecret: string; environment: Environment; expiresAt: number; requestCode: string };
+
+/**
+ * What every tool of one server shares: the server, the docs it ships, its version, and the sign-in
+ * `sign_in` started for `finish_sign_in` to claim.
+ */
+export type OctoToolContext = {
+  docsDirectory: string;
+  pendingSignIn?: PendingSignIn;
+  server: McpServer;
+  version: string;
+};
+
+/**
+ * The arguments a tool's `handle` receives, parsed from its input schema.
+ */
+export type ToolInput<Shape extends z.ZodRawShape> = z.output<z.ZodObject<Shape>>;
+
+/**
+ * The `structuredContent` a tool answers with, as its output schema declares it.
+ */
+export type ToolOutput<Shape extends z.ZodRawShape> = z.output<z.ZodObject<Shape>>;
+
+/**
+ * The inputs several tools take.
+ */
+export const TOOL_INPUTS = {
+  environment: z.enum(['local', 'production']).optional(),
+  projectDirectory: z.string().describe("The directory holding the project's octo.yaml."),
+};
+
+/**
+ * One tool of the server: what the agent sees of it, and the work it does.
+ */
+export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape, Output extends z.ZodRawShape = z.ZodRawShape> {
+  readonly description: string;
+  handle(input: ToolInput<Input>): Promise<CallToolResult>;
+  readonly inputSchema: Input;
+  readonly name: string;
+  readonly outputSchema: Output;
+}
