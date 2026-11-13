@@ -35,8 +35,9 @@ The agent now acts as that token, and your project's CLI does too when the agent
 replaces the token's session, so anything else using that token signs in again. A token made for the
 agent alone avoids that.
 
-The session is kept in `~/.config/octo/credentials.json`, readable by you alone, until the token
-expires. Ask the agent to sign out to forget it.
+The session is kept in your operating system's keychain, under `octo`, until the token expires. On a
+machine with no keychain, it is kept in `~/.config/octo/credentials.json` instead, readable by you
+alone. Ask the agent to sign out to forget it.
 
 ## What the agent does
 

@@ -4,6 +4,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "~1.32.2",
+    "@napi-rs/keyring": "~2.1.2",
     "@quadnix/octo-backend-account-service-sdk": "~0.0.2",
     "@quadnix/octo-backend-state-management-service-sdk": "~0.0.2",
     "axios": "~1.12.2",

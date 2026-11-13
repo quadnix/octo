@@ -1,7 +1,45 @@
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CredentialUtility } from './credential.utility.js';
+import { jest } from '@jest/globals';
+
+const keychain = new Map<string, string>();
+let hasKeychain = true;
+
+/**
+ * A keychain entry kept in `keychain`, which fails as a machine with no keychain does when `hasKeychain` is off.
+ */
+class FakeAsyncEntry {
+  private readonly key: string;
+
+  constructor(service: string, username: string) {
+    this.key = `${service}/${username}`;
+  }
+
+  async deleteCredential(): Promise<boolean> {
+    this.assertKeychain();
+    return keychain.delete(this.key);
+  }
+
+  async getPassword(): Promise<string | null> {
+    this.assertKeychain();
+    return keychain.get(this.key) ?? null;
+  }
+
+  async setPassword(password: string): Promise<void> {
+    this.assertKeychain();
+    keychain.set(this.key, password);
+  }
+
+  private assertKeychain(): void {
+    if (!hasKeychain) {
+      throw new Error('Platform secure storage failure!');
+    }
+  }
+}
+
+jest.unstable_mockModule('@napi-rs/keyring', () => ({ AsyncEntry: FakeAsyncEntry }));
+const { CredentialUtility } = await import('./credential.utility.js');
 
 describe('CredentialUtility UT', () => {
   let configDirectory: string;
@@ -9,6 +47,8 @@ describe('CredentialUtility UT', () => {
   beforeEach(async () => {
     configDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-config-'));
     process.env.XDG_CONFIG_HOME = configDirectory;
+    keychain.clear();
+    hasKeychain = true;
   });
 
   afterEach(async () => {
@@ -46,10 +86,26 @@ describe('CredentialUtility UT', () => {
   });
 
   describe('write()', () => {
-    it('should keep the file readable by the user alone', async () => {
-      await CredentialUtility.write('local', { botName: 'agent', expiresAt: Date.now() + 60_000, session: 'a.b.c' });
+    it('should keep the credential in the keychain, and out of the file', async () => {
+      const credential = { botName: 'agent', expiresAt: Date.now() + 60_000, session: 'a.b.c' };
+      hasKeychain = false;
+      await CredentialUtility.write('local', credential);
+      hasKeychain = true;
+
+      await CredentialUtility.write('local', credential);
+
+      expect(JSON.parse(keychain.get('octo/local')!)).toEqual(credential);
+      expect(JSON.parse(await readFile(CredentialUtility.getCredentialsFilePath(), 'utf8'))).toEqual({});
+    });
+
+    it('should keep the credential in a file readable by the user alone, where there is no keychain', async () => {
+      const credential = { botName: 'agent', expiresAt: Date.now() + 60_000, session: 'a.b.c' };
+      hasKeychain = false;
+
+      await CredentialUtility.write('local', credential);
 
       expect((await stat(CredentialUtility.getCredentialsFilePath())).mode & 0o777).toBe(0o600);
+      await expect(CredentialUtility.read('local')).resolves.toEqual(credential);
     });
   });
 });

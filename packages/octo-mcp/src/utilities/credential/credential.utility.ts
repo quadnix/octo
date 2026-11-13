@@ -1,6 +1,7 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import type { AsyncEntry } from '@napi-rs/keyring';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 
 /**
@@ -13,10 +14,13 @@ export type Credential = {
 };
 
 /**
- * Keeps the bot session of each environment in `octo/credentials.json` under the user's config
- * directory, readable by the user alone.
+ * Keeps the bot session of each environment in the OS keychain, under the service `octo`. Where the machine
+ * has no keychain, it keeps them in `octo/credentials.json` under the user's config directory instead,
+ * readable by the user alone.
  */
 export class CredentialUtility {
+  static readonly KEYCHAIN_SERVICE = 'octo';
+
   static getCredentialsFilePath(): string {
     return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'octo', 'credentials.json');
   }
@@ -25,21 +29,48 @@ export class CredentialUtility {
    * The credential of `environment`, or `undefined` when there is none or it expired.
    */
   static async read(environment: Environment): Promise<Credential | undefined> {
-    const credential = (await this.readAll())[environment];
+    const entry = await this.openKeychainEntry(environment);
+    const stored = await entry?.getPassword().catch(() => undefined);
+    const credential = stored ? (JSON.parse(stored) as Credential) : (await this.readFile())[environment];
     return credential && credential.expiresAt > Date.now() ? credential : undefined;
   }
 
   static async remove(environment: Environment): Promise<void> {
-    const credentials = await this.readAll();
-    delete credentials[environment];
-    await this.writeAll(credentials);
+    const entry = await this.openKeychainEntry(environment);
+    await entry?.deleteCredential().catch(() => undefined);
+    await this.removeFromFile(environment);
   }
 
   static async write(environment: Environment, credential: Credential): Promise<void> {
-    await this.writeAll({ ...(await this.readAll()), [environment]: credential });
+    // Keep it in the keychain, and out of the file.
+    const entry = await this.openKeychainEntry(environment);
+    const keptInKeychain = await entry
+      ?.setPassword(JSON.stringify(credential))
+      .then(() => true)
+      .catch(() => false);
+    if (keptInKeychain) {
+      await this.removeFromFile(environment);
+      return;
+    }
+
+    // Keep it in the file, where there is no keychain.
+    const credentials = await this.readFile();
+    await this.writeFile({ ...credentials, [environment]: credential });
   }
 
-  private static async readAll(): Promise<{ [environment in Environment]?: Credential }> {
+  /**
+   * The keychain entry of `environment`, or `undefined` when this platform has no keychain library.
+   */
+  private static async openKeychainEntry(environment: Environment): Promise<AsyncEntry | undefined> {
+    try {
+      const { AsyncEntry } = await import('@napi-rs/keyring');
+      return new AsyncEntry(this.KEYCHAIN_SERVICE, environment);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private static async readFile(): Promise<{ [environment in Environment]?: Credential }> {
     try {
       return JSON.parse(await readFile(this.getCredentialsFilePath(), 'utf8'));
     } catch (error) {
@@ -50,7 +81,15 @@ export class CredentialUtility {
     }
   }
 
-  private static async writeAll(credentials: { [environment in Environment]?: Credential }): Promise<void> {
+  private static async removeFromFile(environment: Environment): Promise<void> {
+    const credentials = await this.readFile();
+    if (environment in credentials) {
+      delete credentials[environment];
+      await this.writeFile(credentials);
+    }
+  }
+
+  private static async writeFile(credentials: { [environment in Environment]?: Credential }): Promise<void> {
     const filePath = this.getCredentialsFilePath();
     await mkdir(dirname(filePath), { mode: 0o700, recursive: true });
     await writeFile(filePath, JSON.stringify(credentials, null, 2) + '\n', { mode: 0o600 });
