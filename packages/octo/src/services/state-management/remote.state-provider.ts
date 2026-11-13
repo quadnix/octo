@@ -12,7 +12,7 @@ import {
   type StateResponseDto,
   type StateWithFiles,
   createClient,
-} from '@quadnix-private/octo-backend-state-management-service-sdk';
+} from '@quadnix/octo-backend-state-management-service-sdk';
 import axios, { type AxiosResponse } from 'axios';
 import { AppLockError, TransactionError } from '../../errors/index.js';
 import { FileUtility } from '../../utilities/file/file.utility.js';

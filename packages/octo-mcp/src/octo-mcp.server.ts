@@ -7,7 +7,7 @@ import { join, relative, resolve } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { type Environment, StatePhase } from '@quadnix-private/octo-backend-state-management-service-sdk';
+import { type Environment, StatePhase } from '@quadnix/octo-backend-state-management-service-sdk';
 import { z } from 'zod';
 import { BackendUtility } from './utilities/backend/backend.utility.js';
 import { CredentialUtility } from './utilities/credential/credential.utility.js';

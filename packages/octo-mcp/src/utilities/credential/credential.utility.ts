@@ -1,7 +1,7 @@
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { Environment } from '@quadnix-private/octo-backend-state-management-service-sdk';
+import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 
 /**
  * The bot session an agent signed in with, kept for one environment.

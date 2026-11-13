@@ -4,8 +4,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "~1.32.2",
-    "@quadnix-private/octo-backend-account-service-sdk": "~0.0.2",
-    "@quadnix-private/octo-backend-state-management-service-sdk": "~0.0.2",
+    "@quadnix/octo-backend-account-service-sdk": "~0.0.2",
+    "@quadnix/octo-backend-state-management-service-sdk": "~0.0.2",
     "axios": "~1.12.2",
     "js-yaml": "~4.1.0",
     "zod": "~4.6.7"

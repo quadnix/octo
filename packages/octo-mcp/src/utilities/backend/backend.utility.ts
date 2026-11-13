@@ -1,8 +1,8 @@
-import { createClient as createAccountServiceClient } from '@quadnix-private/octo-backend-account-service-sdk';
+import { createClient as createAccountServiceClient } from '@quadnix/octo-backend-account-service-sdk';
 import {
   type Environment,
   createClient as createStateManagementServiceClient,
-} from '@quadnix-private/octo-backend-state-management-service-sdk';
+} from '@quadnix/octo-backend-state-management-service-sdk';
 import axios, { type AxiosResponse } from 'axios';
 
 /**

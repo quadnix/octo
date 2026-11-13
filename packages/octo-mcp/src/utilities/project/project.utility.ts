@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { Environment } from '@quadnix-private/octo-backend-state-management-service-sdk';
+import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 import { load } from 'js-yaml';
 
 /**

@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@quadnix-private/octo-backend-state-management-service-sdk": "~0.0.2",
+    "@quadnix/octo-backend-state-management-service-sdk": "~0.0.2",
     "axios": "~1.12.2"
   },
   "description": "Octo is an opinionated interface of a cloud infrastructure.",
