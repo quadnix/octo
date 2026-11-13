@@ -35,5 +35,6 @@ pnpm run plugin:post-script
 ## D — Ship the pages inside `octo-mcp`
 
 `octo-mcp`'s `build` runs `utilities/write-mcp-docs.utility.ts`, which writes `dist/docs/` into the
-package: the pages, the error messages every published package throws, the CLI's commands, and an
-`index.md` naming each. A new folder ships once it is in the script's `PAGES`.
+package: the pages, the error messages every published package throws, the CLI's commands, the API
+reference under `api/` (one file per `@group` of the packages the `/sdk` site documents, read from their
+JSDoc), and an `index.md` naming each. A new folder ships once it is in the script's `PAGES`.

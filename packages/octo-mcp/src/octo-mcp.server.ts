@@ -24,19 +24,22 @@ export class OctoMcpServer {
     '2. Before answering anything about octo, call `read_docs` for the index, and open only the files a task ' +
       'needs. Trust them over what you remember. When the user upgrades, read the changelog page for every ' +
       'version in between, and follow its upgrade steps.',
-    '3. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
+    '3. Before writing a module into octo.yaml, or code for one, open `api/index.md` and the file of each ' +
+      "module, model, resource or overlay you use: a module's inputs are its `…ModuleSchema` class there. Never " +
+      'guess an input.',
+    '4. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
       'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
       'state directory or the Terraform octo generates.',
-    '4. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
+    '5. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
       'user every DELETE and REPLACE the report lists, and ask. `run_octo` asks the user itself where it can.',
-    '5. When a command fails, call `explain_last_run` first, then look the error up in errors.md of the ' +
+    '6. When a command fails, call `explain_last_run` first, then look the error up in errors.md of the ' +
       'docs and in the troubleshooting page. It shows the chunk of the Terraform log most likely to hold the ' +
       'error; ask for a neighbouring chunk only when that one does not explain the failure.',
-    '6. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
+    '7. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
       '`finish_sign_in` once they say they approved it.',
-    '7. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
+    '8. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
       'question, never in a loop.',
-    '8. To show the user the infrastructure graph, call `show_graph`.',
+    '9. To show the user the infrastructure graph, call `show_graph`.',
   ].join('\n');
 
   /**
