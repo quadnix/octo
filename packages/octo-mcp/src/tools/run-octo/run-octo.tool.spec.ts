@@ -114,6 +114,31 @@ describe('RunOctoTool UT', () => {
       expect(textOf(result)).toContain('explain_last_run');
     });
 
+    it('should refuse a directory that does not exist', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { command: 'create-app', projectDirectory: join(projectDirectory, 'missing') },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toContain('No directory');
+    });
+
+    it('should run a scaffold in a project with no octo.yaml', async () => {
+      await rm(join(projectDirectory, 'octo.yaml'));
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { arguments: ['-n', 'my-module'], command: 'create-module', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBeUndefined();
+      expect(textOf(result)).toContain('ran create-module -n my-module');
+    });
+
     it('should run the installed CLI once the user allowed the deletions', async () => {
       const client = await connect(() => ({ action: 'accept', content: { allowDestroy: true } }));
 

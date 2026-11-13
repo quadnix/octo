@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -14,14 +15,27 @@ import {
   type ToolOutput,
 } from '../octo-tool.interface.js';
 
+const LIFECYCLE_COMMANDS = ['generate', 'validate', 'lock', 'apply', 'commit', 'unlock'] as const;
+
+const SCAFFOLD_COMMANDS = [
+  'create-anchor',
+  'create-external-resource',
+  'create-model',
+  'create-module',
+  'create-overlay',
+  'create-terraform-resource',
+] as const;
+
 const INPUT = {
   arguments: z.array(z.string()).default([]).describe('The flags after the command, such as ["--allowDestroy"].'),
-  command: z.enum(['generate', 'validate', 'lock', 'apply', 'commit', 'unlock']),
+  command: z.enum([...LIFECYCLE_COMMANDS, ...SCAFFOLD_COMMANDS, 'create-app']),
   destroyConfirmedByUser: z
     .boolean()
     .optional()
     .describe('True only when the user read the deletions and agreed to them, where they could not be asked here.'),
-  projectDirectory: TOOL_INPUTS.projectDirectory,
+  projectDirectory: TOOL_INPUTS.projectDirectory.describe(
+    "The project's directory; for `create-app`, the directory the new project is created in.",
+  ),
 };
 
 const OUTPUT = {
@@ -30,14 +44,17 @@ const OUTPUT = {
 };
 
 /**
- * `run_octo`: runs one lifecycle command of the project's own CLI, signed in, asking the user before a destroy.
+ * `run_octo`: runs one command of the project's own CLI: a lifecycle command signed in, asking the user before a
+ * destroy, or a `create-*` scaffold. `create-app` runs the CLI of this server's version, since no project exists
+ * yet.
  */
 export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   static readonly OUTPUT_CHARACTER_LIMIT = 12_000;
 
   readonly description =
-    'Runs one command of the installed octo CLI in the project, signed in to Octo, and answers with its ' +
-    'exit code and output. `--allowDestroy` is passed only once the user agreed to the deletions.';
+    'Runs one command of the octo CLI, and answers with its exit code and output: a lifecycle command in the ' +
+    'project, signed in to Octo; a `create-*` command scaffolding code in the project; or `create-app`, creating a ' +
+    'new project in the directory given. `--allowDestroy` is passed only once the user agreed to the deletions.';
 
   readonly inputSchema = INPUT;
 
@@ -48,60 +65,57 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   constructor(private readonly context: OctoToolContext) {}
 
   async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const packages = await ProjectUtility.findInstalledPackages(input.projectDirectory);
-    const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
-    if (!cli) {
-      return AnswerUtility.failure(`@quadnix/octo-build is not installed in "${input.projectDirectory}"!`);
+    const directory = resolve(input.projectDirectory);
+    if (!existsSync(directory)) {
+      return AnswerUtility.failure(`No directory "${directory}"!`);
     }
-    const stateProvider = await ProjectUtility.readStateProvider(input.projectDirectory);
-    if (!stateProvider) {
-      return AnswerUtility.failure(`No octo.yaml in "${input.projectDirectory}"!`);
-    }
-
-    // Ask the user before a destroy, where the client can ask them.
-    if (input.arguments.includes('--allowDestroy')) {
-      const server = this.context.server.server;
-      const capabilities = server.getClientCapabilities()?.elicitation;
-      if (capabilities && (capabilities.form || !capabilities.url)) {
-        const result = await server.elicitInput({
-          message:
-            `octo ${input.command} --allowDestroy deletes what the validate report lists as DELETE or REPLACE, ` +
-            'and data those resources hold is lost. Allow it?',
-          requestedSchema: {
-            properties: { allowDestroy: { description: 'Delete those resources.', title: 'Allow', type: 'boolean' } },
-            required: ['allowDestroy'],
-            type: 'object',
-          },
-        });
-        if (result.action !== 'accept' || result.content?.allowDestroy !== true) {
-          return AnswerUtility.failure('The user did not allow the deletions, so nothing ran.');
-        }
-      } else if (!input.destroyConfirmedByUser) {
-        return AnswerUtility.failure(
-          'Refusing --allowDestroy: show the user every DELETE and REPLACE the validate report lists, ask them, ' +
-            'and call again with destroyConfirmedByUser only once they agreed.',
-        );
-      }
-    }
-
-    // Sign the CLI in, where the definition reads the session from `env`.
     const environment = { ...process.env };
-    if (stateProvider.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentKey) {
-      const credential = await CredentialUtility.read(stateProvider.environment);
-      if (!credential) {
-        return AnswerUtility.failure(`Not signed in to Octo (${stateProvider.environment})! Call \`sign_in\` first.`);
+    let program: [string, string[]];
+    let statePath: string | undefined;
+
+    if (input.command === 'create-app') {
+      // Create the project with the CLI of this server's version.
+      program = ['npx', ['--yes', `@quadnix/octo-build@${this.context.version}`, input.command, ...input.arguments]];
+    } else {
+      // Find the project's own CLI.
+      const packages = await ProjectUtility.findInstalledPackages(directory);
+      const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
+      if (!cli) {
+        return AnswerUtility.failure(`@quadnix/octo-build is not installed in "${directory}"!`);
       }
-      environment[`OCTO_ENV_${stateProvider.sessionEnvironmentKey}`] = credential.session;
+      program = [process.execPath, [join(cli.directory, 'dist', 'index.js'), input.command, ...input.arguments]];
+
+      // Ask before a destroy, and sign the CLI in, for a lifecycle command.
+      if ((LIFECYCLE_COMMANDS as readonly string[]).includes(input.command)) {
+        const stateProvider = await ProjectUtility.readStateProvider(directory);
+        if (!stateProvider) {
+          return AnswerUtility.failure(`No octo.yaml in "${directory}"!`);
+        }
+        statePath = stateProvider.statePath;
+        const refusal = await this.confirmDestroy(input);
+        if (refusal) {
+          return refusal;
+        }
+        if (stateProvider.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentKey) {
+          const credential = await CredentialUtility.read(stateProvider.environment);
+          if (!credential) {
+            return AnswerUtility.failure(
+              `Not signed in to Octo (${stateProvider.environment})! Call \`sign_in\` first.`,
+            );
+          }
+          environment[`OCTO_ENV_${stateProvider.sessionEnvironmentKey}`] = credential.session;
+        }
+      }
     }
 
     // Run the command, keeping the end of what it printed.
     const startedAt = Date.now();
     const output: ToolOutput<typeof OUTPUT> = await new Promise((resolveRun) => {
-      const child = spawn(
-        process.execPath,
-        [join(cli.directory, 'dist', 'index.js'), input.command, ...input.arguments],
-        { cwd: resolve(input.projectDirectory), env: environment, stdio: ['ignore', 'pipe', 'pipe'] },
-      );
+      const child = spawn(program[0], program[1], {
+        cwd: directory,
+        env: environment,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
       let printed = '';
       const keep = (chunk: Buffer): void => {
         printed = (printed + chunk.toString()).slice(-RunOctoTool.OUTPUT_CHARACTER_LIMIT);
@@ -117,12 +131,46 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       return AnswerUtility.success(text, output);
     }
 
-    // Point at the journal, where the command wrote one before it failed.
-    const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
+    // Point at the journal, where a lifecycle command wrote one before it failed.
+    const lastCommand = statePath ? await JournalUtility.readLastCommand(statePath) : undefined;
     return AnswerUtility.failure(
       lastCommand && lastCommand.startedAt >= startedAt
         ? `${text}\n\nCall \`explain_last_run\` for what the journal recorded.`
         : text,
     );
+  }
+
+  /**
+   * A refusal when `--allowDestroy` lacks the user's consent: asked here where the client can ask, else
+   * confirmed by the agent. `undefined` when the command may run.
+   */
+  private async confirmDestroy(input: ToolInput<typeof INPUT>): Promise<CallToolResult | undefined> {
+    if (!input.arguments.includes('--allowDestroy')) {
+      return undefined;
+    }
+
+    const server = this.context.server.server;
+    const capabilities = server.getClientCapabilities()?.elicitation;
+    if (capabilities && (capabilities.form || !capabilities.url)) {
+      const result = await server.elicitInput({
+        message:
+          `octo ${input.command} --allowDestroy deletes what the validate report lists as DELETE or REPLACE, ` +
+          'and data those resources hold is lost. Allow it?',
+        requestedSchema: {
+          properties: { allowDestroy: { description: 'Delete those resources.', title: 'Allow', type: 'boolean' } },
+          required: ['allowDestroy'],
+          type: 'object',
+        },
+      });
+      return result.action === 'accept' && result.content?.allowDestroy === true
+        ? undefined
+        : AnswerUtility.failure('The user did not allow the deletions, so nothing ran.');
+    }
+    return input.destroyConfirmedByUser
+      ? undefined
+      : AnswerUtility.failure(
+          'Refusing --allowDestroy: show the user every DELETE and REPLACE the validate report lists, ask them, ' +
+            'and call again with destroyConfirmedByUser only once they agreed.',
+        );
   }
 }
