@@ -1,11 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-// eslint-disable-next-line import/no-unresolved
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-// eslint-disable-next-line import/no-unresolved
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-// eslint-disable-next-line import/no-unresolved
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { OctoMcpServer } from '../../octo-mcp.server.js';
 

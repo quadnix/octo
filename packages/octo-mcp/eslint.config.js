@@ -35,6 +35,7 @@ export default [
         },
       ],
       'boundaries/external': ['off'],
+      'import/no-unresolved': ['error', { ignore: ['^@modelcontextprotocol/sdk/'] }],
     },
     settings: {
       'boundaries/elements': [
