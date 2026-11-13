@@ -54,6 +54,11 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   async handle({ projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const lines: string[] = [];
 
+    // Say first where octo cannot run.
+    if (process.platform === 'win32') {
+      lines.push('Octo does not run on Windows. Ask the user to run it inside WSL, where it runs as on Linux.');
+    }
+
     // Name what octo the project runs.
     const packages = await ProjectUtility.findInstalledPackages(projectDirectory);
     lines.push(

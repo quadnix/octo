@@ -44,6 +44,21 @@ describe('StatusTool UT', () => {
       });
     });
 
+    it('should say first that octo does not run on Windows', async () => {
+      const platform = process.platform;
+      Object.defineProperty(process, 'platform', { value: 'win32' });
+
+      try {
+        const result = await createTool('0.2.2').handle({ projectDirectory });
+
+        expect(textOf(result).split('\n')[0]).toBe(
+          'Octo does not run on Windows. Ask the user to run it inside WSL, where it runs as on Linux.',
+        );
+      } finally {
+        Object.defineProperty(process, 'platform', { value: platform });
+      }
+    });
+
     it('should name a project running another version than the docs describe', async () => {
       const result = await createTool('0.2.3').handle({ projectDirectory });
 

@@ -4,6 +4,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
+import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
 import {
   type IOctoTool,
@@ -94,6 +95,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     }
 
     // Run the command, keeping the end of what it printed.
+    const startedAt = Date.now();
     const output: ToolOutput<typeof OUTPUT> = await new Promise((resolveRun) => {
       const child = spawn(
         process.execPath,
@@ -111,8 +113,16 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     });
 
     const text = `octo ${[input.command, ...input.arguments].join(' ')} exited with ${output.exitCode}.\n\n${output.output}`;
-    return output.exitCode === 0
-      ? AnswerUtility.success(text, output)
-      : AnswerUtility.failure(`${text}\n\nCall \`explain_last_run\` for what the journal recorded.`);
+    if (output.exitCode === 0) {
+      return AnswerUtility.success(text, output);
+    }
+
+    // Point at the journal, where the command wrote one before it failed.
+    const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
+    return AnswerUtility.failure(
+      lastCommand && lastCommand.startedAt >= startedAt
+        ? `${text}\n\nCall \`explain_last_run\` for what the journal recorded.`
+        : text,
+    );
   }
 }

@@ -38,7 +38,7 @@ describe('RunOctoTool UT', () => {
       'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
     );
 
-    // Install an octo-build whose CLI prints what it ran.
+    // Install an octo-build whose CLI prints what it ran, and writes a journal when asked to.
     const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
     await mkdir(join(cliDirectory, 'dist'), { recursive: true });
     await writeFile(
@@ -47,7 +47,17 @@ describe('RunOctoTool UT', () => {
     );
     await writeFile(
       join(cliDirectory, 'dist', 'index.js'),
-      "console.log('ran ' + process.argv.slice(2).join(' '));\nprocess.exit(process.argv.includes('--fail') ? 1 : 0);\n",
+      [
+        "import { mkdirSync, writeFileSync } from 'node:fs';",
+        "console.log('ran ' + process.argv.slice(2).join(' '));",
+        "if (process.argv.includes('--journal')) {",
+        "  mkdirSync('.octo', { recursive: true });",
+        '  const commandId = `${Date.now()}-0a1b2c3d`;',
+        "  const header = { command: 'validate', commandId, startedAt: Date.now(), version: 1 };",
+        '  writeFileSync(`.octo/journal.${commandId}.validate.json`, JSON.stringify({ ...header, entries: [] }));',
+        '}',
+        "process.exit(process.argv.includes('--fail') ? 1 : 0);",
+      ].join('\n'),
     );
   });
 
@@ -79,7 +89,7 @@ describe('RunOctoTool UT', () => {
       expect(textOf(result)).toBe('The user did not allow the deletions, so nothing ran.');
     });
 
-    it('should report a failed command, and point at its journal', async () => {
+    it('should report a command that failed before writing a journal, without pointing at one', async () => {
       const client = await connect();
 
       const result = await client.callTool({
@@ -89,6 +99,18 @@ describe('RunOctoTool UT', () => {
 
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('exited with 1');
+      expect(textOf(result)).not.toContain('explain_last_run');
+    });
+
+    it('should report a failed command, and point at the journal it wrote', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--fail', '--journal'], command: 'validate', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('explain_last_run');
     });
 

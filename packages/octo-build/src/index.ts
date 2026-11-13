@@ -22,6 +22,12 @@ import { validateCommand } from './commands/validate/index.js';
 
 const PROGRAM_NAME = 'octo';
 
+// Refuse Windows, where octo is not supported.
+if (process.platform === 'win32') {
+  console.error(chalk.red('Octo does not run on Windows! Run it inside WSL, where it runs as on Linux.'));
+  process.exit(1);
+}
+
 const parser = yargs(process.argv.slice(2))
   .scriptName(PROGRAM_NAME)
   .usage(chalk.green('Usage: $0 <command> [options]'))
