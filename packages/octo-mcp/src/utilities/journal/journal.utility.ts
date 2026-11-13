@@ -18,9 +18,13 @@ export type CommandSummary = {
   outcome: 'failed' | 'running or killed' | 'succeeded';
   startedAt: number;
   /**
-   * The last lines Terraform and Terragrunt wrote to stderr, where the command ran them.
+   * Everything Terraform and Terragrunt wrote, in order, cut into chunks; empty where the command ran neither.
    */
-  terraformErrors: string[];
+  terraformLogChunks: string[];
+  /**
+   * The chunk, from 1, most likely to hold the error: the first holding an `Error:` line, else the last.
+   */
+  terraformLogProbableChunk?: number;
 };
 
 /**
@@ -29,7 +33,7 @@ export type CommandSummary = {
 export class JournalUtility {
   static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
 
-  static readonly TERRAFORM_ERROR_LINE_LIMIT = 40;
+  static readonly TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT = 8_000;
 
   /**
    * The newest command's summary, or `undefined` when the state directory holds no journal.
@@ -73,17 +77,12 @@ export class JournalUtility {
       }
     }
 
-    // Read the end of what Terraform wrote to stderr.
+    // Read what Terraform wrote, cut into chunks.
     const terraformLogPath = join(newest.directory, newest.file.replace(/\.json$/, '.terraform.json'));
-    const terraformErrors: string[] = [];
-    if (existsSync(terraformLogPath)) {
-      const terraformLog = JSON.parse(await readFile(terraformLogPath, 'utf8')) as TerraformLogFile;
-      for (const record of terraformLog.outputs) {
-        if (record.type === 'output' && record.stream === 'stderr') {
-          terraformErrors.push(...record.text.split('\n').filter((line) => line.trim() !== ''));
-        }
-      }
-    }
+    const terraformLogChunks = existsSync(terraformLogPath)
+      ? this.chunkTerraformLog(JSON.parse(await readFile(terraformLogPath, 'utf8')) as TerraformLogFile)
+      : [];
+    const errorChunkIndex = terraformLogChunks.findIndex((chunk) => /^[\s│]*Error:/m.test(chunk));
 
     return {
       command: journal.command,
@@ -93,7 +92,47 @@ export class JournalUtility {
       octoVersion: journal.octoVersion,
       outcome,
       startedAt: journal.startedAt,
-      terraformErrors: terraformErrors.slice(-this.TERRAFORM_ERROR_LINE_LIMIT),
+      terraformLogChunks,
+      terraformLogProbableChunk:
+        terraformLogChunks.length === 0
+          ? undefined
+          : (errorChunkIndex === -1 ? terraformLogChunks.length - 1 : errorChunkIndex) + 1,
     };
+  }
+
+  /**
+   * A Terraform log as text, each process's start and exit on a line of its own, cut on line boundaries into
+   * chunks of at most `TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT` characters.
+   */
+  private static chunkTerraformLog(terraformLog: TerraformLogFile): string[] {
+    // Write the log as text.
+    const lines: string[] = [];
+    for (const record of terraformLog.outputs) {
+      if (record.type === 'started') {
+        lines.push(`[process ${record.process}] $ ${record.binary} ${record.args.join(' ')} (in ${record.dir})`);
+      } else if (record.type === 'output') {
+        lines.push(...record.text.replace(/\n$/, '').split('\n'));
+      } else {
+        lines.push(`[process ${record.process}] exited with ${record.exitCode}`);
+      }
+    }
+
+    // Cut it into chunks, splitting a line longer than a chunk.
+    const chunks: string[] = [];
+    let chunk = '';
+    for (const line of lines) {
+      for (let start = 0; start === 0 || start < line.length; start += this.TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT) {
+        const piece = line.slice(start, start + this.TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT);
+        if (chunk && chunk.length + piece.length + 1 > this.TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT) {
+          chunks.push(chunk);
+          chunk = '';
+        }
+        chunk = chunk ? `${chunk}\n${piece}` : piece;
+      }
+    }
+    if (chunk) {
+      chunks.push(chunk);
+    }
+    return chunks;
   }
 }

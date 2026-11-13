@@ -56,7 +56,7 @@ describe('JournalUtility UT', () => {
       expect(summary).toMatchObject({ command: 'apply', commandId: '1794446985624-bafbed9a', outcome: 'succeeded' });
     });
 
-    it('should read the error a command failed with, its next step, and what Terraform wrote to stderr', async () => {
+    it('should read the error a command failed with, its next step, and its Terraform log', async () => {
       await writeFile(
         join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.json'),
         JSON.stringify({
@@ -94,8 +94,39 @@ describe('JournalUtility UT', () => {
         errors: ['Apply failed!'],
         nextStep: 'octo apply',
         outcome: 'failed',
-        terraformErrors: ['Error: AccessDenied'],
+        terraformLogChunks: ['Plan: 1 to add\nError: AccessDenied\n'],
+        terraformLogProbableChunk: 1,
       });
+    });
+
+    it('should cut a long Terraform log into chunks, and point at the first holding an error', async () => {
+      await writeFile(
+        join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.json'),
+        JSON.stringify({ ...header('1794446985624-bafbed9a', 'apply'), entries: [] }),
+      );
+      const filler = 'x'.repeat(JournalUtility.TERRAFORM_LOG_CHUNK_CHARACTER_LIMIT - 30);
+      await writeFile(
+        join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.terraform.json'),
+        JSON.stringify({
+          ...header('1794446985624-bafbed9a', 'apply'),
+          outputs: [
+            { args: ['apply'], binary: 'terragrunt', dir: '/tf', process: 1, sequence: 1, time: 1, type: 'started' },
+            { process: 1, sequence: 2, stream: 'stdout', text: `${filler}\n`, time: 2, type: 'output' },
+            { process: 1, sequence: 3, stream: 'stderr', text: '│ Error: AccessDenied\n', time: 3, type: 'output' },
+            { process: 1, sequence: 4, stream: 'stdout', text: `${filler}\n`, time: 4, type: 'output' },
+            { exitCode: 1, process: 1, sequence: 5, time: 5, type: 'exited' },
+          ],
+        }),
+      );
+
+      const summary = await JournalUtility.readLastCommand(stateDirectory);
+
+      expect(summary!.terraformLogChunks).toEqual([
+        '[process 1] $ terragrunt apply (in /tf)',
+        `${filler}\n│ Error: AccessDenied`,
+        `${filler}\n[process 1] exited with 1`,
+      ]);
+      expect(summary!.terraformLogProbableChunk).toBe(2);
     });
   });
 });

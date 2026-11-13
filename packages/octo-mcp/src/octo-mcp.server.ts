@@ -30,7 +30,8 @@ export class OctoMcpServer {
     '4. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
       'user every DELETE and REPLACE the report lists, and ask. `run_octo` asks the user itself where it can.',
     '5. When a command fails, call `explain_last_run` first, then look the error up in errors.md of the ' +
-      'docs and in the troubleshooting page.',
+      'docs and in the troubleshooting page. It shows the chunk of the Terraform log most likely to hold the ' +
+      'error; ask for a neighbouring chunk only when that one does not explain the failure.',
     '6. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
       '`finish_sign_in` once they say they approved it.',
     '7. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
