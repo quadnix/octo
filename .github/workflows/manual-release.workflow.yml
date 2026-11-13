@@ -14,6 +14,8 @@ on:
 jobs:
   build-release:
     continue-on-error: false
+    env:
+      HUSKY: '0'
     name: Build & Release
     permissions:
       contents: write
@@ -41,25 +43,20 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm run build
+      - name: Check Changelog
+        run: pnpm run check:changelog
       - env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
-        name: Version & Changelog
+        name: Version & GitHub Release
         run: |
           ./node_modules/.bin/nx release --skip-publish
       - name: Pre Release
         run: |
-          jq -S '. + (input|{bugs, homepage, keywords, license, repository})' packages/octo/package.json package.json > out.json
-          mv out.json packages/octo/package.json
-          cp README.md packages/octo/README.md
-          jq -S '. + (input|{bugs, homepage, keywords, license, repository})' packages/octo-aws-cdk/package.json package.json > out.json
-          mv out.json packages/octo-aws-cdk/package.json
-          cp README.md packages/octo-aws-cdk/README.md
-          jq -S '. + (input|{bugs, homepage, keywords, license, repository})' packages/octo-build/package.json package.json > out.json
-          mv out.json packages/octo-build/package.json
-          cp README.md packages/octo-build/README.md
-          jq -S '. + (input|{bugs, homepage, keywords, license, repository})' packages/octo-event-listeners/package.json package.json > out.json
-          mv out.json packages/octo-event-listeners/package.json
-          cp README.md packages/octo-event-listeners/README.md
+          for package in octo octo-aws-cdk octo-build octo-event-listeners octo-mcp; do
+            jq -S '. + (input|{bugs, homepage, keywords, license, repository})' packages/$package/package.json package.json > out.json
+            mv out.json packages/$package/package.json
+            cp README.md packages/$package/README.md
+          done
       - env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         name: Release

@@ -55,6 +55,11 @@
   "mcpName": "io.github.quadnix/octo",
   "name": "@quadnix/octo-mcp",
   "nx": {
+    "release": {
+      "version": {
+        "versionActions": "utilities/mcp-version-actions.utility.cjs"
+      }
+    },
     "tags": [
       "scope:octo-mcp"
     ]
@@ -79,5 +84,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.0.0"
+  "version": "0.2.3"
 }

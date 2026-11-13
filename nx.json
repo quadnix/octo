@@ -3,9 +3,10 @@
   "extends": "nx/presets/npm.json",
   "release": {
     "changelog": {
-      "projectChangelogs": {
+      "projectChangelogs": false,
+      "workspaceChangelog": {
         "createRelease": "github",
-        "file": "{projectRoot}/CHANGELOG.md"
+        "file": false
       }
     },
     "conventionalCommits": {
@@ -48,7 +49,8 @@
       "commitMessage": "chore(release): publish."
     },
     "projects": ["apps/*", "packages/*"],
-    "projectsRelationship": "independent",
+    "projectsRelationship": "fixed",
+    "releaseTagPattern": "{version}",
     "version": {
       "conventionalCommits": true
     }

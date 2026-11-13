@@ -60,6 +60,7 @@
   },
   "scripts": {
     "build": "nx run-many -t build check:types",
+    "check:changelog": "node --loader ts-node/esm utilities/check-changelog.utility.ts",
     "check:circular-dependency": "nx run-many -t check:circular-dependency",
     "check:docs-code": "node apps/octo-docs/scripts/check-code-blocks.mjs",
     "format": "nx run-many -t format",

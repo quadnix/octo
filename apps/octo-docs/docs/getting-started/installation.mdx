@@ -87,9 +87,10 @@ npm install @quadnix/octo @quadnix/octo-build @quadnix/octo-event-listeners @qua
 `@quadnix/octo-event-listeners` prints what each command does. `@quadnix/octo-aws-cdk` is our
 library of AWS modules, and you only need it if you use them.
 
-Keep every `@quadnix` package on its latest release, and upgrade them together. The packages are
-released against each other, and an older one beside a newer one fails in ways that look nothing
-like a version problem. `npm ls @quadnix/octo` should show a single copy.
+Every `@quadnix` package is released together under one version. Install them all at that same
+version, and upgrade them together: an older one beside a newer one fails in ways that look nothing
+like a version problem. `npm ls @quadnix/octo` should show a single copy. The
+[Changelog](/docs/reference/changelog) says what each release changed and how to upgrade to it.
 
 Your `package.json` must declare `"type": "module"`, because Octo is published as ESM only. Then
 write an `octo.yaml`, which [The Definition File](/docs/using-octo/the-definition-file) covers.

@@ -264,12 +264,15 @@ const sidebars: SidebarsConfig = {
           label: 'Templates',
           type: 'doc',
         },
+        {
+          id: 'reference/changelog',
+          label: 'Changelog',
+          type: 'doc',
+        },
       ],
       label: 'Reference',
       link: {
-        description:
-          'Every command, the AWS module catalog, the templates to start from, and how the ' +
-          'package versions are numbered.',
+        description: 'Every command, the templates to start from, and what changed in each release.',
         type: 'generated-index',
       },
       type: 'category',
