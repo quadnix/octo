@@ -35,6 +35,7 @@ one it recorded after the last run.
 | `packages/octo-event-listeners` | `octo`                            | the logger, the CLI report, the journal                              |
 | `packages/octo-build`           | `octo`, `octo-event-listeners`    | the `octo` CLI and the `octo.yaml` loader                            |
 | `packages/octo-templates`       | `octo`, `octo-aws-cdk`, listeners | tested stacks, and the e2e suites that apply them                    |
+| `packages/octo-mcp`             | the backend SDKs, the docs' pages | the MCP server an agent runs: the docs, sign-in, the installed CLI   |
 | `apps/octo-docs`                | the packages' source              | the Docusaurus site, and the API reference generated from JSDoc      |
 
 **`octo` knows no cloud and no presentation.** It emits events for what it did; a listener decides
@@ -189,16 +190,16 @@ instead. Packages import `octo` from `dist`, so a suite sees only what was built
 ## Build and release
 
 An Nx monorepo on pnpm, ESM throughout, TypeScript on Node16 module resolution. Every package
-versions independently.
+shares one version and releases together, tagged `<version>`.
 
 `nx.json` maps the commit **type** to the bump: `chore` releases nothing, `patch`, `minor` and
-`major` bump as named. Nx picks the project from the files a commit touches, not from the package
-named in the subject, and the highest bump since a package's last tag wins.
+`major` bump as named. The highest bump since the last tag wins. The changelog is a docs page,
+`reference/changelog`, written by hand; `octo-mcp` ships it with every other page in `dist/docs/`.
 
 - **Pre-commit hook**: format check, lint, build with its type check, circular-dependency check, the
   secrets spec, the docs code-block check.
 - **Pull Request Workflow**: title check, format check, lint, the secrets spec, the docs code-block
   check, build with its type check, circular-dependency check, unit tests. No integration or e2e
   suite runs in CI.
-- **Manual Release**: build, version and tag, write the changelog, publish to npm. Dependents'
-  ranges are rewritten.
+- **Manual Release**, with hooks off: build, refuse a next version the changelog has no entry for,
+  version and tag (`server.json` included), publish to npm. Dependents' ranges are rewritten.

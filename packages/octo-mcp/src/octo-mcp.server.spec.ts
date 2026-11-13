@@ -9,11 +9,14 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { OctoMcpServer } from './octo-mcp.server.js';
 
+let docsDirectory: string;
+
 /**
- * A client connected to a new server, asking nothing of the user unless `elicit` answers for them.
+ * A client connected to a new server of `version`, asking nothing of the user unless `elicit` answers for them.
  */
 async function connect(
   elicit?: () => { action: 'accept' | 'decline'; content?: { allowDestroy: boolean } },
+  version = '0.2.2',
 ): Promise<Client> {
   const client = new Client(
     { name: 'a-client', version: '0.0.0' },
@@ -23,7 +26,7 @@ async function connect(
     client.setRequestHandler(ElicitRequestSchema, async () => elicit());
   }
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await new OctoMcpServer('0.0.0').mcpServer.connect(serverTransport);
+  await new OctoMcpServer(version, docsDirectory).mcpServer.connect(serverTransport);
   await client.connect(clientTransport);
   return client;
 }
@@ -41,19 +44,20 @@ describe('OctoMcpServer UT', () => {
       'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
     );
 
-    // Install an octo-build that ships its docs, and whose CLI prints what it ran.
+    // Write the docs the server ships.
+    docsDirectory = join(projectDirectory, 'docs');
+    await mkdir(join(docsDirectory, 'pages'), { recursive: true });
+    await writeFile(join(docsDirectory, 'index.md'), '- `pages/cli.mdx` — CLI.\n');
+    await writeFile(join(docsDirectory, 'pages', 'cli.mdx'), 'The CLI.\n');
+    await writeFile(join(projectDirectory, 'secret.txt'), 'not docs\n');
+
+    // Install an octo-build whose CLI prints what it ran.
     const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
-    await mkdir(join(cliDirectory, 'dist', 'docs', 'pages'), { recursive: true });
+    await mkdir(join(cliDirectory, 'dist'), { recursive: true });
     await writeFile(
       join(cliDirectory, 'package.json'),
       JSON.stringify({ name: '@quadnix/octo-build', version: '0.2.2' }),
     );
-    await writeFile(
-      join(cliDirectory, 'dist', 'docs', 'index.md'),
-      '# @quadnix/octo-build@0.2.2\n\n- `pages/cli.mdx` — CLI.\n',
-    );
-    await writeFile(join(cliDirectory, 'dist', 'docs', 'pages', 'cli.mdx'), 'The CLI.\n');
-    await writeFile(join(projectDirectory, 'secret.txt'), 'not docs\n');
     await writeFile(
       join(cliDirectory, 'dist', 'index.js'),
       "console.log('ran ' + process.argv.slice(2).join(' '));\nprocess.exit(process.argv.includes('--fail') ? 1 : 0);\n",
@@ -73,11 +77,11 @@ describe('OctoMcpServer UT', () => {
   });
 
   describe('read_docs', () => {
-    it('should refuse a file outside the package docs', async () => {
+    it('should refuse a file outside the docs', async () => {
       const client = await connect();
 
       const result = await client.callTool({
-        arguments: { file: '@quadnix/octo-build/../../../../../secret.txt', projectDirectory },
+        arguments: { file: '../secret.txt' },
         name: 'read_docs',
       });
 
@@ -85,19 +89,19 @@ describe('OctoMcpServer UT', () => {
       expect(textOf(result)).toContain('No such file');
     });
 
-    it('should answer with the index of each package, naming files by their package', async () => {
+    it('should answer with the index, under the version it describes', async () => {
       const client = await connect();
 
-      const result = await client.callTool({ arguments: { projectDirectory }, name: 'read_docs' });
+      const result = await client.callTool({ arguments: {}, name: 'read_docs' });
 
-      expect(textOf(result)).toContain('- `@quadnix/octo-build/pages/cli.mdx` — CLI.');
+      expect(textOf(result)).toBe('# Octo 0.2.2\n\n- `pages/cli.mdx` — CLI.\n');
     });
 
     it('should answer with one file, named as the index names it', async () => {
       const client = await connect();
 
       const result = await client.callTool({
-        arguments: { file: '@quadnix/octo-build/pages/cli.mdx', projectDirectory },
+        arguments: { file: 'pages/cli.mdx' },
         name: 'read_docs',
       });
 
@@ -163,6 +167,14 @@ describe('OctoMcpServer UT', () => {
 
       expect(textOf(result)).toContain('Installed: @quadnix/octo-build@0.2.2.');
       expect(textOf(result)).toContain(`State is local, in "${join(projectDirectory, '.octo')}".`);
+    });
+
+    it('should name a project running another version than the docs describe', async () => {
+      const client = await connect(undefined, '0.2.3');
+
+      const result = await client.callTool({ arguments: { projectDirectory }, name: 'status' });
+
+      expect(textOf(result)).toContain('The docs describe octo 0.2.3, but the project runs octo 0.2.2.');
     });
   });
 });

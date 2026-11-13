@@ -24,23 +24,25 @@ const ENVIRONMENT = z.enum(['local', 'production']).optional();
 const PROJECT_DIRECTORY = z.string().describe("The directory holding the project's octo.yaml.");
 
 /**
- * The MCP server an agent runs to work with octo: it reads the installed packages' docs, signs in to
+ * The MCP server an agent runs to work with octo: it reads the docs it ships, signs in to
  * Octo, explains what the last command did, shows the graph, and runs the installed CLI.
  */
 export class OctoMcpServer {
   static readonly INSTRUCTIONS = [
     'Octo turns the intent written in octo.yaml into Terraform, and applies it. Work with it this way.',
     '1. Start with `status` for the project. It names the installed @quadnix packages and their versions, ' +
-      'the Terraform and Terragrunt binaries, the state provider, and whether you are signed in.',
-    '2. Before answering anything about octo, call `read_docs` for the index of the installed packages, and ' +
-      'open only the files a task needs. They describe the installed version; trust them over what you remember.',
+      'whether they match the version these docs describe, the Terraform and Terragrunt binaries, the state ' +
+      'provider, and whether you are signed in.',
+    '2. Before answering anything about octo, call `read_docs` for the index, and open only the files a task ' +
+      'needs. Trust them over what you remember. When the user upgrades, read the changelog page for every ' +
+      'version in between, and follow its upgrade steps.',
     '3. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
       'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
       'state directory or the Terraform octo generates.',
     '4. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
       'user every DELETE and REPLACE the report lists, and ask. `run_octo` asks the user itself where it can.',
-    '5. When a command fails, call `explain_last_run` first, then look the error up in the errors.md of the ' +
-      'package that threw it and in the troubleshooting page.',
+    '5. When a command fails, call `explain_last_run` first, then look the error up in errors.md of the ' +
+      'docs and in the troubleshooting page.',
     '6. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
       '`finish_sign_in` once they say they approved it.',
     '7. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
@@ -63,7 +65,10 @@ export class OctoMcpServer {
 
   private readonly server: McpServer;
 
-  constructor(version: string) {
+  constructor(
+    private readonly version: string,
+    private readonly docsDirectory: string,
+  ) {
     this.server = new McpServer({ name: 'octo', version }, { instructions: OctoMcpServer.INSTRUCTIONS });
 
     this.server.registerTool(
@@ -80,12 +85,11 @@ export class OctoMcpServer {
       'read_docs',
       {
         description:
-          'Without `file`, the index of every installed @quadnix package: its pages, errors, commands and ' +
-          'changelog. With `file`, one of them, named as the index names it, such as ' +
-          '"@quadnix/octo-build/pages/docs/using-octo/troubleshooting.mdx".',
-        inputSchema: { file: z.string().optional(), projectDirectory: PROJECT_DIRECTORY },
+          "Without `file`, the index of octo's docs: its pages, changelog included, errors and commands. With " +
+          '`file`, one of them, named as the index names it, such as "pages/docs/using-octo/troubleshooting.mdx".',
+        inputSchema: { file: z.string().optional() },
       },
-      ({ file, projectDirectory }) => this.readDocs(projectDirectory, file),
+      ({ file }) => this.readDocs(file),
     );
     this.server.registerTool(
       'explain_last_run',
@@ -279,38 +283,13 @@ export class OctoMcpServer {
     });
   }
 
-  private async readDocs(projectDirectory: string, file?: string): Promise<CallToolResult> {
-    const packages = await ProjectUtility.findInstalledPackages(projectDirectory);
-    const documented = packages.filter((installed) =>
-      existsSync(join(installed.directory, 'dist', 'docs', 'index.md')),
-    );
-    if (documented.length === 0) {
-      return this.answer(
-        `No installed @quadnix package in "${projectDirectory}" ships its docs. Install the project's ` +
-          'dependencies, or upgrade @quadnix/octo-build to a version that ships them.',
-        true,
-      );
-    }
-
-    // Answer with every index.
-    if (!file) {
-      const indexes = await Promise.all(
-        documented.map(async (installed) => {
-          const index = await readFile(join(installed.directory, 'dist', 'docs', 'index.md'), 'utf8');
-          return index.replaceAll(/^- `([^`]+)`/gm, (_, path: string) => `- \`${installed.name}/${path}\``);
-        }),
-      );
-      return this.answer(indexes.join('\n'));
-    }
-
-    // Answer with one file, which must sit in a package's docs.
-    const installed = documented.find((candidate) => file.startsWith(`${candidate.name}/`));
-    const docsDirectory = installed ? join(installed.directory, 'dist', 'docs') : undefined;
-    const path = installed ? resolve(docsDirectory!, file.slice(installed.name.length + 1)) : undefined;
-    if (!path || relative(docsDirectory!, path).startsWith('..') || !existsSync(path)) {
+  private async readDocs(file?: string): Promise<CallToolResult> {
+    const path = resolve(this.docsDirectory, file ?? 'index.md');
+    if (relative(this.docsDirectory, path).startsWith('..') || !existsSync(path)) {
       return this.answer(`No such file "${file}"! Name a file as the index names it.`, true);
     }
-    return this.answer(await readFile(path, 'utf8'));
+    const content = await readFile(path, 'utf8');
+    return this.answer(file ? content : `# Octo ${this.version}\n\n${content}`);
   }
 
   private async runOcto(input: {
@@ -473,6 +452,13 @@ export class OctoMcpServer {
         ? `Installed: ${packages.map((installed) => `${installed.name}@${installed.version}`).join(', ')}.`
         : "No @quadnix package is installed. Install the project's dependencies first.",
     );
+    const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
+    if (cli && cli.version !== this.version) {
+      lines.push(
+        `The docs describe octo ${this.version}, but the project runs octo ${cli.version}. Ask the user to ` +
+          `install @quadnix/octo-mcp@${cli.version} in the project, then restart this server.`,
+      );
+    }
     lines.push(`Node ${process.version}.`);
     for (const [binary, versionArgument] of [
       ['terraform', '-version'],

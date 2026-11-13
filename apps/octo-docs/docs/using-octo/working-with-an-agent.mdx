@@ -9,14 +9,21 @@ Octo, and runs your project's own CLI.
 
 ## Add Octo to your agent
 
-The server runs on your machine, and your agent starts it. In Claude Code:
+Install the server in your project, beside the other `@quadnix` packages and at their version, so
+the documentation it gives the agent describes the Octo your project runs:
+
+```sh
+npm install --save-dev @quadnix/octo-mcp
+```
+
+The server runs on your machine, and your agent starts it from your project. In Claude Code:
 
 ```sh
 claude mcp add octo -- npx -y @quadnix/octo-mcp
 ```
 
 Any agent that speaks MCP takes the same command, `npx -y @quadnix/octo-mcp`, in its own MCP
-settings.
+settings. When the server and your project's Octo differ in version, the agent tells you.
 
 ## Sign in
 

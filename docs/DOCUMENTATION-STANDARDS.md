@@ -472,9 +472,10 @@ For pages the reader runs, not only reads.
   ages on its own. A third-party version floor is the exception and stays, because it is a
   requirement the reader has to meet and it comes from the code: Node 20 or newer, Terraform 1.6 or
   newer from `terraform.requiredVersion`, Terragrunt 0.78 for `run --all`. Floors move rarely, and
-  when one does, `getting-started/installation` owns it. The numbering scheme is not a version
-  either: `getting-started/installation` owns which combinations of our packages are supported, and says
-  it as "the latest release of each" rather than as a release anybody has to re-check.
+  when one does, `getting-started/installation` owns it. `reference/changelog` names every version,
+  since naming them is its job. The numbering scheme is not a version either:
+  `getting-started/installation` owns which combinations of our packages are supported, and says it
+  as "one version, released together" rather than as a release anybody has to re-check.
 - Count before you write a number. "Ten modules", "seventy-seven exports", "around forty events"
   are claims, and three of them were wrong at once because each was written from memory of the
   source rather than from the source. `grep -c`, or count the keys, every time.

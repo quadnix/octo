@@ -60,7 +60,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && node ../../apps/octo-docs/scripts/write-package-docs.mjs .",
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
     "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/**/*.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\"",

@@ -55,6 +55,9 @@
   "mcpName": "io.github.quadnix/octo",
   "name": "@quadnix/octo-mcp",
   "nx": {
+    "implicitDependencies": [
+      "@quadnix/octo-build"
+    ],
     "release": {
       "version": {
         "versionActions": "utilities/mcp-version-actions.utility.cjs"
@@ -68,7 +71,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node ../../apps/octo-docs/scripts/write-package-docs.mjs .",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node --loader ts-node/esm ../../utilities/write-mcp-docs.utility.ts .",
     "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\"",
