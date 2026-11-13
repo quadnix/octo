@@ -77,7 +77,8 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     if (versionMismatch) {
       lines.push(
         `The docs describe octo ${this.context.version}, but the project runs octo ${cli.version}. Ask the user ` +
-          `to install @quadnix/octo-mcp@${cli.version} in the project, then restart this server.`,
+          `either to install @quadnix/octo-mcp@${cli.version} in the project, or to upgrade every @quadnix ` +
+          `package to ${this.context.version} following the changelog, then restart this server.`,
       );
     }
     const terraformVersion = await this.readBinaryVersion('terraform', '-version');

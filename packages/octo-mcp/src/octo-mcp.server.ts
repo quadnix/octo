@@ -26,7 +26,10 @@ export class OctoMcpServer {
       'version in between, and follow its upgrade steps.',
     '3. Before writing a module into octo.yaml, or code for one, open `api/index.md` and the file of each ' +
       "module, model, resource or overlay you use: a module's inputs are its `…ModuleSchema` class there. Never " +
-      'guess an input.',
+      'guess an input. To start from nothing, read the installation page, make sure `status` finds Terraform, ' +
+      'Terragrunt and AWS credentials, then call `run_octo` with `create-app` in the directory the project goes ' +
+      'into. To write a module of your own, read the building-modules pages, scaffold it with `run_octo` and ' +
+      'its `create-*` commands, then fill it in.',
     '4. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
       'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
       'state directory or the Terraform octo generates.',
