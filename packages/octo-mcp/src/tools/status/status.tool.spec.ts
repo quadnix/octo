@@ -8,6 +8,7 @@ import { StatusTool } from './status.tool.js';
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
 
 describe('StatusTool UT', () => {
+  const awsEnvironment = { ...process.env };
   let projectDirectory: string;
 
   const createTool = (version: string): StatusTool =>
@@ -15,6 +16,14 @@ describe('StatusTool UT', () => {
 
   beforeEach(async () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-status-'));
+
+    // Leave the aws CLI no credentials, so it answers without reaching AWS.
+    for (const key of Object.keys(process.env).filter((key) => key.startsWith('AWS_'))) {
+      delete process.env[key];
+    }
+    process.env.AWS_CONFIG_FILE = join(projectDirectory, 'aws-config');
+    process.env.AWS_SHARED_CREDENTIALS_FILE = join(projectDirectory, 'aws-credentials');
+
     await writeFile(
       join(projectDirectory, 'octo.yaml'),
       'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
@@ -28,6 +37,7 @@ describe('StatusTool UT', () => {
   });
 
   afterEach(async () => {
+    process.env = { ...awsEnvironment };
     await rm(projectDirectory, { force: true, recursive: true });
   });
 
@@ -37,6 +47,7 @@ describe('StatusTool UT', () => {
 
       expect(textOf(result)).toContain('Installed: @quadnix/octo-build@0.2.2.');
       expect(textOf(result)).toContain(`State is local, in "${join(projectDirectory, '.octo')}".`);
+      expect(textOf(result)).toMatch(/^AWS: no credentials: /m);
       expect(result.structuredContent).toMatchObject({
         installedPackages: [{ name: '@quadnix/octo-build', version: '0.2.2' }],
         state: { statePath: join(projectDirectory, '.octo'), type: 'LocalStateProvider' },

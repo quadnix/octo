@@ -16,6 +16,11 @@ import {
 const INPUT = { projectDirectory: TOOL_INPUTS.projectDirectory };
 
 const OUTPUT = {
+  awsIdentity: z
+    .string()
+    .describe(
+      'The account and identity AWS credentials resolve to, as `aws sts get-caller-identity` says, or why not.',
+    ),
   installedPackages: z.array(z.object({ name: z.string(), version: z.string() })),
   lock: z.string().optional().describe("Who holds the app's lock, for remote state."),
   nodeVersion: z.string(),
@@ -40,8 +45,9 @@ const OUTPUT = {
  */
 export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    'What octo a project runs: its installed @quadnix packages, Node, Terraform and Terragrunt, its state ' +
-    'provider, whether you are signed in to it, and who holds its lock.';
+    'What octo a project runs: its installed @quadnix packages, Node, Terraform and Terragrunt, the AWS ' +
+    'identity its credentials resolve to, its state provider, whether you are signed in to it, and who holds ' +
+    'its lock.';
 
   readonly inputSchema = INPUT;
 
@@ -77,7 +83,12 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const terraformVersion = await this.readBinaryVersion('terraform', '-version');
     const terragruntVersion = await this.readBinaryVersion('terragrunt', '--version');
     lines.push(`Node ${process.version}.`, `terraform: ${terraformVersion}`, `terragrunt: ${terragruntVersion}`);
+
+    // Name who AWS credentials resolve to, in the project's directory and environment.
+    const awsIdentity = await this.readAwsIdentity(projectDirectory);
+    lines.push(`AWS: ${awsIdentity}`);
     const output: ToolOutput<typeof OUTPUT> = {
+      awsIdentity,
       installedPackages: packages.map(({ name, version }) => ({ name, version })),
       nodeVersion: process.version,
       terraformVersion,
@@ -120,6 +131,28 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     }
 
     return AnswerUtility.success(lines.join('\n'), output);
+  }
+
+  /**
+   * The account and ARN `aws sts get-caller-identity` answers with, or why it could not.
+   */
+  private readAwsIdentity(projectDirectory: string): Promise<string> {
+    return new Promise((resolveIdentity) => {
+      execFile(
+        'aws',
+        ['sts', 'get-caller-identity', '--output', 'json'],
+        { cwd: projectDirectory, timeout: 15_000 },
+        (error, stdout, stderr) => {
+          if (error) {
+            const reason = (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'the aws CLI is not on PATH' : '';
+            resolveIdentity(`no credentials: ${reason || stderr.trim().split('\n').pop() || error.message}`);
+            return;
+          }
+          const { Account, Arn } = JSON.parse(stdout) as { Account: string; Arn: string };
+          resolveIdentity(`account ${Account}, as ${Arn}`);
+        },
+      );
+    });
   }
 
   private readBinaryVersion(binary: string, versionArgument: string): Promise<string> {
