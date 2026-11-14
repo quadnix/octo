@@ -163,6 +163,15 @@ const ANSWERED: [string, RegExp][] = [
   ['store files users upload privately', /AwsS3StorageServiceModule$/],
   ['shared storage between containers', /AwsEfsFilesystemModule$/],
   ['nosql key value store', /AwsDynamoDBServiceModule$/],
+  ['one address in front of several apis', /AwsCloudFrontServiceModule$/],
+  ['cdn for my website', /AwsCloudFrontServiceModule$|website-on-cloudfront/],
+  ['load balancer for my containers', /AwsEcsAlbServiceModule$/],
+  ['private subnet with outbound internet', /AwsSimpleSubnetModule$/],
+  ['survive an availability zone outage', /AwsMultiAzRegionModule$/],
+  ['region without a vpc for lambda', /AwsServerlessRegionModule$/],
+  ['purge the cdn cache after a deploy', /AwsCloudFrontInvalidationServiceModule$/],
+  ['what does a dynamodb table cost', /AwsDynamoDBServiceModule$/],
+  ['bucket name input of the s3 storage module', /AwsS3StorageServiceModuleSchema(#bucketName)?$/],
 ];
 
 /**
@@ -174,7 +183,6 @@ const UNANSWERED: [string, RegExp][] = [
     'how do I translate a schema after an upgrade',
     /^\/docs\/techniques\/schema#when-a-shape-has-to-change$|registerSchemaTranslation$/,
   ],
-  ['bucket name input of the s3 storage module', /AwsS3StorageServiceModuleSchema(#bucketName)?$/],
   ['share state with my team', /^\/docs\/techniques\/state-providers/],
   ['validate report shows drift', /^\/docs\/using-octo\/reading-a-validate-report#drift/],
   ['what is a model', /^\/docs\/fundamentals\/models/],
@@ -187,7 +195,6 @@ const UNANSWERED: [string, RegExp][] = [
   ['why use octo instead of writing terraform', /^\/docs\/why-octo|^\/docs\/introduction/],
   ['delete just the queue and keep the rest', /^\/docs\/using-octo\/destroying-infrastructure#removing-one-piece/],
   ['check the yaml input values', /^\/docs\/techniques\/validation/],
-  ['what does a dynamodb table cost', /AwsDynamoDBServiceModule$/],
   ['does deleting the bucket lose data', /AwsS3StorageServiceModule$/],
 ];
 

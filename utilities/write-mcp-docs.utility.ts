@@ -391,7 +391,7 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
             ...collectNames(description),
           ]),
         ],
-        source: 'sdk',
+        source: group?.startsWith('Modules/') ? 'module' : 'sdk',
         summary: summarize(description),
         title,
       });

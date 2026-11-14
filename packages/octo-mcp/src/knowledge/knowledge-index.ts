@@ -19,7 +19,11 @@ export type KnowledgeChunk = {
    * Every exact name the piece holds: classes, inputs, Terraform types, flags.
    */
   names: string[];
-  source: 'error' | 'page' | 'sdk';
+  /**
+   * Where the piece comes from: a docs page, the API reference, or an error list. A `module` chunk is the API
+   * reference of a module's own classes, its declaration and its inputs.
+   */
+  source: 'error' | 'module' | 'page' | 'sdk';
   /**
    * The piece's first sentence.
    */
@@ -50,9 +54,15 @@ export class KnowledgeIndex {
   static readonly COLUMN_WEIGHTS = { content: 2, keywords: 10, names: 5, title: 10 };
 
   /**
-   * How much a chunk from each source counts against the others: a page explains, and wins a tie.
+   * How much a chunk from each source counts against the others: a page explains and a module is what a
+   * definition file uses, so both win a tie with the rest of the API reference.
    */
-  static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = { error: 1, page: 1.5, sdk: 1 };
+  static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = {
+    error: 1,
+    module: 1.5,
+    page: 1.5,
+    sdk: 1,
+  };
 
   /**
    * Words a query is not searched for, since nearly every chunk holds them.

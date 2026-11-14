@@ -12,7 +12,12 @@ const INPUT = {
 
 const OUTPUT = {
   hits: z.array(
-    z.object({ address: z.string(), source: z.enum(['error', 'page', 'sdk']), summary: z.string(), title: z.string() }),
+    z.object({
+      address: z.string(),
+      source: z.enum(['error', 'module', 'page', 'sdk']),
+      summary: z.string(),
+      title: z.string(),
+    }),
   ),
 };
 
