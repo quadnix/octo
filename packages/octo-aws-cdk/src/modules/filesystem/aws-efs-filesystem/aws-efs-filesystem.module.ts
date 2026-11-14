@@ -11,6 +11,12 @@ import { AwsEfsFilesystem } from './models/filesystem/index.js';
  * that can be mounted and shared across multiple containers and services.
  * It provides persistent, scalable file storage for containerized applications.
  *
+ * @cost EFS bills the data stored per GB-month, about $0.30 for Standard storage in us-east-1, with throughput
+ * included. An empty filesystem costs nothing.
+ *
+ * @downtime A replacement deletes the filesystem and creates an empty one; whatever mounts it loses its files
+ * meanwhile.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -25,7 +31,19 @@ import { AwsEfsFilesystem } from './models/filesystem/index.js';
  *
  * @group Modules/Filesystem/AwsEfsFilesystem
  *
+ * @keywords shared filesystem, network file system, nfs, persistent volume, shared storage for containers
+ *
+ * @limit The filesystem is not encrypted at rest and has no automatic backups.
+ *
+ * @limit Throughput bursts in proportion to the data stored, so a nearly empty filesystem has little baseline
+ * throughput.
+ *
+ * @losesData Deleting the module, or a change that replaces the filesystem, deletes every file on it, which octo
+ * cannot put back.
+ *
  * @reference Resources {@link EfsSchema}
+ *
+ * @replaces Changing `filesystemName` or `region` replaces the filesystem.
  *
  * @see {@link AwsEfsFilesystemModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

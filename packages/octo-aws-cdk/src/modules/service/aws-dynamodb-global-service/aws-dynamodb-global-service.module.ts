@@ -11,6 +11,11 @@ import { AwsDynamoDBGlobalService } from './models/service/index.js';
  * for the `Service` model. It manages replicas of a global DynamoDB table. The global table sits under
  * the table it replicates, with an edge to each region it is replicated into.
  *
+ * @cost Each replica bills as a table of its own in its region: its storage, its reads, and every write, since
+ * each write to the table is written again in each replica. Data sent between regions is billed per GB on top.
+ *
+ * @downtime None: adding or removing a replica leaves the table and the other replicas serving.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -25,7 +30,19 @@ import { AwsDynamoDBGlobalService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsDynamoDBGlobalService
  *
+ * @keywords multi-region database, global table, replicate across regions, active-active, disaster recovery, low
+ * latency for users abroad
+ *
+ * @limit The table being replicated must stream both images of a change: `StreamSpecification` of
+ * `AwsDynamoDBServiceModule` set to `NEW_AND_OLD_IMAGES`. A replica cannot be in the table's own AWS region.
+ *
+ * @losesData Removing a replica deletes that region's copy, while the table and the other replicas keep every
+ * item. Deleting the table in `AwsDynamoDBServiceModule` is what loses the data.
+ *
  * @reference Resources {@link DynamoDBGlobalSchema}
+ *
+ * @replaces Nothing: replicas are added and removed one at a time, and the table itself follows
+ * `AwsDynamoDBServiceModule`.
  *
  * @see {@link AwsDynamoDBGlobalServiceModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

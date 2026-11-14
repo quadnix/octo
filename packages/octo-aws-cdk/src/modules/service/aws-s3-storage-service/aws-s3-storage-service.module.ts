@@ -16,6 +16,15 @@ import { AwsS3StorageService } from './models/service/index.js';
  * website on its own, use `AwsS3StaticWebsiteServiceModule`.
  * The bucket lives in a region created by any of the AWS region modules.
  *
+ * @cost S3 bills what the bucket holds and serves: storage per GB-month (about $0.023 for S3 Standard in
+ * us-east-1), each request (about $0.005 per 1,000 writes and $0.0004 per 1,000 reads), and data sent to the
+ * internet beyond the 100 GB a month AWS gives free. Served through `AwsCloudFrontServiceModule`, the bucket sends
+ * to CloudFront for free and CloudFront bills the delivery instead. An empty bucket costs nothing.
+ *
+ * @downtime None for a change made in place: access prefixes, public access blocking, CORS rules, lifecycle rules
+ * and the uploaded files all update without interrupting the bucket. A replacement first deletes the bucket, which
+ * cannot happen while it holds an object octo did not upload.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -35,7 +44,23 @@ import { AwsS3StorageService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsS3StorageService
  *
+ * @keywords object storage, file uploads, user uploads, blob storage, store files, presigned url, private bucket
+ *
+ * @limit A bucket name is global across every AWS account: a name anyone already holds is refused. It is 3 to 63
+ * lowercase letters, numbers, dots and hyphens.
+ *
+ * @limit S3 serves at least 3,500 writes and 5,500 reads a second for each key prefix, and one object holds up to
+ * 5 TB.
+ *
+ * @losesData Deleting the module, or a change that replaces the bucket, deletes every object in it, which octo
+ * cannot put back. The files uploaded from `directoryPath` are uploaded again; anything else written to the bucket
+ * is gone. Terraform refuses to delete a bucket that still holds such an object, so the apply fails until it is
+ * emptied by hand.
+ *
  * @reference Resources {@link S3StorageSchema}
+ *
+ * @replaces Changing `bucketName` or `region` replaces the bucket, because S3 can neither rename nor move one.
+ * Every other input changes it in place.
  *
  * @see {@link AwsS3StorageServiceModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

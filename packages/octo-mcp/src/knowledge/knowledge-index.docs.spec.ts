@@ -159,6 +159,10 @@ const ANSWERED: [string, RegExp][] = [
     'what does validate print',
     /^\/docs\/using-octo\/reading-a-validate-report|^\/docs\/getting-started\/the-lifecycle#validate/,
   ],
+  ['database replicated to users in several regions', /AwsDynamoDBGlobalServiceModule$/],
+  ['store files users upload privately', /AwsS3StorageServiceModule$/],
+  ['shared storage between containers', /AwsEfsFilesystemModule$/],
+  ['nosql key value store', /AwsDynamoDBServiceModule$/],
 ];
 
 /**
@@ -183,6 +187,8 @@ const UNANSWERED: [string, RegExp][] = [
   ['why use octo instead of writing terraform', /^\/docs\/why-octo|^\/docs\/introduction/],
   ['delete just the queue and keep the rest', /^\/docs\/using-octo\/destroying-infrastructure#removing-one-piece/],
   ['check the yaml input values', /^\/docs\/techniques\/validation/],
+  ['what does a dynamodb table cost', /AwsDynamoDBServiceModule$/],
+  ['does deleting the bucket lose data', /AwsS3StorageServiceModule$/],
 ];
 
 describe('KnowledgeIndex UT', () => {
