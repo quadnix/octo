@@ -31,8 +31,6 @@ import { AwsCloudFrontInvalidationOverlay } from './overlays/aws-cloudfront-inva
  *
  * @group Modules/Service/AwsCloudFrontInvalidationService
  *
- * @keywords clear cdn cache, purge cache, invalidate cloudfront, stale files after deploy
- *
  * @limit One module covers one bucket. It drops everything the distribution holds, not only the bucket's changed
  * files.
  *

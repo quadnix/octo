@@ -84,8 +84,6 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  *
  * @group Modules/Execution/AwsEcsExecution
  *
- * @keywords containers, docker, ecs, fargate, long running server, always on, websocket server, background worker
- *
  * @limit The service runs in one subnet, so in one availability zone. A task's CPU is one of 256 to 16384 units,
  * and its memory must be a size Fargate pairs with that CPU.
  *

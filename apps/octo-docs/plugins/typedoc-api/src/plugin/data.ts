@@ -70,7 +70,6 @@ export async function generateJson(
         ...TypeDoc.OptionDefaults.blockTags,
         '@cost',
         '@downtime',
-        '@keywords',
         '@limit',
         '@losesData',
         '@overrideProperty',

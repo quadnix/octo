@@ -39,8 +39,6 @@ import { AwsEcrImageTagOverlay } from './overlays/aws-ecr-image-tag/index.js';
  *
  * @group Modules/Image/AwsEcrImageTag
  *
- * @keywords build docker image, push image, publish a version, dockerfile, container build, image tag
- *
  * @limit The machine running octo needs Docker, and the image is built for one `architecture`; the execution
  * running it must run that processor.
  *

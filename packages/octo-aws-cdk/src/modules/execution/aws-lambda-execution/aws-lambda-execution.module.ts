@@ -62,8 +62,6 @@ import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index
  *
  * @group Modules/Execution/AwsLambdaExecution
  *
- * @keywords serverless, lambda, function, run code without servers, pay per request, scale to zero, api backend
- *
  * @limit A request runs for at most 900 seconds, and at most 60 behind `AwsCloudFrontServiceModule`. Memory is 128
  * to 10,240 MiB. A `BUFFERED` request or response is at most 6 MB; `RESPONSE_STREAM` streams a larger response.
  *

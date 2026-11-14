@@ -26,8 +26,6 @@ import { AwsMotoAccount } from './models/account/index.js';
  *
  * @group Modules/Account/AwsMotoAccount
  *
- * @keywords moto, mock aws, unit tests, test without aws
- *
  * @limit Only what Moto emulates can be built; it is for tests, not for running an app.
  *
  * @losesData Nothing of its own; Moto forgets what it holds when it stops.

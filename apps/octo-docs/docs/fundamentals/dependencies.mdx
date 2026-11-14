@@ -2,8 +2,6 @@
 title: Dependencies
 ---
 
-{/* keywords: order resources are created in, creation order, depends_on */}
-
 Terraform works out the order to do things in by watching which resource reads which other
 resource's attribute. That covers most cases and misses the ones that hurt. Deleting checkout's IAM
 role requires first removing the statement in the receipts bucket policy that names it, and no

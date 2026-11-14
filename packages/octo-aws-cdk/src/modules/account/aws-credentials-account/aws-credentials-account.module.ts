@@ -33,8 +33,6 @@ import { AwsCredentialsAccount } from './models/account/index.js';
  *
  * @group Modules/Account/AwsCredentialsAccount
  *
- * @keywords aws access key, secret access key, static credentials, ci credentials
- *
  * @limit The access key and secret are long-lived, and anyone who reads them acts as that identity: pass them from
  * the environment, never written into `octo.yaml`.
  *

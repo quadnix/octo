@@ -72,8 +72,6 @@ import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js
  *
  * @group Modules/Service/AwsEcsAlbService
  *
- * @keywords load balancer, application load balancer, alb, http routing, route traffic to containers, health check
- *
  * @limit AWS needs an ALB's subnets in at least two availability zones, so its region comes from
  * `AwsMultiAzRegionModule`.
  *

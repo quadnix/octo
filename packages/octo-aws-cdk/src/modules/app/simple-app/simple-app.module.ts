@@ -19,8 +19,6 @@ import { SimpleAppModuleSchema } from './index.schema.js';
  *
  * @group Modules/App/SimpleApp
  *
- * @keywords app, application, root of the graph, app name
- *
  * @limit One app per definition file; everything else in the graph hangs from it.
  *
  * @losesData Nothing of its own. Renaming the app replaces everything in it, and that loses whatever each module's

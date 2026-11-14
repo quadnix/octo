@@ -39,8 +39,6 @@ import { AwsS3StaticWebsiteService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsS3StaticWebsiteService
  *
- * @keywords static site, website hosting, html site, landing page, s3 website, host a website
- *
  * @limit The website endpoint serves plain HTTP only, never HTTPS. For HTTPS or a domain of your own, serve the
  * files from `AwsS3StorageServiceModule` through `AwsCloudFrontServiceModule` instead.
  *

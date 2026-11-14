@@ -67,9 +67,6 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
  *
  * @group Modules/Server/AwsServer
  *
- * @keywords iam permissions, grant access, access a bucket, access a table, invoke a function, security group
- * rules, least privilege
- *
  * @limit A grant names a model octo builds, through `s3`, `dynamodb` and `lambda`; `iamStatements` takes raw
  * statements for what octo does not build. Lambda ignores `securityGroupRules`, which only an ECS execution
  * applies.

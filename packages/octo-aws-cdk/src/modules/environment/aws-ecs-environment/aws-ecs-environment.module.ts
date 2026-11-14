@@ -32,8 +32,6 @@ import { AwsEcsEnvironment } from './models/environment/index.js';
  *
  * @group Modules/Environment/AwsEcsEnvironment
  *
- * @keywords ecs cluster, environment, staging, production, qa, environment variables
- *
  * @limit `environmentVariables` reach every execution in the environment as plain text: a secret set here is
  * readable by anyone who can read the task definition.
  *

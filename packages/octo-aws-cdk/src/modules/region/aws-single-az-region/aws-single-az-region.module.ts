@@ -33,8 +33,6 @@ import { AwsSingleAzRegion } from './models/region/index.js';
  *
  * @group Modules/Region/AwsSingleAzRegion
  *
- * @keywords vpc, network, availability zone, aws region, single az, cheapest network
- *
  * @limit One availability zone: an outage of that zone takes down everything in the region. A load balancer from
  * `AwsEcsAlbServiceModule` needs two zones, from `AwsMultiAzRegionModule`.
  *

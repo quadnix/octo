@@ -41,8 +41,6 @@ import { AwsDeploymentImageOverlay } from './overlays/aws-deployment-image/index
  *
  * @group Modules/Deployment/AwsDeployment
  *
- * @keywords release, version of my code, container image, deploy new code, command, ports, cpu and memory
- *
  * @limit An image octo publishes is named by `image` and `imageTag`, and needs its `AwsEcrImageTagModule` loaded;
  * `imageUri` names any other image, which only ECS runs. Lambda needs `memory` of 128 to 10,240 MiB,
  * `timeoutInSeconds` of 1 to 900, and at most one port.

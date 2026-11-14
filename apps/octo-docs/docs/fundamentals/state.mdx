@@ -65,8 +65,6 @@ what.
 
 ## Where it is kept
 
-{/* keywords: where state is stored, state directory, .octo folder */}
-
 A **state provider** decides where these files live, and holds the lock that keeps two runs from
 writing at once. The definition file picks one:
 
@@ -82,8 +80,6 @@ suits one person. [State Providers](/docs/techniques/state-providers) covers kee
 whole team can reach them.
 
 ## Losing it
-
-{/* keywords: state lost, deleted .octo folder, recover the state */}
 
 Deleting `.octo/` does nothing to your cloud account and everything to what Octo and Terraform know
 about it. The next run treats itself as the first one and proposes creating your whole

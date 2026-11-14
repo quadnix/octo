@@ -31,8 +31,6 @@ import { AwsEfsFilesystem } from './models/filesystem/index.js';
  *
  * @group Modules/Filesystem/AwsEfsFilesystem
  *
- * @keywords shared filesystem, network file system, nfs, persistent volume, shared storage for containers
- *
  * @limit The filesystem is not encrypted at rest and has no automatic backups.
  *
  * @limit Throughput bursts in proportion to the data stored, so a nearly empty filesystem has little baseline

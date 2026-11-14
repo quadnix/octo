@@ -34,8 +34,6 @@ import { AwsEcrImage } from './models/image/index.js';
  *
  * @group Modules/Image/AwsEcrImage
  *
- * @keywords container registry, docker images, ecr repository, store images
- *
  * @limit A tag is immutable: a version is never overwritten, only deleted and published again. Images are not
  * scanned for vulnerabilities.
  *

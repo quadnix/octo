@@ -27,8 +27,6 @@ import { AwsLocalstackAccount } from './models/account/index.js';
  *
  * @group Modules/Account/AwsLocalstackAccount
  *
- * @keywords localstack, local aws, test without aws, offline development
- *
  * @limit Only what LocalStack emulates can be built, and LocalStack's free edition leaves out some services,
  * CloudFront among them.
  *

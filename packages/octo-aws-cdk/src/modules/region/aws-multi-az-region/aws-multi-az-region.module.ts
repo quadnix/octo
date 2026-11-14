@@ -34,8 +34,6 @@ import { AwsMultiAzRegion } from './models/region/index.js';
  *
  * @group Modules/Region/AwsMultiAzRegion
  *
- * @keywords vpc, network, availability zones, high availability, multi az, aws region
- *
  * @limit Every zone in `regionIds` belongs to one AWS region. A service survives a zone's outage only when its
  * subnets span more than one zone.
  *

@@ -100,8 +100,6 @@ App was unlocked, releasing lock ID "d4936e93-30a6-4849-bcf5-2c87292c7b9d".
 
 ## The commit failed
 
-{/* keywords: apply succeeded but commit failed, record what apply did */}
-
 A commit that fails has written nothing, and keeps the lock so you can run it again.
 
 ```text
@@ -175,8 +173,6 @@ something and before recording it. If that is how the run died, check its log th
 [When the machine is gone](#when-the-machine-is-gone) describes before step 4.
 
 ### When the machine is gone
-
-{/* keywords: machine crashed, laptop died, runner killed */}
 
 A run that died on a machine you no longer have took Terraform's newest record with it: a CI runner,
 a laptop that was wiped, a container that was replaced. Anything it created after Octo last saved

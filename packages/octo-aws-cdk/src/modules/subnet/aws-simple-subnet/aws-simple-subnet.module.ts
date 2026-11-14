@@ -47,8 +47,6 @@ import { AwsSimpleSubnetLocalFilesystemMountOverlay } from './overlays/aws-simpl
  *
  * @group Modules/Subnet/AwsSimpleSubnet
  *
- * @keywords subnet, private subnet, public subnet, nat gateway, outbound internet, network acl, cidr
- *
  * @limit A private subnet reaches the internet only through a sibling's NAT gateway (`subnetSiblings` with
  * `attachToNatGateway`). AWS keeps five addresses of every subnet for itself.
  *

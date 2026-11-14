@@ -64,9 +64,6 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  *
  * @group Modules/Service/AwsCloudFrontService
  *
- * @keywords cdn, content delivery network, edge cache, custom domain, https, single address for several apis, api
- * gateway, reverse proxy, path routing
- *
  * @limit CloudFront waits at most 60 seconds for an origin to answer, so a Lambda function with a longer timeout
  * is rejected. A body sent to a Lambda function must carry its SHA-256 in `x-amz-content-sha256`.
  *

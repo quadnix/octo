@@ -29,8 +29,6 @@ import { AwsServerlessRegion } from './models/region/index.js';
  *
  * @group Modules/Region/AwsServerlessRegion
  *
- * @keywords serverless, no vpc, lambda region, static website region, aws region
- *
  * @limit It has no network, so nothing that needs a VPC can sit in it: no ECS server, no EFS filesystem, no load
  * balancer. Those take `AwsSingleAzRegionModule` or `AwsMultiAzRegionModule`.
  *

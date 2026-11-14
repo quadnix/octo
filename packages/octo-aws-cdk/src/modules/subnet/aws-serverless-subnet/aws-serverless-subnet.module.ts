@@ -25,8 +25,6 @@ import { AwsServerlessSubnet } from './models/subnet/index.js';
  *
  * @group Modules/Subnet/AwsServerlessSubnet
  *
- * @keywords serverless subnet, no vpc, lambda subnet
- *
  * @limit It belongs to a region of `AwsServerlessRegionModule`, is named `default`, and covers the whole region.
  *
  * @losesData Nothing.

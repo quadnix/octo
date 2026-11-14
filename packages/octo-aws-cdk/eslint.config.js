@@ -265,7 +265,7 @@ export default [
       'jsdoc/no-missing-syntax': [
         'error',
         {
-          contexts: ['cost', 'downtime', 'keywords', 'limit', 'losesData', 'replaces'].map((tag) => ({
+          contexts: ['cost', 'downtime', 'limit', 'losesData', 'replaces'].map((tag) => ({
             comment: `JsdocBlock:has(JsdocTag[tag="${tag}"])`,
             context: 'ClassDeclaration',
             message: `A module states its @${tag}!`,

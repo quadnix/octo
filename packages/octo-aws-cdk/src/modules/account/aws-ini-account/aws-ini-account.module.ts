@@ -28,8 +28,6 @@ import { AwsIniAccount } from './models/account/index.js';
  *
  * @group Modules/Account/AwsIniAccount
  *
- * @keywords aws credentials, aws profile, sso login, aws config file, which aws account
- *
  * @limit The profile's credentials are read on every command. An SSO profile's session expires, and octo refuses
  * to apply with one about to: sign in again with `aws sso login` before a run.
  *

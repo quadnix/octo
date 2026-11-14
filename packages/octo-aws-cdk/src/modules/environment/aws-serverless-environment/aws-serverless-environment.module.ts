@@ -27,8 +27,6 @@ import { AwsServerlessEnvironment } from './models/environment/index.js';
  *
  * @group Modules/Environment/AwsServerlessEnvironment
  *
- * @keywords serverless environment, staging, production, environment variables, lambda environment
- *
  * @limit `environmentVariables` reach every execution in the environment as plain text, and Lambda allows at most
  * 4 KB of them on a function.
  *

@@ -35,8 +35,6 @@ import { AwsDynamoDBService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsDynamoDBService
  *
- * @keywords nosql database, key value store, document database, table, items, serverless database
- *
  * @limit One global secondary index is added per run, and an existing one never changes: remove it in one run and
  * add its successor in the next. AWS allows 20 global and 5 local secondary indexes on a table.
  *

@@ -2,8 +2,6 @@
 title: Create a Module
 ---
 
-{/* keywords: write my own module, custom module, new module */}
-
 A module is what somebody types into a definition file, so it is the only piece of your library most
 people will ever see. Everything else, the model, the resource, the anchor, is an implementation
 detail you can change later. The inputs a module accepts are not.
@@ -153,8 +151,6 @@ standing.
 
 ## Stating its facts
 
-{/* keywords: module facts, what a module costs, what a change replaces, document my module */}
-
 Somebody choosing a queue module for their definition file wants to know what it will cost, how far
 it goes, and which later edit destroys the queue and the messages in it. None of that is in the
 schema, and the person who knows it is whoever wrote the resource's `diffProperties`. The module
@@ -169,8 +165,6 @@ states it once, in the JSDoc on its class:
  *
  * @downtime None for a change made in place. A replacement deletes the queue, and sending to it
  * fails until the new one exists.
- *
- * @keywords message queue, order events, background jobs, sqs
  *
  * @limit A message is kept at most 14 days: SQS refuses a `messageRetentionSeconds` above 1209600.
  *
@@ -193,10 +187,11 @@ going missing: a module that creates nothing writes `@cost Nothing: it creates n
 from one that loses what the resource held. Read it off the `diffProperties` of every resource the
 module creates, and add every input the resource ID is built from, since a new ID is a replacement
 too. That is why `queueName` is on the list above although `diffProperties` never compares it.
-`@keywords` lists the words somebody would search for the module in, which are rarely its name.
+The first sentence says what the module gives whoever loads it, never which model it implements: it
+is the line an agent choosing among modules reads first.
 
 The facts sit beside the class, so anybody reading the library, and any agent writing a definition
-file from it, finds them before loading the module. Octo's own modules state the same six on their
+file from it, finds them before loading the module. Octo's own modules state the same five on their
 API pages, such as
 [AwsS3StorageServiceModule](/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule).
 

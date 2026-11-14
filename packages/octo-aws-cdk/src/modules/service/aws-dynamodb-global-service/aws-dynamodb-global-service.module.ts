@@ -30,9 +30,6 @@ import { AwsDynamoDBGlobalService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsDynamoDBGlobalService
  *
- * @keywords multi-region database, global table, replicate across regions, active-active, disaster recovery, low
- * latency for users abroad
- *
  * @limit The table being replicated must stream both images of a change: `StreamSpecification` of
  * `AwsDynamoDBServiceModule` set to `NEW_AND_OLD_IMAGES`. A replica cannot be in the table's own AWS region.
  *

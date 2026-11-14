@@ -44,8 +44,6 @@ import { AwsS3StorageService } from './models/service/index.js';
  *
  * @group Modules/Service/AwsS3StorageService
  *
- * @keywords object storage, file uploads, user uploads, blob storage, store files, presigned url, private bucket
- *
  * @limit A bucket name is global across every AWS account: a name anyone already holds is refused. It is 3 to 63
  * lowercase letters, numbers, dots and hyphens.
  *
