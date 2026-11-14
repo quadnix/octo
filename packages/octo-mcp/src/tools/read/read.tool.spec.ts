@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { type KnowledgeChunk, KnowledgeIndex } from '../../knowledge/knowledge-index.js';
-import { ReadDocsTool } from './read-docs.tool.js';
+import { ReadTool } from './read.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
 
@@ -15,8 +15,8 @@ const chunk = (address: string, title: string, content: string): KnowledgeChunk 
   title,
 });
 
-describe('ReadDocsTool UT', () => {
-  const tool = new ReadDocsTool({
+describe('ReadTool UT', () => {
+  const tool = new ReadTool({
     knowledge: new KnowledgeIndex([
       chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.'),
       chunk('/docs/techniques/schema#declaring-one', 'Schema › Declaring one', '## Declaring one\n\nA class.'),
@@ -30,7 +30,7 @@ describe('ReadDocsTool UT', () => {
       const result = await tool.handle({ address: '/docs/techniques/hooks' });
 
       expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('No docs at "/docs/techniques/hooks"!');
+      expect(textOf(result)).toContain('Nothing at "/docs/techniques/hooks"!');
     });
 
     it('should answer a page with the titles of its sections', async () => {

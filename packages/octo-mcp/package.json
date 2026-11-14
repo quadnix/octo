@@ -13,6 +13,7 @@
   },
   "description": "Octo-MCP is the MCP server that teaches an AI agent Octo, signs it in to Octo, and runs the installed Octo CLI for it.",
   "devDependencies": {
+    "@quadnix/octo": "~0.2.2",
     "@quadnix/octo-event-listeners": "~0.2.2",
     "@types/js-yaml": "~4.0.9"
   },

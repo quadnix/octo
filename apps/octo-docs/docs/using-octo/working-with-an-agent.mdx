@@ -50,6 +50,10 @@ Everything else follows the [lifecycle](/docs/getting-started/the-lifecycle): th
 infrastructure only through `octo.yaml` and the CLI, and reads the journal when a command fails. It
 can also open the graph of your app's newest state in the Octo web app.
 
+The agent writes down why each module it adds or changes exists, as that module's
+[`moduleIntent`](/docs/using-octo/the-definition-file#modules). Octo keeps it with every commit, so
+asking later why part of your app is the way it is gets the answer given when it was built.
+
 The agent can also start from an empty folder: it creates the project from a
 [template](/docs/reference/templates), and scaffolds modules of your own with the CLI's `create-*`
 commands. It looks a module's inputs up in the reference of the version it serves, rather than

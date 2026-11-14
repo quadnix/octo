@@ -20,10 +20,11 @@ export type KnowledgeChunk = {
    */
   names: string[];
   /**
-   * Where the piece comes from: a docs page, the API reference, or an error list. A `module` chunk is the API
-   * reference of a module's own classes, its declaration and its inputs.
+   * Where the piece comes from: a docs page, the API reference, or an error list; or, of a project, a command
+   * it ran or the model graph of a commit. A `module` chunk is the API reference of a module's own classes, its
+   * declaration and its inputs.
    */
-  source: 'error' | 'module' | 'page' | 'sdk';
+  source: 'error' | 'graph' | 'module' | 'page' | 'run' | 'sdk';
   /**
    * The piece's first sentence.
    */
@@ -59,8 +60,10 @@ export class KnowledgeIndex {
    */
   static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = {
     error: 1,
+    graph: 1,
     module: 1.5,
     page: 1.5,
+    run: 1,
     sdk: 1,
   };
 
@@ -126,7 +129,8 @@ export class KnowledgeIndex {
   }
 
   /**
-   * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content.
+   * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content. Of two
+   * that score alike, the later address comes first, which for a project's runs and commits is the newer.
    */
   search(query: string, limit: number): KnowledgeHit[] {
     const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter(
@@ -140,7 +144,7 @@ export class KnowledgeIndex {
     const rows = this.database
       .prepare(
         'SELECT address FROM chunks WHERE chunks MATCH ? ' +
-          `ORDER BY prior * bm25(chunks, 0, 0, ${title}, ${keywords}, ${names}, ${content}) LIMIT ?`,
+          `ORDER BY prior * bm25(chunks, 0, 0, ${title}, ${keywords}, ${names}, ${content}), address DESC LIMIT ?`,
       )
       .all(terms.map((term) => `"${term}"`).join(' OR '), limit) as { address: string }[];
     return rows.map(({ address }) => {

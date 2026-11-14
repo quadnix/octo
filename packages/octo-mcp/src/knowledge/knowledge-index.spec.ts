@@ -78,6 +78,18 @@ describe('KnowledgeIndex UT', () => {
       ]);
     });
 
+    it('should rank the later of two chunks that score alike first', () => {
+      const index = new KnowledgeIndex([
+        chunk('run:1767225600000-0a1b2c3d', { content: 'AccessDenied' }),
+        chunk('run:1767225700000-1b2c3d4e', { content: 'AccessDenied' }),
+      ]);
+
+      expect(index.search('AccessDenied', 2).map(({ address }) => address)).toEqual([
+        'run:1767225700000-1b2c3d4e',
+        'run:1767225600000-0a1b2c3d',
+      ]);
+    });
+
     it('should find a name by the words in it', () => {
       const index = new KnowledgeIndex([
         chunk('/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule', { names: ['AwsS3StorageServiceModule'] }),

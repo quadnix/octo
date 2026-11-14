@@ -36,9 +36,9 @@ describe('OctoMcpServer UT', () => {
       expect(tools.map(({ name }) => name).sort()).toEqual([
         'explain_last_run',
         'finish_sign_in',
-        'read_docs',
+        'read',
         'run_octo',
-        'search_docs',
+        'search',
         'show_graph',
         'sign_in',
         'sign_out',
@@ -48,7 +48,7 @@ describe('OctoMcpServer UT', () => {
     });
 
     it('should answer a tool call with structured content its schema accepts', async () => {
-      const result = await client.callTool({ arguments: { query: 'every flag' }, name: 'search_docs' });
+      const result = await client.callTool({ arguments: { query: 'every flag' }, name: 'search' });
 
       expect(result.structuredContent).toEqual({
         hits: [

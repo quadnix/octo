@@ -20,7 +20,7 @@ describe('ExplainLastRunTool UT', () => {
     );
 
   /**
-   * A project whose last command, an apply, failed with one line of Terraform error.
+   * A project whose last command, an apply, failed with an error Terraform printed for one module.
    */
   const writeLog = async (): Promise<void> => {
     await writeDefinition();
@@ -36,7 +36,14 @@ describe('ExplainLastRunTool UT', () => {
       JSON.stringify({
         ...header,
         outputs: [
-          { process: 1, sequence: 1, stream: 'stderr', text: 'Error: AccessDenied\n', time: 1, type: 'output' },
+          {
+            process: 1,
+            sequence: 1,
+            stream: 'stderr',
+            text: 'STDOUT [receipts-module] terraform: Creating...\nERROR  [receipts-module] terraform: │ Error: AccessDenied\n',
+            time: 1,
+            type: 'output',
+          },
         ],
       }),
     );
@@ -54,43 +61,37 @@ describe('ExplainLastRunTool UT', () => {
       expect(textOf(result)).toBe(`No octo.yaml in "${projectDirectory}"!`);
     });
 
-    it('should refuse a chunk the Terraform log does not have', async () => {
-      await writeLog();
-
-      const result = await new ExplainLastRunTool().handle({ chunk: 2, projectDirectory });
-
-      expect(result.isError).toBe(true);
-      expect(textOf(result)).toBe("No chunk 2! The last command's Terraform log has 1.");
-    });
-
     it('should say when no command ran yet', async () => {
       await writeDefinition();
 
       const result = await new ExplainLastRunTool().handle({ projectDirectory });
 
       expect(textOf(result)).toContain('No octo command has run in this project yet');
-      expect(result.structuredContent).toEqual({ lock: 'State is local, so no lock is shared.' });
+      expect(result.structuredContent).toEqual({
+        lock: 'State is local, so no lock is shared.',
+        terraformErrors: [],
+        terraformOutput: [],
+      });
     });
 
-    it('should summarize the newest command with the chunk of its Terraform log holding the error', async () => {
+    it('should summarize the newest command with each error Terraform printed, and where its output is', async () => {
       await writeLog();
 
       const result = await new ExplainLastRunTool().handle({ projectDirectory });
 
-      expect(textOf(result)).toContain('Terraform log, chunk 1 of 1, the one most likely to hold the error.');
+      expect(textOf(result)).toContain(
+        'Terraform, run:1794446985624-bafbed9a#receipts-module-error-1:\nterraform: │ Error: AccessDenied',
+      );
       expect(result.structuredContent).toMatchObject({
-        terraformLog: { chunk: 1, chunkCount: 1, text: 'Error: AccessDenied' },
-      });
-    });
-
-    it('should answer with one chunk alone', async () => {
-      await writeLog();
-
-      const result = await new ExplainLastRunTool().handle({ chunk: 1, projectDirectory });
-
-      expect(textOf(result)).toBe('Terraform log, chunk 1 of 1:\n\nError: AccessDenied');
-      expect(result.structuredContent).toEqual({
-        terraformLog: { chunk: 1, chunkCount: 1, text: 'Error: AccessDenied' },
+        terraformErrors: [
+          { address: 'run:1794446985624-bafbed9a#receipts-module-error-1', text: 'terraform: │ Error: AccessDenied' },
+        ],
+        terraformOutput: [
+          {
+            address: 'run:1794446985624-bafbed9a#receipts-module',
+            title: 'apply 1794446985624-bafbed9a › receipts-module',
+          },
+        ],
       });
     });
   });

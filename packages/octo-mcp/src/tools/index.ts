@@ -8,9 +8,9 @@ export {
   type ToolInput,
   type ToolOutput,
 } from './octo-tool.interface.js';
-export { ReadDocsTool } from './read-docs/read-docs.tool.js';
+export { ReadTool } from './read/read.tool.js';
 export { RunOctoTool } from './run-octo/run-octo.tool.js';
-export { SearchDocsTool } from './search-docs/search-docs.tool.js';
+export { SearchTool } from './search/search.tool.js';
 export { ShowGraphTool } from './show-graph/show-graph.tool.js';
 export { SignInTool } from './sign-in/sign-in.tool.js';
 export { SignOutTool } from './sign-out/sign-out.tool.js';

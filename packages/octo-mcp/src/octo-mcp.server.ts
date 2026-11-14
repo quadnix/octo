@@ -5,9 +5,9 @@ import {
   FinishSignInTool,
   type IOctoTool,
   type OctoToolContext,
-  ReadDocsTool,
+  ReadTool,
   RunOctoTool,
-  SearchDocsTool,
+  SearchTool,
   ShowGraphTool,
   SignInTool,
   SignOutTool,
@@ -23,8 +23,8 @@ export class OctoMcpServer {
     '1. Start with `status` for the project. It names the installed @quadnix packages and their versions, ' +
       'whether they match the version these docs describe, the Terraform and Terragrunt binaries, the state ' +
       'provider, and whether you are signed in.',
-    '2. Before answering anything about octo, call `search_docs`, then `read_docs` on only the addresses a ' +
-      'task needs. Trust them over what you remember. A link in a page is an address `read_docs` reads. When ' +
+    '2. Before answering anything about octo, call `search`, then `read` on only the addresses a ' +
+      'task needs. Trust them over what you remember. A link in a page is an address `read` reads. When ' +
       'the user upgrades, read the changelog for every version in between, and follow its upgrade steps.',
     '3. Before writing a module into octo.yaml, or code for one, search for it and read its `…ModuleSchema` ' +
       'inputs in the API reference. Never guess an input. To start from nothing, read the installation page, ' +
@@ -37,9 +37,10 @@ export class OctoMcpServer {
       "`moduleIntent`: why it exists in this shape, in the user's terms.",
     '5. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
       'user every DELETE and REPLACE the report lists, and ask. `run_octo` asks the user itself where it can.',
-    '6. When a command fails, call `explain_last_run` first, then search the docs for its error message. ' +
-      '`explain_last_run` shows the chunk of the Terraform log most likely to hold the error; ask for a ' +
-      'neighbouring chunk only when that one does not explain the failure.',
+    '6. When a command fails, call `explain_last_run` first: it shows every error Terraform printed, by module. ' +
+      "Then `search` the docs for the error message, and `read` a module's full Terraform output only when " +
+      'its error does not explain the failure. To learn why part of the app is the way it is, `search` the ' +
+      "project: each commit's model graph holds every module's intent.",
     '7. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
       '`finish_sign_in` once they say they approved it.',
     '8. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
@@ -59,8 +60,8 @@ export class OctoMcpServer {
     // Register every tool.
     const tools: IOctoTool[] = [
       new StatusTool(context),
-      new SearchDocsTool(context),
-      new ReadDocsTool(context),
+      new SearchTool(context),
+      new ReadTool(context),
       new ExplainLastRunTool(),
       new RunOctoTool(context),
       new ShowGraphTool(),

@@ -1,5 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { ProjectKnowledge } from '../../knowledge/project-knowledge.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
@@ -7,9 +8,10 @@ const INPUT = {
   address: z
     .string()
     .describe(
-      'An address `search_docs` answered with, or a docs-site link a page holds: "/docs/techniques/schema", ' +
-        '"/sdk/octo/class/AppLockError".',
+      'An address `search` answered with, or a docs-site link a page holds: "/docs/techniques/schema", ' +
+        '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d".',
     ),
+  projectDirectory: z.string().optional().describe('The project a `run:` or `graph:` address belongs to.'),
   whole: z.boolean().optional().describe('Also answer with every section under the address, not only their titles.'),
 };
 
@@ -21,25 +23,32 @@ const OUTPUT = {
 };
 
 /**
- * `read_docs`: one chunk of octo's docs, with the sections under it.
+ * `read`: one chunk of octo's docs or of a project, with the chunks under it.
  */
-export class ReadDocsTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    "One chunk of this version of octo's docs, by address: a page's section, or a declaration or input of the API " +
-    'reference. A page or a declaration also lists the sections under it; `whole` answers with them too.';
+    "One chunk, by the address `search` gave: a page's section, a declaration or input of the API reference, or, " +
+    'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
+    "commit's model graph. A page, a declaration, a command or a commit also lists the chunks under it; " +
+    '`whole` answers with them too.';
 
   readonly inputSchema = INPUT;
 
-  readonly name = 'read_docs';
+  readonly name = 'read';
 
   readonly outputSchema = OUTPUT;
 
   constructor(private readonly context: OctoToolContext) {}
 
-  async handle({ address, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const { children, chunk } = this.context.knowledge.read(address.replace(/^https?:\/\/[^/]+/, ''));
+  async handle({ address, projectDirectory, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+    const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
+    if (!knowledge) {
+      return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
+    }
+
+    const { children, chunk } = knowledge.read(address.replace(/^https?:\/\/[^/]+/, ''));
     if (!chunk && children.length === 0) {
-      return AnswerUtility.failure(`No docs at "${address}"! Find an address with \`search_docs\`.`);
+      return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
 
     const title = chunk?.title ?? children[0].title.split(' › ')[0];

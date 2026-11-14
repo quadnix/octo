@@ -1,12 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
-import { SearchDocsTool } from './search-docs.tool.js';
+import { SearchTool } from './search.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
 
-describe('SearchDocsTool UT', () => {
-  const tool = new SearchDocsTool({
+describe('SearchTool UT', () => {
+  const tool = new SearchTool({
     knowledge: new KnowledgeIndex([
       {
         address: '/docs/reference/cli#lock',
