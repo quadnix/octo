@@ -34,7 +34,6 @@ describe('OctoMcpServer UT', () => {
       const { tools } = await client.listTools();
 
       expect(tools.map(({ name }) => name).sort()).toEqual([
-        'explain_last_run',
         'finish_sign_in',
         'read',
         'run_octo',

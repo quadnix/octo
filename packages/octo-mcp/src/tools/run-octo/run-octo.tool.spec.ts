@@ -100,7 +100,7 @@ describe('RunOctoTool UT', () => {
 
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('exited with 1');
-      expect(textOf(result)).not.toContain('explain_last_run');
+      expect(textOf(result)).not.toContain('run:');
     });
 
     it('should report a failed command, and point at the journal it wrote', async () => {
@@ -112,7 +112,7 @@ describe('RunOctoTool UT', () => {
       });
 
       expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('explain_last_run');
+      expect(textOf(result)).toMatch(/`read` "run:\d+-[0-9a-f]{8}" with `projectDirectory`/);
     });
 
     it('should refuse a directory that does not exist', async () => {

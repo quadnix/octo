@@ -1,4 +1,3 @@
-export { ExplainLastRunTool } from './explain-last-run/explain-last-run.tool.js';
 export { FinishSignInTool } from './finish-sign-in/finish-sign-in.tool.js';
 export {
   type IOctoTool,

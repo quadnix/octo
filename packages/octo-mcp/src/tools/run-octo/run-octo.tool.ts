@@ -135,7 +135,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const lastCommand = statePath ? await JournalUtility.readLastCommand(statePath) : undefined;
     return AnswerUtility.failure(
       lastCommand && lastCommand.startedAt >= startedAt
-        ? `${text}\n\nCall \`explain_last_run\` for what the journal recorded.`
+        ? `${text}\n\n\`read\` "run:${lastCommand.commandId}" with \`projectDirectory\` for what the journal recorded.`
         : text,
     );
   }

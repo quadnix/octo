@@ -1,7 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { KnowledgeIndex } from './knowledge/knowledge-index.js';
 import {
-  ExplainLastRunTool,
   FinishSignInTool,
   type IOctoTool,
   type OctoToolContext,
@@ -43,18 +42,19 @@ export class OctoMcpServer {
       'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
       'state directory or the Terraform octo generates. With each module you add or change, write its ' +
       "`moduleIntent`: why it exists in this shape, in the user's terms.",
-    '6. Read the whole `validate` report before `apply`; `search` the project for it, change by change. ' +
+    '6. Read the whole `validate` report before `apply`: `read` `run:last` with `projectDirectory`, then a ' +
+      "change's own address for the fields it changes. " +
       'Never add `--allowDestroy` on your own: show the user every DELETE and REPLACE the report lists, what ' +
       "caused it, what it loses, and whether the limit is the cloud's or octo's (the module's Replaces fact " +
       'says), and ask. `run_octo` asks the user itself where it can.',
-    '7. When a command fails, call `explain_last_run` first: it shows every error Terraform printed, by module. ' +
-      "Then `search` the docs for the error message, and `read` a module's full Terraform output only when " +
-      'its error does not explain the failure. To learn why part of the app is the way it is, `search` the ' +
+    '7. When a command fails, `read` the address `run:last` with `projectDirectory` first: it shows the errors ' +
+      'octo recorded and every error Terraform printed, by module. ' +
+      'Only when an error and its next step do not say what to do, `search` the docs for it, then `read` a ' +
+      "module's full Terraform output. To learn why part of the app is the way it is, `search` the " +
       "project: each commit's model graph holds every module's intent.",
     '8. Remote state needs Octo sign-in. Call `sign_in`, give the user the link and the code, and call ' +
       '`finish_sign_in` once they say they approved it.',
-    '9. Every call to Octo costs the organization credits. Call `status` and `explain_last_run` once per ' +
-      'question, never in a loop.',
+    '9. Every call to Octo costs the organization credits. Call `status` once per question, never in a loop.',
     '10. To show the user the infrastructure graph, call `show_graph`.',
   ].join('\n');
 
@@ -72,7 +72,6 @@ export class OctoMcpServer {
       new StatusTool(context),
       new SearchTool(context),
       new ReadTool(context),
-      new ExplainLastRunTool(),
       new RunOctoTool(context),
       new ShowGraphTool(),
       new SignInTool(context),

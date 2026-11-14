@@ -87,7 +87,6 @@ export class ProjectKnowledge {
 
     const title = `${journal.command} ${journal.commandId} (${outcome})`;
     const content = [
-      `# ${title}`,
       `Started ${AnswerUtility.formatInstant(journal.startedAt)} on octo ${journal.octoVersion ?? 'unknown'}.`,
       ...(journal.parentCommandId ? [`Started by command ${journal.parentCommandId}.`] : []),
       ...(modules.length > 0 ? [`Modules: ${modules.join(', ')}.`] : []),
