@@ -34,7 +34,10 @@ pnpm run plugin:post-script
 
 ## D — Ship the pages inside `octo-mcp`
 
-`octo-mcp`'s `build` runs `utilities/write-mcp-docs.utility.ts`, which writes `dist/docs/` into the
-package: the pages, the error messages every published package throws, the CLI's commands, the API
-reference under `api/` (one file per `@group` of the packages the `/sdk` site documents, read from their
-JSDoc), and an `index.md` naming each. A new folder ships once it is in the script's `PAGES`.
+`octo-mcp`'s `build` runs `utilities/write-mcp-docs.utility.ts`, which writes `dist/docs/knowledge.json`
+into the package: every page under `docs/` but `docs/contributions/`, and under `architectures/`, cut at
+each `##` and `###`; the API reference, read by TypeDoc from the entry points `docusaurus.config.ts`
+lists, one chunk per declaration and per documented member or schema input; and the error messages every
+published package throws. Each chunk carries the site address it is served at, so a page's own links
+are addresses the agent reads. A page's `keywords` frontmatter is searched with each of its sections.
+The script's `SDK_ENTRY_POINTS` must match the plugin's packages.

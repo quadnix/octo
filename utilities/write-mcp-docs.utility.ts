@@ -1,52 +1,76 @@
 /**
- * Writes the docs `@quadnix/octo-mcp` ships into its `dist/docs/`: the site's pages, every error message
- * the published packages throw, every command's help for the CLI, the API reference the `/sdk` site renders
- * from JSDoc, and `index.md`, which names each file with what it answers. An agent reads the index first, then only the files a task needs. No file names
- * a version, so the build is the same before and after `nx release` versions the package.
+ * Writes the docs `@quadnix/octo-mcp` ships, `dist/docs/knowledge.json`: the site's pages cut into their
+ * sections, the API reference the `/sdk` site renders from JSDoc cut into its declarations and members, and
+ * every error message the published packages throw. Each chunk carries the docs-site address it lives at, so
+ * an agent and a user name the same place. No chunk names a version, so the build is the same before and
+ * after `nx release` versions the package.
  *
  * Usage: node --loader ts-node/esm ../../utilities/write-mcp-docs.utility.ts <octo-mcp directory>
  */
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type JSDoc, type JSDocableNode, Node, Project, Scope } from 'ts-morph';
+import {
+  Application,
+  type Comment,
+  type CommentDisplayPart,
+  Converter,
+  type DeclarationReflection,
+  OptionDefaults,
+  ReflectionKind,
+  type SignatureReflection,
+} from 'typedoc';
+import ts from 'typescript';
+import type { KnowledgeChunk, KnowledgeFile } from '../packages/octo-mcp/src/knowledge/knowledge-index.js';
 
 const ROOT_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE_DIRECTORY = join(ROOT_DIRECTORY, 'apps', 'octo-docs');
 
 /**
- * The site's pages a user reads, as paths under the site. The contributor pages are left out.
+ * The site's page folders a user reads, with the route each is served under. The contributor pages are left out.
  */
-const PAGES = [
-  'docs/introduction.mdx',
-  'docs/why-octo.mdx',
-  'docs/getting-started',
-  'docs/using-octo',
-  'docs/fundamentals',
-  'docs/techniques',
-  'docs/building-modules',
-  'docs/reference',
-  'architectures',
+const PAGE_FOLDERS = [
+  { exclude: /^contributions\//, folder: 'docs', route: '/docs' },
+  { exclude: /^$/, folder: 'architectures', route: '/architectures' },
+];
+
+/**
+ * The entry points the `/sdk` site documents, as `apps/octo-docs/docusaurus.config.ts` lists them, with the
+ * path each is served under.
+ */
+const SDK_ENTRY_POINTS = [
+  { path: 'packages/octo/src/index.ts', slug: 'octo' },
+  { path: 'packages/octo/src/index.type.ts', slug: 'octo-types' },
+  { path: 'packages/octo-aws-cdk/src/index.ts', slug: 'octo-aws-cdk' },
+  { path: 'packages/octo-event-listeners/src/index.ts', slug: 'octo-event-listeners' },
+  { path: 'packages/octo-event-listeners/src/index.type.ts', slug: 'octo-event-listeners-types' },
+  {
+    path: 'packages/octo-event-listeners/src/utilities/wording/event-wording.utility.ts',
+    slug: 'octo-event-listeners-wording',
+  },
 ];
 
 /**
  * The published packages whose errors ship, as directories under `packages/`.
  */
-const PACKAGES = ['octo', 'octo-aws-cdk', 'octo-build', 'octo-event-listeners', 'octo-mcp'];
+const ERROR_PACKAGES = ['octo', 'octo-aws-cdk', 'octo-build', 'octo-event-listeners', 'octo-mcp'];
 
 /**
- * The packages whose API ships, as directories under `packages/`: those the `/sdk` site documents.
+ * The `/sdk` path segment of each kind of declaration that gets a page of its own; the rest are a fragment of
+ * their entry point's page.
  */
-const API_PACKAGES = ['octo', 'octo-aws-cdk', 'octo-event-listeners'];
-
-/**
- * The longest a type is written out in the API reference before it is cut.
- */
-const API_TYPE_CHARACTER_LIMIT = 1_500;
+const SDK_KIND_SLUGS = new Map<ReflectionKind, string>([
+  [ReflectionKind.Class, 'class'],
+  [ReflectionKind.Enum, 'enum'],
+  [ReflectionKind.Function, 'function'],
+  [ReflectionKind.Interface, 'interface'],
+  [ReflectionKind.Namespace, 'namespace'],
+]);
 
 const ERROR_PATTERN = /new (\w*Error)\(\s*(['`])((?:\\.|(?!\2)[^\\])*)\2/gs;
+const NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;
 const SOURCE_PATTERN = /(?<!\.(?:spec|ispec|e2e-spec))\.ts$/;
 
 const packageDirectory = resolve(process.argv[2] ?? '.');
@@ -62,263 +86,363 @@ const listFiles = (directory: string, pattern: RegExp): string[] =>
     .sort();
 
 /**
- * What a page answers: its title, and the first sentence of its first paragraph.
+ * The first sentence of the first paragraph of prose in `markdown`.
  */
-const describePage = (content: string): string => {
-  const title = content.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled';
-  const body = content.replace(/^---[\s\S]*?---/, '');
-  const paragraph = body
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .find((block) => /^[A-Za-z`*]/.test(block) && !block.startsWith('import '));
-  const sentence = paragraph?.replace(/\s+/g, ' ').match(/^.*?[.!?](?=\s|$)/)?.[0] ?? '';
-  return sentence ? `${title}: ${sentence}` : title;
-};
-
-/**
- * A node's JSDoc: its description, and its tags by name. Empty for a node with none.
- */
-const readJsDoc = (node: Node): { description: string; tags: Map<string, string[]> } => {
-  const jsDocs: JSDoc[] = Node.isJSDocable(node) ? (node as unknown as JSDocableNode).getJsDocs() : [];
-  const tags = new Map<string, string[]>();
-  for (const tag of jsDocs.flatMap((jsDoc) => jsDoc.getTags())) {
-    tags.set(tag.getTagName(), [...(tags.get(tag.getTagName()) ?? []), (tag.getCommentText() ?? '').trim()]);
-  }
-  return { description: jsDocs.map((jsDoc) => jsDoc.getDescription().trim()).join('\n\n'), tags };
-};
-
-/**
- * Text cut to `API_TYPE_CHARACTER_LIMIT`, on one line.
- */
-const shorten = (text: string): string => {
-  const line = text.replace(/\s+/g, ' ').trim();
-  return line.length > API_TYPE_CHARACTER_LIMIT ? `${line.slice(0, API_TYPE_CHARACTER_LIMIT)}…` : line;
-};
-
-/**
- * One member of a class or interface as a list item: its signature, then its description.
- */
-const renderMember = (member: Node): string | undefined => {
-  const { description, tags } = readJsDoc(member);
-  if (tags.has('internal')) {
-    return undefined;
-  }
-  if (
-    (Node.isPropertyDeclaration(member) || Node.isMethodDeclaration(member) || Node.isGetAccessorDeclaration(member)) &&
-    (member.getScope() !== Scope.Public || member.getName().startsWith('#'))
-  ) {
-    return undefined;
-  }
-
-  let signature: string;
-  if (Node.isPropertyDeclaration(member) || Node.isPropertySignature(member)) {
-    const schema = Node.isPropertyDeclaration(member)
-      ? member
-          .getInitializer()
-          ?.getText()
-          .match(/^Schema<([\s\S]+)>\(([\s\S]*)\)$/)
-      : null;
-    const type = schema?.[1] ?? member.getTypeNode()?.getText() ?? 'unknown';
-    const isStatic = Node.isPropertyDeclaration(member) && member.isStatic() ? 'static ' : '';
-    signature = `${isStatic}${member.getName()}${member.hasQuestionToken() ? '?' : ''}: ${type}`;
-    if (schema?.[2]) {
-      signature += ` = ${schema[2]}`;
+const summarize = (markdown: string): string => {
+  let inFence = false;
+  const prose: string[] = [];
+  for (const line of markdown.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      continue;
     }
-  } else if (Node.isMethodDeclaration(member) || Node.isMethodSignature(member)) {
-    const isStatic = Node.isMethodDeclaration(member) && member.isStatic() ? 'static ' : '';
-    const parameters = member.getParameters().map((parameter) => parameter.getText());
-    const returnType = member.getReturnTypeNode()?.getText();
-    signature = `${isStatic}${member.getName()}(${parameters.join(', ')})${returnType ? `: ${returnType}` : ''}`;
-  } else if (Node.isGetAccessorDeclaration(member)) {
-    signature = `get ${member.getName()}: ${member.getReturnTypeNode()?.getText() ?? 'unknown'}`;
-  } else if (Node.isConstructorDeclaration(member)) {
-    signature = `constructor(${member
-      .getParameters()
-      .map((parameter) => parameter.getText())
-      .join(', ')})`;
-  } else {
-    return undefined;
+    if (inFence || /^\s*(#|<|import |\||!\[|:::)/.test(line)) {
+      if (prose.length > 0) {
+        break;
+      }
+      continue;
+    }
+    if (line.trim() === '') {
+      if (prose.length > 0) {
+        break;
+      }
+      continue;
+    }
+    prose.push(line.trim());
   }
-  return `- \`${shorten(signature)}\`${description ? ` — ${description.replace(/\s+/g, ' ')}` : ''}`;
+  return prose.join(' ').match(/^.*?[.!?:](?=\s|$)/)?.[0] ?? prose.join(' ');
 };
 
 /**
- * One exported declaration as a section of the API reference, or `undefined` when it is not documented.
+ * Every inline-code span in `markdown` that reads as a name, such as `AwsS3StorageServiceModule` or `--lockId`.
  */
-const renderDeclaration = (declaration: Node, name: string): string | undefined => {
-  const { description, tags } = readJsDoc(declaration);
-  const lines: string[] = [];
+const collectNames = (markdown: string): string[] =>
+  [...markdown.matchAll(/`([^`\n]+)`/g)].map(([, span]) => span.trim()).filter((span) => NAME_PATTERN.test(span));
 
-  // Name it, with how it is declared.
-  if (Node.isClassDeclaration(declaration)) {
-    const heritage = declaration.getExtends()?.getText();
-    lines.push(`## class ${name}${heritage ? ` extends ${heritage}` : ''}`);
-  } else if (Node.isInterfaceDeclaration(declaration)) {
-    lines.push(`## interface ${name}`);
-  } else if (Node.isTypeAliasDeclaration(declaration)) {
-    lines.push(`## type ${name}`, '', '```ts', shorten(declaration.getTypeNode()?.getText() ?? ''), '```');
-  } else if (Node.isFunctionDeclaration(declaration)) {
-    const parameters = declaration.getParameters().map((parameter) => parameter.getText());
-    const returnType = declaration.getReturnTypeNode()?.getText();
-    lines.push(
-      `## function ${name}`,
-      '',
-      '```ts',
-      `${name}(${parameters.join(', ')})${returnType ? `: ${returnType}` : ''}`,
-      '```',
-    );
-  } else if (Node.isVariableStatement(declaration)) {
-    const variable = declaration.getDeclarations()[0];
-    const type = variable.getTypeNode()?.getText() ?? variable.getInitializer()?.getText() ?? '';
-    lines.push(`## const ${name}`, '', '```ts', shorten(type), '```');
-  } else if (Node.isEnumDeclaration(declaration)) {
-    lines.push(
-      `## enum ${name}`,
-      '',
-      declaration
-        .getMembers()
-        .map((member) => `\`${member.getName()}\``)
-        .join(', '),
-    );
-  } else {
-    return undefined;
-  }
-
-  // Say what it is, with its examples.
-  if (description) {
-    lines.push('', description);
-  }
-  for (const example of tags.get('example') ?? []) {
-    lines.push('', example.includes('```') ? example : `\`\`\`ts\n${example}\n\`\`\``);
-  }
-
-  // List its members.
-  const members = Node.isClassDeclaration(declaration)
-    ? [...(tags.has('hideconstructor') ? [] : declaration.getConstructors().slice(0, 1)), ...declaration.getMembers()]
-    : Node.isInterfaceDeclaration(declaration)
-      ? declaration.getMembers()
-      : [];
-  const memberLines = members.map(renderMember).filter((line): line is string => !!line);
-  if (memberLines.length > 0) {
-    lines.push('', ...memberLines);
-  }
-  return lines.join('\n');
+/**
+ * The anchor Docusaurus gives a heading: its `{#id}`, else its text in lower case without punctuation.
+ */
+const anchorHeading = (heading: string): { id: string; text: string } => {
+  const explicit = heading.match(/\s*\{#([\w-]+)\}\s*$/);
+  const text = heading.replace(/\s*\{#[\w-]+\}\s*$/, '').trim();
+  const id =
+    explicit?.[1] ??
+    text
+      .replace(/`/g, '')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/\s/g, '-');
+  return { id, text: text.replace(/`/g, '') };
 };
 
+/**
+ * A page cut into its sections: what comes before the first `##`, then one chunk per `##` and `###` heading.
+ */
+const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
+  const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
+  const pageTitle = frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled';
+  const pageKeywords =
+    frontmatter
+      .match(/^keywords:\s*\[(.*)\]$/m)?.[1]
+      ?.split(',')
+      .map((keyword) => keyword.trim().replace(/^['"]|['"]$/g, ''))
+      .filter(Boolean) ?? [];
+  const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
+
+  // Cut the body at every `##` and `###` heading outside a code fence.
+  const sections: { headings: string[]; id?: string; lines: string[] }[] = [{ headings: [], lines: [] }];
+  let h2: string | undefined;
+  let inFence = false;
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+    }
+    const heading = inFence ? null : line.match(/^(##|###) (.+)$/);
+    if (heading) {
+      const { id, text } = anchorHeading(heading[2]);
+      if (heading[1] === '##') {
+        h2 = text;
+      }
+      sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, lines: [line] });
+      continue;
+    }
+    if (!inFence && /^import .* from '.*';?$/.test(line)) {
+      continue;
+    }
+    sections[sections.length - 1].lines.push(line);
+  }
+
+  return sections
+    .map(({ headings, id, lines }) => ({ headings, id, text: lines.join('\n').trim() }))
+    .filter(({ text }) => text !== '')
+    .map(({ headings, id, text }) => ({
+      address: id ? `${address}#${id}` : address,
+      content: text,
+      keywords: pageKeywords,
+      names: [...new Set(collectNames(text))],
+      source: 'page',
+      summary: summarize(text),
+      title: [pageTitle, ...headings].join(' › '),
+    }));
+};
+
+/**
+ * Display parts as markdown, a `{@link X}` as `` `X` ``.
+ */
+const renderParts = (parts: readonly CommentDisplayPart[] | undefined): string =>
+  (parts ?? [])
+    .map((part) => (part.kind === 'inline-tag' && part.tag.startsWith('@link') ? `\`${part.text}\`` : part.text))
+    .join('')
+    .trim();
+
+/**
+ * A comment as markdown: its summary, then each block tag but `@group`, an `@example` as written.
+ */
+const renderComment = (comment: Comment | undefined): string => {
+  if (!comment) {
+    return '';
+  }
+  const blocks = [renderParts(comment.summary)];
+  for (const tag of comment.blockTags) {
+    if (tag.tag === '@group') {
+      continue;
+    }
+    const text = renderParts(tag.content);
+    blocks.push(tag.tag === '@example' ? text : `**${tag.tag.slice(1)}** ${text}`);
+  }
+  return blocks.filter(Boolean).join('\n\n');
+};
+
+/**
+ * A signature as one line of TypeScript: `name(parameter: Type, …): Type`.
+ */
+const renderSignature = (name: string, signature: SignatureReflection): string => {
+  const parameters = (signature.parameters ?? []).map(
+    (parameter) =>
+      `${parameter.flags.isRest ? '...' : ''}${parameter.name}${parameter.flags.isOptional ? '?' : ''}: ` +
+      `${parameter.type?.toString() ?? 'unknown'}`,
+  );
+  return `${name}(${parameters.join(', ')}): ${signature.type?.toString() ?? 'void'}`;
+};
+
+/**
+ * A member's declaration as one line of TypeScript, with the default its initializer gives.
+ */
+const renderMember = (member: DeclarationReflection, defaults: Map<DeclarationReflection, string>): string[] => {
+  const prefix = member.flags.isStatic ? 'static ' : '';
+  if (member.signatures) {
+    return member.signatures.map((signature) => `${prefix}${renderSignature(member.name, signature)}`);
+  }
+  if (member.getSignature) {
+    return [`${prefix}get ${member.name}: ${member.getSignature.type?.toString() ?? 'unknown'}`];
+  }
+  const optional = member.flags.isOptional ? '?' : '';
+  const value = defaults.get(member);
+  return [`${prefix}${member.name}${optional}: ${member.type?.toString() ?? 'unknown'}${value ? ` = ${value}` : ''}`];
+};
+
+/**
+ * A member's comment, which a method keeps on its signature.
+ */
+const commentOf = (member: DeclarationReflection): Comment | undefined =>
+  member.comment ?? member.signatures?.[0]?.comment ?? member.getSignature?.comment;
+
+/**
+ * Every type name a line of TypeScript names.
+ */
+const collectTypeNames = (lines: string[]): string[] =>
+  lines.flatMap((line) => line.match(/\b[A-Z][A-Za-z0-9]{2,}\b/g) ?? []);
+
+/**
+ * The API reference: one chunk per documented declaration, and one per documented member, or per input of a schema.
+ */
+const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
+  // Read the packages as the `/sdk` site does, with each property's initializer and each declaration's group.
+  const app = await Application.bootstrapWithPlugins({
+    blockTags: [...OptionDefaults.blockTags, '@overrideProperty', '@reference'],
+    entryPoints: SDK_ENTRY_POINTS.map(({ path }) => join(ROOT_DIRECTORY, path)),
+    entryPointStrategy: 'expand',
+    excludeExternals: true,
+    excludeInternal: true,
+    excludePrivate: true,
+    excludeProtected: true,
+    logLevel: 'Error',
+    skipErrorChecking: true,
+    tsconfig: join(ROOT_DIRECTORY, 'tsconfig.json'),
+  });
+  const defaults = new Map<DeclarationReflection, string>();
+  const groups = new Map<DeclarationReflection, string>();
+  app.converter.on(Converter.EVENT_CREATE_DECLARATION, (context, reflection) => {
+    const declaration = context.getSymbolFromReflection(reflection)?.valueDeclaration;
+    if (declaration && ts.isPropertyDeclaration(declaration) && declaration.initializer) {
+      const initializer = declaration.initializer.getText();
+      const schemaCall = initializer.match(/^Schema<[\s\S]+>\(([\s\S]*)\)$/);
+      const value = schemaCall ? schemaCall[1].trim() : initializer;
+      if (value) {
+        defaults.set(reflection, value.replace(/\s+/g, ' '));
+      }
+    }
+    const group = reflection.comment?.getTag('@group');
+    if (group) {
+      groups.set(reflection, renderParts(group.content));
+    }
+  });
+  const project = await app.convert();
+  if (!project) {
+    throw new Error('TypeDoc could not read the packages!');
+  }
+
+  const chunks: KnowledgeChunk[] = [];
+  for (const entry of project.children ?? []) {
+    const slug = SDK_ENTRY_POINTS.find(
+      ({ path }) => path.replace(/^packages\//, '').replace(/(\/index)?\.ts$/, '') === entry.name,
+    )?.slug;
+    if (!slug) {
+      throw new Error(`Entry point "${entry.name}" has no /sdk path!`);
+    }
+
+    for (const declaration of entry.children ?? []) {
+      const kindSlug = SDK_KIND_SLUGS.get(declaration.kind);
+      const address = kindSlug ? `/sdk/${slug}/${kindSlug}/${declaration.name}` : `/sdk/${slug}#${declaration.name}`;
+      const group = groups.get(declaration);
+      const comment = commentOf(declaration);
+      const isSchema = declaration.kind === ReflectionKind.Class && declaration.name.endsWith('Schema');
+      const members = (declaration.children ?? []).filter((member) => !member.inheritedFrom);
+
+      // Name it, with how it is declared.
+      const kind = ReflectionKind.singularString(declaration.kind).toLowerCase();
+      const extended = declaration.extendedTypes?.map((type) => type.toString()).join(', ');
+      const header =
+        declaration.kind === ReflectionKind.TypeAlias || declaration.kind === ReflectionKind.Variable
+          ? [`${kind} ${declaration.name}: ${declaration.type?.toString() ?? 'unknown'}`]
+          : declaration.signatures
+            ? declaration.signatures.map((signature) => `${kind} ${renderSignature(declaration.name, signature)}`)
+            : [`${kind} ${declaration.name}${extended ? ` extends ${extended}` : ''}`];
+
+      // List its members, one line each.
+      const memberLines = members.flatMap((member) => {
+        const summary = summarize(renderComment(commentOf(member)));
+        return renderMember(member, defaults).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
+      });
+
+      const description = renderComment(comment);
+      const content = [
+        `\`\`\`ts\n${header.join('\n')}\n\`\`\``,
+        description,
+        memberLines.length > 0 ? `${isSchema ? 'Inputs' : 'Members'}:\n\n${memberLines.join('\n')}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+      const title = [group ?? slug, declaration.name].join(' › ');
+      chunks.push({
+        address,
+        content,
+        keywords: [],
+        names: [
+          ...new Set([
+            declaration.name,
+            ...members.map(({ name }) => name),
+            ...collectTypeNames(header),
+            ...collectNames(description),
+          ]),
+        ],
+        source: 'sdk',
+        summary: summarize(description),
+        title,
+      });
+
+      // Give each documented member, and every input of a schema, a chunk of its own.
+      for (const member of members) {
+        const memberDescription = renderComment(commentOf(member));
+        if (!memberDescription && !isSchema) {
+          continue;
+        }
+        const lines = renderMember(member, defaults);
+        chunks.push({
+          address: `${address}#${member.name}`,
+          content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
+          keywords: [],
+          names: [
+            ...new Set([member.name, declaration.name, ...collectTypeNames(lines), ...collectNames(memberDescription)]),
+          ],
+          source: 'sdk',
+          summary: summarize(memberDescription) || lines[0],
+          title: `${title} › ${member.name}`,
+        });
+      }
+    }
+  }
+  return chunks;
+};
+
+/**
+ * Every error message each package's source throws, one chunk per file that throws.
+ */
+const chunkErrors = (): KnowledgeChunk[] => {
+  const chunks: KnowledgeChunk[] = [];
+  for (const name of ERROR_PACKAGES) {
+    const sourceDirectory = join(ROOT_DIRECTORY, 'packages', name, 'src');
+    for (const file of listFiles(sourceDirectory, SOURCE_PATTERN)) {
+      const content = readFileSync(join(sourceDirectory, file), 'utf8');
+      const errors = new Map<string, string>();
+      for (const [, errorClass, , message] of content.matchAll(ERROR_PATTERN)) {
+        errors.set(`${errorClass}: ${message.replace(/\s+/g, ' ')}`, errorClass);
+      }
+      if (errors.size === 0) {
+        continue;
+      }
+      chunks.push({
+        address: `error:@quadnix/${name}/src/${file}`,
+        content:
+          `Errors \`@quadnix/${name}\` throws in \`src/${file}\`. A \`\${...}\` stands for a value named at run ` +
+          `time.\n\n${[...errors.keys()].map((line) => `- ${line}`).join('\n')}`,
+        keywords: [],
+        names: [...new Set([...errors.values(), file.split('/').pop()!.replace(/\.ts$/, '')])],
+        source: 'error',
+        summary: `Errors thrown in src/${file}.`,
+        title: `Errors › @quadnix/${name} › ${file}`,
+      });
+    }
+  }
+  return chunks;
+};
+
+// Read the pages.
+const chunks: KnowledgeChunk[] = [];
+for (const { exclude, folder, route } of PAGE_FOLDERS) {
+  const folderDirectory = join(SITE_DIRECTORY, folder);
+  for (const file of listFiles(folderDirectory, /\.mdx?$/).filter((path) => !exclude.test(path))) {
+    const content = readFileSync(join(folderDirectory, file), 'utf8');
+    const slug = content.match(/^---\n[\s\S]*?^slug:\s*(.+)$[\s\S]*?\n---\n/m)?.[1]?.trim();
+    const path = slug ? slug.replace(/^\/$/, '') : `/${file.replace(/\.mdx?$/, '')}`;
+    chunks.push(...chunkPage(content, `${route}${path}`));
+  }
+}
+
+// Read the API reference, with the index `octo-aws-cdk` is documented through, as the site's build does.
+const awsCdkDirectory = join(ROOT_DIRECTORY, 'packages', 'octo-aws-cdk');
+execFileSync('pnpm', ['run', '--silent', 'generate-index'], { cwd: awsCdkDirectory, stdio: 'ignore' });
+try {
+  chunks.push(...(await chunkSdk()));
+} finally {
+  execFileSync('pnpm', ['run', '--silent', 'generate-index', '--rm'], { cwd: awsCdkDirectory, stdio: 'ignore' });
+}
+
+// Read the errors.
+chunks.push(...chunkErrors());
+
+// Write the knowledge, refusing two chunks at one address.
+const addresses = new Set<string>();
+for (const { address } of chunks) {
+  if (addresses.has(address)) {
+    throw new Error(`Two chunks share the address "${address}"!`);
+  }
+  addresses.add(address);
+}
 rmSync(outputDirectory, { force: true, recursive: true });
 mkdirSync(outputDirectory, { recursive: true });
-const entries: string[] = [];
-
-// Write every command's help, from the built CLI.
-const cli = join(ROOT_DIRECTORY, 'packages', 'octo-build', 'dist', 'index.js');
-if (!existsSync(cli)) {
-  console.error(`Build @quadnix/octo-build first, "${cli}" is missing!`);
-  process.exit(1);
-}
-const help = execFileSync(process.execPath, [cli, '--help'], { encoding: 'utf8' });
-const commands = [...help.matchAll(/^ {2}octo ([a-z-]+)/gm)].map(([, command]) => command);
-const sections = commands.map(
-  (command) =>
-    `## octo ${command}\n\n\`\`\`\n${execFileSync(process.execPath, [cli, command, '--help'], { encoding: 'utf8' }).trim()}\n\`\`\``,
-);
-writeFileSync(
-  join(outputDirectory, 'commands.md'),
-  `# Commands\n\n\`\`\`\n${help.trim()}\n\`\`\`\n\n${sections.join('\n\n')}\n`,
-);
-entries.push('- `commands.md` — every command of the CLI, with its options, as `--help` prints them.');
-
-// List every error message each package's source throws, once each.
-const errorSections: string[] = [];
-for (const name of PACKAGES) {
-  const sourceDirectory = join(ROOT_DIRECTORY, 'packages', name, 'src');
-  const errors = new Map<string, string>();
-  for (const file of listFiles(sourceDirectory, SOURCE_PATTERN)) {
-    const content = readFileSync(join(sourceDirectory, file), 'utf8');
-    for (const [, errorClass, , message] of content.matchAll(ERROR_PATTERN)) {
-      const line = message.replace(/\s+/g, ' ');
-      if (!errors.has(line)) {
-        errors.set(line, `- \`${errorClass}\` in \`src/${file}\`: ${line}`);
-      }
-    }
-  }
-  errorSections.push(`## @quadnix/${name}\n\n${[...errors.values()].join('\n')}`);
-}
-writeFileSync(
-  join(outputDirectory, 'errors.md'),
-  `# Errors\n\nEvery message the packages throw, with its class and the file that throws it. ` +
-    'A `${...}` stands for a value the message names at run time.\n\n' +
-    `${errorSections.join('\n\n')}\n`,
-);
-entries.push('- `errors.md` — every error message the packages throw, with the package and file that throw it.');
-
-// Write the API reference, one file per `@group` of each package.
-const project = new Project({ skipAddingFilesFromTsConfig: true, skipFileDependencyResolution: true });
-const apiEntries: string[] = [];
-for (const name of API_PACKAGES) {
-  const sourceDirectory = join(ROOT_DIRECTORY, 'packages', name, 'src');
-  const groups = new Map<string, { names: string[]; sections: string[] }>();
-  for (const file of listFiles(sourceDirectory, SOURCE_PATTERN)) {
-    const sourceFile = project.addSourceFileAtPath(join(sourceDirectory, file));
-    for (const statement of sourceFile.getStatements()) {
-      if (!Node.isExportable(statement) || !statement.isExported()) {
-        continue;
-      }
-      const { tags } = readJsDoc(statement);
-      const group = tags.get('group')?.[0];
-      const declarationName = Node.isVariableStatement(statement)
-        ? statement.getDeclarations()[0]?.getName()
-        : (statement as unknown as { getName?: () => string | undefined }).getName?.();
-      const section = declarationName ? renderDeclaration(statement, declarationName) : undefined;
-      if (!group || tags.has('internal') || !section) {
-        continue;
-      }
-      const entry = groups.get(group) ?? { names: [], sections: [] };
-      entry.names.push(declarationName!);
-      entry.sections.push(section);
-      groups.set(group, entry);
-    }
-  }
-
-  for (const [group, { names, sections }] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
-    const path = `api/${name}/${group
-      .split('/')
-      .map((part) =>
-        part
-          .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-          .replace(/\s+/g, '-')
-          .toLowerCase(),
-      )
-      .join('/')}.md`;
-    mkdirSync(dirname(join(outputDirectory, path)), { recursive: true });
-    writeFileSync(join(outputDirectory, path), `# @quadnix/${name}: ${group}\n\n${sections.join('\n\n')}\n`);
-    apiEntries.push(`- \`${path}\` — ${group}: ${names.join(', ')}`);
-  }
-}
-writeFileSync(
-  join(outputDirectory, 'api', 'index.md'),
-  '# API reference\n\nEvery class, schema, type and function the packages document, one file per group, as the `/sdk` ' +
-    "site groups them. A module's inputs are its `…ModuleSchema` class, in the module's own file.\n\n" +
-    `${apiEntries.join('\n')}\n`,
-);
-entries.push(
-  '- `api/index.md` — the API reference, by group: every module with its inputs, and every class, schema, type ' +
-    'and function a module author uses.',
-);
-
-// Copy the pages.
-for (const page of PAGES) {
-  const source = join(SITE_DIRECTORY, page);
-  const files = page.endsWith('.mdx') ? [''] : listFiles(source, /\.mdx$/);
-  for (const file of files) {
-    const target = join(outputDirectory, 'pages', page, file);
-    mkdirSync(dirname(target), { recursive: true });
-    cpSync(join(source, file), target);
-    entries.push(`- \`${relative(outputDirectory, target)}\` — ${describePage(readFileSync(target, 'utf8'))}`);
-  }
-}
-
-// Write the index.
-writeFileSync(
-  join(outputDirectory, 'index.md'),
-  `What this version of Octo documents. Open only the files a task needs.\n\n` + `${entries.join('\n')}\n`,
-);
+const file: KnowledgeFile = { chunks };
+writeFileSync(join(outputDirectory, 'knowledge.json'), JSON.stringify(file));
+console.log(`Wrote ${chunks.length} chunks to ${relative(ROOT_DIRECTORY, join(outputDirectory, 'knowledge.json'))}.`);

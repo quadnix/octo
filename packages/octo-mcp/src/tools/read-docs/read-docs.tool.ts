@@ -1,25 +1,32 @@
-import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { relative, resolve } from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
-const INPUT = { file: z.string().optional() };
+const INPUT = {
+  address: z
+    .string()
+    .describe(
+      'An address `search_docs` answered with, or a docs-site link a page holds: "/docs/techniques/schema", ' +
+        '"/sdk/octo/class/AppLockError".',
+    ),
+  whole: z.boolean().optional().describe('Also answer with every section under the address, not only their titles.'),
+};
 
 const OUTPUT = {
+  address: z.string(),
+  children: z.array(z.object({ address: z.string(), title: z.string() })),
   content: z.string(),
-  file: z.string().describe('The file answered, `index.md` for the index.'),
+  title: z.string(),
 };
 
 /**
- * `read_docs`: the index of the docs the server ships, or one file of them.
+ * `read_docs`: one chunk of octo's docs, with the sections under it.
  */
 export class ReadDocsTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    "Without `file`, the index of octo's docs: its pages, changelog included, errors and commands. With " +
-    '`file`, one of them, named as the index names it, such as "pages/docs/using-octo/troubleshooting.mdx".';
+    "One chunk of this version of octo's docs, by address: a page's section, or a declaration or input of the API " +
+    'reference. A page or a declaration also lists the sections under it; `whole` answers with them too.';
 
   readonly inputSchema = INPUT;
 
@@ -29,14 +36,29 @@ export class ReadDocsTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   constructor(private readonly context: OctoToolContext) {}
 
-  async handle({ file }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const path = resolve(this.context.docsDirectory, file ?? 'index.md');
-    if (relative(this.context.docsDirectory, path).startsWith('..') || !existsSync(path)) {
-      return AnswerUtility.failure(`No such file "${file}"! Name a file as the index names it.`);
+  async handle({ address, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+    const { children, chunk } = this.context.knowledge.read(address.replace(/^https?:\/\/[^/]+/, ''));
+    if (!chunk && children.length === 0) {
+      return AnswerUtility.failure(`No docs at "${address}"! Find an address with \`search_docs\`.`);
     }
 
-    const content = await readFile(path, 'utf8');
-    const answer = file ? content : `# Octo ${this.context.version}\n\n${content}`;
-    return AnswerUtility.success(answer, { content: answer, file: file ?? 'index.md' });
+    const title = chunk?.title ?? children[0].title.split(' › ')[0];
+    const blocks = [`# ${title}`, `(${address})`];
+    if (chunk) {
+      blocks.push(chunk.content);
+    }
+    if (whole) {
+      blocks.push(...children.map((child) => `<!-- ${child.address} -->\n${child.content}`));
+    } else if (children.length > 0) {
+      blocks.push(`Under it:\n\n${children.map((child) => `- ${child.address} — ${child.title}`).join('\n')}`);
+    }
+
+    const content = blocks.join('\n\n');
+    return AnswerUtility.success(content, {
+      address,
+      children: children.map((child) => ({ address: child.address, title: child.title })),
+      content,
+      title,
+    });
   }
 }

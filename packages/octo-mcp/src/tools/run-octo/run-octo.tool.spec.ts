@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
 import { OctoMcpServer } from '../../octo-mcp.server.js';
 
 /**
@@ -20,7 +21,7 @@ async function connect(
     client.setRequestHandler(ElicitRequestSchema, async () => elicit());
   }
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await new OctoMcpServer('0.2.2', '').mcpServer.connect(serverTransport);
+  await new OctoMcpServer('0.2.2', new KnowledgeIndex([])).mcpServer.connect(serverTransport);
   await client.connect(clientTransport);
   return client;
 }

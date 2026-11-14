@@ -1,27 +1,28 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { KnowledgeIndex } from './knowledge/knowledge-index.js';
 import { OctoMcpServer } from './octo-mcp.server.js';
 
 describe('OctoMcpServer UT', () => {
   let client: Client;
-  let docsDirectory: string;
 
   beforeEach(async () => {
-    docsDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-server-'));
-    await mkdir(docsDirectory, { recursive: true });
-    await writeFile(join(docsDirectory, 'index.md'), '- `pages/cli.mdx` — CLI.\n');
+    const knowledge = new KnowledgeIndex([
+      {
+        address: '/docs/reference/cli',
+        content: 'Every command Octo has, and every flag.',
+        keywords: [],
+        names: [],
+        source: 'page',
+        summary: 'Every command Octo has, and every flag.',
+        title: 'CLI',
+      },
+    ]);
 
     client = new Client({ name: 'a-client', version: '0.0.0' });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await new OctoMcpServer('0.2.2', docsDirectory).mcpServer.connect(serverTransport);
+    await new OctoMcpServer('0.2.2', knowledge).mcpServer.connect(serverTransport);
     await client.connect(clientTransport);
-  });
-
-  afterEach(async () => {
-    await rm(docsDirectory, { force: true, recursive: true });
   });
 
   describe('constructor()', () => {
@@ -37,6 +38,7 @@ describe('OctoMcpServer UT', () => {
         'finish_sign_in',
         'read_docs',
         'run_octo',
+        'search_docs',
         'show_graph',
         'sign_in',
         'sign_out',
@@ -46,11 +48,17 @@ describe('OctoMcpServer UT', () => {
     });
 
     it('should answer a tool call with structured content its schema accepts', async () => {
-      const result = await client.callTool({ arguments: {}, name: 'read_docs' });
+      const result = await client.callTool({ arguments: { query: 'every flag' }, name: 'search_docs' });
 
       expect(result.structuredContent).toEqual({
-        content: '# Octo 0.2.2\n\n- `pages/cli.mdx` — CLI.\n',
-        file: 'index.md',
+        hits: [
+          {
+            address: '/docs/reference/cli',
+            source: 'page',
+            summary: 'Every command Octo has, and every flag.',
+            title: 'CLI',
+          },
+        ],
       });
     });
   });

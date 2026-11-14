@@ -17,6 +17,7 @@ awsvpc
 axios
 balancer
 balancers
+bm25
 bool
 brotli
 buildx
@@ -66,6 +67,8 @@ filemd5
 filesystem
 filesystems
 formatter
+frontmatter
+fts5
 gcm
 gcp
 geo
@@ -125,6 +128,7 @@ octo
 octo's
 pid
 pino
+pnpm
 preflight
 prettierrc
 prismjs
@@ -147,6 +151,7 @@ sep
 serverless
 sigv4
 sni
+sqlite
 ssl
 sso
 stderr
@@ -167,6 +172,7 @@ terragrunt
 tfplan
 tfstate
 tmpdir
+tokenize
 trimprefix
 trimsuffix
 tsconfig
@@ -177,6 +183,7 @@ ttl
 typedoc
 udp
 uint
+unicode61
 unlink
 unregister
 unsynth

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
 import { StatusTool } from './status.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
@@ -12,7 +13,7 @@ describe('StatusTool UT', () => {
   let projectDirectory: string;
 
   const createTool = (version: string): StatusTool =>
-    new StatusTool({ docsDirectory: '', server: new McpServer({ name: 'octo', version }), version });
+    new StatusTool({ knowledge: new KnowledgeIndex([]), server: new McpServer({ name: 'octo', version }), version });
 
   beforeEach(async () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-status-'));

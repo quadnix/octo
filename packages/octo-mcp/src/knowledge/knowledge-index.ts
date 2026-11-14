@@ -1,0 +1,122 @@
+import { readFileSync } from 'node:fs';
+import type * as Sqlite from 'node:sqlite';
+
+// Loaded as a built-in, a name Jest's resolver does not know for `node:sqlite`.
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof Sqlite;
+
+/**
+ * One piece of what octo documents, with the address it lives at.
+ */
+export type KnowledgeChunk = {
+  /**
+   * Where the piece lives: a docs-site path such as `/docs/fundamentals/anchors#matching-anchors` or
+   * `/sdk/octo-aws-cdk/class/AwsS3StorageServiceModuleSchema#bucketName`, or `error:<package>/<file>`.
+   */
+  address: string;
+  content: string;
+  keywords: string[];
+  /**
+   * Every exact name the piece holds: classes, inputs, Terraform types, flags.
+   */
+  names: string[];
+  source: 'error' | 'page' | 'sdk';
+  /**
+   * The piece's first sentence.
+   */
+  summary: string;
+  /**
+   * The piece's headings, outermost first, joined by ` › `.
+   */
+  title: string;
+};
+
+/**
+ * The file `@quadnix/octo-mcp` ships its docs in.
+ */
+export type KnowledgeFile = { chunks: KnowledgeChunk[] };
+
+/**
+ * One chunk a search found, best first.
+ */
+export type KnowledgeHit = Pick<KnowledgeChunk, 'address' | 'source' | 'summary' | 'title'>;
+
+/**
+ * The docs `@quadnix/octo-mcp` ships, to search by relevance and read by address.
+ */
+export class KnowledgeIndex {
+  /**
+   * How much a term found in each column counts, in the order the table declares them.
+   */
+  static readonly COLUMN_WEIGHTS = { content: 2, keywords: 10, names: 5, title: 10 };
+
+  private readonly chunks = new Map<string, KnowledgeChunk>();
+
+  private readonly database = new DatabaseSync(':memory:');
+
+  constructor(chunks: KnowledgeChunk[]) {
+    this.database.exec(
+      'CREATE VIRTUAL TABLE chunks USING fts5(' +
+        "address UNINDEXED, title, keywords, names, content, tokenize = 'porter unicode61')",
+    );
+    const insert = this.database.prepare(
+      'INSERT INTO chunks (address, title, keywords, names, content) VALUES (?, ?, ?, ?, ?)',
+    );
+    this.database.exec('BEGIN');
+    for (const chunk of chunks) {
+      this.chunks.set(chunk.address, chunk);
+      const names = chunk.names.flatMap((name) => [name, KnowledgeIndex.splitName(name)]);
+      insert.run(chunk.address, chunk.title, chunk.keywords.join(' '), names.join(' '), chunk.content);
+    }
+    this.database.exec('COMMIT');
+  }
+
+  /**
+   * The index of a file `write-mcp-docs` wrote.
+   */
+  static fromFile(path: string): KnowledgeIndex {
+    const { chunks } = JSON.parse(readFileSync(path, 'utf8')) as KnowledgeFile;
+    return new KnowledgeIndex(chunks);
+  }
+
+  /**
+   * A name split into its words: `AwsS3StorageServiceModule` to `Aws S3 Storage Service Module`.
+   */
+  static splitName(name: string): string {
+    return name
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+      .replace(/[^A-Za-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * The chunk at `address`, and the chunks under it: a page's sections, a declaration's members.
+   */
+  read(address: string): { children: KnowledgeChunk[]; chunk?: KnowledgeChunk } {
+    const prefix = address.includes('#') ? undefined : `${address}#`;
+    const children = prefix ? [...this.chunks.values()].filter((chunk) => chunk.address.startsWith(prefix)) : [];
+    return { children, chunk: this.chunks.get(address) };
+  }
+
+  /**
+   * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content.
+   */
+  search(query: string, limit: number): KnowledgeHit[] {
+    const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter((term) => term.length > 1);
+    if (terms.length === 0) {
+      return [];
+    }
+
+    const { content, keywords, names, title } = KnowledgeIndex.COLUMN_WEIGHTS;
+    const rows = this.database
+      .prepare(
+        'SELECT address FROM chunks WHERE chunks MATCH ? ' +
+          `ORDER BY bm25(chunks, 0, ${title}, ${keywords}, ${names}, ${content}) LIMIT ?`,
+      )
+      .all(terms.map((term) => `"${term}"`).join(' OR '), limit) as { address: string }[];
+    return rows.map(({ address }) => {
+      const { source, summary, title: chunkTitle } = this.chunks.get(address)!;
+      return { address, source, summary, title: chunkTitle };
+    });
+  }
+}
