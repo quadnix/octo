@@ -34,9 +34,8 @@
   {
     "answers": [
       [
-        "/docs/building-modules/create-a-module"
-      ],
-      [
+        "/docs/building-modules/anatomy-of-a-module",
+        "/docs/building-modules/create-a-module",
         "/docs/building-modules/create-a-terraform-resource"
       ]
     ],
@@ -820,7 +819,8 @@
   {
     "answers": [
       [
-        "error:@quadnix/octo/src/main.ts"
+        "error:@quadnix/octo/src/main.ts",
+        "/docs/using-octo/troubleshooting"
       ]
     ],
     "id": "spec-account-123456789012-credentials-have-en",
@@ -1840,5 +1840,290 @@
     ],
     "id": "spec-does-deleting-the-bucket-lose-data",
     "request": "does deleting the bucket lose data"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "h2-cors",
+    "request": "allow my web app on another domain to upload to the bucket"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "h2-lifecycle-rules",
+    "request": "expire old objects in a bucket after 30 days"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "h2-gsi",
+    "request": "add a secondary index to my table"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "h2-ttl",
+    "request": "delete table items automatically after a time"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "h2-sidecar",
+    "request": "run a second container next to my app container"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "h2-desired-count",
+    "request": "run three copies of my container"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDeploymentModule"
+      ]
+    ],
+    "id": "h2-cpu-memory",
+    "request": "give my function more memory"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ]
+    ],
+    "id": "h2-streaming",
+    "request": "stream the response of my lambda"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule",
+        "/architectures/website-on-cloudfront"
+      ]
+    ],
+    "id": "h2-cert",
+    "request": "use my own TLS certificate on the distribution"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageTagModule"
+      ]
+    ],
+    "id": "h2-docker-build-args",
+    "request": "pass build arguments to docker when building my image"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageModule",
+        "/sdk/octo-aws-cdk/class/AwsEcrImageTagModule"
+      ]
+    ],
+    "id": "h2-rollback-image",
+    "request": "roll back to the previous image version"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsSingleAzRegionModule",
+        "/sdk/octo-aws-cdk/class/AwsMultiAzRegionModule",
+        "/sdk/octo-aws-cdk/class/AwsSimpleSubnetModule"
+      ]
+    ],
+    "id": "h2-cidr",
+    "request": "choose the IP range of my network"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerModule",
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "h2-security-group",
+    "request": "open port 443 to the internet on my server"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerModule"
+      ]
+    ],
+    "id": "h2-raw-iam",
+    "request": "give my code a permission octo has no grant for"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsEnvironmentModule",
+        "/sdk/octo-aws-cdk/class/AwsServerlessEnvironmentModule"
+      ]
+    ],
+    "id": "h2-staging",
+    "request": "separate staging and production"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/SimpleAppModule",
+        "/docs/fundamentals/resources",
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "h2-new-app-name",
+    "request": "rename my app"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/project-structure"
+      ]
+    ],
+    "id": "h2-generated-tf",
+    "request": "where is the terraform octo writes"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/project-structure"
+      ]
+    ],
+    "id": "h2-gitignore",
+    "request": "what should I commit to git"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/the-lifecycle",
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "h2-validate-meaning",
+    "request": "what does validate do that apply doesn't"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "h2-two-yaml",
+    "request": "split my definition into several files"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "h2-provider-version",
+    "request": "pin the aws provider version"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners"
+      ]
+    ],
+    "id": "h2-audit-log",
+    "request": "keep a record of who deployed what"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "h2-block-friday",
+    "request": "refuse a deploy unless a ticket is set"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/anchors",
+        "/docs/using-octo/composing-modules",
+        "/docs/building-modules/create-a-module"
+      ]
+    ],
+    "id": "h2-module-input-type",
+    "request": "make my module take another module's region as input"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/testing-a-module"
+      ]
+    ],
+    "id": "h2-mock-tests",
+    "request": "unit test my module without aws"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/github-actions-pipeline",
+        "/docs/techniques/state-providers",
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "h2-lock-ci",
+    "request": "two pipelines ran at once"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report",
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "h2-replace-warning",
+    "request": "why will my table be recreated"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo/class/AppLockError",
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "h2-app-lock-error",
+    "request": "AppLockError"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/working-with-an-agent"
+      ]
+    ],
+    "id": "h2-mcp-signin",
+    "request": "sign my agent in to octo"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/changelog"
+      ]
+    ],
+    "id": "h2-upgrade-steps",
+    "request": "I'm moving from 0.2.3 to 0.2.4"
   }
 ]
