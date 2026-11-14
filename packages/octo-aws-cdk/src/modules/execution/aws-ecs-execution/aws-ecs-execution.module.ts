@@ -33,6 +33,15 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  * in ECS environments. It handles main and sidecar deployments, environment variables,
  * security groups, filesystem mounts, and service orchestration.
  *
+ * @cost Fargate bills each task's vCPU and memory every second it runs, about $0.0405 per vCPU-hour and $0.0044
+ * per GB-hour on x86_64 in us-east-1, about a fifth less on arm64. A task of 0.25 vCPU and 0.5 GB runs about $9 a
+ * month, multiplied by `desiredCount`, and costs the same idle as busy. Its logs bill about $0.50 per GB written
+ * to CloudWatch.
+ *
+ * @downtime A new deployment rolls: ECS starts the new tasks, waits for them to pass the load balancer's health
+ * check, then drains the old ones for up to 300 seconds, so a release takes several minutes and serves throughout.
+ * Changing `desiredCount` or the load balancers updates the service in place.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -75,9 +84,24 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  *
  * @group Modules/Execution/AwsEcsExecution
  *
+ * @keywords containers, docker, ecs, fargate, long running server, always on, websocket server, background worker
+ *
+ * @limit The service runs in one subnet, so in one availability zone. A task's CPU is one of 256 to 16384 units,
+ * and its memory must be a size Fargate pairs with that CPU.
+ *
+ * @limit Tasks run all the time, so a service with `desiredCount` 0 serves nothing and one with 1 has nothing to
+ * fail over to.
+ *
+ * @losesData Whatever a task writes to its own disk is lost when the task stops; data meant to outlive it goes
+ * into an EFS filesystem (`filesystems`) or a storage service. Its logs are kept for `logRetentionInDays` and
+ * deleted with it.
+ *
  * @reference Resources {@link EcsServiceSchema}
  * @reference Resources {@link EcsTaskDefinitionSchema}
  * @reference Resources {@link SecurityGroupSchema}
+ *
+ * @replaces Changing `executionId` or the environment replaces the service. A change to an image, its CPU,
+ * memory or environment variables registers a new task definition and rolls the service onto it.
  *
  * @see {@link AwsEcsExecutionModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

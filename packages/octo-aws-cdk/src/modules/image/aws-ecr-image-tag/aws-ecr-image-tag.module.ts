@@ -14,6 +14,12 @@ import { AwsEcrImageTagOverlay } from './overlays/aws-ecr-image-tag/index.js';
  * that version and leaves the rest untouched. A published version is never edited: a tag is
  * immutable, so republishing one deletes it first.
  *
+ * @cost ECR storage of the version pushed, about $0.10 per GB-month; the build itself runs on the machine running
+ * octo.
+ *
+ * @downtime None of its own: an execution moves to a new version as its own `downtime` says. Building and pushing
+ * the image lengthens the apply by however long Docker takes.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -33,7 +39,21 @@ import { AwsEcrImageTagOverlay } from './overlays/aws-ecr-image-tag/index.js';
  *
  * @group Modules/Image/AwsEcrImageTag
  *
+ * @keywords build docker image, push image, publish a version, dockerfile, container build, image tag
+ *
+ * @limit The machine running octo needs Docker, and the image is built for one `architecture`; the execution
+ * running it must run that processor.
+ *
+ * @limit `buildSecrets` reach the build as Docker secrets and stay out of the image's layers; `buildArguments` are
+ * written into the image's history.
+ *
+ * @losesData Deleting the module deletes that version from every repository, which octo can only build again while
+ * `dockerfileDirectory` still holds its code.
+ *
  * @reference Resources {@link EcrImageTagSchema}
+ *
+ * @replaces Changing what the image is built from publishes the tag again: the old version is deleted first, since
+ * a tag is immutable.
  *
  * @see {@link AwsEcrImageTagModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

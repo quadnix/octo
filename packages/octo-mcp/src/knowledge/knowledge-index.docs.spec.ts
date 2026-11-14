@@ -172,6 +172,16 @@ const ANSWERED: [string, RegExp][] = [
   ['purge the cdn cache after a deploy', /AwsCloudFrontInvalidationServiceModule$/],
   ['what does a dynamodb table cost', /AwsDynamoDBServiceModule$/],
   ['bucket name input of the s3 storage module', /AwsS3StorageServiceModuleSchema(#bucketName)?$/],
+  ['run my api without managing servers', /AwsLambdaExecutionModule$/],
+  ['long running websocket server in a container', /AwsEcsExecutionModule$/],
+  ['grant my code access to a bucket', /AwsServerModule$/],
+  ['build and push a docker image', /AwsEcrImageTagModule$/],
+  ['container registry for my images', /AwsEcrImageModule$/],
+  ['use my aws sso profile', /AwsIniAccountModule$/],
+  ['test against localstack', /AwsLocalstackAccountModule$/],
+  ['lambda concurrency limit', /AwsLambdaExecutionModule/],
+  ['how long does an ecs deploy take', /AwsEcsExecutionModule$/],
+  ['staging and production environments for containers', /AwsEcsEnvironmentModule$/],
 ];
 
 /**

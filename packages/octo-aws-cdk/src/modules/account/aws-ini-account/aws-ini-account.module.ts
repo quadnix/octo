@@ -9,6 +9,10 @@ import { AwsIniAccount } from './models/account/index.js';
  * (typically ~/.aws/credentials or ~/.aws/config). It's useful for development environments where
  * credentials are managed through AWS CLI or SDK configuration files.
  *
+ * @cost Nothing: an account module creates no resources.
+ *
+ * @downtime None: it creates no resources.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -23,6 +27,16 @@ import { AwsIniAccount } from './models/account/index.js';
  * ```
  *
  * @group Modules/Account/AwsIniAccount
+ *
+ * @keywords aws credentials, aws profile, sso login, aws config file, which aws account
+ *
+ * @limit The profile's credentials are read on every command. An SSO profile's session expires, and octo refuses
+ * to apply with one about to: sign in again with `aws sso login` before a run.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Changing `accountId` moves every resource of the app to the other account: each is deleted in the old
+ * account and created in the new.
  *
  * @see {@link AwsIniAccountModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

@@ -8,6 +8,10 @@ import { AwsMotoAccount } from './models/account/index.js';
  * This module is specifically designed for testing environments using the Moto library,
  * creating an AWS account with mock credentials and endpoints for unit testing.
  *
+ * @cost Nothing: Moto runs on your machine and AWS bills nothing.
+ *
+ * @downtime None: it creates no resources.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -21,6 +25,14 @@ import { AwsMotoAccount } from './models/account/index.js';
  * ```
  *
  * @group Modules/Account/AwsMotoAccount
+ *
+ * @keywords moto, mock aws, unit tests, test without aws
+ *
+ * @limit Only what Moto emulates can be built; it is for tests, not for running an app.
+ *
+ * @losesData Nothing of its own; Moto forgets what it holds when it stops.
+ *
+ * @replaces Nothing: it creates no resources.
  *
  * @see {@link AwsMotoAccountModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

@@ -10,6 +10,10 @@ import { AwsCredentialsAccount } from './models/account/index.js';
  * explicit AWS credentials (Access Key ID and Secret Access Key).
  * It supports both real AWS accounts and custom endpoints for testing environments.
  *
+ * @cost Nothing: an account module creates no resources.
+ *
+ * @downtime None: it creates no resources.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -28,6 +32,16 @@ import { AwsCredentialsAccount } from './models/account/index.js';
  * ```
  *
  * @group Modules/Account/AwsCredentialsAccount
+ *
+ * @keywords aws access key, secret access key, static credentials, ci credentials
+ *
+ * @limit The access key and secret are long-lived, and anyone who reads them acts as that identity: pass them from
+ * the environment, never written into `octo.yaml`.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Changing `accountId` moves every resource of the app to the other account: each is deleted in the old
+ * account and created in the new.
  *
  * @see {@link AwsCredentialsAccountModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

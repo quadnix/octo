@@ -11,6 +11,11 @@ import { AwsEcrImage } from './models/image/index.js';
  * It creates the repositories and nothing else - the versions inside them are published by the
  * `AwsEcrImageTagModule`, one module per version.
  *
+ * @cost ECR bills about $0.10 per GB-month of images stored; pulling within the same region is free.
+ * `imageTagsToKeep` bounds the bill by deleting all but the newest tags.
+ *
+ * @downtime None for a change to `imageTagsToKeep`. A replacement deletes the repository with every image in it.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -29,7 +34,20 @@ import { AwsEcrImage } from './models/image/index.js';
  *
  * @group Modules/Image/AwsEcrImage
  *
+ * @keywords container registry, docker images, ecr repository, store images
+ *
+ * @limit A tag is immutable: a version is never overwritten, only deleted and published again. Images are not
+ * scanned for vulnerabilities.
+ *
+ * @losesData Deleting the module, or a change that replaces the repository, deletes every image in it, even one a
+ * running service still uses. An image octo publishes can be built again from its Dockerfile, while the code it
+ * was built from still exists.
+ *
  * @reference Resources {@link EcrImageSchema}
+ *
+ * @replaces Changing `imageFamily` or `imageName` replaces the repositories. Adding a region to `regions`
+ * creates a repository there, and removing one deletes that repository with its images. `imageTagsToKeep`
+ * changes in place.
  *
  * @see {@link AwsEcrImageModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

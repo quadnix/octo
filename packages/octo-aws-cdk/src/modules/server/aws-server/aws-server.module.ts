@@ -25,6 +25,11 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
  * and knows nothing about where the code runs. The execution that runs the code, on ECS or on Lambda,
  * reads the server and creates everything its runtime needs, including the IAM role holding these grants.
  *
+ * @cost Nothing: it creates no resources. The execution running the server creates the IAM role holding its
+ * grants.
+ *
+ * @downtime None: a changed grant updates the execution's IAM role in place, and the code gets it within seconds.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -61,6 +66,18 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
  * ```
  *
  * @group Modules/Server/AwsServer
+ *
+ * @keywords iam permissions, grant access, access a bucket, access a table, invoke a function, security group
+ * rules, least privilege
+ *
+ * @limit A grant names a model octo builds, through `s3`, `dynamodb` and `lambda`; `iamStatements` takes raw
+ * statements for what octo does not build. Lambda ignores `securityGroupRules`, which only an ECS execution
+ * applies.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Nothing of its own: changing `serverKey` gives the code a new identity, and each execution
+ * running it a new IAM role.
  *
  * @see {@link AwsServerModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

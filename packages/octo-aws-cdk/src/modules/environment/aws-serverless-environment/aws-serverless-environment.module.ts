@@ -8,6 +8,10 @@ import { AwsServerlessEnvironment } from './models/environment/index.js';
  * `Environment` model, for serverless regions. It creates nothing: an environment in a serverless region
  * has no cluster to run on. It carries the environment variables every execution in it gets.
  *
+ * @cost Nothing: it creates no resources.
+ *
+ * @downtime None: changing `environmentVariables` updates each function in place.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -22,6 +26,15 @@ import { AwsServerlessEnvironment } from './models/environment/index.js';
  * ```
  *
  * @group Modules/Environment/AwsServerlessEnvironment
+ *
+ * @keywords serverless environment, staging, production, environment variables, lambda environment
+ *
+ * @limit `environmentVariables` reach every execution in the environment as plain text, and Lambda allows at most
+ * 4 KB of them on a function.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Nothing: it creates no resources.
  *
  * @see {@link AwsServerlessEnvironmentModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

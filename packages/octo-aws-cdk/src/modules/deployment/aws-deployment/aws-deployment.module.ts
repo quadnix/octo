@@ -17,6 +17,11 @@ import { AwsDeploymentImageOverlay } from './overlays/aws-deployment-image/index
  * pushed before anything runs it. The module publishing the tag, `AwsEcrImageTagModule`, must be loaded
  * too; the execution running the deployment fails if the tag is not published where it runs.
  *
+ * @cost Nothing: it creates no resources.
+ *
+ * @downtime None of its own: a new deployment is rolled out by the execution running it, as that execution's
+ * `downtime` says.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -35,6 +40,16 @@ import { AwsDeploymentImageOverlay } from './overlays/aws-deployment-image/index
  * ```
  *
  * @group Modules/Deployment/AwsDeployment
+ *
+ * @keywords release, version of my code, container image, deploy new code, command, ports, cpu and memory
+ *
+ * @limit An image octo publishes is named by `image` and `imageTag`, and needs its `AwsEcrImageTagModule` loaded;
+ * `imageUri` names any other image, which only ECS runs. Lambda needs `memory` of 128 to 10,240 MiB,
+ * `timeoutInSeconds` of 1 to 900, and at most one port.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Nothing: it creates no resources. A new `deploymentTag` is a new version the execution rolls onto.
  *
  * @see {@link AwsDeploymentModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

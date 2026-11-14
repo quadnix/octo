@@ -37,6 +37,14 @@ import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index
  * rejected before anything is created. The function runs on the processor the image is published for,
  * and the Lambda Web Adapter forwards each request to the deployment's port, as `AWS_LWA_PORT`.
  *
+ * @cost Lambda bills each request (about $0.20 per million) and the memory held for as long as each runs (about
+ * $0.0000167 per GB-second on x86_64, about a fifth less on arm64), after a free million requests and 400,000
+ * GB-seconds a month. An idle function costs nothing. Its logs bill about $0.50 per GB written to CloudWatch.
+ *
+ * @downtime None for a new deployment or setting: Lambda swaps the code in place, and requests already running
+ * finish on the old code. A request arriving after the function was idle waits for a cold start, from a fraction
+ * of a second to a few seconds for a container image.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -54,8 +62,24 @@ import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index
  *
  * @group Modules/Execution/AwsLambdaExecution
  *
+ * @keywords serverless, lambda, function, run code without servers, pay per request, scale to zero, api backend
+ *
+ * @limit A request runs for at most 900 seconds, and at most 60 behind `AwsCloudFrontServiceModule`. Memory is 128
+ * to 10,240 MiB. A `BUFFERED` request or response is at most 6 MB; `RESPONSE_STREAM` streams a larger response.
+ *
+ * @limit Every function of the account in a region shares one concurrency quota, 1,000 requests at once by default
+ * and lower on a new account; `reservedConcurrency` sets part of it aside for this function, and caps it there.
+ *
+ * @limit The function runs outside a VPC: it cannot reach a private subnet, an EFS filesystem or anything else
+ * inside one, and the server's security group rules do not apply to it.
+ *
+ * @losesData Nothing: a function holds no data. Its logs are kept for `logRetentionInDays` and deleted with it.
+ *
  * @reference Resources {@link IamRoleSchema}
  * @reference Resources {@link LambdaFunctionSchema}
+ *
+ * @replaces Moving the function to another account or region replaces it, and its URL. Every other change, a new
+ * image included, updates it in place.
  *
  * @see {@link AwsLambdaExecutionModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

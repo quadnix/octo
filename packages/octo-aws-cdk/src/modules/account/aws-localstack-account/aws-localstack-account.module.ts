@@ -9,6 +9,10 @@ import { AwsLocalstackAccount } from './models/account/index.js';
  * This module is specifically designed for testing and development environments using LocalStack,
  * creating an AWS account with predefined credentials and endpoints for local development.
  *
+ * @cost Nothing: LocalStack runs on your machine and AWS bills nothing.
+ *
+ * @downtime None: it creates no resources.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -22,6 +26,15 @@ import { AwsLocalstackAccount } from './models/account/index.js';
  * ```
  *
  * @group Modules/Account/AwsLocalstackAccount
+ *
+ * @keywords localstack, local aws, test without aws, offline development
+ *
+ * @limit Only what LocalStack emulates can be built, and LocalStack's free edition leaves out some services,
+ * CloudFront among them.
+ *
+ * @losesData Nothing of its own; LocalStack forgets what it holds when it stops, unless told to persist.
+ *
+ * @replaces Nothing: it creates no resources.
  *
  * @see {@link AwsLocalstackAccountModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

@@ -10,6 +10,10 @@ import { AwsEcsEnvironment } from './models/environment/index.js';
  * This module creates environments within AWS regions, establishing ECS clusters and managing environment variables.
  * It serves as the foundation for deploying containerized applications in specific environments.
  *
+ * @cost Nothing: an ECS cluster is free, and its executions bill their own tasks.
+ *
+ * @downtime A replacement recreates the cluster, and every service in it is recreated with it.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -28,7 +32,18 @@ import { AwsEcsEnvironment } from './models/environment/index.js';
  *
  * @group Modules/Environment/AwsEcsEnvironment
  *
+ * @keywords ecs cluster, environment, staging, production, qa, environment variables
+ *
+ * @limit `environmentVariables` reach every execution in the environment as plain text: a secret set here is
+ * readable by anyone who can read the task definition.
+ *
+ * @losesData Nothing of its own. Replacing it replaces its executions, and that loses whatever their `losesData`
+ * names.
+ *
  * @reference Resources {@link EcsClusterSchema}
+ *
+ * @replaces Changing `environmentName` or `region` replaces the cluster and every service in it. Changing
+ * `environmentVariables` rolls each service onto a new task definition.
  *
  * @see {@link AwsEcsEnvironmentModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.
