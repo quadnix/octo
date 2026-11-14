@@ -1,0 +1,1844 @@
+[
+  {
+    "answers": [
+      [
+        "/architectures/website-on-cloudfront"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "design-static-site",
+    "request": "static website hosting S3 CloudFront",
+    "reworded": "how do I host a website made of plain files on AWS using a bucket with a CDN in front"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/zero-cost-api-on-lambda"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "design-http-api",
+    "request": "run a Node container HTTP API service",
+    "reworded": "deploy a web API written in JavaScript that runs inside a Docker container"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-module"
+      ],
+      [
+        "/docs/building-modules/create-a-terraform-resource"
+      ]
+    ],
+    "id": "design-postgres",
+    "request": "postgres relational database module",
+    "reworded": "set up a managed SQL database with Postgres"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsSimpleSubnetModule"
+      ]
+    ],
+    "id": "design-nat-cost",
+    "request": "NAT gateway private subnet cost",
+    "reworded": "how much does it cost to let private network machines reach the internet through a gateway"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "design-kv-table",
+    "request": "key value table database",
+    "reworded": "set up a NoSQL lookup table storing items by key"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBGlobalServiceModule"
+      ]
+    ],
+    "id": "design-global-table",
+    "request": "table replicated across several regions",
+    "reworded": "database table that is automatically copied to multiple geographic areas"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "design-uploads",
+    "request": "store files users upload",
+    "reworded": "where to keep documents and images that people send to my application"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEfsFilesystemModule"
+      ]
+    ],
+    "id": "design-shared-fs",
+    "request": "shared filesystem between containers",
+    "reworded": "let several running containers read and write the same storage volume"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/website-on-cloudfront"
+      ]
+    ],
+    "id": "design-domain",
+    "request": "my own domain name for the site",
+    "reworded": "point a custom web address that I own at my website"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ]
+    ],
+    "id": "design-lambda-cost",
+    "request": "what does a lambda function cost",
+    "reworded": "pricing for running a serverless function"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageModule"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageTagModule"
+      ]
+    ],
+    "id": "design-image",
+    "request": "build and push a container image",
+    "reworded": "package my app into a Docker image and upload it to a registry"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-module"
+      ]
+    ],
+    "id": "build-own-module",
+    "request": "write my own module",
+    "reworded": "create a custom reusable component of my own"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource"
+      ]
+    ],
+    "id": "build-tf-resource",
+    "request": "custom terraform resource class",
+    "reworded": "define my own class that wraps a Terraform resource type"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "build-ref-module",
+    "request": "use one module's output in another module's inputs in octo.yaml",
+    "reworded": "feed what one component produces into the settings of another component in the YAML config"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "build-own-function",
+    "request": "compute a value from my own code in octo.yaml",
+    "reworded": "calculate a setting using my own custom code inside the YAML config file"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/testing-a-module"
+      ]
+    ],
+    "id": "build-test-module",
+    "request": "test my module",
+    "reworded": "how to write automated tests for my custom component"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/overlays"
+      ],
+      [
+        "/docs/fundamentals/anchors"
+      ]
+    ],
+    "id": "build-anchor-vs-overlay",
+    "request": "difference between an anchor and an overlay",
+    "reworded": "what separates these two concepts, one attached to a resource and the other a derived layer"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource"
+      ]
+    ],
+    "id": "build-unique-names",
+    "request": "resource name must be unique so it moves instead of replace",
+    "reworded": "giving each item an identifier that stays stable so a rename is treated as a move and not delete-and-recreate"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "build-hooks",
+    "request": "run my code before apply",
+    "reworded": "execute custom code just before changes get applied"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/tagging-resources"
+      ]
+    ],
+    "id": "build-tags",
+    "request": "tag every resource with a cost center",
+    "reworded": "label all my cloud items with a billing department"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/installation",
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "build-new-project",
+    "request": "start a new project",
+    "reworded": "how to get going from scratch with a fresh setup"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/building-on-other-apps"
+      ]
+    ],
+    "id": "build-other-app",
+    "request": "use a table another app owns",
+    "reworded": "read from a database table that belongs to a different project"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModuleSchema"
+      ]
+    ],
+    "id": "build-lambda-env",
+    "request": "environment variables for a lambda function",
+    "reworded": "pass configuration variables to a serverless function"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerModule"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerDynamoDBAccessSchema"
+      ]
+    ],
+    "id": "build-grant-table",
+    "request": "give a server access to a dynamodb table",
+    "reworded": "let my compute instance read and write a NoSQL database table via permissions"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/validation"
+      ]
+    ],
+    "id": "build-validation",
+    "request": "validate a module input value",
+    "reworded": "check that a value supplied to a component is acceptable"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/the-lifecycle"
+      ]
+    ],
+    "id": "run-order",
+    "request": "which commands deploy in what order",
+    "reworded": "what sequence of commands do I type to roll out my infrastructure"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli",
+        "/docs/getting-started/the-lifecycle",
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "run-lock",
+    "request": "lock id for apply and commit",
+    "reworded": "the identifier that guards a deployment between the apply step and the commit step"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "run-replaced",
+    "request": "validate says a resource is replaced",
+    "reworded": "the pre-check output says an item will be destroyed and recreated"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "run-data-loss",
+    "request": "validate warns about data loss",
+    "reworded": "the pre-check warns that my stored data could be erased"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "run-remove-module",
+    "request": "remove a module from my app",
+    "reworded": "take a component out of my project and delete what it created"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/destroying-infrastructure",
+        "/docs/using-octo/recovering-a-failed-run",
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "run-allow-destroy",
+    "request": "apply refuses to delete, allowDestroy",
+    "reworded": "deployment refuses to delete anything unless I flip a permission setting"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/github-actions-pipeline"
+      ]
+    ],
+    "id": "run-ci",
+    "request": "deploy from GitHub Actions",
+    "reworded": "automate rollouts from a repository's built-in workflow runner"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "run-remote-state",
+    "request": "share state with my team",
+    "reworded": "keep the saved record of my infrastructure in a place my colleagues can all use"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "run-drift",
+    "request": "someone changed it in the AWS console",
+    "reworded": "a teammate manually edited things in the cloud web UI and now reality differs from my records"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "recover-apply-failed",
+    "request": "apply failed halfway",
+    "reworded": "the rollout stopped in the middle with an error, how do I proceed"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "recover-run-died",
+    "request": "lock still held after my terminal closed",
+    "reworded": "my shell was closed mid-deployment and the system still thinks someone is working"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo/class/AccountCredentialsError",
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "recover-credentials",
+    "request": "AccountCredentialsError",
+    "reworded": "error saying my cloud login details are missing or rejected"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "recover-commit-failed",
+    "request": "commit failed",
+    "reworded": "the final step that saves results broke"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "recover-plan-error",
+    "request": "terraform plan error during validate",
+    "reworded": "the infrastructure preview step threw an error while checking my changes"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/resources"
+      ],
+      [
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "recover-rename",
+    "request": "renamed something and now everything is replaced",
+    "reworded": "I changed a name and now the tool wants to delete and recreate all of it"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/state"
+      ]
+    ],
+    "id": "recover-lost-state",
+    "request": "deleted the .octo folder",
+    "reworded": "I accidentally removed the hidden local folder holding my saved records"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/changelog"
+      ]
+    ],
+    "id": "upgrade-how",
+    "request": "upgrade octo to a new version",
+    "reworded": "move to a newer release of the tool"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/changelog"
+      ]
+    ],
+    "id": "upgrade-what",
+    "request": "what changed in the latest release",
+    "reworded": "what is new or different in the most recent version"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/schema"
+      ],
+      [
+        "/docs/fundamentals/anchors"
+      ]
+    ],
+    "id": "upgrade-schema",
+    "request": "my anchor's shape changed, old state has the old one",
+    "reworded": "the structure of one of my items changed but the stored records still hold the older structure"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/how-octo-works"
+      ]
+    ],
+    "id": "explain-how",
+    "request": "how octo turns models into terraform",
+    "reworded": "the way the tool converts my declarative descriptions into Terraform code"
+  },
+  {
+    "answers": [
+      [
+        "/docs/why-octo"
+      ]
+    ],
+    "id": "explain-why",
+    "request": "why use octo over plain terraform",
+    "reworded": "what are the benefits of this tool compared with writing raw Terraform directly"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/models"
+      ]
+    ],
+    "id": "explain-model",
+    "request": "what is a model",
+    "reworded": "what does the term for a described building block mean"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/state"
+      ]
+    ],
+    "id": "explain-state",
+    "request": "what octo keeps in its state",
+    "reworded": "what information does the tool persist between runs"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontInvalidationServiceModule"
+      ],
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule"
+      ]
+    ],
+    "id": "h-cdn-cache",
+    "request": "cache my site at the edge and clear the cache after deploy",
+    "reworded": "serve my website from a content delivery network and flush the cached copies after I publish a new version"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsMultiAzRegionModule"
+      ]
+    ],
+    "id": "h-vpc",
+    "request": "put my containers in a private network with several availability zones",
+    "reworded": "run my containerized workloads inside an isolated virtual network spread across multiple data center zones"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLocalstackAccountModule"
+      ]
+    ],
+    "id": "h-localstack",
+    "request": "try it locally without a real AWS account",
+    "reworded": "how can I test this on my own machine with an emulated cloud instead of a real cloud account"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsIniAccountModule"
+      ]
+    ],
+    "id": "h-aws-profile",
+    "request": "use my AWS profile from ~/.aws/config",
+    "reworded": "authenticate with a named credentials profile from my local cloud config file"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsAlbServiceModule"
+      ]
+    ],
+    "id": "h-ecs-alb",
+    "request": "load balancer in front of my container service",
+    "reworded": "distribute incoming traffic across my running containers with a load balancer"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageModule"
+      ]
+    ],
+    "id": "h-image-keep",
+    "request": "how many old image versions are kept",
+    "reworded": "how many previous versions of my built container packages are retained"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-overlay"
+      ]
+    ],
+    "id": "h-overlay-write",
+    "request": "write an overlay joining two anchors",
+    "reworded": "how do I create a connector that links two attachment points together"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-anchor"
+      ]
+    ],
+    "id": "h-anchor-write",
+    "request": "expose data from my model to other modules",
+    "reworded": "make information from one of my components available for other components to use"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-model"
+      ]
+    ],
+    "id": "h-model-write",
+    "request": "define a new kind of node in the graph",
+    "reworded": "how do I declare a custom type of entity in the dependency graph"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-external-resource"
+      ]
+    ],
+    "id": "h-external",
+    "request": "something terraform has no provider for, call an API myself",
+    "reworded": "manage something that has no existing provider by writing my own code that calls a remote API"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/publishing-a-library"
+      ]
+    ],
+    "id": "h-publish",
+    "request": "share my modules as an npm package",
+    "reworded": "distribute my reusable components through a package registry"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/composing-modules"
+      ]
+    ],
+    "id": "h-same-module-twice",
+    "request": "two tables using the same module",
+    "reworded": "reuse one component definition to create two database tables"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "h-imports",
+    "request": "load modules from my own package in octo.yaml",
+    "reworded": "reference components from my own package in the YAML configuration file"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "h-env-file",
+    "request": "put secrets and account ids in env instead of octo.yaml",
+    "reworded": "keep sensitive values and account numbers in environment variables rather than in the config file"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners"
+      ]
+    ],
+    "id": "h-listener",
+    "request": "send a notification to slack when a deploy finishes",
+    "reworded": "get a chat message when a release is finished"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners"
+      ]
+    ],
+    "id": "h-journal",
+    "request": "where are the logs of past runs kept",
+    "reworded": "where is the history of earlier runs stored"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "h-teardown",
+    "request": "delete everything octo created",
+    "reworded": "remove everything that was provisioned"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "h-confidence",
+    "request": "what does uncertain mean in the validate output",
+    "reworded": "what does the 'uncertain' label mean in the checking results"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "h-unlock",
+    "request": "release the lock by hand",
+    "reworded": "manually free a stuck exclusive hold on the deployment"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "h-apply-refused",
+    "request": "apply stopped and asked me to confirm deletions",
+    "reworded": "the rollout halted and wants my approval before removing things"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "h-machine-gone",
+    "request": "the laptop that ran the deploy is gone",
+    "reworded": "the computer that performed the release was lost, how do I continue"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "h-compose-error",
+    "request": "error while modules compose, an anchor was not found",
+    "reworded": "failure when assembling components because a referenced attachment point could not be located"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/publishing-a-library"
+      ]
+    ],
+    "id": "h-breaking",
+    "request": "breaking change in my module library, users have old state",
+    "reworded": "I changed my reusable package in an incompatible way and people have saved data from the old version"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/dependencies"
+      ]
+    ],
+    "id": "h-dependencies",
+    "request": "how octo decides what gets created first",
+    "reworded": "how is the order of creation determined"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/actions"
+      ]
+    ],
+    "id": "h-actions",
+    "request": "what turns a model diff into resources",
+    "reworded": "what converts a change in the desired layout into actual provisioned things"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/working-with-an-agent"
+      ]
+    ],
+    "id": "h-agent",
+    "request": "connect octo to my coding agent",
+    "reworded": "hook this tool up to my AI coding assistant"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/zero-cost-api-on-lambda",
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule"
+      ]
+    ],
+    "id": "spec-cloudfront-function-timeout",
+    "request": "cloudfront function timeout"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-what-does-replace-mean-in-a-validate-rep",
+    "request": "what does REPLACE mean in a validate report"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli",
+        "/docs/using-octo/troubleshooting",
+        "/sdk/octo/class/AppLockError"
+      ]
+    ],
+    "id": "spec-lock-is-held-by-another-run",
+    "request": "lock is held by another run"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo/class/AppLockError"
+      ]
+    ],
+    "id": "spec-applockerror",
+    "request": "AppLockError"
+  },
+  {
+    "answers": [
+      [
+        "error:@quadnix/octo/src/main.ts"
+      ]
+    ],
+    "id": "spec-account-123456789012-credentials-have-en",
+    "request": "Account \"123456789012\" credentials have ended! Sign in again."
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/tagging-resources"
+      ]
+    ],
+    "id": "spec-tag-every-resource-with-an-owner",
+    "request": "tag every resource with an owner"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/changelog"
+      ]
+    ],
+    "id": "spec-upgrade-octo-to-a-new-version",
+    "request": "upgrade octo to a new version"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ]
+    ],
+    "id": "spec-lambda-reserved-concurrency",
+    "request": "lambda reserved concurrency"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBGlobalServiceModule"
+      ]
+    ],
+    "id": "spec-dynamodb-table-replicated-across-regions",
+    "request": "dynamodb table replicated across regions"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/project-structure"
+      ]
+    ],
+    "id": "spec-what-files-does-an-octo-project-have",
+    "request": "what files does an octo project have"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/installation"
+      ]
+    ],
+    "id": "spec-install-terraform-and-terragrunt",
+    "request": "install terraform and terragrunt"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/anchors"
+      ]
+    ],
+    "id": "spec-read-the-region-of-another-module",
+    "request": "read the region of another module"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource",
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "spec-write-a-custom-terraform-resource",
+    "request": "write a custom terraform resource"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "spec-run-code-when-a-commit-happens",
+    "request": "run code when a commit happens"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/installation",
+        "/docs/reference/cli",
+        "/docs/reference/templates"
+      ]
+    ],
+    "id": "spec-how-do-i-start-a-new-octo-project-from-s",
+    "request": "how do I start a new octo project from scratch"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "spec-what-goes-in-octo-yaml",
+    "request": "what goes in octo.yaml"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli",
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "spec-pass-an-environment-variable-into-octo-y",
+    "request": "pass an environment variable into octo.yaml"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/composing-modules",
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "spec-use-another-module-s-model-as-an-input-i",
+    "request": "use another module's model as an input in yaml"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-module",
+        "/docs/using-octo/composing-modules"
+      ]
+    ],
+    "id": "spec-load-the-same-module-twice",
+    "request": "load the same module twice"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/modules",
+        "/docs/using-octo/composing-modules"
+      ]
+    ],
+    "id": "spec-swap-a-module-for-a-different-implementa",
+    "request": "swap a module for a different implementation"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "spec-remove-one-bucket-from-my-stack",
+    "request": "remove one bucket from my stack"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/shop-stack",
+        "/docs/getting-started/static-website",
+        "/docs/using-octo/destroying-infrastructure",
+        "/architectures/website-on-cloudfront",
+        "/architectures/zero-cost-api-on-lambda"
+      ]
+    ],
+    "id": "spec-tear-everything-down",
+    "request": "tear everything down"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/resources",
+        "/docs/using-octo/destroying-infrastructure",
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-rename-a-module-without-recreating-its-r",
+    "request": "rename a module without recreating its resources"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-will-this-change-lose-data",
+    "request": "will this change lose data"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "spec-commit-failed-after-apply-succeeded",
+    "request": "commit failed after apply succeeded"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "spec-the-laptop-running-apply-crashed",
+    "request": "the laptop running apply crashed"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli",
+        "/docs/techniques/state-providers",
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "spec-release-a-stuck-lock",
+    "request": "release a stuck lock"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/state",
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-where-is-the-state-stored",
+    "request": "where is the state stored"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/state"
+      ]
+    ],
+    "id": "spec-what-happens-if-i-lose-the-octo-folder",
+    "request": "what happens if I lose the .octo folder"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/project-structure"
+      ]
+    ],
+    "id": "spec-should-octo-tf-be-committed-to-git",
+    "request": "should .octo-tf be committed to git"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "spec-error-while-modules-compose",
+    "request": "error while modules compose"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "spec-terraform-plan-failed",
+    "request": "terraform plan failed"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners"
+      ]
+    ],
+    "id": "spec-listen-to-events-during-a-run",
+    "request": "listen to events during a run"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners",
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "spec-send-a-slack-notification-after-a-deploy",
+    "request": "send a slack notification after a deploy"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "spec-change-a-resource-before-its-terraform-i",
+    "request": "change a resource before its terraform is written"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/validation"
+      ]
+    ],
+    "id": "spec-check-an-input-of-my-module-is-valid",
+    "request": "check an input of my module is valid"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-module",
+        "/docs/techniques/validation"
+      ]
+    ],
+    "id": "spec-fail-the-run-when-an-input-is-wrong",
+    "request": "fail the run when an input is wrong"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-module"
+      ]
+    ],
+    "id": "spec-say-what-my-module-costs-and-what-a-chan",
+    "request": "say what my module costs and what a change replaces"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/testing-a-module"
+      ]
+    ],
+    "id": "spec-unit-test-my-module",
+    "request": "unit test my module"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/publishing-a-library"
+      ]
+    ],
+    "id": "spec-publish-my-modules-to-npm",
+    "request": "publish my modules to npm"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-model"
+      ]
+    ],
+    "id": "spec-create-a-model-of-my-own",
+    "request": "create a model of my own"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-anchor"
+      ]
+    ],
+    "id": "spec-add-an-anchor-to-my-model",
+    "request": "add an anchor to my model"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-overlay",
+        "/docs/fundamentals/overlays"
+      ]
+    ],
+    "id": "spec-connect-two-models-from-different-module",
+    "request": "connect two models from different modules"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-external-resource"
+      ]
+    ],
+    "id": "spec-a-resource-that-calls-an-api-instead-of-",
+    "request": "a resource that calls an API instead of terraform"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource",
+        "/docs/fundamentals/dependencies"
+      ]
+    ],
+    "id": "spec-make-one-resource-depend-on-another",
+    "request": "make one resource depend on another"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource"
+      ]
+    ],
+    "id": "spec-two-resources-with-the-same-name-conflic",
+    "request": "two resources with the same name conflict"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource"
+      ]
+    ],
+    "id": "spec-mark-a-resource-whose-delete-loses-data",
+    "request": "mark a resource whose delete loses data"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/overlays"
+      ]
+    ],
+    "id": "spec-what-is-an-overlay",
+    "request": "what is an overlay"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/dependencies",
+        "/docs/fundamentals/resources"
+      ]
+    ],
+    "id": "spec-in-what-order-are-resources-created",
+    "request": "in what order are resources created"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/github-actions-pipeline"
+      ]
+    ],
+    "id": "spec-run-validate-on-pull-requests-in-github",
+    "request": "run validate on pull requests in github"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/github-actions-pipeline",
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "spec-deploy-staging-and-production-separately",
+    "request": "deploy staging and production separately"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/website-on-cloudfront"
+      ]
+    ],
+    "id": "spec-use-my-own-domain-for-the-website",
+    "request": "use my own domain for the website"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/static-website",
+        "/architectures/website-on-cloudfront",
+        "/sdk/octo-aws-cdk/class/AwsS3StaticWebsiteServiceModule"
+      ]
+    ],
+    "id": "spec-host-a-static-website",
+    "request": "host a static website"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/zero-cost-api-on-lambda"
+      ]
+    ],
+    "id": "spec-an-api-on-lambda-that-costs-nothing-when",
+    "request": "an api on lambda that costs nothing when idle"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/zero-cost-api-on-lambda"
+      ]
+    ],
+    "id": "spec-ship-a-new-version-of-my-lambda-code",
+    "request": "ship a new version of my lambda code"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/templates"
+      ]
+    ],
+    "id": "spec-template-with-a-server-on-ecs",
+    "request": "template with a server on ecs"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/changelog"
+      ]
+    ],
+    "id": "spec-what-changed-in-this-release",
+    "request": "what changed in this release"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-keep-state-in-terraform-state",
+    "request": "keep state in terraform state"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-move-from-remote-state-back-to-local",
+    "request": "move from remote state back to local"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/building-on-other-apps"
+      ]
+    ],
+    "id": "spec-read-another-app-s-models",
+    "request": "read another app's models"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/the-lifecycle",
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "spec-what-does-generate-do",
+    "request": "what does generate do"
+  },
+  {
+    "answers": [
+      [
+        "/docs/introduction",
+        "/docs/why-octo"
+      ]
+    ],
+    "id": "spec-how-is-octo-different-from-terraform",
+    "request": "how is octo different from terraform"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsAlbServiceModule"
+      ]
+    ],
+    "id": "spec-ecs-alb-service-inputs",
+    "request": "ecs alb service inputs"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli",
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "spec-allowdestroy",
+    "request": "--allowDestroy"
+  },
+  {
+    "answers": [
+      [
+        "/docs/reference/cli"
+      ]
+    ],
+    "id": "spec-octo-definition-file-path",
+    "request": "OCTO_DEFINITION_FILE_PATH"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/hooks",
+        "/docs/using-octo/the-definition-file"
+      ]
+    ],
+    "id": "spec-register-a-hook-from-octo-yaml",
+    "request": "register a hook from octo.yaml"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerlessRegionModule"
+      ]
+    ],
+    "id": "spec-serverless-region-module",
+    "request": "serverless region module"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/working-with-an-agent"
+      ]
+    ],
+    "id": "spec-let-an-ai-agent-run-octo",
+    "request": "let an AI agent run octo"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/github-actions-pipeline",
+        "/docs/using-octo/recovering-a-failed-run"
+      ]
+    ],
+    "id": "spec-my-ci-job-got-cancelled-in-the-middle-of",
+    "request": "my CI job got cancelled in the middle of apply"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/anatomy-of-a-module",
+        "/docs/building-modules/create-a-module"
+      ]
+    ],
+    "id": "spec-how-do-i-build-a-new-module-for-postgres",
+    "request": "how do I build a new module for postgres"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/events-and-listeners",
+        "/docs/techniques/hooks"
+      ]
+    ],
+    "id": "spec-post-a-message-to-a-chat-channel-when-oc",
+    "request": "post a message to a chat channel when octo finishes"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/state",
+        "/docs/getting-started/project-structure",
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-which-file-holds-the-state",
+    "request": "which file holds the state"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-model",
+        "/docs/fundamentals/models"
+      ]
+    ],
+    "id": "spec-define-a-new-kind-of-node-for-my-company",
+    "request": "define a new kind of node for my company"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-an-external-resource"
+      ]
+    ],
+    "id": "spec-resource-managed-through-the-aws-sdk-rat",
+    "request": "resource managed through the aws sdk rather than terraform"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/building-on-other-apps"
+      ]
+    ],
+    "id": "spec-two-different-apps-sharing-a-vpc",
+    "request": "two different apps sharing a vpc"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/the-lifecycle",
+        "/docs/reference/cli",
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-what-is-the-app-lock",
+    "request": "what is the app lock"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/create-a-terraform-resource",
+        "/docs/fundamentals/dependencies"
+      ]
+    ],
+    "id": "spec-make-terraform-create-the-role-before-th",
+    "request": "make terraform create the role before the function"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/recovering-a-failed-run",
+        "/docs/using-octo/troubleshooting"
+      ]
+    ],
+    "id": "spec-the-commit-step-errored",
+    "request": "the commit step errored"
+  },
+  {
+    "answers": [
+      [
+        "/docs/getting-started/the-lifecycle",
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-what-does-validate-print",
+    "request": "what does validate print"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBGlobalServiceModule"
+      ]
+    ],
+    "id": "spec-database-replicated-to-users-in-several-",
+    "request": "database replicated to users in several regions"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "spec-store-files-users-upload-privately",
+    "request": "store files users upload privately"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEfsFilesystemModule"
+      ]
+    ],
+    "id": "spec-shared-storage-between-containers",
+    "request": "shared storage between containers"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "spec-nosql-key-value-store",
+    "request": "nosql key value store"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule"
+      ]
+    ],
+    "id": "spec-one-address-in-front-of-several-apis",
+    "request": "one address in front of several apis"
+  },
+  {
+    "answers": [
+      [
+        "/architectures/website-on-cloudfront",
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule"
+      ]
+    ],
+    "id": "spec-cdn-for-my-website",
+    "request": "cdn for my website"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsAlbServiceModule"
+      ]
+    ],
+    "id": "spec-load-balancer-for-my-containers",
+    "request": "load balancer for my containers"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsSimpleSubnetModule"
+      ]
+    ],
+    "id": "spec-private-subnet-with-outbound-internet",
+    "request": "private subnet with outbound internet"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsMultiAzRegionModule"
+      ]
+    ],
+    "id": "spec-survive-an-availability-zone-outage",
+    "request": "survive an availability zone outage"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerlessRegionModule"
+      ]
+    ],
+    "id": "spec-region-without-a-vpc-for-lambda",
+    "request": "region without a vpc for lambda"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsCloudFrontInvalidationServiceModule"
+      ]
+    ],
+    "id": "spec-purge-the-cdn-cache-after-a-deploy",
+    "request": "purge the cdn cache after a deploy"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule"
+      ]
+    ],
+    "id": "spec-what-does-a-dynamodb-table-cost",
+    "request": "what does a dynamodb table cost"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "spec-bucket-name-input-of-the-s3-storage-modu",
+    "request": "bucket name input of the s3 storage module"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ]
+    ],
+    "id": "spec-run-my-api-without-managing-servers",
+    "request": "run my api without managing servers"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "spec-long-running-websocket-server-in-a-conta",
+    "request": "long running websocket server in a container"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsServerModule"
+      ]
+    ],
+    "id": "spec-grant-my-code-access-to-a-bucket",
+    "request": "grant my code access to a bucket"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageTagModule"
+      ]
+    ],
+    "id": "spec-build-and-push-a-docker-image",
+    "request": "build and push a docker image"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcrImageModule"
+      ]
+    ],
+    "id": "spec-container-registry-for-my-images",
+    "request": "container registry for my images"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsIniAccountModule"
+      ]
+    ],
+    "id": "spec-use-my-aws-sso-profile",
+    "request": "use my aws sso profile"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLocalstackAccountModule"
+      ]
+    ],
+    "id": "spec-test-against-localstack",
+    "request": "test against localstack"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsLambdaExecutionModule"
+      ]
+    ],
+    "id": "spec-lambda-concurrency-limit",
+    "request": "lambda concurrency limit"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsExecutionModule"
+      ]
+    ],
+    "id": "spec-how-long-does-an-ecs-deploy-take",
+    "request": "how long does an ecs deploy take"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsEcsEnvironmentModule"
+      ]
+    ],
+    "id": "spec-staging-and-production-environments-for-",
+    "request": "staging and production environments for containers"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/schema",
+        "/sdk/octo/class/Octo"
+      ]
+    ],
+    "id": "spec-how-do-i-translate-a-schema-after-an-upg",
+    "request": "how do I translate a schema after an upgrade"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-share-state-with-my-team",
+    "request": "share state with my team"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-validate-report-shows-drift",
+    "request": "validate report shows drift"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/models"
+      ]
+    ],
+    "id": "spec-what-is-a-model",
+    "request": "what is a model"
+  },
+  {
+    "answers": [
+      [
+        "/docs/fundamentals/how-octo-works",
+        "/docs/fundamentals/resources"
+      ]
+    ],
+    "id": "spec-who-owns-which-part-octo-or-terraform",
+    "request": "who owns which part, octo or terraform"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/reading-a-validate-report"
+      ]
+    ],
+    "id": "spec-someone-edited-the-bucket-policy-by-hand",
+    "request": "someone edited the bucket policy by hand"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/state-providers"
+      ]
+    ],
+    "id": "spec-stop-using-the-remote-backend",
+    "request": "stop using the remote backend"
+  },
+  {
+    "answers": [
+      [
+        "/docs/introduction",
+        "/docs/why-octo"
+      ]
+    ],
+    "id": "spec-why-use-octo-instead-of-writing-terrafor",
+    "request": "why use octo instead of writing terraform"
+  },
+  {
+    "answers": [
+      [
+        "/docs/using-octo/destroying-infrastructure"
+      ]
+    ],
+    "id": "spec-delete-just-the-queue-and-keep-the-rest",
+    "request": "delete just the queue and keep the rest"
+  },
+  {
+    "answers": [
+      [
+        "/docs/techniques/validation"
+      ]
+    ],
+    "id": "spec-check-the-yaml-input-values",
+    "request": "check the yaml input values"
+  },
+  {
+    "answers": [
+      [
+        "/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule"
+      ]
+    ],
+    "id": "spec-does-deleting-the-bucket-lose-data",
+    "request": "does deleting the bucket lose data"
+  }
+]

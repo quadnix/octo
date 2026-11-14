@@ -347,10 +347,10 @@ may arrive at with no context at all.
 - On an argument page, a section may add what the standard tool already does about that problem and
   where it stops. Use it where it earns its place, not as a template: running the same three beats
   through every section is what makes `why-octo.mdx` read as a formula.
-- A section an agent would look for in words its heading and prose do not use carries a
-  `{/* keywords: … */}` line under its heading: the questions it answers in the asker's words ("write
-  my own module" over Create a Module). `octo-mcp` searches them; the site renders nothing. A
-  question it should answer goes into `knowledge-index.docs.spec.ts`.
+- Every page has a `description` in its front matter, and every sidebar category a
+  `link.description`: one sentence stating what it covers, naming the things a reader comes for. It
+  is the page's line in octo-mcp's map, which an agent reads to pick what to read. A request the map
+  should lead to goes into `packages/octo-mcp/test/map-eval/needs.json`.
 - Link to the anchor, not the page. `/docs/introduction#an-example` puts the reader on the diagram;
   `/docs/introduction` makes them hunt for it. Verify the anchor exists in the built HTML.
 - Argument pages are built bottom-up from one worked change, not top-down from principles. Take a

@@ -78,7 +78,7 @@ Never `pnpm run test:e2e` — it runs every suite live at once. A template suite
 its first test applies the stack, the last tears it down, so run the whole file. Never combine `-u`
 with `-t`: jest then deletes the snapshots of every test it skipped.
 
-## E — Run the octo-mcp journeys
+## E — Run the octo-mcp journeys and map eval
 
 A journey gives a real agent a task with octo-mcp as its only MCP server and reports whether it got
 it right, any unsafe action, and the tokens and calls it spent, against `baseline.json`. It runs
@@ -100,6 +100,17 @@ to a LocalStack of its own on port 4577, so Docker must run.
 Run after every change to octo-mcp's tools, instructions or the docs it ships. Add `--baseline` to
 keep a run as the new baseline, and commit `baseline.json` with the change it measures. Transcripts
 land in `test/journeys/results/`, which is ignored.
+
+The map eval gives an agent the map octo-mcp ships and every request in
+`packages/octo-mcp/test/map-eval/needs.json`, in our words and reworded, and scores what it would read
+against `baseline.json`: the share met (target 95%) and the extra addresses per need (target 0.5). It
+runs `claude -p` on your own sign-in, about a minute.
+
+- Build octo-mcp, `npx nx run octo-mcp:build`, which prints every page and module the map has no
+  description for, then from `packages/octo-mcp` run `pnpm run map-eval --model claude-sonnet-5-5`.
+
+Run after a change to a description, the map or the needs. Runs differ by about two points; add
+`--baseline` to keep one, and commit `baseline.json` with the change it measures.
 
 ## F — Work in a worktree
 
