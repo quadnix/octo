@@ -76,6 +76,10 @@ const ANSWERED: [string, RegExp][] = [
     'fail the run when an input is wrong',
     /^\/docs\/building-modules\/create-a-module#failing-early|^\/docs\/techniques\/validation/,
   ],
+  [
+    'say what my module costs and what a change replaces',
+    /^\/docs\/building-modules\/create-a-module#stating-its-facts/,
+  ],
   ['unit test my module', /^\/docs\/building-modules\/testing-a-module/],
   ['publish my modules to npm', /^\/docs\/building-modules\/publishing-a-library/],
   ['create a model of my own', /^\/docs\/building-modules\/create-a-model/],
