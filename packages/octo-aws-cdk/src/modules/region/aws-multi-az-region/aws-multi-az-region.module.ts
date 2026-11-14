@@ -11,6 +11,12 @@ import { AwsMultiAzRegion } from './models/region/index.js';
  * This module creates AWS regions within multiple availability zones.
  * It establishes the regional foundation for deploying AWS resources within multiple availability zones.
  *
+ * @cost Nothing: a VPC and an internet gateway are free. Traffic between availability zones is billed about $0.01
+ * per GB each way, and what runs inside is billed by its own module.
+ *
+ * @downtime A replacement deletes the VPC and everything inside it, subnets and the services in them, and creates
+ * them again. Adding a zone to `regionIds` changes the VPC in place.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -28,8 +34,21 @@ import { AwsMultiAzRegion } from './models/region/index.js';
  *
  * @group Modules/Region/AwsMultiAzRegion
  *
+ * @keywords vpc, network, availability zones, high availability, multi az, aws region
+ *
+ * @limit Every zone in `regionIds` belongs to one AWS region. A service survives a zone's outage only when its
+ * subnets span more than one zone.
+ *
+ * @limit `vpcCidrBlock` is between a /16 and a /28, and every subnet's block lies inside it.
+ *
+ * @losesData Nothing of its own: the VPC holds no data. Replacing it replaces what lies inside, and that loses
+ * whatever those modules' `losesData` names.
+ *
  * @reference Resources {@link InternetGatewaySchema}
  * @reference Resources {@link VpcSchema}
+ *
+ * @replaces Changing the AWS region of `regionIds`, or `vpcCidrBlock`, replaces the VPC, and with it every subnet
+ * and service inside.
  *
  * @see {@link AwsMultiAzRegionModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

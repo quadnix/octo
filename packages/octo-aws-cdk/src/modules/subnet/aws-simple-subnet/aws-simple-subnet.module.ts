@@ -14,6 +14,13 @@ import { AwsSimpleSubnetLocalFilesystemMountOverlay } from './overlays/aws-simpl
  * and filesystem mounting capabilities.
  * It manages network isolation and connectivity for containerized applications within AWS regions.
  *
+ * @cost A subnet, its route table and its network ACL are free. A NAT gateway (`subnetOptions.createNatGateway`)
+ * bills about $0.045 an hour (about $32 a month) plus about $0.045 per GB it carries, and its public IPv4 address
+ * about $0.005 an hour, in us-east-1.
+ *
+ * @downtime A replaced subnet takes what runs in it down with it until it is created again. A replaced NAT gateway
+ * cuts the outbound internet of every subnet routed through it until its successor is up.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -40,12 +47,26 @@ import { AwsSimpleSubnetLocalFilesystemMountOverlay } from './overlays/aws-simpl
  *
  * @group Modules/Subnet/AwsSimpleSubnet
  *
+ * @keywords subnet, private subnet, public subnet, nat gateway, outbound internet, network acl, cidr
+ *
+ * @limit A private subnet reaches the internet only through a sibling's NAT gateway (`subnetSiblings` with
+ * `attachToNatGateway`). AWS keeps five addresses of every subnet for itself.
+ *
+ * @limit `subnetCidrBlock` lies inside the region's `vpcCidrBlock` and overlaps no other subnet;
+ * `subnetAvailabilityZone` is one of the region's zones.
+ *
+ * @losesData Nothing of its own: a subnet holds no data. Replacing it replaces what lies inside, and that loses
+ * whatever those modules' `losesData` names.
+ *
  * @reference Resources {@link EfsMountTargetSchema}
  * @reference Resources {@link NatGatewaySchema}
  * @reference Resources {@link NetworkAclSchema}
  * @reference Resources {@link RouteTableSchema}
  * @reference Resources {@link SecurityGroupSchema}
  * @reference Resources {@link SubnetSchema}
+ *
+ * @replaces Changing `subnetCidrBlock`, `subnetAvailabilityZone` or `subnetName` replaces the subnet and
+ * everything in it.
  *
  * @see {@link AwsSimpleSubnetModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

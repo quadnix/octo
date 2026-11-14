@@ -9,6 +9,10 @@ import { AwsServerlessRegion } from './models/region/index.js';
  * It creates no resources: no VPC, no subnets, no gateways.
  * The region exists so that what lives in it is drawn where it lives.
  *
+ * @cost Nothing: it creates no resources.
+ *
+ * @downtime None: it creates no resources.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -24,6 +28,16 @@ import { AwsServerlessRegion } from './models/region/index.js';
  * ```
  *
  * @group Modules/Region/AwsServerlessRegion
+ *
+ * @keywords serverless, no vpc, lambda region, static website region, aws region
+ *
+ * @limit It has no network, so nothing that needs a VPC can sit in it: no ECS server, no EFS filesystem, no load
+ * balancer. Those take `AwsSingleAzRegionModule` or `AwsMultiAzRegionModule`.
+ *
+ * @losesData Nothing.
+ *
+ * @replaces Nothing: it creates no resources. Changing `regionId` moves what lives in it, through each of their
+ * own modules.
  *
  * @see {@link AwsServerlessRegionModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

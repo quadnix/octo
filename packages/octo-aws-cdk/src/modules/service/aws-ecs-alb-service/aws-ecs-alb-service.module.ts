@@ -20,6 +20,14 @@ import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js
  * with comprehensive listener configurations, target groups, and routing rules.
  * It manages load balancing for containerized applications running on ECS with support for complex routing scenarios.
  *
+ * @cost An ALB bills every hour it exists, about $0.0225 an hour in us-east-1 (about $16 a month) whether it
+ * serves or not, plus about $0.008 per load balancer capacity unit-hour of traffic. Data sent to the internet is
+ * billed on top.
+ *
+ * @downtime Changing a target group's health check updates it in place. A replaced load balancer gets a new DNS
+ * name, so whatever calls it by the old one fails until it moves. A replaced target group drains its targets for
+ * up to 300 seconds, AWS's default deregistration delay.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -64,11 +72,24 @@ import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js
  *
  * @group Modules/Service/AwsEcsAlbService
  *
+ * @keywords load balancer, application load balancer, alb, http routing, route traffic to containers, health check
+ *
+ * @limit AWS needs an ALB's subnets in at least two availability zones, so its region comes from
+ * `AwsMultiAzRegionModule`.
+ *
+ * @limit `albName` is at most 32 characters, unique in its region. The load balancer is internet-facing and
+ * answers anyone who reaches it, even behind `AwsCloudFrontServiceModule`.
+ *
+ * @losesData Nothing: a load balancer holds no data.
+ *
  * @reference Resources {@link AlbListenerSchema}
  * @reference Resources {@link AlbSchema}
  * @reference Resources {@link AlbTargetGroupSchema}
  * @reference Resources {@link EcsServiceSchema}
  * @reference Resources {@link SecurityGroupSchema}
+ *
+ * @replaces Changing `albName` or `region` replaces the load balancer; its `subnets` change in place.
+ * Changing a target's name, port or protocol replaces its target group.
  *
  * @see {@link AwsEcsAlbServiceModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

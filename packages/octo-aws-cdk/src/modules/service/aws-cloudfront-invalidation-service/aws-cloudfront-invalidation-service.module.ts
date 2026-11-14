@@ -12,6 +12,11 @@ import { AwsCloudFrontInvalidationOverlay } from './overlays/aws-cloudfront-inva
  * It runs after the bucket's files are uploaded. It drops `/*`, which CloudFront bills as one path.
  * One module covers one bucket; a distribution serving several buckets takes one module per bucket.
  *
+ * @cost CloudFront bills invalidation paths beyond 1,000 a month at about $0.005 each, and this module sends one
+ * path, `/*`, each time the bucket's files change.
+ *
+ * @downtime None: viewers get the old files until each edge drops its copy, usually within a few minutes.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -26,7 +31,16 @@ import { AwsCloudFrontInvalidationOverlay } from './overlays/aws-cloudfront-inva
  *
  * @group Modules/Service/AwsCloudFrontInvalidationService
  *
+ * @keywords clear cdn cache, purge cache, invalidate cloudfront, stale files after deploy
+ *
+ * @limit One module covers one bucket. It drops everything the distribution holds, not only the bucket's changed
+ * files.
+ *
+ * @losesData Nothing.
+ *
  * @reference Resources {@link CloudFrontInvalidationSchema}
+ *
+ * @replaces Nothing: each change of the bucket's files sends a new invalidation.
  *
  * @see {@link AwsCloudFrontInvalidationServiceModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

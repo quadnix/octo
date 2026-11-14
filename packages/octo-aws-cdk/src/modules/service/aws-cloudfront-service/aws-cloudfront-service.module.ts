@@ -31,6 +31,14 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  * it forwards to the function. CloudFront waits 60 seconds for the function, so a function with a
  * longer timeout is rejected.
  *
+ * @cost CloudFront bills data delivered to viewers (about $0.085 per GB in North America and Europe) and requests
+ * (about $0.01 per 10,000 HTTPS requests), after an always-free 1 TB and 10 million requests a month. A CloudFront
+ * Function bills about $0.10 per million invocations after 2 million free. `priceClass` `PriceClass_100` serves
+ * only from North America and Europe, the cheapest edges. Transfer from an S3 origin to CloudFront is free.
+ *
+ * @downtime None: a change updates the distribution in place, and every edge serves the old configuration until
+ * the new one reaches it, which takes a few minutes.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -56,11 +64,27 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  *
  * @group Modules/Service/AwsCloudFrontService
  *
+ * @keywords cdn, content delivery network, edge cache, custom domain, https, single address for several apis, api
+ * gateway, reverse proxy, path routing
+ *
+ * @limit CloudFront waits at most 60 seconds for an origin to answer, so a Lambda function with a longer timeout
+ * is rejected. A body sent to a Lambda function must carry its SHA-256 in `x-amz-content-sha256`.
+ *
+ * @limit `certificateArn` must name an ACM certificate in `us-east-1`, whatever region the origins are in, and it
+ * is required with `aliases`.
+ *
+ * @limit A CloudFront Function's code is at most 10 KB, and it can neither reach the network nor read a request
+ * body.
+ *
+ * @losesData Nothing: a distribution holds no data, only cached copies of its origins.
+ *
  * @reference Resources {@link AlbSchema}
  * @reference Resources {@link CloudFrontDistributionSchema}
  * @reference Resources {@link CloudFrontFunctionSchema}
  * @reference Resources {@link LambdaFunctionSchema}
  * @reference Resources {@link S3StorageSchema}
+ *
+ * @replaces Changing `account` replaces the distribution and its address. Every other input changes it in place.
  *
  * @see {@link AwsCloudFrontServiceModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.

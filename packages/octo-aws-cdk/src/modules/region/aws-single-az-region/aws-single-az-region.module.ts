@@ -11,6 +11,11 @@ import { AwsSingleAzRegion } from './models/region/index.js';
  * This module creates AWS regions within a single availability zone.
  * It establishes the regional foundation for deploying AWS resources within this single availability zone.
  *
+ * @cost Nothing: a VPC and an internet gateway are free. What runs inside the region is billed by its own module.
+ *
+ * @downtime A replacement deletes the VPC and everything inside it, subnets and the services in them, and creates
+ * them again.
+ *
  * @example
  * TypeScript
  * ```ts
@@ -28,8 +33,20 @@ import { AwsSingleAzRegion } from './models/region/index.js';
  *
  * @group Modules/Region/AwsSingleAzRegion
  *
+ * @keywords vpc, network, availability zone, aws region, single az, cheapest network
+ *
+ * @limit One availability zone: an outage of that zone takes down everything in the region. A load balancer from
+ * `AwsEcsAlbServiceModule` needs two zones, from `AwsMultiAzRegionModule`.
+ *
+ * @limit `vpcCidrBlock` is between a /16 and a /28, and every subnet's block lies inside it.
+ *
+ * @losesData Nothing of its own: the VPC holds no data. Replacing it replaces what lies inside, and that loses
+ * whatever those modules' `losesData` names.
+ *
  * @reference Resources {@link InternetGatewaySchema}
  * @reference Resources {@link VpcSchema}
+ *
+ * @replaces Changing `regionId` or `vpcCidrBlock` replaces the VPC, and with it every subnet and service inside.
  *
  * @see {@link AwsSingleAzRegionModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.
