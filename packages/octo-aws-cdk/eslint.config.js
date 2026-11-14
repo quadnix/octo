@@ -259,6 +259,22 @@ export default [
     },
   },
   {
+    // A module states every fact an agent designs with; one that does not apply says so.
+    files: ['src/modules/*/*/*.module.ts'],
+    rules: {
+      'jsdoc/no-missing-syntax': [
+        'error',
+        {
+          contexts: ['cost', 'downtime', 'keywords', 'limit', 'losesData', 'replaces'].map((tag) => ({
+            comment: `JsdocBlock:has(JsdocTag[tag="${tag}"])`,
+            context: 'ClassDeclaration',
+            message: `A module states its @${tag}!`,
+          })),
+        },
+      ],
+    },
+  },
+  {
     ignores: ['package-lock.json', 'coverage', 'dist', 'node_modules', 'src/index.ts'],
   },
 ];
