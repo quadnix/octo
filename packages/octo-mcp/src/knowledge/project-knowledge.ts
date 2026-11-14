@@ -9,10 +9,16 @@ import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
 
 /**
  * What a project's state records, cut into chunks to search: each command of its journal, the Terraform output of
- * each command by unit with each error on its own, and the model graph of each commit by node.
+ * each command by unit with each error on its own, and the model graph of each commit by node; and the map an agent
+ * reads first.
  */
 export class ProjectKnowledge {
   static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
+
+  /**
+   * How many of the newest commits and commands the map lists; older ones are still read and searched.
+   */
+  static readonly MAP_LIMIT = 10;
 
   /**
    * A Terraform line's level and unit, as Terragrunt writes them: `STDOUT [image-module] terraform: …`.
@@ -43,12 +49,12 @@ export class ProjectKnowledge {
       }
     }
 
-    // Read the model graph of each commit.
+    // Read the model graph of each run, and whether it was committed or released without a commit.
     for (const commitId of commitIds) {
       const modelsPath = join(archivesDirectory, commitId, 'models.json');
       if (existsSync(modelsPath)) {
         const { data } = JSON.parse(await readFile(modelsPath, 'utf8')) as { data: ModelSerializedOutput };
-        chunks.push(...this.chunkModelGraph(commitId, data));
+        chunks.push(...this.chunkModelGraph(commitId, data, await this.isCommitted(join(archivesDirectory, commitId))));
       }
     }
 
@@ -60,19 +66,80 @@ export class ProjectKnowledge {
    */
   static async readIndex(projectDirectory: string): Promise<KnowledgeIndex | undefined> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
-    return stateProvider ? new KnowledgeIndex(await this.readChunks(stateProvider.statePath)) : undefined;
+    if (!stateProvider) {
+      return undefined;
+    }
+    const chunks = await this.readChunks(stateProvider.statePath);
+    return new KnowledgeIndex(chunks, await this.readMap(stateProvider.statePath, chunks));
   }
 
   /**
-   * One command of the journal: how it ended, the modules it ran, and every error it recorded.
+   * The project's map: each module of the newest commit with its intent and its nodes, then the newest commits and
+   * commands, each by its address.
+   */
+  static async readMap(stateDirectory: string, chunks: KnowledgeChunk[]): Promise<string> {
+    const map = [
+      "# The project's state",
+      'Each module of the newest commit with its intent, then the newest runs and commands. `read` an address ' +
+        'with this projectDirectory; `run:last` is the newest command.',
+    ];
+
+    // List the modules of the newest commit, each with its intent and the nodes it built.
+    const archivesDirectory = join(stateDirectory, 'archives');
+    const commitIds = existsSync(archivesDirectory) ? (await readdir(archivesDirectory)).sort().reverse() : [];
+    let latestCommitId: string | undefined;
+    for (const commitId of commitIds) {
+      const archiveDirectory = join(archivesDirectory, commitId);
+      if (existsSync(join(archiveDirectory, 'models.json')) && (await this.isCommitted(archiveDirectory))) {
+        latestCommitId = commitId;
+        break;
+      }
+    }
+    if (latestCommitId) {
+      const { data } = JSON.parse(await readFile(join(archivesDirectory, latestCommitId, 'models.json'), 'utf8')) as {
+        data: ModelSerializedOutput;
+      };
+      map.push('', `## Modules, as of commit ${latestCommitId}`);
+      for (const [moduleId, { className, intent }] of Object.entries(data.modules)) {
+        map.push(`- ${moduleId} (${className.split('/').pop()}): ${intent ?? 'no intent written'}`);
+        for (const [context, { nodeName }] of Object.entries(data.models).filter(([, m]) => m.moduleId === moduleId)) {
+          map.push(`  - graph:${latestCommitId}#${context} — ${nodeName}`);
+        }
+      }
+    } else {
+      map.push('', 'Nothing is committed yet.');
+    }
+
+    // List the newest commits and commands, newest first.
+    const newest = (source: KnowledgeChunk['source']): KnowledgeChunk[] =>
+      chunks
+        .filter((chunk) => chunk.source === source && !chunk.address.includes('#'))
+        .sort((a, b) => b.address.localeCompare(a.address))
+        .slice(0, this.MAP_LIMIT);
+    map.push('', '## Runs, newest first');
+    map.push(...newest('graph').map(({ address, summary }) => `- ${address} — ${summary}`));
+    map.push('', '## Commands, newest first');
+    map.push(...newest('run').map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`));
+    return map.join('\n');
+  }
+
+  /**
+   * One command of the journal: how it ended, the modules it ran, and every error it recorded. A `commit` or `unlock`
+   * seals the run before it can record finishing, so one that reached the seal reads as having sealed it.
    */
   private static chunkCommand(journal: JournalFile): KnowledgeChunk {
     const errors: string[] = [];
     const modules: string[] = [];
     let nextStep: string | undefined;
     let outcome = 'running or killed';
+    let report: string | undefined;
     for (const entry of journal.entries) {
-      if (entry.type === 'CommandFinishedEvent') {
+      if (entry.type === 'AppUnlockingEvent' && outcome === 'running or killed') {
+        outcome = 'sealed the run';
+      } else if (entry.type === 'ValidateModeCompletedEvent') {
+        const { dataLoss, drift, intentChanges } = entry.payload.report;
+        report = `${intentChanges.length} changes, ${dataLoss.length} with data loss, ${drift.length} drifted.`;
+      } else if (entry.type === 'CommandFinishedEvent') {
         outcome = 'succeeded';
       } else if (entry.type === 'CommandFailedEvent') {
         outcome = 'failed';
@@ -99,7 +166,7 @@ export class ProjectKnowledge {
       keywords: [journal.command, outcome],
       names: [...new Set([...modules, ...errors.map((error) => error.split(':')[0])])],
       source: 'run',
-      summary: errors[0] ?? `${journal.command} ${outcome}.`,
+      summary: errors[0] ?? report ?? `${journal.command} ${outcome}.`,
       title,
     };
   }
@@ -107,18 +174,19 @@ export class ProjectKnowledge {
   /**
    * One commit's model graph: a chunk naming every module, and one per model with its module's intent.
    */
-  private static chunkModelGraph(commitId: string, graph: ModelSerializedOutput): KnowledgeChunk[] {
+  private static chunkModelGraph(commitId: string, graph: ModelSerializedOutput, committed: boolean): KnowledgeChunk[] {
+    const run = committed ? `Commit ${commitId}` : `Run ${commitId}, released without a commit`;
     const address = `graph:${commitId}`;
     const modules = Object.entries(graph.modules).map(([moduleId, { className }]) => `- ${moduleId} (${className})`);
     const chunks: KnowledgeChunk[] = [
       {
         address,
-        content: [`# The model graph of commit ${commitId}`, ...modules].join('\n'),
+        content: [`# The model graph of ${run}`, ...modules].join('\n'),
         keywords: ['model graph'],
         names: Object.keys(graph.modules),
         source: 'graph',
-        summary: `${Object.keys(graph.models).length} models from ${modules.length} modules.`,
-        title: `Commit ${commitId}`,
+        summary: `${committed ? 'Committed' : 'Released without a commit'}: ${Object.keys(graph.models).length} models from ${modules.length} modules.`,
+        title: run,
       },
     ];
 
@@ -137,7 +205,7 @@ export class ProjectKnowledge {
         names: [moduleId, className.split('/').pop()!, ...context.split(',').flatMap((part) => part.split('='))],
         source: 'graph',
         summary: intent ?? `${nodeName} built by ${moduleId}.`,
-        title: `Commit ${commitId} › ${nodeName} ${context}`,
+        title: `${run} › ${nodeName} ${context}`,
       });
     }
     return chunks;
@@ -316,5 +384,18 @@ export class ProjectKnowledge {
    */
   private static describeError(error: RecordedError): string {
     return `${error.className ?? error.name}: ${error.message}`;
+  }
+
+  /**
+   * Whether a run's archive holds a commit that completed, rather than a run released without one.
+   */
+  private static async isCommitted(archiveDirectory: string): Promise<boolean> {
+    for (const file of (await readdir(archiveDirectory)).filter((name) => /\.commit\.json$/.test(name))) {
+      const journal = JSON.parse(await readFile(join(archiveDirectory, file), 'utf8')) as JournalFile;
+      if (journal.entries.some(({ type }) => type === 'CommitModeCompletedEvent')) {
+        return true;
+      }
+    }
+    return false;
   }
 }

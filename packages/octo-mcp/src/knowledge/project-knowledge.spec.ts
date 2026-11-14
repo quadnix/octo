@@ -59,6 +59,22 @@ describe('ProjectKnowledge UT', () => {
       }),
     );
 
+    // The commit that sealed the run, which records no finish of its own.
+    const commitCommandId = '1767225620000-2c3d4e5f';
+    await writeFile(
+      join(archiveDirectory, `journal.${commitCommandId}.commit.json`),
+      JSON.stringify({
+        ...HEADER,
+        command: 'commit',
+        commandId: commitCommandId,
+        entries: [
+          { name: '', payload: {}, sequence: 1, time: 1, type: 'CommitModeCompletedEvent' },
+          { name: '', payload: {}, sequence: 2, time: 2, type: 'AppUnlockingEvent' },
+        ],
+        startedAt: 1767225620000,
+      }),
+    );
+
     // The graph the commit before it left, with the region's intent.
     await writeFile(
       join(archiveDirectory, 'models.json'),
@@ -95,6 +111,27 @@ describe('ProjectKnowledge UT', () => {
   describe('readIndex()', () => {
     it('should answer nothing for a directory without a definition file', async () => {
       expect(await ProjectKnowledge.readIndex(join(projectDirectory, '.octo'))).toBeUndefined();
+    });
+
+    it('should map each module of the newest commit with its intent and nodes, then the commits and commands', async () => {
+      const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(map).toContain(
+        '- region-module (AwsSingleAzRegionModule): Serves EU customers, whose data stays in the EU.\n' +
+          `  - graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop — region`,
+      );
+      expect(map).toContain(`- graph:${COMMIT_ID} — Committed: 1 models from 1 modules.`);
+      expect(map).toContain(`- run:${COMMAND_ID} — apply ${COMMAND_ID} (failed): Error: Terraform exited with 1!`);
+      expect(map).toContain('commit 1767225620000-2c3d4e5f (sealed the run)');
+    });
+
+    it('should map no modules from a run released without a commit, and say so of its graph', async () => {
+      await rm(join(projectDirectory, '.octo', 'archives', COMMIT_ID, 'journal.1767225620000-2c3d4e5f.commit.json'));
+
+      const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(index.map).toContain('Nothing is committed yet.');
+      expect(index.map).toContain(`- graph:${COMMIT_ID} — Released without a commit: 1 models from 1 modules.`);
     });
 
     it('should find the error a module printed, in a chunk of its own', async () => {

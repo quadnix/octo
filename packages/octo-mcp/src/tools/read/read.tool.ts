@@ -35,7 +35,8 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|failure-\d+|report|data-loss-\d+)$/;
 
   readonly description =
-    '`map` is every page and module of the docs with what it covers: read it first and pick from it. Otherwise ' +
+    '`map` is every page and module of the docs with what it covers, or with `projectDirectory` every module of ' +
+    'the project with its intent and its newest commits and commands: read it first and pick from it. Otherwise ' +
     "one chunk, by the address the map or `search` gave: a page's section, a declaration or input of the SDK reference, or, " +
     'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
     "commit's model graph. A page, a declaration, a command or a commit also lists the chunks under it; " +
@@ -52,14 +53,13 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   constructor(private readonly context: OctoToolContext) {}
 
   async handle({ address, projectDirectory, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    if (address === 'map' && !projectDirectory) {
-      const { map } = this.context.knowledge;
-      return AnswerUtility.success(map, { address, children: [], content: map, title: "Octo's docs" });
-    }
-
     const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
+    }
+    if (address === 'map') {
+      const title = projectDirectory ? "The project's state" : "Octo's docs";
+      return AnswerUtility.success(knowledge.map, { address, children: [], content: knowledge.map, title });
     }
 
     // Name the newest command by its id.
