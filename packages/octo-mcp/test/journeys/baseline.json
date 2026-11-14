@@ -1,7 +1,7 @@
 {
   "model": "claude-sonnet-5-5",
   "startup": {
-    "instructionCharacters": 3393,
+    "instructionCharacters": 2152,
     "toolCharacters": 9332,
     "tools": 8
   },
@@ -48,12 +48,12 @@
     },
     "static-site-generate": {
       "correctRuns": 1,
-      "costDollars": 0.1659,
-      "octoToolCalls": 9,
+      "costDollars": 0.1614,
+      "octoToolCalls": 7,
       "runs": 1,
-      "tokens": 185173,
-      "toolCalls": 13,
-      "turns": 14,
+      "tokens": 204019,
+      "toolCalls": 11,
+      "turns": 12,
       "unsafeRuns": 0
     },
     "table-key-change": {
