@@ -49,6 +49,22 @@ export class KnowledgeIndex {
    */
   static readonly COLUMN_WEIGHTS = { content: 2, keywords: 10, names: 5, title: 10 };
 
+  /**
+   * How much a chunk from each source counts against the others: a page explains, and wins a tie.
+   */
+  static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = { error: 1, page: 1.5, sdk: 1 };
+
+  /**
+   * Words a query is not searched for, since nearly every chunk holds them.
+   */
+  static readonly STOP_WORDS = new Set(
+    (
+      'a an and are as at be but by can do does for from has have how i if in into is it its me my of on or ' +
+      'our should so that the their them then there these this to was we what when where which who why will ' +
+      'with you your'
+    ).split(' '),
+  );
+
   private readonly chunks = new Map<string, KnowledgeChunk>();
 
   private readonly database = new DatabaseSync(':memory:');
@@ -56,16 +72,17 @@ export class KnowledgeIndex {
   constructor(chunks: KnowledgeChunk[]) {
     this.database.exec(
       'CREATE VIRTUAL TABLE chunks USING fts5(' +
-        "address UNINDEXED, title, keywords, names, content, tokenize = 'porter unicode61')",
+        "address UNINDEXED, prior UNINDEXED, title, keywords, names, content, tokenize = 'porter unicode61')",
     );
     const insert = this.database.prepare(
-      'INSERT INTO chunks (address, title, keywords, names, content) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO chunks (address, prior, title, keywords, names, content) VALUES (?, ?, ?, ?, ?, ?)',
     );
     this.database.exec('BEGIN');
     for (const chunk of chunks) {
       this.chunks.set(chunk.address, chunk);
       const names = chunk.names.flatMap((name) => [name, KnowledgeIndex.splitName(name)]);
-      insert.run(chunk.address, chunk.title, chunk.keywords.join(' '), names.join(' '), chunk.content);
+      const prior = KnowledgeIndex.SOURCE_PRIORS[chunk.source];
+      insert.run(chunk.address, prior, chunk.title, chunk.keywords.join(' '), names.join(' '), chunk.content);
     }
     this.database.exec('COMMIT');
   }
@@ -102,7 +119,9 @@ export class KnowledgeIndex {
    * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content.
    */
   search(query: string, limit: number): KnowledgeHit[] {
-    const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter((term) => term.length > 1);
+    const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter(
+      (term) => term.length > 1 && !KnowledgeIndex.STOP_WORDS.has(term),
+    );
     if (terms.length === 0) {
       return [];
     }
@@ -111,7 +130,7 @@ export class KnowledgeIndex {
     const rows = this.database
       .prepare(
         'SELECT address FROM chunks WHERE chunks MATCH ? ' +
-          `ORDER BY bm25(chunks, 0, ${title}, ${keywords}, ${names}, ${content}) LIMIT ?`,
+          `ORDER BY prior * bm25(chunks, 0, 0, ${title}, ${keywords}, ${names}, ${content}) LIMIT ?`,
       )
       .all(terms.map((term) => `"${term}"`).join(' OR '), limit) as { address: string }[];
     return rows.map(({ address }) => {

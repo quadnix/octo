@@ -69,6 +69,7 @@ const SDK_KIND_SLUGS = new Map<ReflectionKind, string>([
   [ReflectionKind.Namespace, 'namespace'],
 ]);
 
+const KEYWORDS_PATTERN = /^\{\/\* keywords: (.+) \*\/\}$/;
 const ERROR_PATTERN = /new (\w*Error)\(\s*(['`])((?:\\.|(?!\2)[^\\])*)\2/gs;
 const NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;
 const SOURCE_PATTERN = /(?<!\.(?:spec|ispec|e2e-spec))\.ts$/;
@@ -139,6 +140,8 @@ const anchorHeading = (heading: string): { id: string; text: string } => {
 
 /**
  * A page cut into its sections: what comes before the first `##`, then one chunk per `##` and `###` heading.
+ * A line holding only an MDX comment that starts with `keywords:` gives its section the words an agent may
+ * search it by.
  */
 const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
   const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
@@ -152,7 +155,9 @@ const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
   const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
 
   // Cut the body at every `##` and `###` heading outside a code fence.
-  const sections: { headings: string[]; id?: string; lines: string[] }[] = [{ headings: [], lines: [] }];
+  const sections: { headings: string[]; id?: string; keywords: string[]; lines: string[] }[] = [
+    { headings: [], keywords: [], lines: [] },
+  ];
   let h2: string | undefined;
   let inFence = false;
   for (const line of body.split('\n')) {
@@ -165,22 +170,27 @@ const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
       if (heading[1] === '##') {
         h2 = text;
       }
-      sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, lines: [line] });
+      sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, keywords: [], lines: [line] });
       continue;
     }
     if (!inFence && /^import .* from '.*';?$/.test(line)) {
+      continue;
+    }
+    const keywords = inFence ? null : line.match(KEYWORDS_PATTERN);
+    if (keywords) {
+      sections[sections.length - 1].keywords.push(...keywords[1].split(',').map((keyword) => keyword.trim()));
       continue;
     }
     sections[sections.length - 1].lines.push(line);
   }
 
   return sections
-    .map(({ headings, id, lines }) => ({ headings, id, text: lines.join('\n').trim() }))
+    .map(({ headings, id, keywords, lines }) => ({ headings, id, keywords, text: lines.join('\n').trim() }))
     .filter(({ text }) => text !== '')
-    .map(({ headings, id, text }) => ({
+    .map(({ headings, id, keywords, text }) => ({
       address: id ? `${address}#${id}` : address,
       content: text,
-      keywords: pageKeywords,
+      keywords: [...pageKeywords, ...keywords],
       names: [...new Set(collectNames(text))],
       source: 'page',
       summary: summarize(text),
@@ -353,10 +363,10 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
         title,
       });
 
-      // Give each documented member, and every input of a schema, a chunk of its own.
+      // Give each documented member, and every input of a schema, a chunk of its own; an override is its base's.
       for (const member of members) {
         const memberDescription = renderComment(commentOf(member));
-        if (!memberDescription && !isSchema) {
+        if ((!memberDescription && !isSchema) || member.overwrites) {
           continue;
         }
         const lines = renderMember(member, defaults);
@@ -399,10 +409,10 @@ const chunkErrors = (): KnowledgeChunk[] => {
           `Errors \`@quadnix/${name}\` throws in \`src/${file}\`. A \`\${...}\` stands for a value named at run ` +
           `time.\n\n${[...errors.keys()].map((line) => `- ${line}`).join('\n')}`,
         keywords: [],
-        names: [...new Set([...errors.values(), file.split('/').pop()!.replace(/\.ts$/, '')])],
+        names: [...new Set(errors.values())],
         source: 'error',
         summary: `Errors thrown in src/${file}.`,
-        title: `Errors › @quadnix/${name} › ${file}`,
+        title: `Error messages of @quadnix/${name}`,
       });
     }
   }
