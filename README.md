@@ -106,7 +106,7 @@ The map eval gives an agent the map octo-mcp ships and every request in
 against `baseline.json`: the share met (target 95%) and the extra addresses per need (target 0.5). It
 runs `claude -p` on your own sign-in, about a minute.
 
-- Build octo-mcp, `npx nx run octo-mcp:build`, which prints every page and module the map has no
+- Build octo-mcp, `npx nx run octo-mcp:build`, which fails on a page or module the map has no
   description for, then from `packages/octo-mcp` run `pnpm run map-eval --model claude-sonnet-5-5`.
 
 Run after a change to a description, the map or the needs. Runs differ by about two points; add

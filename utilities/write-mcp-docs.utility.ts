@@ -4,7 +4,7 @@
  * error message the published packages throw, and the map an agent reads first, each category, page and module
  * with its description. Each chunk carries the docs-site address it lives at, so an agent and a user name the
  * same place. No chunk names a version, so the build is the same before and after `nx release` versions the
- * package. It prints every page, category and module the map has no description for.
+ * package. It refuses a page, category or module the map has no description for.
  *
  * Usage: node --loader ts-node/esm ../../utilities/write-mcp-docs.utility.ts <octo-mcp directory>
  */
@@ -546,7 +546,10 @@ for (const model of models) {
   }
 }
 
-// Write the knowledge, refusing two chunks at one address.
+// Refuse what the map has no description for, and two chunks at one address.
+if (gaps.length > 0) {
+  throw new Error(`The map lacks these descriptions!\n${gaps.map((gap) => `  ${gap}`).join('\n')}`);
+}
 const addresses = new Set<string>();
 for (const { address } of chunks) {
   if (addresses.has(address)) {
@@ -559,8 +562,3 @@ mkdirSync(outputDirectory, { recursive: true });
 const file: KnowledgeFile = { chunks, map: map.join('\n') };
 writeFileSync(join(outputDirectory, 'knowledge.json'), JSON.stringify(file));
 console.log(`Wrote ${chunks.length} chunks to ${relative(ROOT_DIRECTORY, join(outputDirectory, 'knowledge.json'))}.`);
-
-// Name what the map has no description for.
-if (gaps.length > 0) {
-  console.log(`The map lacks ${gaps.length} descriptions:\n${gaps.map((gap) => `  ${gap}`).join('\n')}`);
-}

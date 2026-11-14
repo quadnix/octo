@@ -41,5 +41,6 @@ lists, one chunk per declaration and per documented member or schema input; and 
 published package throws. Each chunk carries the site address it is served at, so a page's own links
 are addresses the agent reads. It also writes the map an agent reads first: each sidebar category with its
 `link.description`, each page with its `description` frontmatter, and each module with the first sentence of its
-JSDoc. The build prints every one that has no description.
+JSDoc. The build fails on any of them without a description, or on a module whose first sentence names the
+model it implements instead of what it gives.
 The script's `SDK_ENTRY_POINTS` must match the plugin's packages.
