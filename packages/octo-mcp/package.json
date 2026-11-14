@@ -82,6 +82,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "map-eval": "node --no-warnings --loader ts-node/esm test/map-eval/run-map-eval.ts",
+    "map-eval:project": "node --no-warnings --loader ts-node/esm test/map-eval/run-project-map-eval.ts",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --testRegex=\"\\.spec.ts$\"",
     "test:cov": "NODE_OPTIONS=--experimental-vm-modules jest --coverage --testRegex=\"\\.spec.ts$\"",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",

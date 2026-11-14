@@ -109,8 +109,14 @@ runs `claude -p` on your own sign-in, about a minute.
 - Build octo-mcp, `npx nx run octo-mcp:build`, which fails on a page or module the map has no
   description for, then from `packages/octo-mcp` run `pnpm run map-eval --model claude-sonnet-5-5`.
 
-Run after a change to a description, the map or the needs. Runs differ by about two points; add
-`--baseline` to keep one, and commit `baseline.json` with the change it measures.
+`pnpm run map-eval:project` scores the map of a project's state the same way: it builds a project with
+two commits, a validate that would lose data and a failed command on the journeys' LocalStack, so Docker
+must run, then scores `test/map-eval/project/needs.json`; `--noMap` gives the agent only `search`, for
+comparison.
+
+Run after a change to a description, the map or the needs. Runs differ by about two points, the
+project's 24 requests by one miss; add `--baseline` to keep one, and commit `baseline.json` with the
+change it measures.
 
 ## F — Work in a worktree
 

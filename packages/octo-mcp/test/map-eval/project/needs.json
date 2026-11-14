@@ -1,0 +1,129 @@
+[
+  {
+    "answers": [
+      [
+        "map",
+        "graph:@latest#@module:invoices-bucket-module"
+      ]
+    ],
+    "id": "project-why-invoices",
+    "request": "why do we have the invoices bucket",
+    "reworded": "what is the bucket full of PDFs for"
+  },
+  {
+    "answers": [
+      [
+        "map",
+        "graph:@latest#@module:reports-bucket-module"
+      ]
+    ],
+    "id": "project-why-reports",
+    "request": "what is the reports bucket for",
+    "reworded": "who uses the bucket we added for finance"
+  },
+  {
+    "answers": [
+      [
+        "map",
+        "graph:@latest#@module:logs-bucket-module"
+      ]
+    ],
+    "id": "project-why-logs",
+    "request": "why does the logs bucket exist",
+    "reworded": "what was the logs bucket meant for"
+  },
+  {
+    "answers": [
+      [
+        "map",
+        "graph:@latest"
+      ]
+    ],
+    "id": "project-which-modules",
+    "request": "which modules does my app have",
+    "reworded": "list everything octo manages in this project"
+  },
+  {
+    "answers": [
+      [
+        "graph:@latest#@module:region-module",
+        "map"
+      ]
+    ],
+    "id": "project-region",
+    "request": "which AWS region does this app deploy to",
+    "reworded": "where in the world do my buckets live"
+  },
+  {
+    "answers": [
+      [
+        "run:@last"
+      ]
+    ],
+    "id": "project-last-failed",
+    "request": "why did my last command fail",
+    "reworded": "octo just errored, what went wrong"
+  },
+  {
+    "answers": [
+      [
+        "run:@last-validate"
+      ]
+    ],
+    "id": "project-data-loss",
+    "request": "what would I lose if I removed the uploads bucket",
+    "reworded": "is anything deleted by the change I validated"
+  },
+  {
+    "answers": [
+      [
+        "map",
+        "run:@last-apply"
+      ]
+    ],
+    "id": "project-last-apply",
+    "request": "did the last apply succeed",
+    "reworded": "was my most recent deploy fine"
+  },
+  {
+    "answers": [
+      [
+        "graph:@latest"
+      ]
+    ],
+    "id": "project-last-commit",
+    "request": "what is in the newest commit",
+    "reworded": "show me the state octo recorded last time"
+  },
+  {
+    "answers": [
+      [
+        "run:@last-apply"
+      ]
+    ],
+    "id": "project-octo-version",
+    "request": "which octo version ran the last apply",
+    "reworded": "what version of the tool deployed last"
+  },
+  {
+    "answers": [
+      [
+        "map",
+        "graph:@latest#@module:uploads-bucket-module"
+      ]
+    ],
+    "id": "project-uploads-intent",
+    "request": "what are the uploads for",
+    "reworded": "why do customers send files to a bucket"
+  },
+  {
+    "answers": [
+      [
+        "graph:@first"
+      ]
+    ],
+    "id": "project-first-commit",
+    "request": "what did the app look like before the reports bucket",
+    "reworded": "show the earlier recorded state"
+  }
+]

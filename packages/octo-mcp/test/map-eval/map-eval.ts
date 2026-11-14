@@ -96,11 +96,20 @@ export class MapEval {
    * One prompt to the agent: the map, then the requests; it answers with its picks as JSON.
    */
   private async ask(requests: Record<string, string>): Promise<Record<string, string[]>> {
+    const pick = this.knowledge.map
+      ? [
+          'Below is a map of what you can read. For each request, pick what you would read first to answer it: at',
+          'most 3 entries, the fewest that suffice. An entry is an address from the map, "map" when the map itself',
+          'answers it, or "search: <text>" to find an exact class, input, flag or error message the request names.',
+        ]
+      : [
+          'You can only search. For each request, write what you would search for first to answer it: at most 3',
+          'entries, the fewest that suffice, each "search: <text>", or "run:last" for the newest command.',
+        ];
     const prompt = [
-      'You are an AI agent helping a user with octo, an infrastructure-as-code tool. Below is the map of its docs.',
-      'For each request, pick what you would read first to answer it: at most 3 entries, the fewest that suffice.',
-      'An entry is an address from the map, or "search: <text>" to find an exact class, input, flag or error',
-      'message the request names. Answer with JSON only: {"<request id>": ["<entry>", ...], ...}.',
+      'You are an AI agent helping a user with octo, an infrastructure-as-code tool.',
+      ...pick,
+      'Answer with JSON only: {"<request id>": ["<entry>", ...], ...}.',
       '',
       this.knowledge.map,
       '',
