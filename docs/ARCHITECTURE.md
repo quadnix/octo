@@ -35,7 +35,7 @@ one it recorded after the last run.
 | `packages/octo-event-listeners` | `octo`                            | the logger, the CLI report, the journal                              |
 | `packages/octo-build`           | `octo`, `octo-event-listeners`    | the `octo` CLI and the `octo.yaml` loader                            |
 | `packages/octo-templates`       | `octo`, `octo-aws-cdk`, listeners | tested stacks, and the e2e suites that apply them                    |
-| `packages/octo-mcp`             | the backend SDKs, the docs' pages | the MCP server an agent runs: the docs, sign-in, the installed CLI   |
+| `packages/octo-mcp`             | the backend SDKs, the docs' pages | the MCP server: maps of docs and project, sign-in, the installed CLI |
 | `apps/octo-docs`                | the packages' source              | the Docusaurus site, and the API reference generated from JSDoc      |
 
 **`octo` knows no cloud and no presentation.** It emits events for what it did; a listener decides

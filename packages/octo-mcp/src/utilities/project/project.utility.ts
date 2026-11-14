@@ -95,7 +95,7 @@ export class ProjectUtility {
       appId: resolveValue(stateProvider.appId),
       environment: (stateProvider.environment as Environment | undefined) ?? 'production',
       organizationId: resolveValue(stateProvider.organizationId),
-      sessionEnvironmentKey: String(stateProvider.sessionId ?? '').match(/^\$\{env\.([A-Za-z0-9_]+)\}$/)?.[1],
+      sessionEnvironmentKey: String(stateProvider.sessionId ?? '').match(/^\$\{env\.([A-Za-z0-9_]+)}$/)?.[1],
       statePath,
       type: 'RemoteStateProvider',
     };
@@ -106,7 +106,7 @@ export class ProjectUtility {
    * definition's `env` block declares for the key.
    */
   private static resolveEnvironmentReferences(definition: Definition, value: unknown): string {
-    return String(value ?? '').replaceAll(/\$\{env\.([A-Za-z0-9_]+)\}/g, (_, key: string) =>
+    return String(value ?? '').replaceAll(/\$\{env\.([A-Za-z0-9_]+)}/g, (_, key: string) =>
       String(process.env[`OCTO_ENV_${key}`] || (definition.env ?? []).find((entry) => entry.key === key)?.value || ''),
     );
   }

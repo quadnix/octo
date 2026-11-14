@@ -20,10 +20,13 @@ import { SimpleAppModuleSchema } from './index.schema.js';
  *
  * @limit One app per definition file; everything else in the graph hangs from it.
  *
- * @losesData Nothing of its own. Renaming the app replaces everything in it, and that loses whatever each module's
- * `losesData` names.
+ * @losesData Nothing of its own. Renaming the app replaces what has no provider-unique name, EFS among it, and that
+ * loses its files.
  *
- * @replaces Changing `name` gives every node a new id, so every resource of the app is deleted and created again.
+ * @replaces Changing `name` gives every node a new id. A resource with a provider-unique name, such as a bucket, a
+ * table or a function, moves; the rest are deleted and created again: VPCs, subnets, internet and NAT gateways, route
+ * tables, network ACLs, security groups, EFS and its mount targets, ALB listeners, CloudFront invalidations and
+ * DynamoDB replicas.
  *
  * @see {@link SimpleAppModuleSchema} for the input schema.
  * @see {@link AModule} to learn more about modules.
