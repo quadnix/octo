@@ -38,7 +38,7 @@ export function Comment({ comment, hideTags = [], root }: CommentProps): ReactEl
   }
 
   // Hide custom tags.
-  hideTags.push('@reference');
+  hideTags.push('@keywords', '@reference');
 
   const blockTags =
     comment.blockTags?.filter((tag) => {

@@ -69,6 +69,17 @@ const SDK_KIND_SLUGS = new Map<ReflectionKind, string>([
   [ReflectionKind.Namespace, 'namespace'],
 ]);
 
+/**
+ * The tags a module states its facts in, with the heading each is written under.
+ */
+const FACT_TAGS = {
+  '@cost': 'Cost',
+  '@downtime': 'Downtime',
+  '@limit': 'Limit',
+  '@losesData': 'Loses data',
+  '@replaces': 'Replaces',
+};
+
 const KEYWORDS_PATTERN = /^\{\/\* keywords: (.+) \*\/\}$/;
 const ERROR_PATTERN = /new (\w*Error)\(\s*(['`])((?:\\.|(?!\2)[^\\])*)\2/gs;
 const NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;
@@ -208,15 +219,21 @@ const renderParts = (parts: readonly CommentDisplayPart[] | undefined): string =
     .trim();
 
 /**
- * A comment as markdown: its summary, then each block tag but `@group`, an `@example` as written.
+ * A comment as markdown: its summary, its facts under their headings, then each other block tag but `@group` and
+ * `@keywords`, an `@example` as written.
  */
 const renderComment = (comment: Comment | undefined): string => {
   if (!comment) {
     return '';
   }
   const blocks = [renderParts(comment.summary)];
+  for (const [tagName, heading] of Object.entries(FACT_TAGS)) {
+    for (const tag of comment.blockTags.filter(({ tag }) => tag === tagName)) {
+      blocks.push(`**${heading}:** ${renderParts(tag.content)}`);
+    }
+  }
   for (const tag of comment.blockTags) {
-    if (tag.tag === '@group') {
+    if (tag.tag === '@group' || tag.tag === '@keywords' || tag.tag in FACT_TAGS) {
       continue;
     }
     const text = renderParts(tag.content);
@@ -224,6 +241,16 @@ const renderComment = (comment: Comment | undefined): string => {
   }
   return blocks.filter(Boolean).join('\n\n');
 };
+
+/**
+ * The words a comment's `@keywords` tags list, split at commas.
+ */
+const readKeywords = (comment: Comment | undefined): string[] =>
+  (comment?.blockTags ?? [])
+    .filter(({ tag }) => tag === '@keywords')
+    .flatMap(({ content }) => renderParts(content).split(','))
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
 
 /**
  * A signature as one line of TypeScript: `name(parameter: Type, …): Type`.
@@ -271,7 +298,13 @@ const collectTypeNames = (lines: string[]): string[] =>
 const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
   // Read the packages as the `/sdk` site does, with each property's initializer and each declaration's group.
   const app = await Application.bootstrapWithPlugins({
-    blockTags: [...OptionDefaults.blockTags, '@overrideProperty', '@reference'],
+    blockTags: [
+      ...OptionDefaults.blockTags,
+      ...Object.keys(FACT_TAGS),
+      '@keywords',
+      '@overrideProperty',
+      '@reference',
+    ] as `@${string}`[],
     entryPoints: SDK_ENTRY_POINTS.map(({ path }) => join(ROOT_DIRECTORY, path)),
     entryPointStrategy: 'expand',
     excludeExternals: true,
@@ -349,7 +382,7 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
       chunks.push({
         address,
         content,
-        keywords: [],
+        keywords: readKeywords(comment),
         names: [
           ...new Set([
             declaration.name,
@@ -373,7 +406,7 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
         chunks.push({
           address: `${address}#${member.name}`,
           content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
-          keywords: [],
+          keywords: readKeywords(commentOf(member)),
           names: [
             ...new Set([member.name, declaration.name, ...collectTypeNames(lines), ...collectNames(memberDescription)]),
           ],
