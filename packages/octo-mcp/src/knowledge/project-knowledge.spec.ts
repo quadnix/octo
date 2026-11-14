@@ -123,6 +123,55 @@ describe('ProjectKnowledge UT', () => {
       ]);
     });
 
+    it('should find what a validate plans to destroy, and the data it loses', async () => {
+      const validateId = '1767225605000-2c3d4e5f';
+      const report = {
+        attributedChanges: [],
+        confidence: 'approximate',
+        dataLoss: [
+          {
+            address: 'aws_dynamodb_table.dynamodb-orders',
+            message: 'Replacing the table deletes every item in it!',
+            moduleId: 'orders-module',
+            resourceId: 'dynamodb-orders',
+          },
+        ],
+        drift: [],
+        failures: [],
+        intentChanges: [
+          {
+            moduleId: 'orders-module',
+            octoAction: 'replace',
+            reason: 'KeySchema is force-new on aws_dynamodb_table',
+            resourceContext: '@octo/dynamodb=dynamodb-orders',
+            resourceId: 'dynamodb-orders',
+            terraformChanges: [
+              { address: 'aws_dynamodb_table.dynamodb-orders', changedFields: [], tfActions: ['delete', 'create'] },
+            ],
+          },
+        ],
+        moves: [],
+        notes: [],
+        uncertain: [],
+      };
+      await writeFile(
+        join(projectDirectory, '.octo', 'archives', COMMIT_ID, `journal.${validateId}.validate.json`),
+        JSON.stringify({
+          ...HEADER,
+          command: 'validate',
+          commandId: validateId,
+          entries: [{ name: '', payload: { report }, sequence: 1, time: 1, type: 'ValidateModeCompletedEvent' }],
+        }),
+      );
+      const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(index.search('will this lose data', 1)[0].address).toBe(`run:${validateId}#data-loss-1`);
+      expect(index.read(`run:${validateId}#change-1`).chunk!.content).toBe(
+        'orders-module will replace dynamodb-orders: KeySchema is force-new on aws_dynamodb_table.\n' +
+          '- delete+create aws_dynamodb_table.dynamodb-orders',
+      );
+    });
+
     it("should find a node of a commit's graph by its module's intent", async () => {
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 

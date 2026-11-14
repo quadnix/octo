@@ -33,7 +33,7 @@ export class ProjectKnowledge {
     for (const directory of directories.filter((path) => existsSync(path))) {
       for (const file of (await readdir(directory)).filter((name) => this.JOURNAL_FILE_PATTERN.test(name))) {
         const journal = JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile;
-        chunks.push(this.chunkCommand(journal));
+        chunks.push(this.chunkCommand(journal), ...this.chunkValidateReport(journal));
 
         const terraformLogPath = join(directory, file.replace(/\.json$/, '.terraform.json'));
         if (existsSync(terraformLogPath)) {
@@ -201,6 +201,114 @@ export class ProjectKnowledge {
         i += block.length - 1;
       }
     }
+    return chunks;
+  }
+
+  /**
+   * A validate's report: a summary of it, then a chunk per change it plans, per data loss, per drift, and per
+   * folder it could not plan.
+   */
+  private static chunkValidateReport(journal: JournalFile): KnowledgeChunk[] {
+    const entry = journal.entries.find((e) => e.type === 'ValidateModeCompletedEvent');
+    if (entry?.type !== 'ValidateModeCompletedEvent') {
+      return [];
+    }
+    const { report } = entry.payload;
+    const address = `run:${journal.commandId}`;
+    const titlePrefix = `${journal.command} ${journal.commandId}`;
+    const chunk = (
+      suffix: string,
+      title: string,
+      lines: string[],
+      keywords: string[],
+      names: (string | undefined)[],
+    ): KnowledgeChunk => ({
+      address: `${address}#${suffix}`,
+      content: lines.join('\n'),
+      keywords: ['validate report', ...keywords],
+      names: [...new Set(names.filter((name): name is string => !!name))],
+      source: 'run',
+      summary: lines[0],
+      title: `${titlePrefix} › ${title}`,
+    });
+
+    // Summarize it.
+    const chunks: KnowledgeChunk[] = [
+      chunk(
+        'report',
+        'Validate report',
+        [
+          `Confidence ${report.confidence}: ${report.intentChanges.length} changes, ${report.dataLoss.length} ` +
+            `with data loss, ${report.drift.length} drifted, ${report.failures.length} folders not planned, ` +
+            `${report.moves.length} moved, ${report.uncertain.length} uncertain, ` +
+            `${report.attributedChanges.length} attributed.`,
+          ...report.intentChanges.map(
+            ({ moduleId, octoAction, resourceId, terraformChanges }) =>
+              `- ${moduleId ?? 'no module'}: ${octoAction} ${resourceId} ` +
+              `(${terraformChanges.map(({ tfActions }) => tfActions.join('+')).join(', ') || 'no Terraform change'})`,
+          ),
+          ...report.moves.map(
+            ({ fromModuleId, moduleId, resourceId }) => `- moved ${resourceId}: ${fromModuleId} → ${moduleId}`,
+          ),
+          ...report.attributedChanges.map(
+            ({ address: tfAddress, causeKind, causeResourceId, tfActions }) =>
+              `- ${tfActions.join('+')} ${tfAddress}, caused by ${causeResourceId} (${causeKind})`,
+          ),
+          ...report.uncertain.map(({ address: tfAddress, reason }) => `- uncertain ${tfAddress}: ${reason}`),
+          ...report.notes.map(({ message }) => `- note: ${message}`),
+        ],
+        [],
+        report.intentChanges.map(({ moduleId }) => moduleId),
+      ),
+    ];
+
+    // Give each change, data loss, drift and failure a chunk of its own.
+    report.intentChanges.forEach(({ moduleId, octoAction, reason, resourceId, terraformChanges }, i) => {
+      const tfActions = terraformChanges.flatMap((change) => change.tfActions);
+      const replaces = tfActions.includes('create') && tfActions.includes('delete');
+      chunks.push(
+        chunk(
+          `change-${i + 1}`,
+          `${octoAction} ${resourceId}`,
+          [
+            `${moduleId ?? 'No module'} will ${octoAction} ${resourceId}${reason ? `: ${reason}` : ''}.`,
+            ...terraformChanges.flatMap(({ address: tfAddress, changedFields, tfActions: actions }) => [
+              `- ${actions.join('+')} ${tfAddress}`,
+              ...changedFields.map(({ field, from, to }) => `  - ${field}: ${from} → ${to}`),
+            ]),
+          ],
+          [octoAction, ...tfActions, ...(replaces ? ['replace'] : [])],
+          [moduleId, resourceId, ...terraformChanges.map(({ address: tfAddress }) => tfAddress)],
+        ),
+      );
+    });
+    report.dataLoss.forEach(({ address: tfAddress, message, moduleId, resourceId }, i) => {
+      chunks.push(
+        chunk(
+          `data-loss-${i + 1}`,
+          `Data loss › ${resourceId}`,
+          [`${message} (${tfAddress} in ${moduleId})`],
+          ['data loss', 'loses data', 'delete', 'destroy'],
+          [moduleId, resourceId, tfAddress],
+        ),
+      );
+    });
+    report.drift.forEach(({ address: tfAddress, moduleId, tfActions }, i) => {
+      chunks.push(
+        chunk(
+          `drift-${i + 1}`,
+          `Drift › ${tfAddress}`,
+          [`${tfAddress} in ${moduleId} drifted from intent: Terraform plans ${tfActions.join('+')}.`],
+          ['drift', 'changed outside octo'],
+          [moduleId, tfAddress],
+        ),
+      );
+    });
+    report.failures.forEach(({ message, moduleId }, i) => {
+      chunks.push(
+        chunk(`failure-${i + 1}`, `Not planned › ${moduleId ?? 'unknown'}`, [message], ['failed', 'error'], [moduleId]),
+      );
+    });
     return chunks;
   }
 
