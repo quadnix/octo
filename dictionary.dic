@@ -26,6 +26,7 @@ changelog
 cidr
 cipheriv
 cjs
+claude
 cloudfront
 cloudwatch
 clsx
@@ -99,6 +100,7 @@ jpg
 jsdoc
 jsonc
 jsonencode
+jsonl
 jsx
 keepalive
 lang
@@ -124,17 +126,21 @@ noopener
 noreferrer
 nullable
 nullish
+num
 octo
 octo's
+pdf
 pid
 pino
 pnpm
+postgres
 preflight
 prettierrc
 prismjs
 provisioner
 quadnix
 qwen
+rds
 readdir
 realpath
 redis
@@ -151,6 +157,7 @@ sep
 serverless
 sigv4
 sni
+sql
 sqlite
 ssl
 sso
@@ -162,6 +169,7 @@ subarray
 subdomains
 subnet
 subnets
+subtype
 superclass
 svg
 symlink

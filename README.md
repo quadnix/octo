@@ -78,7 +78,30 @@ Never `pnpm run test:e2e` — it runs every suite live at once. A template suite
 its first test applies the stack, the last tears it down, so run the whole file. Never combine `-u`
 with `-t`: jest then deletes the snapshots of every test it skipped.
 
-## E — Work in a worktree
+## E — Run the octo-mcp journeys
+
+A journey gives a real agent a task with octo-mcp as its only MCP server and reports whether it got
+it right, any unsafe action, and the tokens and calls it spent, against `baseline.json`. It runs
+`claude -p` on your own Claude sign-in, so every run costs usage. No journey reaches AWS; one applies
+to a LocalStack of its own on port 4577, so Docker must run.
+
+1. Build what the agent runs:
+
+   ```sh
+   npx nx run-many -t build --projects=octo,octo-event-listeners,octo-aws-cdk,octo-build,octo-mcp
+   ```
+
+2. Run them from `packages/octo-mcp`; each flag is optional:
+
+   ```sh
+   pnpm run journeys --runs 1 --model claude-sonnet-5-5 --only table-key-change
+   ```
+
+Run after every change to octo-mcp's tools, instructions or the docs it ships. Add `--baseline` to
+keep a run as the new baseline, and commit `baseline.json` with the change it measures. Transcripts
+land in `test/journeys/results/`, which is ignored.
+
+## F — Work in a worktree
 
 For a large change or a hands-free agent run:
 
@@ -94,7 +117,7 @@ find . -maxdepth 4 -name node_modules -type d ! -path "*/node_modules/*/node_mod
 
 The symlinks let Nx and Jest resolve packages. Run lint and tests from inside the worktree.
 
-## F — Release
+## G — Release
 
 1. Merge to `main` with PR titles per `.github/jobs/validate-pr-title.job.sh`. The commit type sets
    the bump: `chore` releases nothing.

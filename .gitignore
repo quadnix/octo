@@ -27,6 +27,7 @@ lerna-debug.log*
 # Tests
 /coverage
 /.nyc_output
+/packages/octo-mcp/test/journeys/results
 
 # Terraform & Terragrunt outputs
 .terraform.lock.hcl

@@ -219,6 +219,7 @@ Tests catch breakage between releases; they do not chase coverage.
 | `*.spec.ts`     | unit        | nothing                                                        |
 | `*.ispec.ts`    | integration | real terraform, locally or against LocalStack                  |
 | `*.e2e-spec.ts` | e2e         | real AWS — `octo-aws-cdk` plans only, `octo-templates` applies |
+| `*.journey.ts`  | journey     | a real agent through `claude -p`, octo-mcp its only server     |
 
 - Structure: `describe('<Subject> UT')`, one `describe('methodName()')` per method in class order,
   every `it` starting with `should`, errors before happy paths.
