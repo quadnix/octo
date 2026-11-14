@@ -6,10 +6,9 @@ import { AwsS3StorageServiceModuleSchema } from './index.schema.js';
 import { AwsS3StorageService } from './models/service/index.js';
 
 /**
- * `AwsS3StorageServiceModule` is an S3-based AWS storage service module
- * that provides an implementation for the `Service` model.
- * This module creates an S3 bucket for object storage, declares the key prefixes in it that other
- * modules may be granted access to, and optionally uploads the files of a local directory into it.
+ * `AwsS3StorageServiceModule` creates a private S3 bucket for files, such as user uploads or a site CloudFront serves,
+ * with the key prefixes a server is granted through `AwsServerModule` (`accessPrefixes`), CORS and lifecycle rules, and
+ * optionally a local directory uploaded into it.
  *
  * The bucket is closed to the public by default. To serve its files, pass it as an origin to
  * `AwsCloudFrontServiceModule`, which grants its distribution access. For a bucket that serves a

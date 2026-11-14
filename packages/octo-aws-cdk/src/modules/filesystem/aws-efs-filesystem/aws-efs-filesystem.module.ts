@@ -5,11 +5,8 @@ import { AwsEfsFilesystemModuleSchema } from './index.schema.js';
 import { AwsEfsFilesystem } from './models/filesystem/index.js';
 
 /**
- * `AwsEfsFilesystemModule` is an EFS-based AWS filesystem module
- * that provides an implementation for the `Filesystem` model.
- * This module creates AWS EFS (Elastic File System) filesystems
- * that can be mounted and shared across multiple containers and services.
- * It provides persistent, scalable file storage for containerized applications.
+ * `AwsEfsFilesystemModule` creates an EFS filesystem in a region (`filesystemName`) that containers mount and share,
+ * for files that outlive any one task.
  *
  * @cost EFS bills the data stored per GB-month, about $0.30 for Standard storage in us-east-1, with throughput
  * included. An empty filesystem costs nothing.

@@ -4,9 +4,7 @@ import { AwsMotoAccountModuleSchema } from './index.schema.js';
 import { AwsMotoAccount } from './models/account/index.js';
 
 /**
- * `AwsMotoAccountModule` is a Moto-based AWS account module that provides an implementation for the `Account` model.
- * This module is specifically designed for testing environments using the Moto library,
- * creating an AWS account with mock credentials and endpoints for unit testing.
+ * `AwsMotoAccountModule` gives octo a mock AWS account on Moto, for tests that never reach AWS.
  *
  * @cost Nothing: Moto runs on your machine and AWS bills nothing.
  *

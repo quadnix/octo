@@ -4,9 +4,9 @@ import { AwsServerlessEnvironmentModuleSchema } from './index.schema.js';
 import { AwsServerlessEnvironment } from './models/environment/index.js';
 
 /**
- * `AwsServerlessEnvironmentModule` is an AWS environment module that provides an implementation for the
- * `Environment` model, for serverless regions. It creates nothing: an environment in a serverless region
- * has no cluster to run on. It carries the environment variables every execution in it gets.
+ * `AwsServerlessEnvironmentModule` declares one environment of a serverless region, such as staging or production, with
+ * the `environmentVariables` every Lambda execution in it gets. It creates nothing: an environment in a serverless
+ * region has no cluster to run on.
  *
  * @cost Nothing: it creates no resources.
  *

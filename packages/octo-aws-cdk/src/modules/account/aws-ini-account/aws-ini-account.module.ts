@@ -4,10 +4,8 @@ import { AwsIniAccountModuleSchema } from './index.schema.js';
 import { AwsIniAccount } from './models/account/index.js';
 
 /**
- * `AwsIniAccountModule` is an INI-based AWS account module that provides an implementation for the `Account` model.
- * This module allows you to configure AWS account access using AWS credential profiles from INI files
- * (typically ~/.aws/credentials or ~/.aws/config). It's useful for development environments where
- * credentials are managed through AWS CLI or SDK configuration files.
+ * `AwsIniAccountModule` gives octo an AWS account to deploy into, signed in through a named profile (`iniProfile`) of
+ * `~/.aws/config` or `~/.aws/credentials`.
  *
  * @cost Nothing: an account module creates no resources.
  *

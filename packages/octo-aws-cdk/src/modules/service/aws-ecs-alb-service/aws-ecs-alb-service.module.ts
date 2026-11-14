@@ -15,10 +15,8 @@ import { AwsEcsAlbService } from './models/service/index.js';
 import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js';
 
 /**
- * `AwsEcsAlbServiceModule` is an ECS-based AWS ALB service module that provides an implementation for
- * the `Service` model. This module creates Application Load Balancers (ALB)
- * with comprehensive listener configurations, target groups, and routing rules.
- * It manages load balancing for containerized applications running on ECS with support for complex routing scenarios.
+ * `AwsEcsAlbServiceModule` creates an Application Load Balancer in front of ECS executions, with its `listeners`,
+ * routing rules and `targets`.
  *
  * @cost An ALB bills every hour it exists, about $0.0225 an hour in us-east-1 (about $16 a month) whether it
  * serves or not, plus about $0.008 per load balancer capacity unit-hour of traffic. Data sent to the internet is

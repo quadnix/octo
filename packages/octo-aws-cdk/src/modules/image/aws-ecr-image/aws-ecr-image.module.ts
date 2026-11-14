@@ -6,10 +6,9 @@ import { AwsEcrImageModuleSchema } from './index.schema.js';
 import { AwsEcrImage } from './models/image/index.js';
 
 /**
- * `AwsEcrImageModule` is an ECR-based AWS image module that provides an implementation for the `Image` model.
- * This module creates AWS ECR (Elastic Container Registry) repositories for storing and managing container images.
- * It creates the repositories and nothing else - the versions inside them are published by the
- * `AwsEcrImageTagModule`, one module per version.
+ * `AwsEcrImageModule` creates the ECR repositories a container image is pushed to, one in each of its `regions`,
+ * keeping the newest `imageTagsToKeep` versions. It creates the repositories and nothing else - the versions inside
+ * them are published by the `AwsEcrImageTagModule`, one module per version.
  *
  * @cost ECR bills about $0.10 per GB-month of images stored; pulling within the same region is free.
  * `imageTagsToKeep` bounds the bill by deleting all but the newest tags.

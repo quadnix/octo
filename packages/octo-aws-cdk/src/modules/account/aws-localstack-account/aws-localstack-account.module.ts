@@ -4,10 +4,8 @@ import { AwsLocalstackAccountModuleSchema } from './index.schema.js';
 import { AwsLocalstackAccount } from './models/account/index.js';
 
 /**
- * `AwsLocalstackAccountModule` is a LocalStack-based AWS account module
- * that provides an implementation for the `Account` model.
- * This module is specifically designed for testing and development environments using LocalStack,
- * creating an AWS account with predefined credentials and endpoints for local development.
+ * `AwsLocalstackAccountModule` gives octo an AWS account on a LocalStack running on your machine, to deploy and test
+ * against without a real AWS account.
  *
  * @cost Nothing: LocalStack runs on your machine and AWS bills nothing.
  *

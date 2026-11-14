@@ -4,11 +4,9 @@ import { AwsS3StaticWebsiteServiceModuleSchema } from './index.schema.js';
 import { AwsS3StaticWebsiteService } from './models/service/index.js';
 
 /**
- * `AwsS3StaticWebsiteServiceModule` is an S3-based AWS static website service module
- * that provides an implementation for the `Service` model.
- * This module creates S3 buckets configured for static website hosting with support for local file synchronization,
- * filtering, and transformation capabilities.
- * It manages the deployment of static websites from local directories to S3.
+ * `AwsS3StaticWebsiteServiceModule` creates a public S3 bucket served as a website over plain HTTP and uploads a local
+ * directory into it (`directoryPath`); a site on HTTPS from a private bucket is `AwsS3StorageServiceModule` behind
+ * `AwsCloudFrontServiceModule`.
  *
  * The bucket is public and served over plain HTTP on its S3 website endpoint. It lives in a region
  * created by `AwsServerlessRegionModule`. To serve files through CloudFront instead, use

@@ -6,9 +6,8 @@ import { AwsDynamoDBServiceModuleSchema } from './index.schema.js';
 import { AwsDynamoDBService } from './models/service/index.js';
 
 /**
- * `AwsDynamoDBServiceModule` is a DynamoDB AWS service module that provides an implementation
- * for the `Service` model. It creates a single DynamoDB table with full support for key schemas,
- * indexes, streams, billing modes, and TTL.
+ * `AwsDynamoDBServiceModule` creates one DynamoDB table with its key schema, secondary indexes, streams, billing mode,
+ * TTL, point-in-time recovery and deletion protection; a server is granted access to it through `AwsServerModule`.
  *
  * @cost With `billingMode` `PAY_PER_REQUEST`, DynamoDB bills each read and write (about $0.125 per million reads
  * and $0.625 per million writes in us-east-1), so an idle table costs only its storage. With `PROVISIONED`, it

@@ -9,10 +9,8 @@ import { AwsSimpleSubnet } from './models/subnet/index.js';
 import { AwsSimpleSubnetLocalFilesystemMountOverlay } from './overlays/aws-simple-subnet-local-filesystem-mount/index.js';
 
 /**
- * `AwsSimpleSubnetModule` is a simple AWS subnet module that provides an implementation for the `Subnet` model.
- * This module creates VPC subnets with configurable network settings, NAT gateway support,
- * and filesystem mounting capabilities.
- * It manages network isolation and connectivity for containerized applications within AWS regions.
+ * `AwsSimpleSubnetModule` creates a VPC subnet in one availability zone (`subnetCidrBlock`, `subnetAvailabilityZone`)
+ * with an optional NAT gateway (`subnetOptions.createNatGateway`) and EFS filesystems mounted (`localFilesystems`).
  *
  * @cost A subnet, its route table and its network ACL are free. A NAT gateway (`subnetOptions.createNatGateway`)
  * bills about $0.045 an hour (about $32 a month) plus about $0.045 per GB it carries, and its public IPv4 address

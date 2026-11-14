@@ -28,10 +28,8 @@ import { AwsEcsExecutionOverlay } from './overlays/aws-ecs-execution/index.js';
 import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-execution-server-security-group/index.js';
 
 /**
- * `AwsEcsExecutionModule` is an ECS-based AWS execution module that provides an implementation for
- * the `Execution` model. This module creates executions that manage the runtime of containerized applications
- * in ECS environments. It handles main and sidecar deployments, environment variables,
- * security groups, filesystem mounts, and service orchestration.
+ * `AwsEcsExecutionModule` runs a server's deployments as a long-running ECS Fargate service in a subnet, with
+ * `desiredCount` tasks, `environmentVariables`, `securityGroupRules` and `filesystems` mounted.
  *
  * @cost Fargate bills each task's vCPU and memory every second it runs, about $0.0405 per vCPU-hour and $0.0044
  * per GB-hour on x86_64 in us-east-1, about a fifth less on arm64. A task of 0.25 vCPU and 0.5 GB runs about $9 a

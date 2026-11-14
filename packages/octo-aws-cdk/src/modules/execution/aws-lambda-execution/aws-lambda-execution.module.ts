@@ -23,9 +23,9 @@ import { AwsLambdaExecution } from './models/execution/index.js';
 import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index.js';
 
 /**
- * `AwsLambdaExecutionModule` is a Lambda-based AWS execution module that provides an implementation for
- * the `Execution` model. It runs a deployment's container image as a Lambda function, in a serverless
- * region.
+ * `AwsLambdaExecutionModule` runs a deployment's container image as a Lambda function in a serverless region, behind a
+ * function URL, with its `environmentVariables`, `reservedConcurrency` and `invokeMode`; its memory, timeout and
+ * command come from the deployment.
  *
  * The server and the deployment create nothing; this module creates everything Lambda needs to run
  * them: an IAM role trusting Lambda and holding the server's grants, the function, and a URL that only

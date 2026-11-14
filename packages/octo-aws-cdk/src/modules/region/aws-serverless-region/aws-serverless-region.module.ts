@@ -4,9 +4,8 @@ import { AwsServerlessRegionModuleSchema } from './index.schema.js';
 import { AwsServerlessRegion } from './models/region/index.js';
 
 /**
- * `AwsServerlessRegionModule` is an AWS region module that provides an implementation for the `Region` model,
- * for things that need a region but no network of their own, such as a static website bucket.
- * It creates no resources: no VPC, no subnets, no gateways.
+ * `AwsServerlessRegionModule` declares an AWS region (`regionId`) with no network of its own, for what runs without a
+ * VPC: Lambda functions, buckets, tables and distributions. It creates no resources: no VPC, no subnets, no gateways.
  * The region exists so that what lives in it is drawn where it lives.
  *
  * @cost Nothing: it creates no resources.

@@ -2,8 +2,7 @@ import { AModule, App, Module } from '@quadnix/octo';
 import { SimpleAppModuleSchema } from './index.schema.js';
 
 /**
- * `SimpleAppModule` is a simple module to provide an implementation for the `App` model.
- * It creates the root node of your infrastructure's model graph, but does not create any resources.
+ * `SimpleAppModule` names the app (`name`), the root node every other module hangs from; it creates no resources.
  *
  * @cost Nothing: it creates no resources.
  *

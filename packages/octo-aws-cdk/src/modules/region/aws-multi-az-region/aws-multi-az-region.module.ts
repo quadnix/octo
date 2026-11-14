@@ -7,9 +7,8 @@ import { AwsMultiAzRegionModuleSchema } from './index.schema.js';
 import { AwsMultiAzRegion } from './models/region/index.js';
 
 /**
- * `AwsMultiAzRegionModule` is a multi-AZ AWS region module that provides an implementation for the `Region` model.
- * This module creates AWS regions within multiple availability zones.
- * It establishes the regional foundation for deploying AWS resources within multiple availability zones.
+ * `AwsMultiAzRegionModule` creates a VPC and its internet gateway across several availability zones of one AWS region
+ * (`regionIds`, `vpcCidrBlock`), for what must survive a zone going down.
  *
  * @cost Nothing: a VPC and an internet gateway are free. Traffic between availability zones is billed about $0.01
  * per GB each way, and what runs inside is billed by its own module.

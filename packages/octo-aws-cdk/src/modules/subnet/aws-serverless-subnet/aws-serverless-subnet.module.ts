@@ -4,9 +4,9 @@ import { AwsServerlessSubnetModuleSchema } from './index.schema.js';
 import { AwsServerlessSubnet } from './models/subnet/index.js';
 
 /**
- * `AwsServerlessSubnetModule` is an AWS subnet module that provides an implementation for the `Subnet`
- * model, for serverless regions. It creates nothing: serverless code runs in no network of octo's. The
- * subnet is the one boundary of its region, covers the whole of it, and is always named `default`.
+ * `AwsServerlessSubnetModule` gives a serverless region the subnet its Lambda executions name. It creates nothing:
+ * serverless code runs in no network of octo's. The subnet is the one boundary of its region, covers the whole of it,
+ * and is always named `default`.
  *
  * @cost Nothing: it creates no resources.
  *

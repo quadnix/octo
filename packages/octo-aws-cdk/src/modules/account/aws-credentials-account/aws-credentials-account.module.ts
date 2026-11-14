@@ -4,11 +4,8 @@ import { AwsCredentialsAccountModuleSchema } from './index.schema.js';
 import { AwsCredentialsAccount } from './models/account/index.js';
 
 /**
- * `AwsCredentialsAccountModule` is a credentials-based AWS account module
- * that provides an implementation for the `Account` model.
- * This module allows you to configure AWS account access using
- * explicit AWS credentials (Access Key ID and Secret Access Key).
- * It supports both real AWS accounts and custom endpoints for testing environments.
+ * `AwsCredentialsAccountModule` gives octo an AWS account to deploy into, signed in with an explicit access key and
+ * secret (`credentials`), optionally against custom `endpoints`.
  *
  * @cost Nothing: an account module creates no resources.
  *

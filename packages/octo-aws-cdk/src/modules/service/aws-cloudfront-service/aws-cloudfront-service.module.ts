@@ -10,8 +10,9 @@ import { AwsCloudFrontLambdaOriginOverlay } from './overlays/aws-cloudfront-lamb
 import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origin/index.js';
 
 /**
- * `AwsCloudFrontServiceModule` is a CloudFront-based AWS gateway module that provides an implementation
- * for the `Service` model: one distribution, the global entry point to what it serves.
+ * `AwsCloudFrontServiceModule` creates one CloudFront distribution serving buckets and Lambda functions over HTTPS from
+ * the edge, with its `origins`, `routes`, cache and header policies, `functions`, and your own domain (`aliases`,
+ * `certificateArn`).
  *
  * It is given its origins, the models it serves, and its routes, the paths that pick an origin, the
  * way CloudFront itself is configured. For each source it creates an overlay, and grants the

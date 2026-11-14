@@ -7,9 +7,8 @@ import { AwsSingleAzRegionModuleSchema } from './index.schema.js';
 import { AwsSingleAzRegion } from './models/region/index.js';
 
 /**
- * `AwsSingleAzRegionModule` is a per-AZ AWS region module that provides an implementation for the `Region` model.
- * This module creates AWS regions within a single availability zone.
- * It establishes the regional foundation for deploying AWS resources within this single availability zone.
+ * `AwsSingleAzRegionModule` creates a VPC and its internet gateway in one availability zone of an AWS region
+ * (`regionId`, `vpcCidrBlock`).
  *
  * @cost Nothing: a VPC and an internet gateway are free. What runs inside the region is billed by its own module.
  *

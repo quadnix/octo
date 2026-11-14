@@ -7,11 +7,10 @@ import { AwsDeployment } from './models/deployment/index.js';
 import { AwsDeploymentImageOverlay } from './overlays/aws-deployment-image/index.js';
 
 /**
- * `AwsDeploymentModule` is an AWS deployment module that provides an implementation for the
- * `Deployment` model. A deployment is one version of a server's code: the container image it is in,
- * and what it needs to run - command, ports, CPU, memory and timeout. It creates nothing
- * and knows nothing about where the code runs. The execution that runs it checks the fields its
- * runtime needs, so a field one runtime ignores can still be set.
+ * `AwsDeploymentModule` declares one version of a server's code: its container image (`image` and `imageTag`, or
+ * `imageUri`) and what it needs to run, `command`, `ports`, `cpu`, `memory` and `timeoutInSeconds`. It creates nothing
+ * and knows nothing about where the code runs. The execution that runs it checks the fields its runtime needs, so a
+ * field one runtime ignores can still be set.
  *
  * An image octo publishes is named by its image and tag rather than by its URI, so the image is always
  * pushed before anything runs it. The module publishing the tag, `AwsEcrImageTagModule`, must be loaded

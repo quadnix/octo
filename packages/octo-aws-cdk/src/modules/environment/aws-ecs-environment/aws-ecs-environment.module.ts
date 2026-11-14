@@ -5,10 +5,8 @@ import { AwsEcsEnvironmentModuleSchema } from './index.schema.js';
 import { AwsEcsEnvironment } from './models/environment/index.js';
 
 /**
- * `AwsEcsEnvironmentModule` is an ECS-based AWS environment module
- * that provides an implementation for the `Environment` model.
- * This module creates environments within AWS regions, establishing ECS clusters and managing environment variables.
- * It serves as the foundation for deploying containerized applications in specific environments.
+ * `AwsEcsEnvironmentModule` creates the ECS cluster of one environment in a region, such as staging or production, with
+ * the `environmentVariables` every execution in it gets.
  *
  * @cost Nothing: an ECS cluster is free, and its executions bill their own tasks.
  *
