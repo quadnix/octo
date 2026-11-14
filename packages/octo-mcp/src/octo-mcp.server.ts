@@ -33,7 +33,8 @@ export class OctoMcpServer {
       'building-modules pages, scaffold it with `run_octo` and its `create-*` commands, then fill it in.',
     '4. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
       'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
-      'state directory or the Terraform octo generates.',
+      'state directory or the Terraform octo generates. With each module you add or change, write its ' +
+      "`moduleIntent`: why it exists in this shape, in the user's terms.",
     '5. Read the whole `validate` report before `apply`. Never add `--allowDestroy` on your own: show the ' +
       'user every DELETE and REPLACE the report lists, and ask. `run_octo` asks the user itself where it can.',
     '6. When a command fails, call `explain_last_run` first, then search the docs for its error message. ' +

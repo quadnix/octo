@@ -83,6 +83,7 @@ modules:
       bucketName: "${env.RECEIPTS_BUCKET_NAME}"
       accessPrefixes:
         - uploads
+    moduleIntent: Receipts customers upload at checkout, kept private and read only by checkout.
 ```
 
 |                |                                                                                                |
@@ -90,6 +91,11 @@ modules:
 | `moduleId`     | Yours to choose. It scopes everything this instance produces, and names its Terragrunt folder. |
 | `moduleClass`  | A class name that appears in `imports`.                                                        |
 | `moduleInputs` | Whatever that module's schema declares. Validated before the module runs.                      |
+| `moduleIntent` | Optional. Why this instance exists in its current shape, in a sentence or two.                 |
+
+Octo keeps each `moduleIntent` beside the module's inputs in the state of every commit, so the
+reason behind a part of the graph outlives the conversation that chose it, and an earlier commit
+shows what the reason was then.
 
 Modules run top to bottom, and a module can only reference what an earlier one produced. Loading the
 same class twice under two IDs gives two independent instances.

@@ -35,6 +35,31 @@ describe('ModuleContainer UT', () => {
     moduleContainer.register(OtherTestAppModule, { packageName: '@octo' });
   });
 
+  describe('getModuleInstances()', () => {
+    it('should leave out a module that has not run', () => {
+      moduleContainer.load(TestAppModule, 'app-module', { name: 'app' } as never);
+
+      expect(moduleContainer.getModuleInstances()).toEqual({});
+    });
+
+    it('should record the intent a module was loaded with, and none when it was given none', () => {
+      moduleContainer.load(TestAppModule, 'app-module', { name: 'app' } as never, 'The shop, for customers in the EU.');
+      moduleContainer.load(OtherTestAppModule, 'other-app-module', { name: 'other-app' } as never);
+      for (const module of [TestAppModule, OtherTestAppModule]) {
+        moduleContainer.getMetadata(module)!.instances[0].applied = true;
+      }
+
+      expect(moduleContainer.getModuleInstances()).toEqual({
+        'app-module': {
+          className: '@octo/TestAppModule',
+          inputs: { name: 'app' },
+          intent: 'The shop, for customers in the EU.',
+        },
+        'other-app-module': { className: '@octo/OtherTestAppModule', inputs: { name: 'other-app' } },
+      });
+    });
+  });
+
   describe('load()', () => {
     it('should load a module again under its id, with the same inputs, as a no-op', () => {
       moduleContainer.load(TestAppModule, 'app-module', { name: 'app' } as never);

@@ -44,6 +44,7 @@ interface IYamlDefinition {
     moduleClass: string;
     moduleId: string;
     moduleInputs: Record<string, unknown>;
+    moduleIntent?: string;
   }>;
   settings: {
     listeners?: (
@@ -235,9 +236,14 @@ export class YamlDefinitionUtility {
    * Pairs each `modules` entry with its imported class, and resolves its inputs: `${env.KEY}`
    * references first, then `${import <path>#<export>}` references.
    */
-  async resolveModules(
-    imports: Awaited<ReturnType<YamlDefinitionUtility['resolveImports']>>,
-  ): Promise<{ moduleClass: Constructable<any>; moduleId: string; moduleInputs: Record<string, unknown> }[]> {
+  async resolveModules(imports: Awaited<ReturnType<YamlDefinitionUtility['resolveImports']>>): Promise<
+    {
+      moduleClass: Constructable<any>;
+      moduleId: string;
+      moduleInputs: Record<string, unknown>;
+      moduleIntent?: string;
+    }[]
+  > {
     const modules: Awaited<ReturnType<YamlDefinitionUtility['resolveModules']>> = [];
 
     if (!this.definition.modules?.length) {
@@ -245,14 +251,14 @@ export class YamlDefinitionUtility {
     }
 
     for (const moduleDef of this.definition.modules) {
-      const { moduleClass, moduleId, moduleInputs } = moduleDef;
+      const { moduleClass, moduleId, moduleInputs, moduleIntent } = moduleDef;
       const importedModule = imports.find((i) => i.className.name === moduleClass);
       if (!importedModule) {
         throw new Error(
           `Invalid module definition for moduleId="${moduleId}": "${moduleClass}" not found in "imports"!`,
         );
       }
-      const module = { moduleClass: importedModule.className, moduleId, moduleInputs };
+      const module = { moduleClass: importedModule.className, moduleId, moduleInputs, moduleIntent };
 
       for (const [key, value] of Object.entries(module.moduleInputs || {})) {
         module.moduleInputs[key] = await this.resolveImportReferences(this.resolveEnvironmentValue(value));

@@ -346,7 +346,8 @@ export type ModelName = keyof BaseModelSchemas;
  * The model graph as written to `models.json`.
  * * `nodeName` names the base model an entry extends, and types its `model` as that base model's
  * schema. A model's own fields beyond it are not typed.
- * * `modules` record inputs before references resolve.
+ * * `modules` record inputs before references resolve, and each module's `intent`: why the nodes it built exist
+ * in their current shape, as the definition file gave it.
  *
  * @group Types
  */
@@ -358,7 +359,7 @@ export type ModelSerializedOutput = {
       [N in ModelName]: { className: string; model: BaseModelSchemas[N]; moduleId: string; nodeName: N };
     }[ModelName];
   };
-  modules: { [moduleId: string]: { className: string; inputs: { [key: string]: unknown } } };
+  modules: { [moduleId: string]: { className: string; inputs: { [key: string]: unknown }; intent?: string } };
   overlays: {
     className: string;
     context: string;

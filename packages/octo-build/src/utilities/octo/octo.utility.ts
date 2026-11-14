@@ -90,7 +90,12 @@ export class OctoUtility {
       await octo.readStores(stores);
     }
     for (const moduleDefinition of modules) {
-      octo.loadModule(moduleDefinition.moduleClass, moduleDefinition.moduleId, moduleDefinition.moduleInputs);
+      octo.loadModule(
+        moduleDefinition.moduleClass,
+        moduleDefinition.moduleId,
+        moduleDefinition.moduleInputs,
+        moduleDefinition.moduleIntent,
+      );
     }
     octo.orderModules(modules.map((m) => m.moduleClass));
 

@@ -445,12 +445,15 @@ export class Octo {
    * @param module The module class, or its registered name.
    * @param moduleId A unique ID for this instance of the module.
    * @param inputs The inputs, matching the module's schema.
+   * @param intent Why the nodes this instance builds exist in their current shape, kept with them in each
+   * commit's model graph.
    * @throws {@link ModuleError} When the module ID holds `:`, or an imported state already uses it.
    */
   loadModule<M extends UnknownModule>(
     module: Constructable<M> | string,
     moduleId: string,
     inputs: ModuleSchemaInputs<M>,
+    intent?: string,
   ): void {
     if (moduleId.includes(':')) {
       throw new ModuleError(`Module id "${moduleId}" may not hold ":", which names a store!`, moduleId);
@@ -458,7 +461,7 @@ export class Octo {
     if (this.importService.isImportedModule(moduleId)) {
       throw new ModuleError(`Module id "${moduleId}" is already in use!`, moduleId);
     }
-    this.moduleContainer.load(module, moduleId, inputs);
+    this.moduleContainer.load(module, moduleId, inputs, intent);
   }
 
   /**

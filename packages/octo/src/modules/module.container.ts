@@ -32,7 +32,13 @@ type ModuleOptions = {
 export class ModuleContainer {
   private modules: {
     hidden: boolean;
-    instances: { applied: boolean; inputKeys: string[]; inputs: { [key: string]: unknown }; moduleId: string }[];
+    instances: {
+      applied: boolean;
+      inputKeys: string[];
+      inputs: { [key: string]: unknown };
+      intent?: string;
+      moduleId: string;
+    }[];
     module: Constructable<UnknownModule>;
     properties: ModuleOptions;
   }[] = [];
@@ -163,18 +169,19 @@ export class ModuleContainer {
   }
 
   /**
-   * Every module that ran, by module id, with the inputs it was given before references resolved.
+   * Every module that ran, by module id, with the inputs it was given before references resolved, and its intent.
    *
    * @internal
    */
   getModuleInstances(): ModelSerializedOutput['modules'] {
     const modules: ModelSerializedOutput['modules'] = {};
     for (const { instances, module, properties } of this.modules) {
-      for (const { applied, inputs, moduleId } of instances) {
+      for (const { applied, inputs, intent, moduleId } of instances) {
         if (applied) {
           modules[moduleId] = {
             className: `${properties.packageName}/${module.name}`,
             inputs,
+            ...(intent ? { intent } : {}),
           };
         }
       }
@@ -198,6 +205,7 @@ export class ModuleContainer {
     module: Constructable<M> | string,
     moduleId: string,
     inputs: ModuleSchemaInputs<M>,
+    intent?: string,
   ): void {
     const moduleName =
       typeof module === 'string' ? module : `${(module as unknown as typeof AModule).MODULE_PACKAGE}/${module.name}`;
@@ -237,6 +245,7 @@ export class ModuleContainer {
       applied: false,
       inputKeys,
       inputs: copiedInputs,
+      intent,
       moduleId,
     });
     // A copy of its own: resolving an input overwrites it in place, which would change the copy kept
