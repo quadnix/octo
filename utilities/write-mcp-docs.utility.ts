@@ -1,9 +1,10 @@
 /**
  * Writes the docs `@quadnix/octo-mcp` ships, `dist/docs/knowledge.json`: the site's pages cut into their
- * sections, the SDK reference the `/sdk` site renders from JSDoc cut into its declarations and members, and
- * every error message the published packages throw. Each chunk carries the docs-site address it lives at, so
- * an agent and a user name the same place. No chunk names a version, so the build is the same before and
- * after `nx release` versions the package.
+ * sections, the SDK reference the `/sdk` site renders from JSDoc cut into its declarations and members, every
+ * error message the published packages throw, and the map an agent reads first, each category, page and module
+ * with its description. Each chunk carries the docs-site address it lives at, so an agent and a user name the
+ * same place. No chunk names a version, so the build is the same before and after `nx release` versions the
+ * package. It prints every page, category and module the map has no description for.
  *
  * Usage: node --loader ts-node/esm ../../utilities/write-mcp-docs.utility.ts <octo-mcp directory>
  */
@@ -32,8 +33,8 @@ const SITE_DIRECTORY = join(ROOT_DIRECTORY, 'apps', 'octo-docs');
  * The site's page folders a user reads, with the route each is served under. The contributor pages are left out.
  */
 const PAGE_FOLDERS = [
-  { exclude: /^contributions\//, folder: 'docs', route: '/docs' },
-  { exclude: /^$/, folder: 'architectures', route: '/architectures' },
+  { exclude: /^contributions\//, folder: 'docs', route: '/docs', sidebar: 'sidebars.ts' },
+  { exclude: /^$/, folder: 'architectures', route: '/architectures', sidebar: 'sidebars-architectures.ts' },
 ];
 
 /**
@@ -80,10 +81,30 @@ const FACT_TAGS = {
   '@replaces': 'Replaces',
 };
 
-const KEYWORDS_PATTERN = /^\{\/\* keywords: (.+) \*\/\}$/;
+/**
+ * The opening a module's first sentence must not be: it says which model the module implements, not what it
+ * gives its user.
+ */
+const BOILERPLATE_PATTERN = /\bimplementation for the\b/;
 const ERROR_PATTERN = /new (\w*Error)\(\s*(['`])((?:\\.|(?!\2)[^\\])*)\2/gs;
 const NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;
 const SOURCE_PATTERN = /(?<!\.(?:spec|ispec|e2e-spec))\.ts$/;
+
+/**
+ * A sidebar item as `sidebars.ts` declares it.
+ */
+type SidebarItem = {
+  id?: string;
+  items?: SidebarItem[];
+  label?: string;
+  link?: { description?: string };
+  type: string;
+};
+
+/**
+ * A page the map lists: its address, its title, and its `description` front matter.
+ */
+type MapPage = { address: string; description?: string; summary: string; title: string };
 
 const packageDirectory = resolve(process.argv[2] ?? '.');
 const outputDirectory = join(packageDirectory, 'dist', 'docs');
@@ -108,7 +129,7 @@ const summarize = (markdown: string): string => {
       inFence = !inFence;
       continue;
     }
-    if (inFence || /^\s*(#|<|import |\||!\[|:::)/.test(line)) {
+    if (inFence || /^\s*(#|<|import |\||!\[|:::|\{\/\*)/.test(line)) {
       if (prose.length > 0) {
         break;
       }
@@ -150,25 +171,27 @@ const anchorHeading = (heading: string): { id: string; text: string } => {
 };
 
 /**
+ * The sidebars a `sidebars.ts` exports; the site's package is CommonJS, so the file is compiled here, not imported.
+ */
+const readSidebars = (path: string): Record<string, SidebarItem[]> => {
+  const { outputText } = ts.transpileModule(readFileSync(path, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  });
+  const exported: { exports: { default?: Record<string, SidebarItem[]> } } = { exports: {} };
+  new Function('module', 'exports', outputText)(exported, exported.exports);
+  return exported.exports.default ?? {};
+};
+
+/**
  * A page cut into its sections: what comes before the first `##`, then one chunk per `##` and `###` heading.
- * A line holding only an MDX comment that starts with `keywords:` gives its section the words an agent may
- * search it by.
  */
 const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
   const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
   const pageTitle = frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled';
-  const pageKeywords =
-    frontmatter
-      .match(/^keywords:\s*\[(.*)\]$/m)?.[1]
-      ?.split(',')
-      .map((keyword) => keyword.trim().replace(/^['"]|['"]$/g, ''))
-      .filter(Boolean) ?? [];
   const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
 
   // Cut the body at every `##` and `###` heading outside a code fence.
-  const sections: { headings: string[]; id?: string; keywords: string[]; lines: string[] }[] = [
-    { headings: [], keywords: [], lines: [] },
-  ];
+  const sections: { headings: string[]; id?: string; lines: string[] }[] = [{ headings: [], lines: [] }];
   let h2: string | undefined;
   let inFence = false;
   for (const line of body.split('\n')) {
@@ -181,27 +204,22 @@ const chunkPage = (content: string, address: string): KnowledgeChunk[] => {
       if (heading[1] === '##') {
         h2 = text;
       }
-      sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, keywords: [], lines: [line] });
+      sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, lines: [line] });
       continue;
     }
     if (!inFence && /^import .* from '.*';?$/.test(line)) {
-      continue;
-    }
-    const keywords = inFence ? null : line.match(KEYWORDS_PATTERN);
-    if (keywords) {
-      sections[sections.length - 1].keywords.push(...keywords[1].split(',').map((keyword) => keyword.trim()));
       continue;
     }
     sections[sections.length - 1].lines.push(line);
   }
 
   return sections
-    .map(({ headings, id, keywords, lines }) => ({ headings, id, keywords, text: lines.join('\n').trim() }))
+    .map(({ headings, id, lines }) => ({ headings, id, text: lines.join('\n').trim() }))
     .filter(({ text }) => text !== '')
-    .map(({ headings, id, keywords, text }) => ({
+    .map(({ headings, id, text }) => ({
       address: id ? `${address}#${id}` : address,
       content: text,
-      keywords: [...pageKeywords, ...keywords],
+      keywords: [],
       names: [...new Set(collectNames(text))],
       source: 'page',
       summary: summarize(text),
@@ -219,8 +237,8 @@ const renderParts = (parts: readonly CommentDisplayPart[] | undefined): string =
     .trim();
 
 /**
- * A comment as markdown: its summary, its facts under their headings, then each other block tag but `@group` and
- * `@keywords`, an `@example` as written.
+ * A comment as markdown: its summary, its facts under their headings, then each other block tag but `@group`, an
+ * `@example` as written.
  */
 const renderComment = (comment: Comment | undefined): string => {
   if (!comment) {
@@ -233,7 +251,7 @@ const renderComment = (comment: Comment | undefined): string => {
     }
   }
   for (const tag of comment.blockTags) {
-    if (tag.tag === '@group' || tag.tag === '@keywords' || tag.tag in FACT_TAGS) {
+    if (tag.tag === '@group' || tag.tag in FACT_TAGS) {
       continue;
     }
     const text = renderParts(tag.content);
@@ -241,16 +259,6 @@ const renderComment = (comment: Comment | undefined): string => {
   }
   return blocks.filter(Boolean).join('\n\n');
 };
-
-/**
- * The words a comment's `@keywords` tags list, split at commas.
- */
-const readKeywords = (comment: Comment | undefined): string[] =>
-  (comment?.blockTags ?? [])
-    .filter(({ tag }) => tag === '@keywords')
-    .flatMap(({ content }) => renderParts(content).split(','))
-    .map((keyword) => keyword.trim())
-    .filter(Boolean);
 
 /**
  * A signature as one line of TypeScript: `name(parameter: Type, …): Type`.
@@ -301,7 +309,6 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
     blockTags: [
       ...OptionDefaults.blockTags,
       ...Object.keys(FACT_TAGS),
-      '@keywords',
       '@overrideProperty',
       '@reference',
     ] as `@${string}`[],
@@ -382,7 +389,7 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
       chunks.push({
         address,
         content,
-        keywords: readKeywords(comment),
+        keywords: [],
         names: [
           ...new Set([
             declaration.name,
@@ -406,7 +413,7 @@ const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
         chunks.push({
           address: `${address}#${member.name}`,
           content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
-          keywords: readKeywords(commentOf(member)),
+          keywords: [],
           names: [
             ...new Set([member.name, declaration.name, ...collectTypeNames(lines), ...collectNames(memberDescription)]),
           ],
@@ -452,15 +459,27 @@ const chunkErrors = (): KnowledgeChunk[] => {
   return chunks;
 };
 
-// Read the pages.
+// Read the pages, keeping each one's title and description by its sidebar id.
 const chunks: KnowledgeChunk[] = [];
+const pages = new Map<string, MapPage>();
 for (const { exclude, folder, route } of PAGE_FOLDERS) {
   const folderDirectory = join(SITE_DIRECTORY, folder);
   for (const file of listFiles(folderDirectory, /\.mdx?$/).filter((path) => !exclude.test(path))) {
     const content = readFileSync(join(folderDirectory, file), 'utf8');
-    const slug = content.match(/^---\n[\s\S]*?^slug:\s*(.+)$[\s\S]*?\n---\n/m)?.[1]?.trim();
+    const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
+    const slug = frontmatter.match(/^slug:\s*(.+)$/m)?.[1]?.trim();
     const path = slug ? slug.replace(/^\/$/, '') : `/${file.replace(/\.mdx?$/, '')}`;
-    chunks.push(...chunkPage(content, `${route}${path}`));
+    const pageChunks = chunkPage(content, `${route}${path}`);
+    chunks.push(...pageChunks);
+    pages.set(`${folder}/${file.replace(/\.mdx?$/, '')}`, {
+      address: `${route}${path}`,
+      description: frontmatter
+        .match(/^description:\s*(.+)$/m)?.[1]
+        ?.trim()
+        .replace(/^(['"])(.*)\1$/, '$2'),
+      summary: pageChunks[0]?.summary ?? '',
+      title: frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled',
+    });
   }
 }
 
@@ -476,6 +495,57 @@ try {
 // Read the errors.
 chunks.push(...chunkErrors());
 
+// Map the pages in sidebar order, under their categories, then the modules under the model each implements.
+const gaps: string[] = [];
+const pageLine = (folder: string, id: string): string => {
+  const page = pages.get(`${folder}/${id}`);
+  if (!page) {
+    throw new Error(`Sidebar names "${folder}/${id}", which has no page!`);
+  }
+  if (!page.description) {
+    gaps.push(`page ${page.address}: no description`);
+  }
+  return `- ${page.address} — ${page.title}: ${page.description ?? page.summary}`;
+};
+const map = [
+  "# Octo's docs",
+  'Every page and module, with what it covers. `read` an address; a page lists its sections.',
+];
+for (const { folder, sidebar } of PAGE_FOLDERS) {
+  const items = Object.values(readSidebars(join(SITE_DIRECTORY, sidebar))).flat();
+  const topLevel = items.filter((item) => item.type === 'doc' && item.id).map((item) => pageLine(folder, item.id!));
+  if (folder === 'architectures') {
+    map.push('', '## Architectures', ...topLevel);
+  } else if (topLevel.length > 0) {
+    map.push('', ...topLevel);
+  }
+  for (const category of items.filter((item) => item.type === 'category')) {
+    const docs = (category.items ?? []).filter(
+      (item) => item.type === 'doc' && item.id && pages.has(`${folder}/${item.id}`),
+    );
+    if (docs.length === 0) {
+      continue;
+    }
+    if (!category.link?.description) {
+      gaps.push(`category ${category.label}: no description`);
+    }
+    const description = category.link?.description ? `: ${category.link.description}` : '';
+    map.push('', `## ${category.label}${description}`, ...docs.map((item) => pageLine(folder, item.id!)));
+  }
+}
+const modules = chunks.filter((chunk) => chunk.source === 'module' && /Module$/.test(chunk.address));
+const models = [...new Set(modules.map((chunk) => chunk.title.split('/')[1]))].sort();
+map.push('', '## Modules', 'Every module `@quadnix/octo-aws-cdk` ships, under the model it implements.');
+for (const model of models) {
+  map.push('', `### ${model}`);
+  for (const chunk of modules.filter((module) => module.title.split('/')[1] === model)) {
+    if (BOILERPLATE_PATTERN.test(chunk.summary)) {
+      gaps.push(`module ${chunk.address.split('/').pop()}: first sentence names its model, not what it gives`);
+    }
+    map.push(`- ${chunk.address} — ${chunk.summary}`);
+  }
+}
+
 // Write the knowledge, refusing two chunks at one address.
 const addresses = new Set<string>();
 for (const { address } of chunks) {
@@ -486,6 +556,11 @@ for (const { address } of chunks) {
 }
 rmSync(outputDirectory, { force: true, recursive: true });
 mkdirSync(outputDirectory, { recursive: true });
-const file: KnowledgeFile = { chunks };
+const file: KnowledgeFile = { chunks, map: map.join('\n') };
 writeFileSync(join(outputDirectory, 'knowledge.json'), JSON.stringify(file));
 console.log(`Wrote ${chunks.length} chunks to ${relative(ROOT_DIRECTORY, join(outputDirectory, 'knowledge.json'))}.`);
+
+// Name what the map has no description for.
+if (gaps.length > 0) {
+  console.log(`The map lacks ${gaps.length} descriptions:\n${gaps.map((gap) => `  ${gap}`).join('\n')}`);
+}

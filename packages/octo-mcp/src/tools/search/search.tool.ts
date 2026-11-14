@@ -12,7 +12,7 @@ const INPUT = {
     .describe("Search this project's runs and committed model graphs instead of octo's docs."),
   query: z
     .string()
-    .describe('What you need to know, in words or exact names: "translate an old schema", "AppLockError", "--lockId".'),
+    .describe('An exact name or message, or words: "AppLockError", "--lockId", "credentials have ended".'),
 };
 
 const OUTPUT = {
@@ -31,8 +31,8 @@ const OUTPUT = {
  */
 export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    "Searches the docs of this version of octo: the site's pages by section, the SDK reference by declaration " +
-    'and input, every module with its limits, costs and what it replaces, and every error message. With ' +
+    'Finds an exact name or message in the docs of this version of octo: a class, an input, a flag, an error. ' +
+    'For what to read about a task, read `map` instead. With ' +
     '`projectDirectory`, searches that project instead: each command it ran, the Terraform output of each by ' +
     "module with every error on its own, and the model graph of each commit with each module's intent. " +
     'Answers with addresses, best first, each with its title and first sentence; read what a task needs with ' +

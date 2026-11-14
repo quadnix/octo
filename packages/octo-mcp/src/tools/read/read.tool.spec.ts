@@ -22,10 +22,13 @@ const chunk = (address: string, title: string, content: string): KnowledgeChunk 
 
 describe('ReadTool UT', () => {
   const tool = new ReadTool({
-    knowledge: new KnowledgeIndex([
-      chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.'),
-      chunk('/docs/techniques/schema#declaring-one', 'Schema › Declaring one', '## Declaring one\n\nA class.'),
-    ]),
+    knowledge: new KnowledgeIndex(
+      [
+        chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.'),
+        chunk('/docs/techniques/schema#declaring-one', 'Schema › Declaring one', '## Declaring one\n\nA class.'),
+      ],
+      "# Octo's docs\n\n- /docs/techniques/schema — Schema: how two modules agree on a shape.",
+    ),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
     version: '0.2.2',
   });
@@ -46,6 +49,12 @@ describe('ReadTool UT', () => {
   });
 
   describe('handle()', () => {
+    it('should answer the map of the docs', async () => {
+      const result = await tool.handle({ address: 'map' });
+
+      expect(textOf(result)).toContain('- /docs/techniques/schema — Schema: how two modules agree on a shape.');
+    });
+
     it('should refuse the newest command of a project that ran none', async () => {
       const result = await tool.handle({ address: 'run:last', projectDirectory });
 

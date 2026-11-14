@@ -181,6 +181,7 @@ tfplan
 tfstate
 tmpdir
 tokenize
+transpile
 trimprefix
 trimsuffix
 tsconfig

@@ -39,6 +39,7 @@ into the package: every page under `docs/` but `docs/contributions/`, and under 
 each `##` and `###`; the API reference, read by TypeDoc from the entry points `docusaurus.config.ts`
 lists, one chunk per declaration and per documented member or schema input; and the error messages every
 published package throws. Each chunk carries the site address it is served at, so a page's own links
-are addresses the agent reads. A page's `keywords` frontmatter is searched with each of its sections, and a line
-`{/* keywords: … */}` under a heading with that section alone; the site renders neither.
+are addresses the agent reads. It also writes the map an agent reads first: each sidebar category with its
+`link.description`, each page with its `description` frontmatter, and each module with the first sentence of its
+JSDoc. The build prints every one that has no description.
 The script's `SDK_ENTRY_POINTS` must match the plugin's packages.

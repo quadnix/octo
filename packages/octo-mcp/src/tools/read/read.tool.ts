@@ -10,7 +10,7 @@ const INPUT = {
   address: z
     .string()
     .describe(
-      'An address `search` answered with, or a docs-site link a page holds: "/docs/techniques/schema", ' +
+      '"map", an address the map or `search` gave, or a docs-site link a page holds: "/docs/techniques/schema", ' +
         '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d". "run:last" is the newest command.',
     ),
   projectDirectory: z.string().optional().describe('The project a `run:` or `graph:` address belongs to.'),
@@ -35,7 +35,8 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|failure-\d+|report|data-loss-\d+)$/;
 
   readonly description =
-    "One chunk, by the address `search` gave: a page's section, a declaration or input of the SDK reference, or, " +
+    '`map` is every page and module of the docs with what it covers: read it first and pick from it. Otherwise ' +
+    "one chunk, by the address the map or `search` gave: a page's section, a declaration or input of the SDK reference, or, " +
     'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
     "commit's model graph. A page, a declaration, a command or a commit also lists the chunks under it; " +
     "`whole` answers with them too. A command answers with every error it recorded in full, Terraform's by " +
@@ -51,6 +52,11 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   constructor(private readonly context: OctoToolContext) {}
 
   async handle({ address, projectDirectory, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+    if (address === 'map' && !projectDirectory) {
+      const { map } = this.context.knowledge;
+      return AnswerUtility.success(map, { address, children: [], content: map, title: "Octo's docs" });
+    }
+
     const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);

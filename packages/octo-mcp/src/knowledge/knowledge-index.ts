@@ -36,9 +36,10 @@ export type KnowledgeChunk = {
 };
 
 /**
- * The file `@quadnix/octo-mcp` ships its docs in.
+ * The file `@quadnix/octo-mcp` ships its docs in: the chunks, and the map an agent reads first, every page and
+ * module with what it covers.
  */
-export type KnowledgeFile = { chunks: KnowledgeChunk[] };
+export type KnowledgeFile = { chunks: KnowledgeChunk[]; map: string };
 
 /**
  * One chunk a search found, best first.
@@ -82,7 +83,13 @@ export class KnowledgeIndex {
 
   private readonly database = new DatabaseSync(':memory:');
 
-  constructor(chunks: KnowledgeChunk[]) {
+  /**
+   * @param map Every page and module of the docs with what it covers; empty for a project's index.
+   */
+  constructor(
+    chunks: KnowledgeChunk[],
+    readonly map = '',
+  ) {
     this.database.exec(
       'CREATE VIRTUAL TABLE chunks USING fts5(' +
         "address UNINDEXED, prior UNINDEXED, title, keywords, names, content, tokenize = 'porter unicode61')",
@@ -104,8 +111,8 @@ export class KnowledgeIndex {
    * The index of a file `write-mcp-docs` wrote.
    */
   static fromFile(path: string): KnowledgeIndex {
-    const { chunks } = JSON.parse(readFileSync(path, 'utf8')) as KnowledgeFile;
-    return new KnowledgeIndex(chunks);
+    const { chunks, map } = JSON.parse(readFileSync(path, 'utf8')) as KnowledgeFile;
+    return new KnowledgeIndex(chunks, map);
   }
 
   /**
