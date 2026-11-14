@@ -31,7 +31,7 @@ const OUTPUT = {
  */
 export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    "Searches the docs of this version of octo: the site's pages by section, the API reference by declaration " +
+    "Searches the docs of this version of octo: the site's pages by section, the SDK reference by declaration " +
     'and input, every module with its limits, costs and what it replaces, and every error message. With ' +
     '`projectDirectory`, searches that project instead: each command it ran, the Terraform output of each by ' +
     "module with every error on its own, and the model graph of each commit with each module's intent. " +

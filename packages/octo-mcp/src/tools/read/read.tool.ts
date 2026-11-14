@@ -27,7 +27,7 @@ const OUTPUT = {
  */
 export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
-    "One chunk, by the address `search` gave: a page's section, a declaration or input of the API reference, or, " +
+    "One chunk, by the address `search` gave: a page's section, a declaration or input of the SDK reference, or, " +
     'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
     "commit's model graph. A page, a declaration, a command or a commit also lists the chunks under it; " +
     '`whole` answers with them too.';

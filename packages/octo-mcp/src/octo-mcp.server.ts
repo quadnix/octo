@@ -34,7 +34,7 @@ export class OctoMcpServer {
       'monthly cost range with the traffic it assumes, and which later change would replace a resource or ' +
       "lose data. Prefer a shape that already fits where the app is heading, and octo's tested modules over " +
       'a module of your own, which you write only for a need none covers.',
-    '4. Before writing a module into octo.yaml, or code for one, read its `…ModuleSchema` inputs in the API ' +
+    '4. Before writing a module into octo.yaml, or code for one, read its `…ModuleSchema` inputs in the SDK ' +
       'reference. Never guess an input. To start from nothing, read the installation page, make sure ' +
       '`status` finds Terraform, Terragrunt and AWS credentials, then call `run_octo` with `create-app` in ' +
       'the directory the project goes into. To write a module of your own, read the building-modules pages, ' +

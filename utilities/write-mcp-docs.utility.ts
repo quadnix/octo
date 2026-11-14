@@ -1,6 +1,6 @@
 /**
  * Writes the docs `@quadnix/octo-mcp` ships, `dist/docs/knowledge.json`: the site's pages cut into their
- * sections, the API reference the `/sdk` site renders from JSDoc cut into its declarations and members, and
+ * sections, the SDK reference the `/sdk` site renders from JSDoc cut into its declarations and members, and
  * every error message the published packages throw. Each chunk carries the docs-site address it lives at, so
  * an agent and a user name the same place. No chunk names a version, so the build is the same before and
  * after `nx release` versions the package.
@@ -293,7 +293,7 @@ const collectTypeNames = (lines: string[]): string[] =>
   lines.flatMap((line) => line.match(/\b[A-Z][A-Za-z0-9]{2,}\b/g) ?? []);
 
 /**
- * The API reference: one chunk per documented declaration, and one per documented member, or per input of a schema.
+ * The SDK reference: one chunk per documented declaration, and one per documented member, or per input of a schema.
  */
 const chunkSdk = async (): Promise<KnowledgeChunk[]> => {
   // Read the packages as the `/sdk` site does, with each property's initializer and each declaration's group.
@@ -464,7 +464,7 @@ for (const { exclude, folder, route } of PAGE_FOLDERS) {
   }
 }
 
-// Read the API reference, with the index `octo-aws-cdk` is documented through, as the site's build does.
+// Read the SDK reference, with the index `octo-aws-cdk` is documented through, as the site's build does.
 const awsCdkDirectory = join(ROOT_DIRECTORY, 'packages', 'octo-aws-cdk');
 execFileSync('pnpm', ['run', '--silent', 'generate-index'], { cwd: awsCdkDirectory, stdio: 'ignore' });
 try {

@@ -20,8 +20,8 @@ export type KnowledgeChunk = {
    */
   names: string[];
   /**
-   * Where the piece comes from: a docs page, the API reference, or an error list; or, of a project, a command
-   * it ran or the model graph of a commit. A `module` chunk is the API reference of a module's own classes, its
+   * Where the piece comes from: a docs page, the SDK reference, or an error list; or, of a project, a command
+   * it ran or the model graph of a commit. A `module` chunk is the SDK reference of a module's own classes, its
    * declaration and its inputs.
    */
   source: 'error' | 'graph' | 'module' | 'page' | 'run' | 'sdk';
@@ -56,7 +56,7 @@ export class KnowledgeIndex {
 
   /**
    * How much a chunk from each source counts against the others: a page explains and a module is what a
-   * definition file uses, so both win a tie with the rest of the API reference.
+   * definition file uses, so both win a tie with the rest of the SDK reference.
    */
   static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = {
     error: 1,
