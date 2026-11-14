@@ -54,6 +54,12 @@ The agent writes down why each module it adds or changes exists, as that module'
 [`moduleIntent`](/docs/using-octo/the-definition-file#modules). Octo keeps it with every commit, so
 asking later why part of your app is the way it is gets the answer given when it was built.
 
+Asked to put an app on AWS, the agent designs before it builds. It reads what the app needs from its
+code, asks you only what the code cannot say, such as where your users are and how much the bill
+matters, and proposes one design: what each part is for, a monthly cost range with the traffic it
+assumes, and which later change would rebuild a part or lose data. It works from what each module
+states about its limits and costs, in the reference of the version it serves.
+
 The agent can also start from an empty folder: it creates the project from a
 [template](/docs/reference/templates), and scaffolds modules of your own with the CLI's `create-*`
 commands. It looks a module's inputs up in the reference of the version it serves, rather than

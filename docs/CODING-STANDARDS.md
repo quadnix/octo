@@ -175,6 +175,11 @@ assertion. `LambdaFunction` is the worked example.
 - `packages/` JSDoc builds the API site: `@group <Area>/<Name>` on every exported class,
   `@internal` on what users never call, `@example` on what a user constructs. Write what an item is
   for, not how octo achieves it.
+- **A module states its facts in tags**, each with prose and one fact per tag: `@limit` (a bound,
+  with its number), `@cost` (what is billed, and when), `@replaces` (which input changes recreate
+  rather than update), `@downtime` (when a change interrupts service), `@losesData` (what a delete
+  or replacement loses that octo cannot put back), and `@keywords` (the words an agent asks for it
+  in). A fact that does not apply says so. Lint requires all six.
 - **`{@link X}` resolves only within a package.** Across packages, link the site:
   `[ModuleError](/sdk/octo/class/ModuleError)`.
 
