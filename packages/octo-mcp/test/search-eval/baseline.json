@@ -11,8 +11,8 @@
   },
   "flag": {
     "queries": 17,
-    "reciprocalRank": 0.4,
-    "top3": 0.588
+    "reciprocalRank": 0.863,
+    "top3": 1
   },
   "member": {
     "queries": 591,

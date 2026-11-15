@@ -8,6 +8,10 @@ describe('MarkdownUtility UT', () => {
       ).toEqual(['AwsS3StorageServiceModule', 'bucketName', '@quadnix/octo-aws-cdk']);
     });
 
+    it('should keep a CLI flag', () => {
+      expect(MarkdownUtility.collectNames('Pass `--lockId` or `-o`.')).toEqual(['--lockId']);
+    });
+
     it('should drop an inline-code span that is code or prose', () => {
       expect(MarkdownUtility.collectNames('Run `octo generate --lockId x` or `a = b`.')).toEqual([]);
     });

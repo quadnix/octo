@@ -2,7 +2,7 @@
  * Reads the parts of markdown the docs builder keeps: a section's first sentence, and the names in inline code.
  */
 export class MarkdownUtility {
-  static readonly NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;
+  static readonly NAME_PATTERN = /^(-{1,2}|@)?\w[\w@./:-]{1,79}$/;
 
   /**
    * Every inline-code span in `markdown` that reads as a name, such as `AwsS3StorageServiceModule` or `--lockId`.
