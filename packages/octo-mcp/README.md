@@ -17,12 +17,16 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 Nothing is mined from code: what the agent knows is what we wrote, in pages and in JSDoc, and what octo
 recorded.
 
-**Builders.** At our build, `utilities/write-mcp-docs.utility.ts` runs one reader per source under
-`utilities/mcp-docs/` (pages, sidebars, the SDK reference with each error class's `@throws`) and writes
-`dist/docs/knowledge.json`, which the server loads into its index once, at start. It refuses a page,
-category or module the map has no description for. At runtime, `ProjectKnowledge` reads a project's state
-directory (the journal, the Terraform log, each run's model graph, the validate report) on every `read` or
-`search` naming a `projectDirectory`, so its answer is never stale.
+**Builders.** At our build, `builder/write-mcp-docs.utility.ts` runs one reader per source under
+`builder/mcp-docs/` (pages, the SDK reference with each error class's `@throws`) and writes
+`dist/docs/knowledge.json`, which the server loads into its index once, at start. A build-time builder
+reads what the tool rendering its source loaded, never the source's own metadata: the docs site's
+`build/mcp-source.json` gives each page's address, title and description, the sidebars, and the SDK
+reference's TypeDoc project with each declaration's address; the builder cuts a page's markdown into
+sections itself. It refuses a page, category or module the map has no description for. At runtime,
+`ProjectKnowledge` reads a project's state directory (the journal, the Terraform log, each run's model
+graph, the validate report) on every `read` or `search` naming a `projectDirectory`, so its answer is
+never stale.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`.

@@ -87,6 +87,14 @@ jobs:
         uses: ./.github/actions/restore-cache
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Build Docs Site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run plugin:pre-script
+          pnpm run plugin:build
+          pnpm run build
+          pnpm run plugin:post-script
+        working-directory: apps/octo-docs
       - name: Build
         run: pnpm run build
       - name: Circular Dependency Check

@@ -1,6 +1,7 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { KnowledgeChunk } from '../../packages/octo-mcp/src/knowledge/knowledge-index.js';
+import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
+import type { McpSourceFile } from '../mcp-source.type.js';
 import { MarkdownUtility } from './markdown.utility.js';
 
 /**
@@ -31,13 +32,10 @@ export class PageReaderUtility {
   }
 
   /**
-   * A page cut into its sections: what comes before the first `##`, then one chunk per `##` and `###` heading.
+   * A page's markdown cut into its sections: what comes before the first `##`, then one chunk per `##` and `###`
+   * heading. `body` is the page without its front matter.
    */
-  static chunkPage(content: string, address: string): KnowledgeChunk[] {
-    const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
-    const pageTitle = frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled';
-    const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
-
+  static chunkPage(body: string, address: string, pageTitle: string): KnowledgeChunk[] {
     // Cut the body at every `##` and `###` heading outside a code fence.
     const sections: { headings: string[]; id?: string; lines: string[] }[] = [{ headings: [], lines: [] }];
     let h2: string | undefined;
@@ -76,35 +74,26 @@ export class PageReaderUtility {
   }
 
   /**
-   * Every page under `folderDirectory` but those `exclude` matches: its chunks, and the page the map lists, by its
-   * path under the site without an extension.
+   * The pages of one docs folder as the site loaded them, but those whose id `exclude` matches: their chunks, and the
+   * page the map lists, by its id.
    */
   static read(
-    folderDirectory: string,
-    folder: string,
-    route: string,
+    siteDirectory: string,
+    folder: McpSourceFile['folders'][number],
     exclude: RegExp,
   ): { chunks: KnowledgeChunk[]; pages: Map<string, MapPage> } {
     const chunks: KnowledgeChunk[] = [];
     const pages = new Map<string, MapPage>();
-    const files = readdirSync(folderDirectory, { recursive: true })
-      .map((file) => String(file))
-      .filter((file) => /\.mdx?$/.test(file) && !exclude.test(file))
-      .sort();
-    for (const file of files) {
-      const content = readFileSync(join(folderDirectory, file), 'utf8');
-      const frontmatter = content.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
-      const slug = frontmatter.match(/^slug:\s*(.+)$/m)?.[1]?.trim();
-      const path = slug ? slug.replace(/^\/$/, '') : `/${file.replace(/\.mdx?$/, '')}`;
-      const pageChunks = this.chunkPage(content, `${route}${path}`);
-      chunks.push(...pageChunks);
-      pages.set(`${folder}/${file.replace(/\.mdx?$/, '')}`, {
-        address: `${route}${path}`,
-        description: frontmatter
-          .match(/^description:\s*(.+)$/m)?.[1]
-          ?.trim()
-          .replace(/^(['"])(.*)\1$/, '$2'),
-        title: frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled',
+    for (const page of [...folder.pages]
+      .filter(({ id }) => !exclude.test(id))
+      .sort((a, b) => a.source.localeCompare(b.source))) {
+      const content = readFileSync(join(siteDirectory, page.source), 'utf8');
+      const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
+      chunks.push(...this.chunkPage(body, page.permalink.replace(/\/$/, ''), page.title));
+      pages.set(page.id, {
+        address: page.permalink.replace(/\/$/, ''),
+        description: page.description,
+        title: page.title,
       });
     }
     return { chunks, pages };

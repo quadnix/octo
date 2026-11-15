@@ -67,13 +67,24 @@
     },
     "tags": [
       "scope:octo-mcp"
-    ]
+    ],
+    "targets": {
+      "build": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/apps/octo-docs/architectures/**/*",
+          "{workspaceRoot}/apps/octo-docs/build/mcp-source.json",
+          "{workspaceRoot}/apps/octo-docs/docs/**/*"
+        ]
+      }
+    }
   },
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node --loader ts-node/esm ../../utilities/write-mcp-docs.utility.ts .",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node --loader ts-node/esm builder/write-mcp-docs.utility.ts .",
     "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\"",

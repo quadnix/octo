@@ -1,16 +1,15 @@
-import { join } from 'node:path';
 import {
   Application,
   type Comment,
   type CommentDisplayPart,
-  Converter,
   type DeclarationReflection,
-  OptionDefaults,
+  FileRegistry,
+  type JSONOutput,
   ReflectionKind,
   type SignatureReflection,
 } from 'typedoc';
-import ts from 'typescript';
-import type { KnowledgeChunk } from '../../packages/octo-mcp/src/knowledge/knowledge-index.js';
+import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
+import type { McpSourceFile } from '../mcp-source.type.js';
 import { MarkdownUtility } from './markdown.utility.js';
 
 /**
@@ -35,90 +34,39 @@ export class SdkReaderUtility {
   static readonly HEADING_TAGS = { ...this.FACT_TAGS, '@throws': 'Throws' };
 
   /**
-   * The entry points the `/sdk` site documents, as `apps/octo-docs/docusaurus.config.ts` lists them, with the
-   * path each is served under.
+   * One chunk per documented declaration, and one per documented member, or per input of a schema, each at the
+   * address the `/sdk` site serves it at: the declaration's permalink, and a member under it by its name, the anchor
+   * the site gives it.
    */
-  static readonly SDK_ENTRY_POINTS = [
-    { path: 'packages/octo/src/index.ts', slug: 'octo' },
-    { path: 'packages/octo/src/index.type.ts', slug: 'octo-types' },
-    { path: 'packages/octo-aws-cdk/src/index.ts', slug: 'octo-aws-cdk' },
-    { path: 'packages/octo-event-listeners/src/index.ts', slug: 'octo-event-listeners' },
-    { path: 'packages/octo-event-listeners/src/index.type.ts', slug: 'octo-event-listeners-types' },
-    {
-      path: 'packages/octo-event-listeners/src/utilities/wording/event-wording.utility.ts',
-      slug: 'octo-event-listeners-wording',
-    },
-  ];
-
-  /**
-   * The `/sdk` path segment of each kind of declaration that gets a page of its own; the rest are a fragment of
-   * their entry point's page.
-   */
-  static readonly SDK_KIND_SLUGS = new Map<ReflectionKind, string>([
-    [ReflectionKind.Class, 'class'],
-    [ReflectionKind.Enum, 'enum'],
-    [ReflectionKind.Function, 'function'],
-    [ReflectionKind.Interface, 'interface'],
-    [ReflectionKind.Namespace, 'namespace'],
-  ]);
-
-  /**
-   * One chunk per documented declaration, and one per documented member, or per input of a schema.
-   */
-  static async read(rootDirectory: string): Promise<KnowledgeChunk[]> {
-    // Read the packages as the `/sdk` site does, with each property's initializer and each declaration's group.
-    const app = await Application.bootstrapWithPlugins({
-      blockTags: [
-        ...OptionDefaults.blockTags,
-        ...Object.keys(this.FACT_TAGS),
-        '@overrideProperty',
-        '@reference',
-      ] as `@${string}`[],
-      entryPoints: this.SDK_ENTRY_POINTS.map(({ path }) => join(rootDirectory, path)),
-      entryPointStrategy: 'expand',
-      excludeExternals: true,
-      excludeInternal: true,
-      excludePrivate: true,
-      excludeProtected: true,
-      logLevel: 'Error',
-      skipErrorChecking: true,
-      tsconfig: join(rootDirectory, 'tsconfig.json'),
-    });
-    const defaults = new Map<DeclarationReflection, string>();
-    const groups = new Map<DeclarationReflection, string>();
-    app.converter.on(Converter.EVENT_CREATE_DECLARATION, (context, reflection) => {
-      const declaration = context.getSymbolFromReflection(reflection)?.valueDeclaration;
-      if (declaration && ts.isPropertyDeclaration(declaration) && declaration.initializer) {
-        const initializer = declaration.initializer.getText();
-        const schemaCall = initializer.match(/^Schema<[\s\S]+>\(([\s\S]*)\)$/);
-        const value = schemaCall ? schemaCall[1].trim() : initializer;
-        if (value) {
-          defaults.set(reflection, value.replace(/\s+/g, ' '));
+  static async read(sdk: McpSourceFile['sdk']): Promise<KnowledgeChunk[]> {
+    // Revive the project the site's TypeDoc run wrote, keeping each declaration's permalink by its entry point and
+    // name, since reviving gives every reflection a new id.
+    const app = await Application.bootstrap({ logLevel: 'Error' });
+    const projectJson = sdk.project as JSONOutput.ProjectReflection;
+    const permalinks = new Map<string, string>();
+    for (const entry of projectJson.children ?? []) {
+      for (const declaration of entry.children ?? []) {
+        const permalink = sdk.permalinks[declaration.id];
+        if (permalink) {
+          permalinks.set(`${entry.name}/${declaration.name}`, permalink);
         }
       }
-      const group = reflection.comment?.getTag('@group');
-      if (group) {
-        groups.set(reflection, this.renderParts(group.content));
-      }
-    });
-    const project = await app.convert();
-    if (!project) {
-      throw new Error('TypeDoc could not read the packages!');
     }
+    const project = app.deserializer.reviveProject('octo', projectJson, {
+      projectRoot: '/',
+      registry: new FileRegistry(),
+    });
 
     const chunks: KnowledgeChunk[] = [];
     for (const entry of project.children ?? []) {
-      const slug = this.SDK_ENTRY_POINTS.find(
-        ({ path }) => path.replace(/^packages\//, '').replace(/(\/index)?\.ts$/, '') === entry.name,
-      )?.slug;
-      if (!slug) {
-        throw new Error(`Entry point "${entry.name}" has no /sdk path!`);
-      }
-
       for (const declaration of entry.children ?? []) {
-        const kindSlug = this.SDK_KIND_SLUGS.get(declaration.kind);
-        const address = kindSlug ? `/sdk/${slug}/${kindSlug}/${declaration.name}` : `/sdk/${slug}#${declaration.name}`;
-        const group = groups.get(declaration);
+        const address = permalinks.get(`${entry.name}/${declaration.name}`);
+        if (!address) {
+          throw new Error(`"${declaration.name}" has no address on the /sdk site!`);
+        }
+        const slug = address.replace(/^\/sdk\//, '').split(/[/#]/)[0];
+        const groupTag = declaration.comment?.getTag('@group');
+        const group = groupTag ? this.renderParts(groupTag.content) : undefined;
         const comment = this.commentOf(declaration);
         const isSchema = declaration.kind === ReflectionKind.Class && declaration.name.endsWith('Schema');
         const members = (declaration.children ?? []).filter((member) => !member.inheritedFrom);
@@ -138,7 +86,7 @@ export class SdkReaderUtility {
         // List its members, one line each.
         const memberLines = members.flatMap((member) => {
           const summary = this.summarize(this.commentOf(member));
-          return this.renderMember(member, defaults).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
+          return this.renderMember(member).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
         });
 
         const description = this.renderComment(comment);
@@ -173,7 +121,7 @@ export class SdkReaderUtility {
           if ((!memberDescription && !isSchema) || member.overwrites) {
             continue;
           }
-          const lines = this.renderMember(member, defaults);
+          const lines = this.renderMember(member);
           chunks.push({
             address: `${address}#${member.name}`,
             content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
@@ -237,7 +185,7 @@ export class SdkReaderUtility {
   /**
    * A member's declaration as one line of TypeScript, with the default its initializer gives.
    */
-  private static renderMember(member: DeclarationReflection, defaults: Map<DeclarationReflection, string>): string[] {
+  private static renderMember(member: DeclarationReflection): string[] {
     const prefix = member.flags.isStatic ? 'static ' : '';
     if (member.signatures) {
       return member.signatures.map((signature) => `${prefix}${this.renderSignature(member.name, signature)}`);
@@ -246,7 +194,7 @@ export class SdkReaderUtility {
       return [`${prefix}get ${member.name}: ${member.getSignature.type?.toString() ?? 'unknown'}`];
     }
     const optional = member.flags.isOptional ? '?' : '';
-    const value = defaults.get(member);
+    const value = member.defaultValue;
     return [`${prefix}${member.name}${optional}: ${member.type?.toString() ?? 'unknown'}${value ? ` = ${value}` : ''}`];
   }
 

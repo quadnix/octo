@@ -42,6 +42,10 @@ testing what depends on it**, or the suite runs against the old code and still p
 `pnpm run build` also type-checks every package, tests included, through each package's
 `check:types`.
 
+`octo-mcp`'s build reads `apps/octo-docs/build/mcp-source.json`, which the docs site's build writes.
+Build the site (`apps/octo-docs/README.md` B) before the first `pnpm run build`, and again after
+changing a page or JSDoc, for `octo-mcp` to ship the change. CI builds it on every run.
+
 `pnpm run format` writes what `pnpm run format:check` checks. Lint does not check formatting.
 
 `pnpm run lint:fix` sorts imports, members and keys. A flag passed through `pnpm run` is written
@@ -84,7 +88,7 @@ the pre-commit hook deletes every `dist`.
 Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md`
 says what they measure. Tests are free and run whenever; these are not.
 
-1. Build what the agent runs:
+1. Build the docs site (`apps/octo-docs/README.md` B), then what the agent runs:
 
    ```sh
    npx nx run-many -t build --projects=octo,octo-event-listeners,octo-aws-cdk,octo-build,octo-mcp

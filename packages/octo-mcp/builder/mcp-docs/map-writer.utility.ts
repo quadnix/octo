@@ -1,6 +1,16 @@
-import type { KnowledgeChunk } from '../../packages/octo-mcp/src/knowledge/knowledge-index.js';
+import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
 import type { MapPage } from './page-reader.utility.js';
-import type { SidebarItem } from './sidebar-reader.utility.js';
+
+/**
+ * A sidebar item as the site loaded it.
+ */
+export type SidebarItem = {
+  id?: string;
+  items?: SidebarItem[];
+  label?: string;
+  link?: { description?: string };
+  type: string;
+};
 
 /**
  * Writes the map an agent reads first: each category, page and module with its description.
