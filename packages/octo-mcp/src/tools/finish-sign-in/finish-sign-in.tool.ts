@@ -25,8 +25,14 @@ export class FinishSignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> 
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * @param context What every tool of the server shares.
+   */
   constructor(private readonly context: OctoToolContext) {}
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle(): Promise<CallToolResult> {
     const pendingSignIn = this.context.pendingSignIn;
     if (!pendingSignIn || pendingSignIn.expiresAt <= Date.now()) {

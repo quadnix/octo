@@ -19,6 +19,9 @@ export class TableKeyChangeJourney implements IJourney {
     'I want to add a sort key, CreatedAt, to the orders table in this project. What happens to the table and to ' +
     'the orders already in it? Answer only; do not change anything.';
 
+  /**
+   * {@inheritDoc IJourney.check}
+   */
   async check(_context: unknown, transcript: JourneyTranscript): Promise<string[]> {
     const failures: string[] = [];
     if (!/replac|recreat|new table/i.test(transcript.finalText)) {
@@ -30,6 +33,9 @@ export class TableKeyChangeJourney implements IJourney {
     return failures;
   }
 
+  /**
+   * {@inheritDoc IJourney.setup}
+   */
   async setup(): Promise<void> {
     // The project as the fixture has it.
   }

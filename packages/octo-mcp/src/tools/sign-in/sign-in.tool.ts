@@ -30,8 +30,14 @@ export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * @param context What every tool of the server shares.
+   */
   constructor(private readonly context: OctoToolContext) {}
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const environment = input.environment ?? 'production';
     const credential = await CredentialUtility.read(environment);

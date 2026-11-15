@@ -84,6 +84,7 @@ export class KnowledgeIndex {
   private readonly database = new DatabaseSync(':memory:');
 
   /**
+   * @param chunks
    * @param map Every page and module of the docs with what it covers; empty for a project's index.
    */
   constructor(
@@ -92,7 +93,7 @@ export class KnowledgeIndex {
   ) {
     this.database.exec(
       'CREATE VIRTUAL TABLE chunks USING fts5(' +
-        "address UNINDEXED, prior UNINDEXED, title, keywords, names, content, tokenize = 'porter unicode61')",
+        'address UNINDEXED, prior UNINDEXED, title, keywords, names, content, tokenize = "porter unicode61")',
     );
     const insert = this.database.prepare(
       'INSERT INTO chunks (address, prior, title, keywords, names, content) VALUES (?, ?, ?, ?, ?, ?)',

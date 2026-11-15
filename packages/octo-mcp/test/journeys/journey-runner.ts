@@ -36,8 +36,14 @@ export class JourneyRunner {
    */
   static readonly TIMEOUT_MS = 20 * 60 * 1000;
 
+  /**
+   * @param options The budget of each run, the model it runs on, and where each transcript is written.
+   */
   constructor(private readonly options: { maxBudgetDollars: number; model: string; resultsDirectory: string }) {}
 
+  /**
+   * Runs one journey once: sets up its work directory, asks the agent, and checks the result.
+   */
   async run(journey: IJourney, runIndex: number): Promise<JourneyResult> {
     const workDirectory = JourneyDirectoryUtility.createWorkDirectory(
       journey.name,
@@ -73,6 +79,9 @@ export class JourneyRunner {
     };
   }
 
+  /**
+   * The agent's stream-json transcript of answering `prompt` in `workDirectory`, with octo-mcp its only server.
+   */
   private ask(workDirectory: string, prompt: string, mcpConfig: string): Promise<string> {
     const args = [
       '--print',

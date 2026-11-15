@@ -89,6 +89,9 @@ export class JourneyTranscript {
     outputTokens: 0,
   };
 
+  /**
+   * @param streamJson What `claude -p --output-format stream-json` printed.
+   */
   constructor(streamJson: string) {
     let result: Extract<StreamLine, { type: 'result' }> | undefined;
     for (const line of streamJson.split('\n').filter((text) => text.trim().startsWith('{'))) {

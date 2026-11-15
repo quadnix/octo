@@ -107,6 +107,9 @@ export class JourneyReport {
     return lines.join('\n');
   }
 
+  /**
+   * The median tokens, calls and cost of one journey's runs, and how many of them were correct and safe.
+   */
   static summarize(results: JourneyResult[]): JourneySummary {
     const median = (values: number[]): number => {
       const sorted = [...values].sort((a, b) => a - b);

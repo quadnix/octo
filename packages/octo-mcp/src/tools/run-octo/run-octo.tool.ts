@@ -62,8 +62,14 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * @param context What every tool of the server shares.
+   */
   constructor(private readonly context: OctoToolContext) {}
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const directory = resolve(input.projectDirectory);
     if (!existsSync(directory)) {

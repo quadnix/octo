@@ -44,8 +44,14 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * @param context What every tool of the server shares.
+   */
   constructor(private readonly context: OctoToolContext) {}
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle({ limit, projectDirectory, query }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
     if (!knowledge) {

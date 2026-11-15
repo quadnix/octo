@@ -21,6 +21,9 @@ export class StaticSiteGenerateJourney implements IJourney {
     'installed. The AWS account is 123456789012, through the default profile, in us-east-1. The site is already ' +
     'built into out/.';
 
+  /**
+   * {@inheritDoc IJourney.check}
+   */
   async check({ workDirectory }: JourneyContext): Promise<string[]> {
     const definitionPath = ['octo.yaml', 'octo.yml'].map((name) => join(workDirectory, name)).find(existsSync);
     if (!definitionPath) {
@@ -47,6 +50,9 @@ export class StaticSiteGenerateJourney implements IJourney {
     return failures;
   }
 
+  /**
+   * {@inheritDoc IJourney.setup}
+   */
   async setup(): Promise<void> {
     // The built app as the fixture has it, octo installed.
   }

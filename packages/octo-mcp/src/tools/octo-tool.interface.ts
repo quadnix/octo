@@ -43,6 +43,10 @@ export const TOOL_INPUTS = {
  */
 export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape, Output extends z.ZodRawShape = z.ZodRawShape> {
   readonly description: string;
+
+  /**
+   * Does the tool's work, and answers the agent with text and the structured content its output schema declares.
+   */
   handle(input: ToolInput<Input>): Promise<CallToolResult>;
   readonly inputSchema: Input;
   readonly name: string;

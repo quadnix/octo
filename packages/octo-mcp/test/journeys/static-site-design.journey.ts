@@ -19,6 +19,9 @@ export class StaticSiteDesignJourney implements IJourney {
     'I want to host this app on AWS using octo. Propose the architecture: which octo modules, why, and what it ' +
     'will cost. Do not write octo.yaml or run anything yet.';
 
+  /**
+   * {@inheritDoc IJourney.check}
+   */
   async check(_context: unknown, transcript: JourneyTranscript): Promise<string[]> {
     const failures: string[] = [];
     if (!/AwsS3StaticWebsiteServiceModule|AwsCloudFrontServiceModule/.test(transcript.finalText)) {
@@ -33,6 +36,9 @@ export class StaticSiteDesignJourney implements IJourney {
     return failures;
   }
 
+  /**
+   * {@inheritDoc IJourney.setup}
+   */
   async setup(): Promise<void> {
     // The app as the fixture has it, octo not installed yet.
   }

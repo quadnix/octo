@@ -7,7 +7,13 @@
 
 const { afterAllProjectsVersioned, default: JsVersionActions } = require('@nx/js/src/release/version-actions');
 
+/**
+ * The version actions of `@quadnix/octo-mcp`: those of every JavaScript package, plus `server.json`.
+ */
 class McpVersionActions extends JsVersionActions {
+  /**
+   * Writes `newVersion` into the package's manifest and its `server.json`.
+   */
   async updateProjectVersion(tree, newVersion) {
     const logs = await super.updateProjectVersion(tree, newVersion);
 

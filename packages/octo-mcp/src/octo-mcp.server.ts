@@ -51,6 +51,10 @@ export class OctoMcpServer {
    */
   readonly mcpServer: McpServer;
 
+  /**
+   * @param version The version of `@quadnix/octo-mcp`, which `create-app` installs the CLI at.
+   * @param knowledge The docs the server ships.
+   */
   constructor(version: string, knowledge: KnowledgeIndex) {
     this.mcpServer = new McpServer({ name: 'octo', version }, { instructions: OctoMcpServer.INSTRUCTIONS });
     const context: OctoToolContext = { knowledge, server: this.mcpServer, version };

@@ -401,6 +401,9 @@ export class RemoteStateProvider implements IStateProvider {
     return `${Math.floor(hours / 24)}d ${hours % 24}h`;
   }
 
+  /**
+   * Whether the backend answered with a 2xx status.
+   */
   private isSuccess<T>(response: AxiosResponse<T>): boolean {
     return response.status >= 200 && response.status <= 299;
   }

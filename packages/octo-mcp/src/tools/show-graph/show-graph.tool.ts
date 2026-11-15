@@ -25,6 +25,9 @@ export class ShowGraphTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle({ projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (stateProvider?.type !== 'RemoteStateProvider') {

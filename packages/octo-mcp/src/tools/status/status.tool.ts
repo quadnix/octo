@@ -55,8 +55,14 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * @param context What every tool of the server shares.
+   */
   constructor(private readonly context: OctoToolContext) {}
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle({ projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const lines: string[] = [];
 
@@ -156,6 +162,9 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     });
   }
 
+  /**
+   * The first line `binary` prints of its version, or that it is not on `PATH`.
+   */
   private readBinaryVersion(binary: string, versionArgument: string): Promise<string> {
     return new Promise((resolveVersion) => {
       execFile(binary, [versionArgument], { timeout: 10_000 }, (error, stdout) => {

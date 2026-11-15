@@ -62,6 +62,9 @@ export class BackendUtility {
       : 'The app is not locked.';
   }
 
+  /**
+   * Whether the backend answered with a 2xx status.
+   */
   static isSuccess(response: AxiosResponse<unknown>): boolean {
     return response.status >= 200 && response.status <= 299;
   }

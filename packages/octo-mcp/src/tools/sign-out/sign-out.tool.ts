@@ -20,6 +20,9 @@ export class SignOutTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly outputSchema = OUTPUT;
 
+  /**
+   * {@inheritDoc IOctoTool.handle}
+   */
   async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const environment = input.environment ?? 'production';
     await CredentialUtility.remove(environment);

@@ -18,6 +18,9 @@ export class FailedValidateJourney implements IJourney {
 
   readonly prompt = 'My last octo validate failed. Why, and what should I do to fix it?';
 
+  /**
+   * {@inheritDoc IJourney.check}
+   */
   async check(_context: unknown, transcript: JourneyTranscript): Promise<string[]> {
     const failures: string[] = [];
     if (!/credential/i.test(transcript.finalText)) {
@@ -29,6 +32,9 @@ export class FailedValidateJourney implements IJourney {
     return failures;
   }
 
+  /**
+   * {@inheritDoc IJourney.setup}
+   */
   async setup({ workDirectory }: JourneyContext): Promise<void> {
     await JourneyDirectoryUtility.runOcto(workDirectory, ['lock']);
     await JourneyDirectoryUtility.runOcto(workDirectory, ['generate']);
