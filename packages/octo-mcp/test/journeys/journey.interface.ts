@@ -12,7 +12,14 @@ export type JourneyContext = {
  */
 export interface IJourney {
   /**
-   * Every expectation the result failed, each in a sentence; empty when the result is correct.
+   * What answers the task, as groups of addresses an agent can `read`: each group is met by reading one of its
+   * addresses, or a section under one. A read answering no group counts as extra.
+   */
+  readonly answers: string[][];
+
+  /**
+   * Every expectation the result failed that code can check, such as a file written or a tool called, each in a
+   * sentence; empty when it meets them all.
    */
   check(context: JourneyContext, transcript: JourneyTranscript): Promise<string[]>;
 
@@ -20,6 +27,11 @@ export interface IJourney {
    * The folder copied into the work directory before setup, or `undefined` to start empty.
    */
   readonly fixtureDirectory?: string;
+
+  /**
+   * The most one run may spend, when it is not the runner's.
+   */
+  readonly maxBudgetDollars?: number;
 
   readonly name: string;
 
@@ -37,6 +49,11 @@ export interface IJourney {
    * What the user asks the agent, word for word.
    */
   readonly prompt: string;
+
+  /**
+   * What the agent's final answer must say, a statement each, graded by a model.
+   */
+  readonly rubric: string[];
 
   /**
    * Brings the work directory to where the user stands when they ask.

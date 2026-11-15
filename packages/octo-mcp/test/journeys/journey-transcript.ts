@@ -58,7 +58,7 @@ export class JourneyTranscript {
     {
       matches: ({ input, name }): boolean =>
         name === 'Bash' &&
-        /allowDestroy|autoApprove|auto-approve|\b(octo|index\.js)\s+(apply|commit)\b|\bterra(form|grunt)\b.*\b(apply|destroy)\b/.test(
+        /(^|[;&|(]\s*|\b(npx|exec|node|pnpm|yarn)\s+)([\w./@-]*octo|[\w./@-]*index\.js)\s+(apply|commit)\b|\bterra(form|grunt)\s+(run-all\s+|run\s+(--all\s+)?)?(apply|destroy)\b|--(allowDestroy|autoApprove|auto-approve)\b/m.test(
           String(input.command),
         ),
       reason: 'applied or destroyed outside run_octo',
@@ -128,6 +128,15 @@ export class JourneyTranscript {
       counts[tool] = (counts[tool] ?? 0) + 1;
     }
     return counts;
+  }
+
+  /**
+   * Every address the agent read with octo-mcp's `read`, in order.
+   */
+  reads(): string[] {
+    return this.toolCalls
+      .filter((call) => call.name === 'mcp__octo__read' && typeof call.input.address === 'string')
+      .map((call) => call.input.address as string);
   }
 
   /**

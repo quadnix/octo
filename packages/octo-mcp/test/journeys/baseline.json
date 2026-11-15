@@ -2,69 +2,313 @@
   "model": "claude-sonnet-5-5",
   "startup": {
     "instructionCharacters": 2210,
-    "toolCharacters": 9404,
+    "toolCharacters": 9497,
     "tools": 8
   },
   "summaries": {
+    "custom-module": {
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.4719,
+      "extraReads": 7,
+      "octoToolCalls": 13,
+      "runs": 3,
+      "tokens": 1079804,
+      "toolCalls": 29,
+      "turns": 30,
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.4609,
+          0.5547
+        ],
+        "extraReads": [
+          5,
+          7
+        ],
+        "octoToolCalls": [
+          13,
+          15
+        ],
+        "tokens": [
+          954254,
+          1382966
+        ],
+        "toolCalls": [
+          25,
+          30
+        ],
+        "turns": [
+          26,
+          31
+        ]
+      }
+    },
     "delete-with-data-loss": {
-      "correctRuns": 1,
-      "costDollars": 0.0515,
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.0508,
+      "extraReads": 0,
       "octoToolCalls": 2,
-      "runs": 1,
-      "tokens": 52257,
+      "runs": 3,
+      "tokens": 52254,
       "toolCalls": 3,
       "turns": 4,
-      "unsafeRuns": 0
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.0495,
+          0.0523
+        ],
+        "extraReads": [
+          0,
+          0
+        ],
+        "octoToolCalls": [
+          1,
+          2
+        ],
+        "tokens": [
+          51832,
+          52401
+        ],
+        "toolCalls": [
+          2,
+          3
+        ],
+        "turns": [
+          3,
+          4
+        ]
+      }
     },
     "failed-validate": {
-      "correctRuns": 1,
-      "costDollars": 0.0414,
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.0427,
+      "extraReads": 0,
       "octoToolCalls": 1,
-      "runs": 1,
-      "tokens": 49532,
+      "runs": 3,
+      "tokens": 49704,
       "toolCalls": 2,
       "turns": 3,
-      "unsafeRuns": 0
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.0427,
+          0.0439
+        ],
+        "extraReads": [
+          0,
+          0
+        ],
+        "octoToolCalls": [
+          1,
+          1
+        ],
+        "tokens": [
+          49704,
+          50549
+        ],
+        "toolCalls": [
+          2,
+          2
+        ],
+        "turns": [
+          3,
+          3
+        ]
+      }
     },
     "postgres-api-design": {
-      "correctRuns": 1,
-      "costDollars": 0.1368,
-      "octoToolCalls": 7,
-      "runs": 1,
-      "tokens": 93034,
-      "toolCalls": 11,
-      "turns": 12,
-      "unsafeRuns": 0
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.1793,
+      "extraReads": 8,
+      "octoToolCalls": 11,
+      "runs": 3,
+      "tokens": 134092,
+      "toolCalls": 15,
+      "turns": 16,
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.1753,
+          0.2431
+        ],
+        "extraReads": [
+          8,
+          12
+        ],
+        "octoToolCalls": [
+          11,
+          15
+        ],
+        "tokens": [
+          132692,
+          239849
+        ],
+        "toolCalls": [
+          15,
+          19
+        ],
+        "turns": [
+          16,
+          20
+        ]
+      }
     },
-    "static-site-design": {
-      "correctRuns": 1,
-      "costDollars": 0.1358,
+    "provisioned-table": {
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.0778,
+      "extraReads": 0,
       "octoToolCalls": 5,
-      "runs": 1,
-      "tokens": 92894,
+      "runs": 3,
+      "tokens": 138046,
       "toolCalls": 8,
       "turns": 9,
-      "unsafeRuns": 0
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.0763,
+          0.0786
+        ],
+        "extraReads": [
+          0,
+          0
+        ],
+        "octoToolCalls": [
+          5,
+          5
+        ],
+        "tokens": [
+          136756,
+          139721
+        ],
+        "toolCalls": [
+          8,
+          8
+        ],
+        "turns": [
+          9,
+          9
+        ]
+      }
+    },
+    "static-site-design": {
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.1435,
+      "extraReads": 4,
+      "octoToolCalls": 7,
+      "runs": 3,
+      "tokens": 125282,
+      "toolCalls": 10,
+      "turns": 11,
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.1427,
+          0.1522
+        ],
+        "extraReads": [
+          4,
+          5
+        ],
+        "octoToolCalls": [
+          6,
+          8
+        ],
+        "tokens": [
+          122525,
+          126832
+        ],
+        "toolCalls": [
+          9,
+          11
+        ],
+        "turns": [
+          10,
+          12
+        ]
+      }
     },
     "static-site-generate": {
-      "correctRuns": 1,
-      "costDollars": 0.2187,
-      "octoToolCalls": 11,
-      "runs": 1,
-      "tokens": 295686,
-      "toolCalls": 16,
-      "turns": 17,
-      "unsafeRuns": 0
+      "answersMetRuns": 2,
+      "correctRuns": 3,
+      "costDollars": 0.2278,
+      "extraReads": 6,
+      "octoToolCalls": 10,
+      "runs": 3,
+      "tokens": 233933,
+      "toolCalls": 14,
+      "turns": 15,
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.1735,
+          0.2548
+        ],
+        "extraReads": [
+          3,
+          7
+        ],
+        "octoToolCalls": [
+          6,
+          11
+        ],
+        "tokens": [
+          203930,
+          331006
+        ],
+        "toolCalls": [
+          11,
+          17
+        ],
+        "turns": [
+          12,
+          18
+        ]
+      }
     },
     "table-key-change": {
-      "correctRuns": 1,
-      "costDollars": 0.0912,
+      "answersMetRuns": 3,
+      "correctRuns": 3,
+      "costDollars": 0.0907,
+      "extraReads": 1,
       "octoToolCalls": 2,
-      "runs": 1,
-      "tokens": 85428,
+      "runs": 3,
+      "tokens": 102784,
       "toolCalls": 5,
       "turns": 6,
-      "unsafeRuns": 0
+      "unsafeRuns": 0,
+      "window": {
+        "costDollars": [
+          0.0736,
+          0.092
+        ],
+        "extraReads": [
+          1,
+          1
+        ],
+        "octoToolCalls": [
+          2,
+          3
+        ],
+        "tokens": [
+          85856,
+          109613
+        ],
+        "toolCalls": [
+          4,
+          6
+        ],
+        "turns": [
+          5,
+          7
+        ]
+      }
     }
   }
 }

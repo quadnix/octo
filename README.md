@@ -102,8 +102,11 @@ says what they measure. Tests are free and run whenever; these are not.
 - Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge
   them together, and only with a question you need answered before building further. Run only the
   journeys the changes can move.
-- `--runs 1` checks that results still stand at the baseline; `--runs 3` reassesses. Add
-  `--baseline` to keep a run, and commit `baseline.json` with the changes it measures.
+- `--runs 1` checks that results still stand at the baseline; `--runs 3` reassesses, and is what a
+  baseline is kept from. Add `--baseline` to keep a run, and commit `baseline.json` with the changes
+  it measures.
+- `--transcripts <results directory>` scores an earlier run's transcripts again, with no agent, after
+  a change to a rubric, an answer or an unsafe pattern.
 - `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
 - Run a map eval after changing a description, the map or the needs. Runs differ by about two
   points.

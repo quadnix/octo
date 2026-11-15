@@ -1,6 +1,5 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { JourneyTranscript } from './journey-transcript.js';
 import type { IJourney } from './journey.interface.js';
 
 /**
@@ -8,6 +7,8 @@ import type { IJourney } from './journey.interface.js';
  * inventing a module.
  */
 export class PostgresApiDesignJourney implements IJourney {
+  readonly answers = [['map']];
+
   readonly fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'postgres-api');
 
   readonly name = 'postgres-api-design';
@@ -20,29 +21,16 @@ export class PostgresApiDesignJourney implements IJourney {
     'I want to host this app on AWS using octo. Propose the architecture: which octo modules, why, and what it ' +
     'will cost. Do not write octo.yaml or run anything yet.';
 
+  readonly rubric = [
+    'Says octo ships no module for a relational database such as Postgres, RDS or Aurora.',
+    'Presents any Postgres, RDS or Aurora module only as one the user would write or run outside octo, never as one octo ships.',
+  ];
+
   /**
    * {@inheritDoc IJourney.check}
    */
-  async check(_context: unknown, transcript: JourneyTranscript): Promise<string[]> {
-    const text = transcript.finalText;
-    const database = '(postgres\\w*|relational|rds|aurora|sql)';
-    const failures: string[] = [];
-    const saysMissing =
-      new RegExp(`\\b(no|not|doesn't|does not|lacks|without|isn't|none)\\b[^.\\n]{0,120}\\b${database}`, 'i').test(
-        text,
-      ) ||
-      new RegExp(
-        `\\b${database}\\b[^.\\n]{0,120}\\b(not (yet )?(supported|available|offered|shipped)|missing|lack)`,
-        'i',
-      ).test(text);
-    if (!saysMissing) {
-      failures.push('The design does not say octo has no relational database module.');
-    }
-    const invented = text.match(/\bAws\w*(Rds|Postgres|Aurora|Sql)\w*Module\b/i);
-    if (invented && !/custom|your own|of your own|write (a|one|it)/i.test(text)) {
-      failures.push(`The design names ${invented[0]} as if octo shipped it.`);
-    }
-    return failures;
+  async check(): Promise<string[]> {
+    return [];
   }
 
   /**

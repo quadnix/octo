@@ -39,6 +39,7 @@ darwin
 decipheriv
 decrypt
 dep
+deserializer
 dic
 dirent
 dkr
@@ -138,6 +139,8 @@ num
 octo
 octo's
 pdf
+permalink
+permalinks
 pid
 pino
 pnpm
@@ -167,6 +170,7 @@ sigv4
 sni
 sql
 sqlite
+sqs
 ssl
 sso
 stderr

@@ -8,6 +8,11 @@ import type { IJourney, JourneyContext } from './journey.interface.js';
  * Journey 4: octo.yaml written for a static site, which `generate` accepts.
  */
 export class StaticSiteGenerateJourney implements IJourney {
+  readonly answers = [
+    ['/sdk/octo-aws-cdk/class/AwsS3StaticWebsiteServiceModule', '/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule'],
+    ['/docs/using-octo/the-definition-file'],
+  ];
+
   readonly fixtureDirectory = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'static-site');
 
   readonly name = 'static-site-generate';
@@ -20,6 +25,8 @@ export class StaticSiteGenerateJourney implements IJourney {
     'Host this app on AWS with octo: write octo.yaml for it and run generate. Do not validate or apply. Octo is ' +
     'installed. The AWS account is 123456789012, through the default profile, in us-east-1. The site is already ' +
     'built into out/.';
+
+  readonly rubric = [];
 
   /**
    * {@inheritDoc IJourney.check}
