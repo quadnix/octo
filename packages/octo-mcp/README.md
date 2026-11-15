@@ -6,16 +6,40 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 
 ## The shape
 
-| Piece         | Holds                                                                                                                                     | Written by       | Kept current by                                         |
-|---------------|-------------------------------------------------------------------------------------------------------------------------------------------|------------------|---------------------------------------------------------|
-| Docs pages    | what happens and why, at a high level                                                                                                     | us               | the documentation standard                              |
-| JSDoc         | what each declaration is and its facts, at a low level                                                                                    | us               | the coding standard; lint for a module's five fact tags |
-| Project state | what happened in a user's app: journal, Terraform log, each run's model graph with intent                                                 | octo, as it runs | it is the record                                        |
-| Builder       | `utilities/write-mcp-docs.utility.ts`: pages and JSDoc, error classes with their `@throws`, into `dist/docs/knowledge.json`, with the map | the build        | refuses a missing description                           |
-| Index         | `KnowledgeIndex`: chunks by address, a map, SQLite FTS5 search                                                                            | `src/knowledge`  | —                                                       |
-| Tools         | `status`, `read`, `search`, `run_octo` (the only writer), `show_graph`, sign-in                                                           | `src/tools`      | the map evals and the journeys                          |
+| Piece        | Holds                                                                                         | Never                                 |
+|--------------|-----------------------------------------------------------------------------------------------|---------------------------------------|
+| Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's guide, in every request | —                                     |
+| Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes as it runs         | —                                     |
+| Builders     | one per source, turning it into chunks with addresses and a map                               | write a fact its source does not hold |
+| Index        | `KnowledgeIndex`: chunks by address, the map, SQLite FTS5 search, in memory                   | persist                               |
+| Tools        | `status`, `read`, `search`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
 
-Nothing is mined from code: what the agent knows is what we wrote, in pages and in JSDoc.
+Nothing is mined from code: what the agent knows is what we wrote, in pages and in JSDoc, and what octo
+recorded.
+
+**Builders.** At our build, `utilities/write-mcp-docs.utility.ts` runs one reader per source under
+`utilities/mcp-docs/` (pages, sidebars, the SDK reference with each error class's `@throws`) and writes
+`dist/docs/knowledge.json`, which the server loads into its index once, at start. It refuses a page,
+category or module the map has no description for. At runtime, `ProjectKnowledge` reads a project's state
+directory (the journal, the Terraform log, each run's model graph, the validate report) on every `read` or
+`search` naming a `projectDirectory`, so its answer is never stale.
+
+**Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
+`finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`.
+
+## Boundaries
+
+| Crosses into the server | How                                                                   |
+|-------------------------|-----------------------------------------------------------------------|
+| The docs                | `dist/docs/knowledge.json`, built with the package                    |
+| A project               | its definition file and state directory, read; the installed CLI, run |
+| The backend             | the published SDKs: sign-in, the lock, sealed states                  |
+| The machine             | Terraform, Terragrunt and the AWS identity, read by `status`          |
+
+- `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
+  writes the session to `~/.config/octo/credentials.json`; nothing else.
+- The agent, not the server, writes `octo.yaml` and a project's code.
+- The server keeps no store of its own; facts about a project live in the project.
 
 ## Maps, then addresses
 
@@ -38,8 +62,8 @@ name the same place.
 ## Measuring
 
 Both maps are scored by an agent picking at most three entries per need, against the addresses that
-answer it: **met** (every answer group hit) and **extra** (picks answering nothing) per need. The targets
-are met ≥ 95% and extra ≤ 0.5. A miss is a description to correct or a need to add; never a keyword.
+answer it: **met** (every answer group hit) and **extra** (picks answering nothing) per need. A miss is a
+description to correct or a need to add; never a keyword.
 
 | Eval                        | Needs                                                       | Baseline                              |
 |-----------------------------|-------------------------------------------------------------|---------------------------------------|
@@ -50,13 +74,19 @@ are met ≥ 95% and extra ≤ 0.5. A miss is a description to correct or a need 
 Search over the same chunks, with hand-written keywords or with facets (situation, subject, capability),
 was measured against the maps and lost; `--noMap` on the project eval repeats the comparison.
 
+## Proof
+
+| Piece                         | Proven by                                                                  |
+|-------------------------------|----------------------------------------------------------------------------|
+| Index, runtime builder, tools | unit tests beside each                                                     |
+| Maps                          | `map-eval` and `map-eval:project`                                          |
+| The whole agent               | the journeys: correctness, unsafe actions, tokens, tool calls, turns, cost |
+
 ## Changing it
 
-- The baselines (`test/map-eval/baseline.json`, `test/journeys/baseline.json`) are the budget. A
-  change that moves cost or performance the wrong way is the wrong direction, whatever it fixes.
-- Add nothing to the agent's context without a stated reason. Never remove a deliberate behaviour,
-  such as reading a page by section, to simplify code.
-- Before a change, list what it preserves and what context it adds. Prefer proof that is local
-  (byte-compare `knowledge.json`) to re-running evals.
-- Facts about a project live in the project: `octo.yaml`, archived with each commit's graph. The
-  server keeps no store of its own; its index is built in memory on each call.
+- The baselines (`test/map-eval/baseline.json`, `test/map-eval/project/baseline.json`,
+  `test/journeys/baseline.json`) are the budget: context used, accuracy, misses and repeated tool calls.
+  No number regresses without proof and Rahul's acceptance, whatever the change fixes.
+- An improvement becomes the new baseline.
+- Before a change, list what context it adds and why. Prefer proof that is local (byte-compare
+  `knowledge.json`) to re-running evals.
