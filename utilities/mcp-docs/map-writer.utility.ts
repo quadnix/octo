@@ -7,12 +7,6 @@ import type { SidebarItem } from './sidebar-reader.utility.js';
  */
 export class MapWriterUtility {
   /**
-   * The opening a module's first sentence must not be: it says which model the module implements, not what it
-   * gives its user.
-   */
-  static readonly BOILERPLATE_PATTERN = /\bimplementation for the\b/;
-
-  /**
    * The map of the pages in sidebar order, under their categories, then of the modules under the model each
    * implements. It refuses a page, category or module it has no description for.
    */
@@ -30,7 +24,7 @@ export class MapWriterUtility {
       if (!page.description) {
         gaps.push(`page ${page.address}: no description`);
       }
-      return `- ${page.address} — ${page.title}: ${page.description ?? page.summary}`;
+      return `- ${page.address} — ${page.title}: ${page.description}`;
     };
 
     // Map the pages in sidebar order, under their categories.
@@ -46,9 +40,11 @@ export class MapWriterUtility {
         map.push('', ...topLevel);
       }
       for (const category of items.filter((item) => item.type === 'category')) {
-        const docs = (category.items ?? []).filter(
-          (item) => item.type === 'doc' && item.id && pages.has(`${folder}/${item.id}`),
-        );
+        const nested = (category.items ?? []).find((item) => item.type !== 'doc');
+        if (nested) {
+          throw new Error(`Category "${category.label}" holds a ${nested.type}; the map lists pages only!`);
+        }
+        const docs = (category.items ?? []).filter((item) => item.id && pages.has(`${folder}/${item.id}`));
         if (docs.length === 0) {
           continue;
         }
@@ -67,8 +63,8 @@ export class MapWriterUtility {
     for (const model of models) {
       map.push('', `### ${model}`);
       for (const chunk of modules.filter((module) => module.title.split('/')[1] === model)) {
-        if (this.BOILERPLATE_PATTERN.test(chunk.summary)) {
-          gaps.push(`module ${chunk.address.split('/').pop()}: first sentence names its model, not what it gives`);
+        if (!chunk.summary) {
+          gaps.push(`module ${chunk.address.split('/').pop()}: no description`);
         }
         map.push(`- ${chunk.address} — ${chunk.summary}`);
       }

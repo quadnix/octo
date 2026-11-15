@@ -25,8 +25,8 @@ and the project's runs. A map is one line per thing, saying what it is; a line i
 while the thing it describes is reworded.
 
 - **The docs map** is every sidebar category with its `link.description`, every page with its
-  `description` front matter, and every module with the first sentence of its JSDoc, under the model it
-  implements. The build fails on a missing one, or on a module opening "provides an implementation for".
+  `description` front matter, and every module with the first paragraph of its JSDoc, as TypeDoc summarizes
+  it, under the model it implements. The build fails on a missing one; lint refuses a module whose JSDoc names the model it implements.
 - **The project map** (`read` `map` with `projectDirectory`) is each module of the newest committed graph
   with its `moduleIntent` and its nodes, then the newest runs and commands. A run released without a
   commit, and a validate's counts, are said so on its line.

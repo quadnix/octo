@@ -30,7 +30,7 @@ describe('SearchTool UT', () => {
       expect(result.structuredContent).toEqual({ hits: [] });
     });
 
-    it('should answer each hit as its address, title and first sentence', async () => {
+    it('should answer each hit as its address, title and summary', async () => {
       const result = await tool.handle({ query: 'lockId' });
 
       expect(textOf(result)).toBe('- /docs/reference/cli#lock — CLI › lock: Takes the app lock.');

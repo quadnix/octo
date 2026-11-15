@@ -21,9 +21,10 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
 
 /**
  * `AwsServerModule` declares a server's identity: what its code may reach, through grants to buckets (`s3`), tables
- * (`dynamodb`), functions (`lambda`) or raw `iamStatements`, and its `securityGroupRules`. It creates nothing and knows
- * nothing about where the code runs. The execution that runs the code, on ECS or on Lambda, reads the server and
- * creates everything its runtime needs, including the IAM role holding these grants.
+ * (`dynamodb`), functions (`lambda`) or raw `iamStatements`, and its `securityGroupRules`.
+ *
+ * It creates nothing and knows nothing about where the code runs. The execution that runs the code, on ECS or on
+ * Lambda, reads the server and creates everything its runtime needs, including the IAM role holding these grants.
  *
  * @cost Nothing: it creates no resources. The execution running the server creates the IAM role holding its
  * grants.

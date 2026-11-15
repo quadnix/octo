@@ -6,7 +6,7 @@ import { MarkdownUtility } from './markdown.utility.js';
 /**
  * A page the map lists: its address, its title, and its `description` front matter.
  */
-export type MapPage = { address: string; description?: string; summary: string; title: string };
+export type MapPage = { address: string; description?: string; title: string };
 
 /**
  * Reads the docs site's pages, each cut into its sections.
@@ -104,7 +104,6 @@ export class PageReaderUtility {
           .match(/^description:\s*(.+)$/m)?.[1]
           ?.trim()
           .replace(/^(['"])(.*)\1$/, '$2'),
-        summary: pageChunks[0]?.summary ?? '',
         title: frontmatter.match(/^title:\s*(.+)$/m)?.[1]?.trim() ?? 'Untitled',
       });
     }

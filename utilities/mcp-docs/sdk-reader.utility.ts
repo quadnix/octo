@@ -137,7 +137,7 @@ export class SdkReaderUtility {
 
         // List its members, one line each.
         const memberLines = members.flatMap((member) => {
-          const summary = MarkdownUtility.summarize(this.renderComment(this.commentOf(member)));
+          const summary = this.summarize(this.commentOf(member));
           return this.renderMember(member, defaults).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
         });
 
@@ -163,7 +163,7 @@ export class SdkReaderUtility {
             ]),
           ],
           source: group?.startsWith('Modules/') ? 'module' : 'sdk',
-          summary: MarkdownUtility.summarize(description),
+          summary: this.summarize(comment),
           title,
         });
 
@@ -187,7 +187,7 @@ export class SdkReaderUtility {
               ]),
             ],
             source: 'sdk',
-            summary: MarkdownUtility.summarize(memberDescription) || lines[0],
+            summary: this.summarize(this.commentOf(member)) || lines[0],
             title: `${title} › ${member.name}`,
           });
         }
@@ -270,5 +270,12 @@ export class SdkReaderUtility {
         `${parameter.type?.toString() ?? 'unknown'}`,
     );
     return `${name}(${parameters.join(', ')}): ${signature.type?.toString() ?? 'void'}`;
+  }
+
+  /**
+   * What TypeDoc shows of a comment where it lists it: its `@summary`, else its first paragraph, on one line.
+   */
+  private static summarize(comment: Comment | undefined): string {
+    return comment ? this.renderParts(comment.getShortSummary(true)).replace(/\s+/g, ' ') : '';
   }
 }

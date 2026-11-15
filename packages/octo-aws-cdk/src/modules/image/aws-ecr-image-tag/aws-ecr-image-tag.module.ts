@@ -5,9 +5,9 @@ import { AwsEcrImageTagOverlay } from './overlays/aws-ecr-image-tag/index.js';
 
 /**
  * `AwsEcrImageTagModule` is an ECR-based AWS module that publishes one version of a container image.
- * It builds the image from a Dockerfile and pushes it into the repositories of the image it points
- * at - terraform has no resource that puts an image into a registry, so octo drives the build and
- * the push itself.
+ *
+ * It builds the image from a Dockerfile and pushes it into the repositories of the image it points at - terraform has
+ * no resource that puts an image into a registry, so octo drives the build and the push itself.
  *
  * A repository holds many versions, so it is pointed at by many of these modules, one per version.
  * Adding a module publishes a version alongside the ones already there; removing a module deletes

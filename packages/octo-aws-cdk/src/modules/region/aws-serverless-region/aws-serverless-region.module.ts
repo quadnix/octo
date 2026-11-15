@@ -5,8 +5,10 @@ import { AwsServerlessRegion } from './models/region/index.js';
 
 /**
  * `AwsServerlessRegionModule` declares an AWS region (`regionId`) with no network of its own, for what runs without a
- * VPC: Lambda functions, buckets, tables and distributions. It creates no resources: no VPC, no subnets, no gateways.
- * The region exists so that what lives in it is drawn where it lives.
+ * VPC: Lambda functions, buckets, tables and distributions.
+ *
+ * It creates no resources: no VPC, no subnets, no gateways. The region exists so that what lives in it is drawn where
+ * it lives.
  *
  * @cost Nothing: it creates no resources.
  *

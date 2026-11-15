@@ -6,8 +6,9 @@ import { AwsCloudFrontInvalidationOverlay } from './overlays/aws-cloudfront-inva
 
 /**
  * `AwsCloudFrontInvalidationServiceModule` is a CloudFront-based AWS module that drops what a distribution's
- * edges hold for one bucket, every time that bucket's files change. Without it, changed files are
- * served from the edges' old copies until those expire.
+ * edges hold for one bucket, every time that bucket's files change.
+ *
+ * Without it, changed files are served from the edges' old copies until those expire.
  *
  * It runs after the bucket's files are uploaded. It drops `/*`, which CloudFront bills as one path.
  * One module covers one bucket; a distribution serving several buckets takes one module per bucket.

@@ -5,8 +5,9 @@ import { AwsServerlessEnvironment } from './models/environment/index.js';
 
 /**
  * `AwsServerlessEnvironmentModule` declares one environment of a serverless region, such as staging or production, with
- * the `environmentVariables` every Lambda execution in it gets. It creates nothing: an environment in a serverless
- * region has no cluster to run on.
+ * the `environmentVariables` every Lambda execution in it gets.
+ *
+ * It creates nothing: an environment in a serverless region has no cluster to run on.
  *
  * @cost Nothing: it creates no resources.
  *

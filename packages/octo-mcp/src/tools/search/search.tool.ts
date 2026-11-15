@@ -35,7 +35,7 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     'For what to read about a task, read `map` instead. With ' +
     '`projectDirectory`, searches that project instead: each command it ran, the Terraform output of each by ' +
     "module with every error on its own, and the model graph of each commit with each module's intent. " +
-    'Answers with addresses, best first, each with its title and first sentence; read what a task needs with ' +
+    'Answers with addresses, best first, each with its title and summary; read what a task needs with ' +
     '`read`.';
 
   readonly inputSchema = INPUT;

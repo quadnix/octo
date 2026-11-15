@@ -262,6 +262,17 @@ export default [
     // A module states every fact an agent designs with; one that does not apply says so.
     files: ['src/modules/*/*/*.module.ts'],
     rules: {
+      // Its first paragraph says what it gives its user, never which model it implements.
+      'jsdoc/match-description': [
+        'error',
+        {
+          contexts: ['ClassDeclaration'],
+          mainDescription: {
+            match: '^(?![\\s\\S]*implementation for the)[\\s\\S]*$',
+            message: 'A module says what it gives its user, not which model it implements!',
+          },
+        },
+      ],
       'jsdoc/no-missing-syntax': [
         'error',
         {

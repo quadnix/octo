@@ -1,5 +1,5 @@
 /**
- * Reads the parts of markdown the docs builder keeps: a first sentence, and the names in inline code.
+ * Reads the parts of markdown the docs builder keeps: a section's first sentence, and the names in inline code.
  */
 export class MarkdownUtility {
   static readonly NAME_PATTERN = /^[@\w][\w@./:-]{1,79}$/;

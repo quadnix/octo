@@ -180,8 +180,8 @@ assertion. `LambdaFunction` is the worked example.
   rather than update), `@downtime` (when a change interrupts service), `@losesData` (what a delete
   or replacement loses that octo cannot put back). A fact that does not apply says so. Lint
   requires all five.
-- **A module's first sentence says what it gives its user**, naming its notable inputs — never which
-  model it implements. It is the module's line in octo-mcp's map.
+- **A module's first paragraph says what it gives its user**, naming its notable inputs — never which
+  model it implements. It is the module's line in octo-mcp's map. Lint refuses one naming its model.
 - **`{@link X}` resolves only within a package.** Across packages, link the site:
   `[ModuleError](/sdk/octo/class/ModuleError)`.
 
@@ -207,6 +207,9 @@ assertion. `LambdaFunction` is the worked example.
 - One class per failure kind, in the area's `*.error.ts`, extending the area's base error.
 - Carry the subject as a readonly field; call `Object.setPrototypeOf(this, X.prototype)` last.
 - Messages are short, imperative, and end in `!` — `'Subnet already exists!'`.
+- **An error class states in `@throws` each kind of failure it is thrown for**, one per tag, in general
+  words (`When a factory is registered twice.`), never a literal message. A parent never thrown itself
+  says so. Lint requires it.
 - **Refuse input only where accepting it breaks something.** Nonsensical but harmless input is the
   author's business.
 

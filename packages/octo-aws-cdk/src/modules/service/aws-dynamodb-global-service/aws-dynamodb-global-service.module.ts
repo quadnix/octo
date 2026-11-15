@@ -8,7 +8,9 @@ import { AwsDynamoDBGlobalService } from './models/service/index.js';
 
 /**
  * `AwsDynamoDBGlobalServiceModule` replicates a DynamoDB table into other regions (`replicas`), making it a global
- * table. The global table sits under the table it replicates, with an edge to each region it is replicated into.
+ * table.
+ *
+ * The global table sits under the table it replicates, with an edge to each region it is replicated into.
  *
  * @cost Each replica bills as a table of its own in its region: its storage, its reads, and every write, since
  * each write to the table is written again in each replica. Data sent between regions is billed per GB on top.

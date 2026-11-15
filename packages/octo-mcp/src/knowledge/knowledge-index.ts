@@ -26,7 +26,7 @@ export type KnowledgeChunk = {
    */
   source: 'graph' | 'module' | 'page' | 'run' | 'sdk';
   /**
-   * The piece's first sentence.
+   * The piece in one line: a page's description, a declaration's summary, or what a command or commit came to.
    */
   summary: string;
   /**
