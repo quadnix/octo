@@ -51,6 +51,13 @@ const OUTPUT = {
 export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   static readonly OUTPUT_CHARACTER_LIMIT = 12_000;
 
+  readonly annotations = {
+    destructiveHint: true,
+    idempotentHint: false,
+    openWorldHint: true,
+    readOnlyHint: false,
+  };
+
   readonly description =
     'Runs one command of the octo CLI, and answers with its exit code and output: a lifecycle command in the ' +
     'project, signed in to Octo; a `create-*` command scaffolding code in the project; or `create-app`, creating a ' +

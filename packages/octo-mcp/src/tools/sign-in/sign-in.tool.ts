@@ -19,6 +19,13 @@ const OUTPUT = {
  * `sign_in`: asks Octo for a bot session the user approves in the web app; `finish_sign_in` claims it.
  */
 export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+    readOnlyHint: false,
+  };
+
   readonly description =
     'Starts signing the agent in to Octo: answers with a link and a code the user approves in the web app ' +
     'with one of their Personal Access Tokens. Call `finish_sign_in` once they did.';

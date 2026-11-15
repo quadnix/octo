@@ -29,7 +29,8 @@ graph, the validate report) on every `read` or `search` naming a `projectDirecto
 never stale.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
-`finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`.
+`finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
+for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` and `sign_out` can destroy.
 
 ## Boundaries
 

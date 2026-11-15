@@ -46,6 +46,18 @@ describe('OctoMcpServer UT', () => {
       expect(tools.every(({ outputSchema }) => outputSchema?.type === 'object')).toBe(true);
     });
 
+    it('should mark only run_octo and sign_out destructive, and the tools that only read as read-only', async () => {
+      const { tools } = await client.listTools();
+      const hinted = (hint: 'destructiveHint' | 'readOnlyHint'): string[] =>
+        tools
+          .filter(({ annotations }) => annotations?.[hint])
+          .map(({ name }) => name)
+          .sort();
+
+      expect(hinted('destructiveHint')).toEqual(['run_octo', 'sign_out']);
+      expect(hinted('readOnlyHint')).toEqual(['read', 'search', 'show_graph', 'status']);
+    });
+
     it('should answer a tool call with structured content its schema accepts', async () => {
       const result = await client.callTool({ arguments: { query: 'every flag' }, name: 'search' });
 

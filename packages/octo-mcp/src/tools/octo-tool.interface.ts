@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 import { z } from 'zod';
 import type { KnowledgeIndex } from '../knowledge/knowledge-index.js';
@@ -42,6 +42,13 @@ export const TOOL_INPUTS = {
  * One tool of the server: what the agent sees of it, and the work it does.
  */
 export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape, Output extends z.ZodRawShape = z.ZodRawShape> {
+  /**
+   * What the tool does to the world, for the host to decide what to ask the user: whether it only reads, can
+   * destroy, gives the same result when repeated, and reaches beyond this machine.
+   */
+  readonly annotations: Required<
+    Pick<ToolAnnotations, 'destructiveHint' | 'idempotentHint' | 'openWorldHint' | 'readOnlyHint'>
+  >;
   readonly description: string;
 
   /**

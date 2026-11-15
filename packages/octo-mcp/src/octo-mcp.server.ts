@@ -73,7 +73,12 @@ export class OctoMcpServer {
     for (const tool of tools) {
       this.mcpServer.registerTool(
         tool.name,
-        { description: tool.description, inputSchema: tool.inputSchema, outputSchema: tool.outputSchema },
+        {
+          annotations: tool.annotations,
+          description: tool.description,
+          inputSchema: tool.inputSchema,
+          outputSchema: tool.outputSchema,
+        },
         (input) => tool.handle(input),
       );
     }

@@ -12,6 +12,13 @@ const OUTPUT = { environment: z.enum(['local', 'production']) };
  * `sign_out`: forgets the session this machine holds for an environment.
  */
 export class SignOutTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: true,
+    idempotentHint: true,
+    openWorldHint: false,
+    readOnlyHint: false,
+  };
+
   readonly description = 'Forgets the session this machine holds for an environment. The token itself stays.';
 
   readonly inputSchema = INPUT;

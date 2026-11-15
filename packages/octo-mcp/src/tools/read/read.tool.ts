@@ -34,6 +34,13 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    */
   static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|failure-\d+|report|data-loss-\d+)$/;
 
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+    readOnlyHint: true,
+  };
+
   readonly description =
     '`map` is every page and module of the docs with what it covers, or with `projectDirectory` every module of ' +
     'the project with its intent and its newest commits and commands: read it first and pick from it. Otherwise ' +

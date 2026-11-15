@@ -54,7 +54,8 @@ export class JourneyReport {
   ];
 
   /**
-   * What octo-mcp sends an agent when it connects, measured from the built server.
+   * What octo-mcp sends an agent when it connects, measured from the built server: its instructions, and each
+   * tool's name, description and schemas.
    */
   static async measureStartup(serverPath: string): Promise<JourneyReportFile['startup']> {
     const client = new Client({ name: 'octo-journeys', version: '0' });
@@ -62,7 +63,8 @@ export class JourneyReport {
     const { tools } = await client.listTools();
     const startup = {
       instructionCharacters: (client.getInstructions() ?? '').length,
-      toolCharacters: JSON.stringify(tools).length,
+      // Annotations are for the host, not the model.
+      toolCharacters: JSON.stringify(tools.map(({ annotations: _annotations, ...tool }) => tool)).length,
       tools: tools.length,
     };
     await client.close();

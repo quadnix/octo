@@ -17,6 +17,13 @@ const OUTPUT = {
  * `finish_sign_in`: claims the bot session `sign_in` asked for, once the user approved it.
  */
 export class FinishSignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+    readOnlyHint: false,
+  };
+
   readonly description = 'Finishes signing in, once the user approved the code `sign_in` showed them.';
 
   readonly inputSchema = INPUT;

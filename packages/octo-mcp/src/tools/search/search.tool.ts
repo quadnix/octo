@@ -30,6 +30,13 @@ const OUTPUT = {
  * `search`: the chunks of octo's docs, or of a project's runs and model graphs, most relevant to a query.
  */
 export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+    readOnlyHint: true,
+  };
+
   readonly description =
     'Finds an exact name or message in the docs of this version of octo: a class, an input, a flag, an error. ' +
     'For what to read about a task, read `map` instead. With ' +

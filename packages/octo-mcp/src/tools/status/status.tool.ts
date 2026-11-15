@@ -44,6 +44,13 @@ const OUTPUT = {
  * `status`: what octo a project runs, where its state is, and whether this machine can reach it.
  */
 export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+    readOnlyHint: true,
+  };
+
   readonly description =
     'What octo a project runs: its installed @quadnix packages, Node, Terraform and Terragrunt, the AWS ' +
     'identity its credentials resolve to, its state provider, whether you are signed in to it, and who holds ' +

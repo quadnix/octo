@@ -16,6 +16,13 @@ const OUTPUT = { commitId: z.string(), url: z.string() };
  * `show_graph`: opens the graph of the app's newest sealed state in the web app.
  */
 export class ShowGraphTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+  readonly annotations = {
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+    readOnlyHint: true,
+  };
+
   readonly description =
     "Opens the graph of the project's newest sealed state in the Octo web app, and answers with its link.";
 
