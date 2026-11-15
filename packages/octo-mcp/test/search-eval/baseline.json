@@ -1,0 +1,27 @@
+{
+  "class": {
+    "queries": 301,
+    "reciprocalRank": 0.642,
+    "top3": 0.744
+  },
+  "error": {
+    "queries": 100,
+    "reciprocalRank": 0.685,
+    "top3": 0.72
+  },
+  "flag": {
+    "queries": 17,
+    "reciprocalRank": 0.4,
+    "top3": 0.588
+  },
+  "member": {
+    "queries": 591,
+    "reciprocalRank": 0.754,
+    "top3": 0.961
+  },
+  "message": {
+    "queries": 100,
+    "reciprocalRank": 0.167,
+    "top3": 0.21
+  }
+}

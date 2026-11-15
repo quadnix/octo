@@ -70,6 +70,11 @@ description to correct or a need to add; never a keyword.
 | `pnpm run map-eval`         | `test/map-eval/needs.json`, in our words and reworded       | `test/map-eval/baseline.json`         |
 | `pnpm run map-eval:project` | `test/map-eval/project/needs.json`, on a LocalStack history | `test/map-eval/project/baseline.json` |
 | `pnpm run journeys`         | six tasks a real agent does end to end                      | `test/journeys/baseline.json`         |
+| `pnpm run search-eval`      | derived from `knowledge.json` and the messages we throw     | `test/search-eval/baseline.json`      |
+
+`search-eval` runs offline, with no model: a class by its name, an input by its class and name, a CLI flag,
+and an error with its class or as its message alone, each scored on whether an answering address ranks in
+the top three, and on its mean reciprocal rank.
 
 Search over the same chunks, with hand-written keywords or with facets (situation, subject, capability),
 was measured against the maps and lost; `--noMap` on the project eval repeats the comparison.
@@ -80,12 +85,13 @@ was measured against the maps and lost; `--noMap` on the project eval repeats th
 |-------------------------------|----------------------------------------------------------------------------|
 | Index, runtime builder, tools | unit tests beside each                                                     |
 | Maps                          | `map-eval` and `map-eval:project`                                          |
+| `search`'s ranking            | `search-eval`                                                              |
 | The whole agent               | the journeys: correctness, unsafe actions, tokens, tool calls, turns, cost |
 
 ## Changing it
 
 - The baselines (`test/map-eval/baseline.json`, `test/map-eval/project/baseline.json`,
-  `test/journeys/baseline.json`) are the budget: context used, accuracy, misses and repeated tool calls.
+  `test/search-eval/baseline.json`, `test/journeys/baseline.json`) are the budget: context used, accuracy, misses and repeated tool calls.
   No number regresses without proof and Rahul's acceptance, whatever the change fixes.
 - An improvement becomes the new baseline.
 - Before a change, list what context it adds and why. Prefer proof that is local (byte-compare

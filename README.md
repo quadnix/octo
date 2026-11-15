@@ -96,6 +96,7 @@ says what they measure. Tests are free and run whenever; these are not.
    pnpm run journeys --runs 1 --model claude-sonnet-5-5 --only table-key-change
    pnpm run map-eval --model claude-sonnet-5-5
    pnpm run map-eval:project --model claude-sonnet-5-5
+   pnpm run search-eval
    ```
 
 - Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge
@@ -103,6 +104,7 @@ says what they measure. Tests are free and run whenever; these are not.
   journeys the changes can move.
 - `--runs 1` checks that results still stand at the baseline; `--runs 3` reassesses. Add
   `--baseline` to keep a run, and commit `baseline.json` with the changes it measures.
+- `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
 - Run a map eval after changing a description, the map or the needs. Runs differ by about two
   points.
 - Docker must run: one journey and `map-eval:project` use a LocalStack of their own on port 4577.
