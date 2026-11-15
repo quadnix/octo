@@ -108,8 +108,8 @@ says what they measure. Tests are free and run whenever; these are not.
   journeys the changes can move.
 - `--runs 1` is a smoke check: one run lands outside a window kept from three runs by chance (on
   2026-11-15 one run each flagged twelve costs that three runs cleared). Judge a regression only on
-  `--runs 3`, of the journeys it flagged; that is also what a baseline is kept from. Add `--baseline` to keep a run, and commit `baseline.json` with the changes
-  it measures.
+  `--runs 3`, of the journeys it flagged; that is also what a baseline is kept from. Add `--baseline` to keep a run,
+  and commit `baseline.json` with the changes it measures.
 - `--transcripts <results directory>` scores an earlier run's transcripts again, with no agent, after
   a change to a rubric, an answer or an unsafe pattern.
 - `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.

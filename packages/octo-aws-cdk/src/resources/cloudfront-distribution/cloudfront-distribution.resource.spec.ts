@@ -1,4 +1,4 @@
-import { MatchingResource } from '@quadnix/octo';
+import { MatchingResource, ResourceError } from '@quadnix/octo';
 import { Alb } from '../alb/index.js';
 import { CloudFrontFunction } from '../cloudfront-function/index.js';
 import { CloudWatchLogGroup } from '../cloudwatch-log-group/cloudwatch-log-group.resource.js';
@@ -309,6 +309,14 @@ describe('CloudFrontDistribution UT', () => {
   });
 
   describe('validation', () => {
+    it('should reject as a ResourceError, which the journal names', () => {
+      expect(() =>
+        createDistribution({
+          origins: [...properties().origins, { ...properties().origins[0] }],
+        }),
+      ).toThrow(ResourceError);
+    });
+
     it('should reject two origins sharing an id', () => {
       expect(() =>
         createDistribution({

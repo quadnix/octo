@@ -5,8 +5,8 @@
     "top3": 1
   },
   "error": {
-    "queries": 100,
-    "reciprocalRank": 0.993,
+    "queries": 103,
+    "reciprocalRank": 0.994,
     "top3": 1
   },
   "flag": {
@@ -20,8 +20,8 @@
     "top3": 0.976
   },
   "message": {
-    "queries": 100,
-    "reciprocalRank": 0.167,
-    "top3": 0.21
+    "queries": 103,
+    "reciprocalRank": 0.162,
+    "top3": 0.204
   }
 }

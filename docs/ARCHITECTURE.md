@@ -31,13 +31,14 @@ one it recorded after the last run.
 | `packages/octo-event-listeners` | `octo`                            | the logger, the CLI report, the journal                              |
 | `packages/octo-build`           | `octo`, `octo-event-listeners`    | the `octo` CLI and the `octo.yaml` loader                            |
 | `packages/octo-templates`       | `octo`, `octo-aws-cdk`, listeners | tested stacks, and the e2e suites that apply them                    |
-| `packages/octo-mcp`             | the backend SDKs, the docs' pages | the MCP server: maps of docs and project, sign-in, the installed CLI |
+| `packages/octo-mcp`             | the backend SDKs, the site build  | the MCP server: maps of docs and project, sign-in, the installed CLI |
 | `apps/octo-docs`                | the packages' source              | the Docusaurus site, and the API reference generated from JSDoc      |
 
 **`octo` knows no cloud and no presentation.** It emits events for what it did; a listener decides
 what they mean. Nothing in `octo` names AWS.
 
 Nx controls `packages/` only; `apps/octo-docs` manages its own dependencies. Nothing here deploys it.
+Its build is built before `octo-mcp`, whose docs are what the site loaded (`build/mcp-source.json`).
 
 ---
 

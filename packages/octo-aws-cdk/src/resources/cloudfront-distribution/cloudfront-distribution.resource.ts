@@ -655,7 +655,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
     // resolve to whichever came first.
     const duplicateIds = targetIds.filter((id, index) => targetIds.indexOf(id) !== index);
     if (duplicateIds.length > 0) {
-      throw new Error(`CloudFront origin id "${duplicateIds[0]}" is declared more than once!`);
+      throw new ResourceError(`CloudFront origin id "${duplicateIds[0]}" is declared more than once!`, this);
     }
 
     const s3BucketNames = this.properties.origins
@@ -663,7 +663,10 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
       .map((origin) => (origin.kind as { bucketName: string }).bucketName);
     const duplicateBucketNames = s3BucketNames.filter((name, index) => s3BucketNames.indexOf(name) !== index);
     if (duplicateBucketNames.length > 0) {
-      throw new Error(`CloudFront bucket "${duplicateBucketNames[0]}" is claimed by more than one origin!`);
+      throw new ResourceError(
+        `CloudFront bucket "${duplicateBucketNames[0]}" is claimed by more than one origin!`,
+        this,
+      );
     }
 
     // An S3 origin is reached over HTTPS at `<bucket>.s3.<region>.amazonaws.com`, and the certificate
@@ -671,20 +674,26 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
     // every step up to the first request, which then fails the handshake and answers 502.
     const dottedBucketName = s3BucketNames.find((name) => name.includes('.'));
     if (dottedBucketName) {
-      throw new Error(`CloudFront cannot reach an S3 origin whose bucket name holds a dot, "${dottedBucketName}"!`);
+      throw new ResourceError(
+        `CloudFront cannot reach an S3 origin whose bucket name holds a dot, "${dottedBucketName}"!`,
+        this,
+      );
     }
 
     for (const originGroup of this.properties.originGroups) {
       for (const memberId of [originGroup.primaryOriginId, originGroup.failoverOriginId]) {
         if (!originIds.includes(memberId)) {
-          throw new Error(`CloudFront origin group "${originGroup.originGroupId}" names unknown origin "${memberId}"!`);
+          throw new ResourceError(
+            `CloudFront origin group "${originGroup.originGroupId}" names unknown origin "${memberId}"!`,
+            this,
+          );
         }
       }
     }
 
     const defaultBehaviors = this.properties.behaviors.filter((behavior) => !behavior.pathPattern);
     if (defaultBehaviors.length !== 1) {
-      throw new Error('A CloudFront distribution needs exactly one behavior without a path pattern!');
+      throw new ResourceError('A CloudFront distribution needs exactly one behavior without a path pattern!', this);
     }
 
     const customPolicyNames: Record<string, string[]> = {
@@ -694,7 +703,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
     };
     for (const behavior of this.properties.behaviors) {
       if (!targetIds.includes(behavior.targetOriginId)) {
-        throw new Error(`CloudFront behavior names unknown origin "${behavior.targetOriginId}"!`);
+        throw new ResourceError(`CloudFront behavior names unknown origin "${behavior.targetOriginId}"!`, this);
       }
 
       const referenced: [string, ICloudFrontPolicyReference | null | undefined][] = [
@@ -704,25 +713,25 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
       ];
       for (const [slot, reference] of referenced) {
         if (reference?.kind === 'custom' && !customPolicyNames[slot].includes(reference.name)) {
-          throw new Error(`CloudFront behavior names unknown custom policy "${reference.name}"!`);
+          throw new ResourceError(`CloudFront behavior names unknown custom policy "${reference.name}"!`, this);
         }
       }
 
       const allowedMethods: readonly string[] = behavior.allowedMethods ?? RENDER_DEFAULTS.behavior.allowedMethods;
       const cachedMethods: readonly string[] = behavior.cachedMethods ?? RENDER_DEFAULTS.behavior.cachedMethods;
       if (!cachedMethods.every((method) => allowedMethods.includes(method))) {
-        throw new Error('CloudFront cannot cache a method it does not allow!');
+        throw new ResourceError('CloudFront cannot cache a method it does not allow!', this);
       }
 
       for (const functionAssociation of behavior.functionAssociations ?? []) {
         if (!functionAssociation.eventType.startsWith('viewer-')) {
-          throw new Error(`A CloudFront Function cannot run on "${functionAssociation.eventType}"!`);
+          throw new ResourceError(`A CloudFront Function cannot run on "${functionAssociation.eventType}"!`, this);
         }
       }
     }
 
     if (this.properties.aliases.length > 0 && this.properties.viewerCertificate.kind !== 'acm') {
-      throw new Error('A CloudFront alias needs a certificate covering it!');
+      throw new ResourceError('A CloudFront alias needs a certificate covering it!', this);
     }
 
     // CloudFront reads a certificate from us-east-1 alone, wherever the origins live. Left to AWS,
@@ -731,7 +740,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
       this.properties.viewerCertificate.kind === 'acm' &&
       this.properties.viewerCertificate.certificateArn.split(':')[3] !== CLOUD_FRONT_GLOBAL_REGION
     ) {
-      throw new Error(`CloudFront only reads a certificate from "${CLOUD_FRONT_GLOBAL_REGION}"!`);
+      throw new ResourceError(`CloudFront only reads a certificate from "${CLOUD_FRONT_GLOBAL_REGION}"!`, this);
     }
   }
 }
