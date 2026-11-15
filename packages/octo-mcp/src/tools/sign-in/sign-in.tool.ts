@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
@@ -58,15 +57,9 @@ export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const { claimSecret, expiresAt, requestCode } = response.data;
     this.context.pendingSignIn = { claimSecret, environment, expiresAt, requestCode };
 
-    // Send the user to the page that approves it.
+    // Open the page that approves it; the agent's answer carries the link where no browser opens.
     const url = `${BackendUtility.WEB_APP_URLS[environment]}agent?code=${requestCode}`;
-    const message = `Approve the code ${requestCode} in Octo, with one of your Personal Access Tokens.`;
-    const server = this.context.server.server;
-    if (server.getClientCapabilities()?.elicitation?.url) {
-      await server.elicitInput({ elicitationId: randomUUID(), message, mode: 'url', url });
-    } else {
-      BrowserUtility.open(url);
-    }
+    BrowserUtility.open(url);
     return AnswerUtility.success(
       `Tell the user: open ${url}, sign in, choose a token, and approve the code ${requestCode}. The code ` +
         `expires at ${AnswerUtility.formatInstant(expiresAt)}. Call \`finish_sign_in\` once they say they approved it.`,
