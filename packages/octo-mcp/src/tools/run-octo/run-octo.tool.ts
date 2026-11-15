@@ -159,9 +159,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const capabilities = server.getClientCapabilities()?.elicitation;
     if (capabilities && (capabilities.form || !capabilities.url)) {
       const result = await server.elicitInput({
-        message:
-          `octo ${input.command} --allowDestroy deletes what the validate report lists as DELETE or REPLACE, ` +
-          'and data those resources hold is lost. Allow it?',
+        message: 'Delete what validate lists as DELETE or REPLACE? Their data is lost.',
         requestedSchema: {
           properties: { allowDestroy: { description: 'Delete those resources.', title: 'Allow', type: 'boolean' } },
           required: ['allowDestroy'],
