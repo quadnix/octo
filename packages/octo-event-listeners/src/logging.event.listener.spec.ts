@@ -88,7 +88,7 @@ describe('LoggingEventListener UT', () => {
     );
   };
 
-  it('prints the report when the mode finishes', async () => {
+  it('should print the report when the mode finishes', async () => {
     await runValidate();
 
     expect(printed()).toContain('test-app — octo validate');
@@ -97,7 +97,7 @@ describe('LoggingEventListener UT', () => {
     expect(printed()).toContain('added service=my-site');
   });
 
-  it('counts terraform time that ran before the mode started', async () => {
+  it('should count terraform time that ran before the mode started', async () => {
     eventService.emit(
       new TerraformCommandFinishedEvent('plan', { command: 'plan', dir: '/tmp/a', durationInMs: 36_100, exitCode: 0 }),
     );
@@ -106,7 +106,7 @@ describe('LoggingEventListener UT', () => {
     expect(printed()).toContain('36.1s terraform');
   });
 
-  it('prints no report for a mode that produces none', async () => {
+  it('should print no report for a mode that produces none', async () => {
     eventService.emit(new ModeStartedEvent('generate', { appName: 'test-app', mode: 'generate' }));
     await eventService.emitAndWait(
       new ModeFinishedEvent('generate', { appName: 'test-app', durationInMs: 12, mode: 'generate' }),
@@ -115,7 +115,7 @@ describe('LoggingEventListener UT', () => {
     expect(printed()).not.toContain('WHAT WILL CHANGE');
   });
 
-  it('reports a commit from the same events', async () => {
+  it('should report a commit from the same events', async () => {
     eventService.emit(new ModeStartedEvent('commit', { appName: 'test-app', mode: 'commit' }));
     eventService.emit(
       new CommitModeCompletedEvent(undefined, {
@@ -192,7 +192,7 @@ describe('LoggingEventListener UT', () => {
       );
     };
 
-    it('prints each whole line a process wrote, tagged with its process and stream', async () => {
+    it('should print each whole line a process wrote, tagged with its process and stream', async () => {
       startProcess(1, ['apply']);
       eventService.emit(new TerraformProcessOutputEvent('apply', { processId: 1, stream: 'stdout', text: 'Creat' }));
       eventService.emit(
@@ -208,7 +208,7 @@ describe('LoggingEventListener UT', () => {
       ]);
     });
 
-    it('ignores the JSON a process asked for JSON wrote, and prints its stderr', async () => {
+    it('should ignore the JSON a process asked for JSON wrote, and print its stderr', async () => {
       startProcess(2, ['show', '-json', 'plan']);
       eventService.emit(new TerraformProcessOutputEvent('show', { processId: 2, stream: 'stdout', text: '{"a":' }));
       eventService.emit(new TerraformProcessOutputEvent('show', { processId: 2, stream: 'stderr', text: 'warn\n' }));

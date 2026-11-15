@@ -2,10 +2,10 @@ import type { UnknownOverlay } from '../app.type.js';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { App } from '../models/app/app.model.js';
-import { createOverlay } from '../utilities/test-helpers/test-overlays.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { OverlayDataRepository } from './overlay-data.repository.js';
 
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 describe('OverlayDataRepository UT', () => {
   let container: Container;

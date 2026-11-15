@@ -94,7 +94,7 @@ export class Account extends AModel<AccountSchema, Account> {
    * subclass a module creates.
    */
   getCredentials(): object {
-    throw new ModelError('Method not implemented! Use subclass', this);
+    throw new ModelError('Method not implemented! Use subclass!', this);
   }
 
   /**

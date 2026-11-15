@@ -1,9 +1,9 @@
 import { join } from 'node:path';
-import { createResource, createTerraformResource } from '../../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { TerraformService } from './terraform.service.js';
 
-const TestExternalResource = createResource('test-resource').setClassName('TestResource');
-const TestTerraformResource = createTerraformResource('test-tf-resource');
+const TestExternalResource = TestResources.createResource('test-resource').setClassName('TestResource');
+const TestTerraformResource = TestResources.createTerraformResource('test-tf-resource');
 
 describe('TerraformService UT', () => {
   let service: TerraformService;

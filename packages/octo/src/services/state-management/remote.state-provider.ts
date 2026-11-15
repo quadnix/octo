@@ -245,7 +245,7 @@ export class RemoteStateProvider implements IStateProvider {
       try {
         const newestState = await this.readNewestState();
         if (newestState?.commitId !== lockFile.refreshedCommitId || (newestState && newestState.phase !== 'commit')) {
-          throw new AppLockError('App state moved since it was last refreshed! Run "octo generate" again.', {
+          throw new AppLockError('App state moved since it was last refreshed! Run "octo generate" again!', {
             newestCommitId: newestState?.commitId,
             reason: 'state-moved',
             refreshedCommitId: lockFile.refreshedCommitId,

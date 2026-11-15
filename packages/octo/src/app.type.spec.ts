@@ -1,8 +1,8 @@
 import { MatchingResource } from './app.type.js';
 import type { BaseResourceSchema } from './resources/resource.schema.js';
-import { createResource } from './utilities/test-helpers/test-resources.js';
+import { TestResources } from './utilities/test-helpers/test-resources.js';
 
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
 describe('AppType UT', () => {
   describe('MatchingResource UT', () => {

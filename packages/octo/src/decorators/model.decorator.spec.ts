@@ -4,10 +4,10 @@ import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { ModelSerializationService } from '../services/serialization/model/model-serialization.service.js';
 import { TestModelWithoutUnsynth } from '../utilities/test-helpers/test-classes.js';
-import { createOverlay } from '../utilities/test-helpers/test-overlays.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { Model } from './model.decorator.js';
 
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 class TestModelSchema {}
 

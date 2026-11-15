@@ -3,12 +3,12 @@ import { Account } from '../../models/account/account.model.js';
 import { AccountType } from '../../models/account/account.schema.js';
 import { App } from '../../models/app/app.model.js';
 import { TestAnchor } from '../../utilities/test-helpers/test-classes.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
-import { createOverlay } from '../../utilities/test-helpers/test-overlays.js';
-import { createResource } from '../../utilities/test-helpers/test-resources.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../../utilities/test-helpers/test-overlays.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
 describe('Node UT', () => {
   describe('addChild()', () => {
@@ -232,8 +232,8 @@ describe('Node UT', () => {
     // app ── account ─┬─ region-a ─┬─ environment qa ─┐
     //     └─ server   │            └─ subnet-a ───────┴─ execution (also under deployment v1 of server)
     //                 └─ region-b ── subnet-b
-    const createGraph = (): ReturnType<typeof create> =>
-      create({
+    const createGraph = (): ReturnType<typeof TestModels.create> =>
+      TestModels.create({
         account: ['aws,account'],
         app: ['app'],
         deployment: ['v1'],
@@ -370,7 +370,7 @@ describe('Node UT', () => {
     it('should include a sibling and its ancestors, but not its children', async () => {
       const {
         region: [regionA, regionB],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['app'],
         region: ['region-a', 'region-b:-1'],
@@ -378,7 +378,7 @@ describe('Node UT', () => {
       });
       const {
         service: [service],
-      } = create({ service: [['service', {}, [regionA]]] });
+      } = TestModels.create({ service: [['service', {}, [regionA]]] });
       service.addRelationship(regionB);
 
       expect(
@@ -399,14 +399,14 @@ describe('Node UT', () => {
     it('should not include a node whose sibling edge points at self', async () => {
       const {
         region: [regionA, regionB],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['app'],
         region: ['region-a', 'region-b:-1'],
       });
       const {
         service: [service],
-      } = create({ service: [['service', {}, [regionA]]] });
+      } = TestModels.create({ service: [['service', {}, [regionA]]] });
       service.addRelationship(regionB);
 
       expect(
@@ -421,7 +421,7 @@ describe('Node UT', () => {
       const {
         app: [app],
         region: [regionA, regionB],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['app'],
         region: ['region-a', 'region-b:-1'],
@@ -429,7 +429,7 @@ describe('Node UT', () => {
       });
       const {
         service: [serviceA, serviceB],
-      } = create({
+      } = TestModels.create({
         service: [
           ['service-a', {}, [regionA]],
           ['service-b', {}, [regionB]],

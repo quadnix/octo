@@ -1,6 +1,6 @@
 import { ProcessUtility } from './process.utility.js';
 
-describe('ProcessUtility Test', () => {
+describe('ProcessUtility UT', () => {
   describe('runDetachedProcess()', () => {
     it('should run process and return stream with error', (done) => {
       const options = { env: {}, shell: true };

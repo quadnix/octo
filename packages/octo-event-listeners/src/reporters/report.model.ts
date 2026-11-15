@@ -180,45 +180,51 @@ export interface OctoReport {
    */
   uncertain: ReportUnexplained[];
 }
-
 /**
+ * Classifies octo and terraform actions into the kinds of change a report counts.
+ *
  * @internal
  */
-export function emptyTotals(): Record<ChangeKind, number> {
-  return { create: 0, delete: 0, other: 0, recreate: 0, update: 0 };
-}
-
-/**
- * Collapses terraform's action list to a {@link ChangeKind}.
- */
-export function classifyTerraformActions(tfActions: string[]): ChangeKind {
-  switch ([...tfActions].sort().join(',')) {
-    case 'create':
-      return 'create';
-    case 'create,delete':
-    case 'delete,create':
-      return 'recreate';
-    case 'delete':
-      return 'delete';
-    case 'update':
-      return 'update';
-    default:
-      return 'other';
+export class ReportModel {
+  /**
+   * Collapses an octo action to a {@link ChangeKind}.
+   */
+  static classifyOctoAction(action: string): ChangeKind {
+    switch (action) {
+      case 'add':
+        return 'create';
+      case 'delete':
+        return 'delete';
+      case 'replace':
+        return 'recreate';
+      default:
+        return 'update';
+    }
   }
-}
 
-/**
- * Collapses an octo action to a {@link ChangeKind}.
- */
-export function classifyOctoAction(action: string): ChangeKind {
-  switch (action) {
-    case 'add':
-      return 'create';
-    case 'delete':
-      return 'delete';
-    case 'replace':
-      return 'recreate';
-    default:
-      return 'update';
+  /**
+   * Collapses terraform's action list to a {@link ChangeKind}.
+   */
+  static classifyTerraformActions(tfActions: string[]): ChangeKind {
+    switch ([...tfActions].sort().join(',')) {
+      case 'create':
+        return 'create';
+      case 'create,delete':
+      case 'delete,create':
+        return 'recreate';
+      case 'delete':
+        return 'delete';
+      case 'update':
+        return 'update';
+      default:
+        return 'other';
+    }
+  }
+
+  /**
+   * @internal
+   */
+  static emptyTotals(): Record<ChangeKind, number> {
+    return { create: 0, delete: 0, other: 0, recreate: 0, update: 0 };
   }
 }

@@ -109,7 +109,7 @@ describe('validateCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it('hands the whole plan result to octo.validate() and prints its verdict', async () => {
+  it('should hand the whole plan result to octo.validate() and print its verdict', async () => {
     // The `errors` half matters as much as the `plans` half: validate can only say why a folder could
     // not be inspected if it is given terraform's message.
     const planResult: TerraformPlanResult = {
@@ -129,13 +129,13 @@ describe('validateCommand UT', () => {
   // The report itself, verdict included, is rendered by the registered listeners. The handler writes
   // nothing to stdout at all, so that pino is its only writer and the output cannot come out
   // interleaved.
-  it('leaves rendering the report to the listeners', async () => {
+  it('should leave rendering the report to the listeners', async () => {
     await validateCommand.handler(argv);
 
     expect(consoleLogSpy).not.toHaveBeenCalled();
   });
 
-  it('reports drift without failing — drift is a finding to act on, not a broken run', async () => {
+  it('should report drift without failing — drift is a finding to act on, not a broken run', async () => {
     octoValidateMock.mockResolvedValue({
       ...emptyReport(),
       drift: [{ address: 'aws_nat_gateway.nat-1', moduleId: 'module-a', tfActions: ['create'] }],
@@ -146,7 +146,7 @@ describe('validateCommand UT', () => {
     expect(processExitSpy).not.toHaveBeenCalled();
   });
 
-  it('exits non-zero only when a folder could not be inspected', async () => {
+  it('should exit non-zero only when a folder could not be inspected', async () => {
     octoValidateMock.mockResolvedValue({
       ...emptyReport(),
       failures: [{ message: 'Terraform failed to plan module "module-a":\nError: boom', moduleId: 'module-a' }],
@@ -158,7 +158,7 @@ describe('validateCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it('reports and exits on a thrown error', async () => {
+  it('should report and exit on a thrown error', async () => {
     mockedBootOcto.mockRejectedValue(new Error('boom'));
 
     await validateCommand.handler(argv);
@@ -167,7 +167,7 @@ describe('validateCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it('forwards --terraformBinary/--terragruntBinary/--timeoutInMs overrides to the container', async () => {
+  it('should forward --terraformBinary/--terragruntBinary/--timeoutInMs overrides to the container', async () => {
     // TestContainer's mock (above) uses registerValue, which ignores any `args` passed to
     // container.get() — this test bypasses it with a direct spy to assert what the command
     // actually forwards.
@@ -189,7 +189,7 @@ describe('validateCommand UT', () => {
     });
   });
 
-  it('forwards undefined overrides when no CLI flags are given, still with forceNew: true', async () => {
+  it('should forward undefined overrides when no CLI flags are given, still with forceNew: true', async () => {
     const getSpy = jest.spyOn(Container.getInstance(), 'get').mockResolvedValue(terraformUtilityMock);
 
     await validateCommand.handler(argv);

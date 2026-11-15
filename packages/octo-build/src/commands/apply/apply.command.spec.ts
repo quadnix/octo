@@ -122,7 +122,7 @@ describe('applyCommand UT', () => {
     await TestContainer.reset();
   });
 
-  it('refuses to apply when the app is not locked', async () => {
+  it('should refuse to apply when the app is not locked', async () => {
     stateManagementServiceMock.isAppLocked.mockResolvedValue(false);
 
     await applyCommand.handler(argv);
@@ -131,7 +131,7 @@ describe('applyCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it('refuses to apply without a lock id when the app holds no lock', async () => {
+  it('should refuse to apply without a lock id when the app holds no lock', async () => {
     stateManagementServiceMock.getAppLock.mockResolvedValue(undefined);
 
     await applyCommand.handler({ ...argv, lockId: undefined });
@@ -151,14 +151,14 @@ describe('applyCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it('applies under the lock the app holds when no lock id is given', async () => {
+  it('should apply under the lock the app holds when no lock id is given', async () => {
     await applyCommand.handler({ ...argv, lockId: undefined });
 
     expect(stateManagementServiceMock.isAppLocked).toHaveBeenCalledWith(lockId);
     expect(terraformUtilityMock.apply).toHaveBeenCalledWith(resolvedDir);
   });
 
-  it('applies the terragrunt directory via TerraformUtility, printing nothing itself', async () => {
+  it('should apply the terragrunt directory via TerraformUtility, printing nothing itself', async () => {
     await applyCommand.handler(argv);
 
     expect(terraformUtilityMock.apply).toHaveBeenCalledWith(resolvedDir);
@@ -184,7 +184,7 @@ describe('applyCommand UT', () => {
       ]),
     });
 
-    it('refuses to apply a plan that destroys, naming what would be lost', async () => {
+    it('should refuse to apply a plan that destroys, naming what would be lost', async () => {
       terraformUtilityMock.plan.mockResolvedValue(planWithDestroy());
 
       await applyCommand.handler(argv);
@@ -206,7 +206,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 
-    it('marks each destroy of a resource whose destroy loses data', async () => {
+    it('should mark each destroy of a resource whose destroy loses data', async () => {
       terraformUtilityMock.plan.mockResolvedValue(planWithDestroy());
       stateManagementServiceMock.getResourceState.mockResolvedValue({
         userData: {
@@ -231,7 +231,7 @@ describe('applyCommand UT', () => {
       );
     });
 
-    it('refuses an action octo does not know, saying it may destroy', async () => {
+    it('should refuse an action octo does not know, saying it may destroy', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map(),
         plans: new Map([
@@ -252,7 +252,7 @@ describe('applyCommand UT', () => {
       );
     });
 
-    it('applies a plan whose only destroy is the null_resource of an external resource', async () => {
+    it('should apply a plan whose only destroy is the null_resource of an external resource', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map(),
         plans: new Map([
@@ -279,7 +279,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).not.toHaveBeenCalled();
     });
 
-    it('applies a plan replacing the tainted placeholder of an external resource no commit recorded', async () => {
+    it('should apply a plan replacing the tainted placeholder of an external resource no commit recorded', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map(),
         plans: new Map([
@@ -304,7 +304,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).not.toHaveBeenCalled();
     });
 
-    it('refuses to replace a tainted resource that is not a placeholder', async () => {
+    it('should refuse to replace a tainted resource that is not a placeholder', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map(),
         plans: new Map([
@@ -328,7 +328,7 @@ describe('applyCommand UT', () => {
       expect(terraformUtilityMock.apply).not.toHaveBeenCalled();
     });
 
-    it('refuses to destroy the null_resource of an external resource whose destroy loses data', async () => {
+    it('should refuse to destroy the null_resource of an external resource whose destroy loses data', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map(),
         plans: new Map([
@@ -358,7 +358,7 @@ describe('applyCommand UT', () => {
       );
     });
 
-    it('refuses a destroy the approvals do not name', async () => {
+    it('should refuse a destroy the approvals do not name', async () => {
       const plan = planWithDestroy();
       plan.plans.get('region-module')!.resource_changes!.push({
         address: 'aws_s3_object.this["a/b"]',
@@ -381,7 +381,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).toHaveBeenCalledWith(1);
     });
 
-    it('applies a plan whose every destroy is approved', async () => {
+    it('should apply a plan whose every destroy is approved', async () => {
       terraformUtilityMock.plan.mockResolvedValue(planWithDestroy());
 
       await applyCommand.handler({
@@ -393,7 +393,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).not.toHaveBeenCalled();
     });
 
-    it('applies a destructive plan when the user opts in', async () => {
+    it('should apply a destructive plan when the user opts in', async () => {
       terraformUtilityMock.plan.mockResolvedValue(planWithDestroy());
 
       await applyCommand.handler({ ...argv, autoApprove: true } as typeof argv);
@@ -403,7 +403,7 @@ describe('applyCommand UT', () => {
       expect(processExitSpy).not.toHaveBeenCalled();
     });
 
-    it('refuses when a folder would not plan, since it cannot be checked for destroys', async () => {
+    it('should refuse when a folder would not plan, since it cannot be checked for destroys', async () => {
       terraformUtilityMock.plan.mockResolvedValue({
         errors: new Map([['region-module', 'Error: invalid CIDR block']]),
         plans: new Map(),
@@ -423,7 +423,7 @@ describe('applyCommand UT', () => {
     });
   });
 
-  it('reports and exits on a thrown error', async () => {
+  it('should report and exit on a thrown error', async () => {
     terraformUtilityMock.apply.mockRejectedValue(new Error('boom'));
 
     await applyCommand.handler(argv);
@@ -433,7 +433,7 @@ describe('applyCommand UT', () => {
   });
 
   // The apply is the one step whose next move is not obvious, and the only one that knows it failed.
-  it('names the commit that records what a failed apply built', async () => {
+  it('should name the commit that records what a failed apply built', async () => {
     terraformUtilityMock.apply.mockRejectedValue(new Error('boom'));
 
     await applyCommand.handler(argv);
@@ -443,7 +443,7 @@ describe('applyCommand UT', () => {
     );
   });
 
-  it('names that commit without the folder and the lock id when neither was given', async () => {
+  it('should name that commit without the folder and the lock id when neither was given', async () => {
     terraformUtilityMock.apply.mockRejectedValue(new Error('boom'));
 
     await applyCommand.handler({ ...argv, lockId: undefined, terragruntDir: '.octo-tf' });
@@ -452,7 +452,7 @@ describe('applyCommand UT', () => {
   });
 
   // Nothing was applied, so there is nothing to record and no advice to give about recording it.
-  it('does not name that commit when the run failed before applying anything', async () => {
+  it('should not name that commit when the run failed before applying anything', async () => {
     stateManagementServiceMock.isAppLocked.mockResolvedValue(false);
 
     await applyCommand.handler(argv);
@@ -460,7 +460,7 @@ describe('applyCommand UT', () => {
     expect(consoleErrorSpy.mock.calls.flat().join('\n')).not.toContain('--partial');
   });
 
-  it('forwards --terraformBinary/--terragruntBinary/--timeoutInMs overrides to the container, with forceNew: true', async () => {
+  it('should forward --terraformBinary/--terragruntBinary/--timeoutInMs overrides to the container, with forceNew: true', async () => {
     // TestContainer's mock (above) uses registerValue, which ignores any `args` passed to
     // container.get() — this test bypasses it with a direct spy to assert what the command
     // actually forwards.
@@ -491,7 +491,7 @@ describe('applyCommand UT', () => {
     });
   });
 
-  it('forwards undefined overrides when no CLI flags are given, still with forceNew: true', async () => {
+  it('should forward undefined overrides when no CLI flags are given, still with forceNew: true', async () => {
     const getSpy = jest
       .spyOn(Container.getInstance(), 'get')
       .mockImplementation(async (type) =>

@@ -61,16 +61,19 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
   addRouteToNatGateway(natGateway: MatchingResource<NatGatewaySchema>): void {
     const existingNatGatewayParentDependencies = this.getParents('nat-gateway')['nat-gateway'];
     if (existingNatGatewayParentDependencies?.length > 0) {
-      throw new ResourceError('A NAT Gateway is already associated with this route-table', this);
+      throw new ResourceError('A NAT Gateway is already associated with this route-table!', this);
     }
 
     const { childToParentDependency, parentToChildDependency } = natGateway.addChild('resourceId', this, 'resourceId');
+
+    // Before adding, updating or deleting route-table's route must add or update nat-gateway.
     childToParentDependency.addBehavior('parent', DiffAction.ADD, 'resourceId', DiffAction.ADD);
     childToParentDependency.addBehavior('parent', DiffAction.ADD, 'resourceId', DiffAction.UPDATE);
     childToParentDependency.addBehavior('parent', DiffAction.DELETE, 'resourceId', DiffAction.ADD);
     childToParentDependency.addBehavior('parent', DiffAction.DELETE, 'resourceId', DiffAction.UPDATE);
     childToParentDependency.addBehavior('parent', DiffAction.UPDATE, 'resourceId', DiffAction.ADD);
     childToParentDependency.addBehavior('parent', DiffAction.UPDATE, 'resourceId', DiffAction.UPDATE);
+    // Before deleting nat-gateway must update or delete route-table's route.
     parentToChildDependency.addBehavior('resourceId', DiffAction.DELETE, 'parent', DiffAction.DELETE);
     parentToChildDependency.addBehavior('resourceId', DiffAction.DELETE, 'parent', DiffAction.UPDATE);
   }
@@ -161,7 +164,7 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
     const routeTableToNatGatewayDep = this.getDependency(natGatewayParent, DependencyRelationship.CHILD)!;
     const natGatewayToRouteTableDep = natGatewayParent.getDependency(this, DependencyRelationship.PARENT)!;
 
-    // Before updating route-table must handle nat-gateway.
+    // Before adding, updating or deleting route-table's route must add or update nat-gateway.
     routeTableToNatGatewayDep.addBehavior('parent', DiffAction.ADD, 'resourceId', DiffAction.ADD);
     routeTableToNatGatewayDep.addBehavior('parent', DiffAction.ADD, 'resourceId', DiffAction.UPDATE);
     routeTableToNatGatewayDep.addBehavior('parent', DiffAction.DELETE, 'resourceId', DiffAction.ADD);
@@ -169,7 +172,7 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
     routeTableToNatGatewayDep.addBehavior('parent', DiffAction.UPDATE, 'resourceId', DiffAction.ADD);
     routeTableToNatGatewayDep.addBehavior('parent', DiffAction.UPDATE, 'resourceId', DiffAction.UPDATE);
 
-    // Before deleting nat-gateway must handle route-table.
+    // Before deleting nat-gateway must update or delete route-table's route.
     natGatewayToRouteTableDep.addBehavior('resourceId', DiffAction.DELETE, 'parent', DiffAction.DELETE);
     natGatewayToRouteTableDep.addBehavior('resourceId', DiffAction.DELETE, 'parent', DiffAction.UPDATE);
   }

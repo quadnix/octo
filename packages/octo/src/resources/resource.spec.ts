@@ -3,9 +3,9 @@ import { MatchingResource, type UnknownResource } from '../app.type.js';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { Diff, DiffAction } from '../functions/diff/diff.js';
-import { createResource, createTestResources } from '../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../utilities/test-helpers/test-resources.js';
 
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 import { ResourceDataRepository } from './resource-data.repository.js';
 import { AResource } from './resource.abstract.js';
 
@@ -23,7 +23,7 @@ describe('Resource UT', () => {
 
   it('should add parent', async () => {
     const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
       ]);
@@ -34,7 +34,7 @@ describe('Resource UT', () => {
 
   it('should skip adding the same parent twice', async () => {
     const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1', '@octo/test-resource=resource-1'],
@@ -94,9 +94,9 @@ describe('Resource UT', () => {
     it('should clone a resource', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }], { save: true });
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }], { save: true });
 
-      const { '@octo/test-resource=resource-2': resource2 } = await createTestResources(
+      const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources(
         [
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -144,7 +144,7 @@ describe('Resource UT', () => {
         '@octo/test-resource=resource-1': resource1,
         '@octo/test-resource=resource-2': resource2,
         '@octo/test-resource=resource-3': resource3,
-      } = await createTestResources([
+      } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -191,7 +191,7 @@ describe('Resource UT', () => {
         '@octo/test-resource=resource-1': resource1,
         '@octo/test-resource=resource-2': resource2,
         '@octo/test-resource=resource-4': resource4,
-      } = await createTestResources([
+      } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -245,7 +245,7 @@ describe('Resource UT', () => {
         '@octo/test-resource=resource-1': resource1,
         '@octo/test-resource=resource-2': resource2,
         '@octo/test-resource=resource-4': resource4,
-      } = await createTestResources([
+      } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -566,7 +566,7 @@ describe('Resource UT', () => {
 
   describe('findParentsByProperty()', () => {
     it('should return empty array when filters do not match', async () => {
-      const { '@octo/test-resource=resource-2': resource2 } = await createTestResources([
+      const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources([
         { properties: { key1: 'value1' }, resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -581,7 +581,7 @@ describe('Resource UT', () => {
 
     it('should return matching parents in array when filters match', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { properties: { key1: 'value1' }, resourceContext: '@octo/test-resource=resource-1' },
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -598,7 +598,7 @@ describe('Resource UT', () => {
 
   describe('findParentsByTag()', () => {
     it('should return empty array when filters do not match', async () => {
-      const { '@octo/test-resource=resource-2': resource2 } = await createTestResources([
+      const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1', tags: { key1: 'value1' } },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -613,7 +613,7 @@ describe('Resource UT', () => {
 
     it('should return matching parents in array when filters match', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1', tags: { key1: 'value1' } },
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -630,7 +630,7 @@ describe('Resource UT', () => {
 
   describe('getAncestors()', () => {
     it('should return self where there are no ancestors', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
@@ -644,7 +644,7 @@ describe('Resource UT', () => {
     });
 
     it('should return self and ancestors where there are ancestors', async () => {
-      const { '@octo/test-resource=resource-2': resource2 } = await createTestResources([
+      const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         {
           parents: ['@octo/test-resource=resource-1'],
@@ -666,7 +666,7 @@ describe('Resource UT', () => {
   describe('hasAncestor()', () => {
     it('should return false when resource is not an ancestor', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           {
             resourceContext: '@octo/test-resource=resource-2',
@@ -680,7 +680,7 @@ describe('Resource UT', () => {
 
     it('should return true when resource is an ancestor', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -694,7 +694,7 @@ describe('Resource UT', () => {
     });
 
     it('should return true when resource is checked against itself', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
@@ -746,7 +746,7 @@ describe('Resource UT', () => {
     it('should return true when the other resource is same including parents', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-2': resource2 } = await createTestResources(
+      const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources(
         [
           { resourceContext: '@octo/test-resource=resource-1' },
           {
@@ -770,7 +770,7 @@ describe('Resource UT', () => {
 
   describe('remove()', () => {
     it('should not be able to remove a resource with dependencies', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         {
           properties: { key1: 'value1' },
           resourceContext: '@octo/test-resource=resource-1',
@@ -791,7 +791,7 @@ describe('Resource UT', () => {
 
     it('should be able to remove leaf resources', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           {
             properties: { key1: 'value1' },
             resourceContext: '@octo/test-resource=resource-1',
@@ -814,7 +814,7 @@ describe('Resource UT', () => {
 
   describe('setContext()', () => {
     it('should be able to get context', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
@@ -849,7 +849,7 @@ describe('Resource UT', () => {
 
   describe('synth()', () => {
     it('should be able to synth a resource', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         {
           properties: { key1: 'value1' },
           resourceContext: '@octo/test-resource=resource-1',
@@ -878,7 +878,7 @@ describe('Resource UT', () => {
   describe('unSynth()', () => {
     it('should be able to unSynth a resource with parents', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           {
             properties: { key1: 'value1' },
             resourceContext: '@octo/test-resource=resource-1',

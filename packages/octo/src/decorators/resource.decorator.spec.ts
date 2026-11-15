@@ -7,10 +7,10 @@ import { AResource } from '../resources/resource.abstract.js';
 import { BaseResourceSchema } from '../resources/resource.schema.js';
 import { ResourceSerializationService } from '../services/serialization/resource/resource-serialization.service.js';
 import { TestResource } from '../utilities/test-helpers/test-classes.js';
-import { createOverlay } from '../utilities/test-helpers/test-overlays.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { Resource } from './resource.decorator.js';
 
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 class TestResourceSchema extends BaseResourceSchema {}
 

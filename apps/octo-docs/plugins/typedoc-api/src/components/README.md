@@ -1,6 +1,6 @@
 The `ApiPage` and `ApiItem` components are based on Docusaurus' built-in `DocRoot` and `DocItem`. We
 wanted to reuse as much code as possible, so we try and extend or duplicate when necessary. Please
-reference the classic them when making changes:
+reference the classic theme when making changes:
 https://github.com/facebook/docusaurus/tree/main/packages/docusaurus-theme-classic/src/theme
 
 The remaining components are React based copies of the TypeDoc handlebar templates. We wanted the UI

@@ -10,10 +10,10 @@ import {
   TestContainer,
 } from '../../src/index.js';
 import { TestModelWithoutUnsynth } from '../../src/utilities/test-helpers/test-classes.js';
-import { create } from '../../src/utilities/test-helpers/test-models.js';
-import { createAnchor, createTestOverlays } from '../../src/utilities/test-helpers/test-overlays.js';
+import { TestModels } from '../../src/utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../../src/utilities/test-helpers/test-overlays.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
 
 describe('Model E2E Test', () => {
   beforeEach(async () => {
@@ -38,7 +38,7 @@ describe('Model E2E Test', () => {
       server: [server],
       service: [service],
       subnet: [subnet1, subnet2],
-    } = create({
+    } = TestModels.create({
       account: ['aws,account'],
       app: ['test'],
       deployment: ['v1'],
@@ -133,7 +133,7 @@ describe('Model E2E Test', () => {
       const {
         account: [account],
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
 
       app.addChild('name', account, 'accountId');
       expect(app.getDependencies().length).toBe(1);
@@ -160,7 +160,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         service: [service],
-      } = create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
 
       service.addRelationship(region);
 
@@ -177,7 +177,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         service: [service],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'], service: [['service']] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'], service: [['service']] });
 
       const { thisToThatDependency } = service.addRelationship(region);
       thisToThatDependency.addBehavior('serviceId', DiffAction.ADD, 'regionId', DiffAction.ADD);
@@ -194,11 +194,11 @@ describe('Model E2E Test', () => {
       it('should not produce overlay diffs', async () => {
         const {
           app: [app],
-        } = create({ account: ['aws,account'], app: ['app'], image: ['image'] });
+        } = TestModels.create({ account: ['aws,account'], app: ['app'], image: ['image'] });
         const anchor1 = new TestAnchor('anchor-1', {}, app);
         app.addAnchor(anchor1);
 
-        const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+        const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
           { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
         ]);
 
@@ -214,7 +214,7 @@ describe('Model E2E Test', () => {
     it('should not include children as ancestor', () => {
       const {
         region: [region],
-      } = create({ account: ['aws,account'], app: ['app'], environment: ['env-0'], region: ['region-0'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], environment: ['env-0'], region: ['region-0'] });
 
       expect(region.getAncestors().map((m) => m.getContext())).toMatchSnapshot();
     });
@@ -223,7 +223,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         service: [service],
-      } = create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
 
       service.addRelationship(region);
 
@@ -235,7 +235,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         service: [service],
-      } = create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
 
       const { thisToThatDependency } = service.addRelationship(region);
       thisToThatDependency.addBehavior('serviceId', DiffAction.ADD, 'regionId', DiffAction.ADD);
@@ -246,7 +246,7 @@ describe('Model E2E Test', () => {
     it('should include parent of parent as ancestors', () => {
       const {
         environment: [environment],
-      } = create({ account: ['aws,account'], app: ['app'], environment: ['env-0'], region: ['region-0'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], environment: ['env-0'], region: ['region-0'] });
 
       expect(environment.getAncestors().map((m) => m.getContext())).toMatchSnapshot();
     });
@@ -256,7 +256,7 @@ describe('Model E2E Test', () => {
     it('should demonstrate how boundaries can explode because of a common model', () => {
       const {
         region: [region1, region2],
-      } = create({ account: ['aws,account'], app: ['test-app'], region: ['region-1', 'region-2:-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test-app'], region: ['region-1', 'region-2:-1'] });
 
       // 2 regions, ideally on different boundaries, are merged together because of one common model.
       const environment = new Environment('qa');
@@ -269,7 +269,7 @@ describe('Model E2E Test', () => {
     it('should not include non-dependents in boundary', () => {
       const {
         region: [region],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test-app'],
         image: ['image'],
@@ -285,7 +285,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         server: [server],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test-app'],
         deployment: ['deployment'],
@@ -305,7 +305,7 @@ describe('Model E2E Test', () => {
       const {
         region: [region],
         service: [service],
-      } = create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], region: ['region'], service: [['service']] });
 
       service.addRelationship(region);
 
@@ -316,7 +316,12 @@ describe('Model E2E Test', () => {
       const {
         image: [image],
         region: [region1, region2],
-      } = create({ account: ['aws,account'], app: ['app'], image: ['imageName'], region: ['region-1', 'region-2:-1'] });
+      } = TestModels.create({
+        account: ['aws,account'],
+        app: ['app'],
+        image: ['imageName'],
+        region: ['region-1', 'region-2:-1'],
+      });
 
       region1.addRelationship(image);
       region2.addRelationship(image);
@@ -327,11 +332,11 @@ describe('Model E2E Test', () => {
     it('should include overlays in boundary', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['app'], image: ['image'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app'], image: ['image'] });
       const anchor = new TestAnchor('test-anchor', {}, app);
       app.addAnchor(anchor);
 
-      const { '@octo/test-overlay=test-overlay': overlay } = await createTestOverlays([
+      const { '@octo/test-overlay=test-overlay': overlay } = await TestOverlays.createTestOverlays([
         { anchors: [anchor], context: '@octo/test-overlay=test-overlay' },
       ]);
 
@@ -386,11 +391,11 @@ describe('Model E2E Test', () => {
     it('should get anchor using specified parent', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'], image: ['image'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], image: ['image'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -403,7 +408,7 @@ describe('Model E2E Test', () => {
       const {
         account: [account],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'] });
 
       const accountDependencyWithRegion = account.getDependency(region, DependencyRelationship.PARENT);
       expect(accountDependencyWithRegion).not.toBeUndefined();
@@ -416,7 +421,7 @@ describe('Model E2E Test', () => {
       const {
         image: [image],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], image: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], image: ['test'], region: ['region'] });
 
       image.addRelationship(region);
 

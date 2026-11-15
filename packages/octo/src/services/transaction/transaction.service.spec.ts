@@ -16,24 +16,19 @@ import { OverlayDataRepository } from '../../overlays/overlay-data.repository.js
 import { ResourceDataRepository } from '../../resources/resource-data.repository.js';
 import { BaseResourceSchema } from '../../resources/resource.schema.js';
 import { TestOverlay, TestResourceAction } from '../../utilities/test-helpers/test-classes.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
-import { createAppModule, createAppOverlayModule, runModule } from '../../utilities/test-helpers/test-modules.js';
-import { createAnchor, createTestOverlays } from '../../utilities/test-helpers/test-overlays.js';
-import {
-  commitResources,
-  createResource,
-  createTerraformResource,
-  createTestResources,
-} from '../../utilities/test-helpers/test-resources.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
+import { TestModules } from '../../utilities/test-helpers/test-modules.js';
+import { TestOverlays } from '../../utilities/test-helpers/test-overlays.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { InputService } from '../input/input.service.js';
 import { TestStateProvider } from '../state-management/test.state-provider.js';
 import { TerraformService } from '../terraform/terraform.service.js';
 import { TransactionService } from './transaction.service.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
-const TestAppModule = createAppModule().setClassName('TestAppModule');
-const TestAppOverlayModule = createAppOverlayModule().setClassName('TestAppOverlayModule');
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
+const TestAppModule = TestModules.createAppModule().setClassName('TestAppModule');
+const TestAppOverlayModule = TestModules.createAppOverlayModule().setClassName('TestAppOverlayModule');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
 describe('TransactionService UT', () => {
   let container: Container;
@@ -78,7 +73,7 @@ describe('TransactionService UT', () => {
     });
 
     it('should throw error when action inputs are not found', async () => {
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'test-app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -99,7 +94,7 @@ describe('TransactionService UT', () => {
     });
 
     it('should throw error when action resource inputs are not found', async () => {
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'test-app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -135,7 +130,7 @@ describe('TransactionService UT', () => {
     it('should only process 1 matching diff when duplicates found', async () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -156,7 +151,7 @@ describe('TransactionService UT', () => {
     it('should call action and collect all input and output', async () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -175,7 +170,7 @@ describe('TransactionService UT', () => {
     it('should update diff metadata with inputs and outputs', async () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -205,7 +200,7 @@ describe('TransactionService UT', () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValueOnce({});
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValueOnce({});
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -229,7 +224,7 @@ describe('TransactionService UT', () => {
         resource1: new TestResource('resource1'),
       });
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -249,7 +244,7 @@ describe('TransactionService UT', () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValueOnce({ resource1 });
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValueOnce({ resource1 });
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -269,13 +264,13 @@ describe('TransactionService UT', () => {
       const resource1 = new TestResource('resource1');
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({ resource1 });
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
       });
       app.addAnchor(new TestAnchor('anchor-1', {}, app));
-      await runModule(container, {
+      await TestModules.runModule(container, {
         inputs: { anchorName: 'anchor-1', app: stub('${{moduleId.model.app}}') },
         moduleId: 'overlayModuleId',
         type: TestAppOverlayModule,
@@ -303,13 +298,13 @@ describe('TransactionService UT', () => {
       const resource1 = new TestResource('resource1');
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({ resource1 });
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
       });
       app.addAnchor(new TestAnchor('anchor-1', {}, app));
-      await runModule(container, {
+      await TestModules.runModule(container, {
         inputs: { anchorName: 'anchor-1', app: stub('${{moduleId.model.app}}') },
         moduleId: 'overlayModuleId',
         type: TestAppOverlayModule,
@@ -333,7 +328,7 @@ describe('TransactionService UT', () => {
     it('should process diffs in different levels', async () => {
       (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-      const { 'moduleId.model.app': app } = await runModule(container, {
+      const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
         inputs: { name: 'app' },
         moduleId: 'moduleId',
         type: TestAppModule,
@@ -377,7 +372,7 @@ describe('TransactionService UT', () => {
 
     it('should skip processing diffs that are already applied', async () => {
       (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
@@ -393,7 +388,7 @@ describe('TransactionService UT', () => {
 
     it('should only process 1 matching diff when duplicates found', async () => {
       (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
@@ -412,7 +407,7 @@ describe('TransactionService UT', () => {
     it('should process diffs of resources per dependency graph', async () => {
       (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -434,7 +429,7 @@ describe('TransactionService UT', () => {
         const customError = new Error('error!');
         (universalResourceAction.handle as jest.Mocked<any>).mockRejectedValue(customError);
         const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-          await createTestResources([
+          await TestResources.createTestResources([
             { resourceContext: '@octo/test-resource=resource-1' },
             { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
           ]);
@@ -467,7 +462,7 @@ describe('TransactionService UT', () => {
         );
 
         const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-          await createTestResources([
+          await TestResources.createTestResources([
             { resourceContext: '@octo/test-resource=resource-1' },
             { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
           ]);
@@ -494,7 +489,7 @@ describe('TransactionService UT', () => {
         );
 
         const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-          await createTestResources([
+          await TestResources.createTestResources([
             { resourceContext: '@octo/test-resource=resource-1' },
             { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
           ]);
@@ -516,7 +511,7 @@ describe('TransactionService UT', () => {
     describe('with skipActualResourceUpdate', () => {
       it('should run the action but not maintain the actual resource graph', async () => {
         (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const resourceDataRepository = await container.get(ResourceDataRepository);
@@ -535,7 +530,7 @@ describe('TransactionService UT', () => {
 
       it('should maintain the actual resource graph by default', async () => {
         (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const resourceDataRepository = await container.get(ResourceDataRepository);
@@ -572,12 +567,12 @@ describe('TransactionService UT', () => {
         parentAddDiff: Diff;
       }> => {
         // Saved, so it is in the actual graph already: this is the "already exists" half.
-        const { '@octo/test-resource=resource-1': child } = await createTestResources(
+        const { '@octo/test-resource=resource-1': child } = await TestResources.createTestResources(
           [{ resourceContext: '@octo/test-resource=resource-1' }],
           { save: true },
         );
         // Not saved: the parent is in the desired graph only, and is added by this transaction.
-        const { '@octo/test-resource=resource-2': parent } = await createTestResources([
+        const { '@octo/test-resource=resource-2': parent } = await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-2' },
         ]);
         parent.addChild('resourceId', child, 'resourceId');
@@ -642,7 +637,7 @@ describe('TransactionService UT', () => {
   });
 
   describe('ensureUniqueNames()', () => {
-    const TestTable = createResource('test-table').setClassName('TestTable');
+    const TestTable = TestResources.createResource('test-table').setClassName('TestTable');
     Object.assign(TestTable, {
       UNIQUE_PROPERTIES: [
         { path: 'tableName', within: ['accountId', 'regionId'] },
@@ -740,7 +735,7 @@ describe('TransactionService UT', () => {
     });
 
     it('should not compare resources of two classes', () => {
-      const OtherTable = createResource('other-table').setClassName('OtherTable');
+      const OtherTable = TestResources.createResource('other-table').setClassName('OtherTable');
       Object.assign(OtherTable, { UNIQUE_PROPERTIES: [{ path: 'tableName', within: ['accountId', 'regionId'] }] });
       const otherTable = new OtherTable('table-2', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' });
       inputService.registerResource('module-2', otherTable);
@@ -828,7 +823,7 @@ describe('TransactionService UT', () => {
     });
 
     it('should throw error when two resources share a unique property declared through @Resource', async () => {
-      const TestTable = createResource('test-table').setClassName('TestTable');
+      const TestTable = TestResources.createResource('test-table').setClassName('TestTable');
       Resource<UnknownResource>('@octo', 'test-table', BaseResourceSchema, {
         uniqueProperties: [{ path: 'tableName', within: ['regionId'] }],
       })(TestTable);
@@ -861,7 +856,7 @@ describe('TransactionService UT', () => {
       const {
         region: [region],
         subnet: [subnet],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
 
       expect(getResourceScope(subnet)).toEqual([region.getContext()]);
     });
@@ -872,7 +867,7 @@ describe('TransactionService UT', () => {
         environment: [environment],
         execution: [execution],
         subnet: [subnet],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         deployment: ['v1'],
@@ -893,7 +888,7 @@ describe('TransactionService UT', () => {
       const {
         region: [region1, region2],
         subnet: [subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account-1', 'aws,account-2:-1'],
         app: ['test'],
         region: ['region-1', 'region-2'],
@@ -915,7 +910,7 @@ describe('TransactionService UT', () => {
       const {
         region: [region1, region2],
         subnet: [subnet1],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account-1', 'aws,account-2:-1'],
         app: ['test'],
         region: ['region-1', 'region-2'],
@@ -939,7 +934,7 @@ describe('TransactionService UT', () => {
         account: [account1],
         region: [region1, region2],
         subnet: [subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account-1', 'aws,account-2:-1'],
         app: ['test'],
         region: ['region-1', 'region-2'],
@@ -961,7 +956,7 @@ describe('TransactionService UT', () => {
       const {
         region: [region],
         subnet: [subnet],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
       const innerOverlay = new TestOverlay('overlay-1', {}, [new TestAnchor('anchor-1', {}, subnet)]);
       const outerOverlay = new TestOverlay('overlay-2', {}, [new TestAnchor('anchor-2', {}, innerOverlay)]);
       inputService.registerModel('module-1', subnet);
@@ -995,7 +990,7 @@ describe('TransactionService UT', () => {
     it('should not set order for diff that already has an order defined', () => {
       const {
         environment: [environment],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
 
       const diff = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diffMetadata = new DiffMetadata(diff, modelActions);
@@ -1009,7 +1004,7 @@ describe('TransactionService UT', () => {
     it('should set order 0 for diff with no dependencies', () => {
       const {
         environment: [environment],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
 
       const diff = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diffMetadata = new DiffMetadata(diff, modelActions);
@@ -1022,7 +1017,7 @@ describe('TransactionService UT', () => {
     it('should set order 0 for diff with dependencies not in current array of diffs', () => {
       const {
         environment: [environment],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
 
       const diff = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diffMetadata = new DiffMetadata(diff, modelActions);
@@ -1036,7 +1031,12 @@ describe('TransactionService UT', () => {
       const {
         environment: [environment],
         region: [region1, region2],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1', 'region-2:-1'] });
+      } = TestModels.create({
+        account: ['aws,account'],
+        app: ['test'],
+        environment: ['qa'],
+        region: ['region-1', 'region-2:-1'],
+      });
 
       const diff1 = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diff2 = new Diff(region1, DiffAction.ADD, 'regionId', 'region-1');
@@ -1054,7 +1054,7 @@ describe('TransactionService UT', () => {
       const {
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
 
       const diff1 = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diff2 = new Diff(region, DiffAction.ADD, 'regionId', 'region-1');
@@ -1073,7 +1073,7 @@ describe('TransactionService UT', () => {
         app: [app],
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
 
       const diff1 = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
       const diff2 = new Diff(region, DiffAction.ADD, 'regionId', 'region-1');
@@ -1122,7 +1122,7 @@ describe('TransactionService UT', () => {
         app: [app],
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['qa'], region: ['region-1'] });
       environment.addChild('environmentName', app, 'name');
 
       const diff1 = new Diff(environment, DiffAction.ADD, 'environmentName', 'qa');
@@ -1148,7 +1148,7 @@ describe('TransactionService UT', () => {
       const {
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
 
       const diff1 = new Diff(region, DiffAction.ADD, 'regionId', 'region');
       const diff2 = new Diff(environment, DiffAction.ADD, 'environmentName', 'env');
@@ -1166,7 +1166,7 @@ describe('TransactionService UT', () => {
       const {
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
 
       const diff1 = new Diff(region, DiffAction.ADD, 'regionId', 'region');
       const diff2 = new Diff(environment, DiffAction.ADD, 'environmentName', 'env');
@@ -1188,7 +1188,7 @@ describe('TransactionService UT', () => {
       const {
         environment: [environment],
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], environment: ['env'], region: ['region-1'] });
 
       const diff1 = new Diff(region, DiffAction.ADD, 'regionId', 'region');
       const diff2 = new Diff(environment, DiffAction.UPDATE, 'environmentName', 'env');
@@ -1244,15 +1244,15 @@ describe('TransactionService UT', () => {
       });
 
       it('should generate validation diffs', async () => {
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
-        await commitResources();
+        await TestResources.commitResources();
 
         // Recreate resource-1
         // Since after commitResources() new resources are empty,
         // so we need to just add resource-1 again in order to generate diffs.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
 
@@ -1273,7 +1273,7 @@ describe('TransactionService UT', () => {
       });
 
       it('should scope the transaction to only the targeted resource', async () => {
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -1293,12 +1293,12 @@ describe('TransactionService UT', () => {
         (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
 
         // Apply resource-1 so it lands in both the old graph (frozen on reload) and the actual graph.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const service = await container.get(TransactionService);
         await service.beginTransaction([]).next();
-        await commitResources({ skipAddActualResource: true });
+        await TestResources.commitResources({ skipAddActualResource: true });
 
         // resource-1 is no longer desired: a delete that appears as both a new diff (old-graph node,
         // frozen) and a dirty diff (actual-graph node, mutable).
@@ -1382,11 +1382,11 @@ describe('TransactionService UT', () => {
 
         const {
           app: [app],
-        } = create({ account: ['aws,account'], app: ['app'] });
+        } = TestModels.create({ account: ['aws,account'], app: ['app'] });
         const anchor1 = new TestAnchor('anchor-1', {}, app);
         app.addAnchor(anchor1);
 
-        await createTestOverlays([
+        await TestOverlays.createTestOverlays([
           { anchors: [anchor1], context: '@octo/test-overlay=overlay-1', overlayActions: [universalModelAction] },
         ]);
 
@@ -1412,7 +1412,7 @@ describe('TransactionService UT', () => {
       it('should yield model transaction', async () => {
         (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-        const { 'moduleId.model.app': app } = await runModule(container, {
+        const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
           inputs: { name: 'app' },
           moduleId: 'moduleId',
           type: TestAppModule,
@@ -1431,7 +1431,7 @@ describe('TransactionService UT', () => {
       it('should yield model transaction with overlays', async () => {
         (universalModelAction.handle as jest.Mocked<any>).mockResolvedValue({});
 
-        const { 'moduleId.model.app': app } = await runModule(container, {
+        const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
           inputs: { name: 'app' },
           moduleId: 'moduleId',
           type: TestAppModule,
@@ -1439,7 +1439,7 @@ describe('TransactionService UT', () => {
         const anchor1 = new TestAnchor('anchor-1', {}, app);
         app.addAnchor(anchor1);
 
-        await runModule(container, {
+        await TestModules.runModule(container, {
           inputs: { anchorName: 'anchor-1', app: stub('${{moduleId.model.app}}') },
           moduleId: 'overlayModuleId',
           type: TestAppOverlayModule,
@@ -1463,15 +1463,15 @@ describe('TransactionService UT', () => {
       });
 
       it('should yield resource diffs', async () => {
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
-        await commitResources();
+        await TestResources.commitResources();
 
         // Replace resource1 with resource2.
         // Since after commitResources() new resources are empty,
         // so we need to just add resource-2 in order to replace resource-1.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
 
@@ -1494,15 +1494,15 @@ describe('TransactionService UT', () => {
       it('should yield resource transaction', async () => {
         (universalResourceAction.handle as jest.Mocked<any>).mockResolvedValue();
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
-        await commitResources();
+        await TestResources.commitResources();
 
         // Replace resource1 with resource2.
         // Since after commitResources() new resources are empty,
         // so we need to just add resource-2 in order to replace resource-1.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
 
@@ -1519,7 +1519,7 @@ describe('TransactionService UT', () => {
   describe('registerResourceActions()', () => {
     it('should throw when called with a terraform resource class', async () => {
       const service = await container.get(TransactionService);
-      const TerraformResource = createTerraformResource('test-tf-resource');
+      const TerraformResource = TestResources.createTerraformResource('test-tf-resource');
       Object.defineProperty(TerraformResource, 'name', { value: 'TestTerraformResource' });
 
       expect(() => service.registerResourceActions(TerraformResource, [])).toThrow(

@@ -1,9 +1,9 @@
-import { createResource } from '../test-helpers/test-resources.js';
+import { TestResources } from '../test-helpers/test-resources.js';
 import { ObjectUtility } from './object.utility.js';
 
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
-describe('Object Utility Test', () => {
+describe('ObjectUtility UT', () => {
   describe('deepFreeze()', () => {
     it('should deep freeze arrays', () => {
       const subject1 = [1, 2, 3];

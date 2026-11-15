@@ -2,17 +2,13 @@ import type { ResourceSerializedOutput, UnknownResource } from '../../../app.typ
 import type { Container } from '../../../functions/container/container.js';
 import { TestContainer } from '../../../functions/container/test-container.js';
 import { ResourceDataRepository } from '../../../resources/resource-data.repository.js';
-import { create } from '../../../utilities/test-helpers/test-models.js';
+import { TestModels } from '../../../utilities/test-helpers/test-models.js';
 import { TEST_MODULE_ID } from '../../../utilities/test-helpers/test-modules.js';
-import {
-  commitResources,
-  createResource,
-  createTestResources,
-} from '../../../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../../../utilities/test-helpers/test-resources.js';
 import { InputService } from '../../input/input.service.js';
 import { ResourceSerializationService } from './resource-serialization.service.js';
 
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
 describe('Resource Serialization Service UT', () => {
   let container: Container;
@@ -58,14 +54,14 @@ describe('Resource Serialization Service UT', () => {
     it('should deserialize a single resource', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['key1'] = 'value1';
       resource1.response['response1'] = 'value1';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(1);
 
       expect(resourceDataRepository['oldResources']).toMatchSnapshot();
@@ -74,14 +70,14 @@ describe('Resource Serialization Service UT', () => {
     it('should deserialize a resource with complex properties', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['key1'] = { key2: { key3: 'value3' }, key4: 'value4' };
       resource1.response['response1'] = 'value1';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(1);
 
       expect(resourceDataRepository['oldResources']).toMatchSnapshot();
@@ -90,7 +86,7 @@ describe('Resource Serialization Service UT', () => {
     it('should deserialize multiple resources', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
       ]);
@@ -98,7 +94,7 @@ describe('Resource Serialization Service UT', () => {
       resource1.response['response1'] = 'value1';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(2);
 
       expect(resourceDataRepository['oldResources'].map((r) => r.getContext())).toMatchSnapshot();
@@ -108,7 +104,7 @@ describe('Resource Serialization Service UT', () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -118,7 +114,7 @@ describe('Resource Serialization Service UT', () => {
       resource2.response['response2'] = 'value2';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(2);
 
       const deserializedResources = resourceDataRepository['oldResources'];
@@ -135,7 +131,7 @@ describe('Resource Serialization Service UT', () => {
 
       // Reverse order of resources.
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-2' },
           { resourceContext: '@octo/test-resource=resource-1' },
         ]);
@@ -146,7 +142,7 @@ describe('Resource Serialization Service UT', () => {
       resource1.addChild('resourceId', resource2, 'resourceId');
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(2);
 
       const deserializedResources = resourceDataRepository['oldResources'];
@@ -162,7 +158,7 @@ describe('Resource Serialization Service UT', () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
           {
@@ -181,7 +177,7 @@ describe('Resource Serialization Service UT', () => {
         .flat()
         .sort((a, b) => (a.from + a.to > b.from + b.to ? 1 : b.from + b.to > a.from + a.to ? -1 : 0));
 
-      await commitResources();
+      await TestResources.commitResources();
 
       expect(resourceDataRepository['oldResources']).toHaveLength(3);
       const currentResourceDependencies = resourceDataRepository['oldResources']
@@ -195,14 +191,14 @@ describe('Resource Serialization Service UT', () => {
     it('should initialize ResourceDataRepository with separate old and new resources', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['key1'] = 'value1';
       resource1.response['response1'] = 'value1';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(1);
 
       // Manipulate new resources.
@@ -214,21 +210,21 @@ describe('Resource Serialization Service UT', () => {
     it('should not initialize ResourceDataRepository with new resources marked for deletion', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['key1'] = 'value1';
       resource1.response['response1'] = 'value1';
 
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(1);
 
       // Remove the new resource.
       resourceDataRepository.removeNewResource(resource1);
 
       expect(resourceDataRepository['oldResources']).toHaveLength(1);
-      await commitResources();
+      await TestResources.commitResources();
       expect(resourceDataRepository['oldResources']).toHaveLength(0);
     });
   });
@@ -252,7 +248,7 @@ describe('Resource Serialization Service UT', () => {
     });
 
     it('should serialize non-empty array', async () => {
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
 
       const service = await container.get(ResourceSerializationService);
 
@@ -260,7 +256,7 @@ describe('Resource Serialization Service UT', () => {
     });
 
     it('should serialize a resource terraform owns as terraform', async () => {
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1', terraform: true }]);
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1', terraform: true }]);
 
       const service = await container.get(ResourceSerializationService);
 
@@ -274,8 +270,8 @@ describe('Resource Serialization Service UT', () => {
       const {
         account: [account],
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test-app'] });
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      } = TestModels.create({ account: ['aws,account'], app: ['test-app'] });
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       inputService.registerResourceModel(resource1, app);
@@ -291,7 +287,7 @@ describe('Resource Serialization Service UT', () => {
     });
 
     it('should keep the module, creator and models a committed resource recorded when no command produced it', async () => {
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
       const record: ResourceSerializedOutput['resources'][string] = {
         className: '@octo/test-resource',
         createdBy: 'app=old-app',
@@ -320,7 +316,7 @@ describe('Resource Serialization Service UT', () => {
 
     it('should not serialize deleted resources', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -337,7 +333,7 @@ describe('Resource Serialization Service UT', () => {
 
     it('should serialize dependencies and properties and resources', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -353,7 +349,7 @@ describe('Resource Serialization Service UT', () => {
 
     it('should serialize multiple resources', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
         ]);

@@ -173,7 +173,7 @@ describe('TerraformUtility UT', () => {
       await createModuleFolder('module-a');
     });
 
-    it('applies setArgsOnce() to only the immediately next command', async () => {
+    it('should apply setArgsOnce() to only the immediately next command', async () => {
       terraform.setArgsOnce(['-lock=false']);
 
       await terraform.validate(terragruntDir);
@@ -183,7 +183,7 @@ describe('TerraformUtility UT', () => {
       expect(argvOf(1)).not.toEqual(expect.arrayContaining(['-lock=false']));
     });
 
-    it('passes setArgsOnce() to the plan of a JSON plan once, then clears it', async () => {
+    it('should pass setArgsOnce() to the plan of a JSON plan once, then clear it', async () => {
       await createModuleFolder('module-b');
       terraform.setArgsOnce(['-lock=false']);
 
@@ -200,7 +200,7 @@ describe('TerraformUtility UT', () => {
       await createModuleFolder('module-a');
     });
 
-    it('composes "run --all -- validate" in the real path of the directory', async () => {
+    it('should compose "run --all -- validate" in the real path of the directory', async () => {
       await terraform.validate(terragruntDir);
 
       expect(argvOf(0)).toEqual([
@@ -226,13 +226,13 @@ describe('TerraformUtility UT', () => {
       },
     );
 
-    it('composes "run --all -- apply -input=false -auto-approve"', async () => {
+    it('should compose "run --all -- apply -input=false -auto-approve"', async () => {
       await terraform.apply(terragruntDir);
 
       expect(argvOf(0).slice(-3)).toEqual(['apply', '-input=false', '-auto-approve']);
     });
 
-    it('composes "run --all -- destroy -input=false -auto-approve"', async () => {
+    it('should compose "run --all -- destroy -input=false -auto-approve"', async () => {
       await terraform.destroy(terragruntDir);
 
       expect(argvOf(0).slice(-3)).toEqual(['destroy', '-input=false', '-auto-approve']);
@@ -240,7 +240,7 @@ describe('TerraformUtility UT', () => {
   });
 
   describe('listModuleFolders()', () => {
-    it('returns only immediate sub-directories containing terragrunt.hcl, sorted', async () => {
+    it('should return only immediate sub-directories containing terragrunt.hcl, sorted', async () => {
       await createModuleFolder('module-b');
       await createModuleFolder('module-a');
       await mkdir(join(terragruntDir, 'not-a-module'));
@@ -250,7 +250,7 @@ describe('TerraformUtility UT', () => {
       expect(moduleIds).toEqual(['module-a', 'module-b']);
     });
 
-    it('returns an empty array when there are no module folders', async () => {
+    it('should return an empty array when there are no module folders', async () => {
       const moduleIds = await terraform.listModuleFolders(terragruntDir);
 
       expect(moduleIds).toEqual([]);
@@ -262,7 +262,7 @@ describe('TerraformUtility UT', () => {
       await createModuleFolder('module-a');
     });
 
-    it('plan() runs a single "run --all -- plan" shell-out with no folder enumeration', async () => {
+    it('should run plan() as a single "run --all -- plan" shell-out with no folder enumeration', async () => {
       const result = await terraform.plan(terragruntDir);
 
       expect(terraform.spawnAsyncMock).toHaveBeenCalledTimes(1);
@@ -270,7 +270,7 @@ describe('TerraformUtility UT', () => {
       expect(result).toEqual({ args: argvOf(0), exitCode: 0 });
     });
 
-    it('output() runs a single "run --all -- output" shell-out with no folder enumeration', async () => {
+    it('should run output() as a single "run --all -- output" shell-out with no folder enumeration', async () => {
       await terraform.output(terragruntDir);
 
       expect(terraform.spawnAsyncMock).toHaveBeenCalledTimes(1);
@@ -472,27 +472,27 @@ describe('TerraformUtility UT', () => {
       await createModuleFolder('module-a');
     });
 
-    it('uses the configured terragruntBinary as the executable', async () => {
+    it('should use the configured terragruntBinary as the executable', async () => {
       terraform = new TestableTerraformUtility({ terragruntBinary: '/opt/bin/terragrunt' });
       await terraform.validate(terragruntDir);
 
       expect(terraform.spawnAsyncMock.mock.calls[0][0]).toBe('/opt/bin/terragrunt');
     });
 
-    it('passes terraformBinary through as TG_TF_PATH in the child-process env', async () => {
+    it('should pass terraformBinary through as TG_TF_PATH in the child-process env', async () => {
       terraform = new TestableTerraformUtility({ terraformBinary: '/opt/bin/terraform' });
       await terraform.validate(terragruntDir);
 
       expect(terraform.spawnAsyncMock.mock.calls[0][2].env?.TG_TF_PATH).toBe('/opt/bin/terraform');
     });
 
-    it('does not set TG_TF_PATH when terraformBinary is not configured', async () => {
+    it('should not set TG_TF_PATH when terraformBinary is not configured', async () => {
       await terraform.validate(terragruntDir);
 
       expect(terraform.spawnAsyncMock.mock.calls[0][2].env?.TG_TF_PATH).toBeUndefined();
     });
 
-    it('passes timeoutInMs as the timeout option, defaulting to 60 minutes', async () => {
+    it('should pass timeoutInMs as the timeout option, defaulting to 60 minutes', async () => {
       await terraform.validate(terragruntDir);
       expect(terraform.spawnAsyncMock.mock.calls[0][2].timeout).toBe(60 * 60 * 1000);
 
@@ -517,7 +517,7 @@ describe('TerraformUtility UT', () => {
       expect(withCustom.spawnAsyncMock.mock.calls[0][2].timeout).toBe(1000);
     });
 
-    it('checks terraform state in every stateCheckInIntervalInMs, defaulting to 10 seconds', async () => {
+    it('should check terraform state in every stateCheckInIntervalInMs, defaulting to 10 seconds', async () => {
       const startPeriodicCheckIn = jest.spyOn(TerraformStateService.prototype, 'startPeriodicCheckIn');
 
       await terraform.apply(terragruntDir);
@@ -533,7 +533,7 @@ describe('TerraformUtility UT', () => {
       await createModuleFolder('module-a');
     });
 
-    it('throws a TerraformCommandError with stdout/stderr/exitCode/args on a nonzero exit', async () => {
+    it('should throw a TerraformCommandError with stdout/stderr/exitCode/args on a nonzero exit', async () => {
       terraform.spawnAsyncMock.mockRejectedValue(
         Object.assign(new Error('exit 1'), { code: 1, stderr: 'invalid config', stdout: 'partial' }),
       );
@@ -546,7 +546,7 @@ describe('TerraformUtility UT', () => {
       await expect(terraform.validate(terragruntDir)).rejects.toBeInstanceOf(TerraformCommandError);
     });
 
-    it('throws a clearly distinguishable error naming the binary on a spawn-level failure', async () => {
+    it('should throw a clearly distinguishable error naming the binary on a spawn-level failure', async () => {
       terraform.spawnAsyncMock.mockRejectedValue(
         Object.assign(new Error('spawn terragrunt ENOENT'), { code: 'ENOENT' }),
       );
@@ -655,7 +655,7 @@ describe('TerraformUtility UT', () => {
   });
 
   describe('findPlannedDestroys()', () => {
-    it('collects every destroy, counting a recreate, and ignores data sources and no-ops', () => {
+    it('should collect every destroy, counting a recreate, and ignore data sources and no-ops', () => {
       const destroys = terraform.findPlannedDestroys(
         new Map([
           [
@@ -699,7 +699,7 @@ describe('TerraformUtility UT', () => {
       expect(destroys).toEqual([{ address: 'aws_s3_bucket.this', moduleId: 'region-module', tfActions: ['archive'] }]);
     });
 
-    it('finds nothing in a plan that only creates and updates', () => {
+    it('should find nothing in a plan that only creates and updates', () => {
       const destroys = terraform.findPlannedDestroys(
         new Map([
           [
@@ -767,7 +767,7 @@ describe('TerraformUtility UT', () => {
   });
 
   describe('TerraformUtilityFactory', () => {
-    it('wires configuration through to the constructed instance', async () => {
+    it('should wire configuration through to the constructed instance', async () => {
       const { TerraformUtilityFactory } = await import('./terraform.utility.js');
       const instance = await TerraformUtilityFactory.create({ terragruntBinary: '/opt/bin/terragrunt' }, true);
       const options = instance['options'] as { terragruntBinary?: string };

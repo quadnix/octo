@@ -12,29 +12,35 @@ export interface ModelTransactionResult {
   modelTransaction: DiffMetadata[][];
   resourceDiffs: DiffMetadata[][];
 }
-
 /**
- * Applies the model transaction: derives the full resource graph from intent (running every model
- * action once) and sweeps it into terraform, returning the model transaction and resource diffs.
- *
- * This is the single "build" step of a lifecycle. In production each of generate/validate/commit is
- * a separate process and builds its own; a single-process driver (e.g. the test harness) can build
- * once and hand the same {@link ModelTransactionResult} to all three modes, so the graph is derived
- * once rather than three times. No resource actions run here — that is `generateTerraform`'s path.
+ * Builds the resource graph a lifecycle step works on, from intent.
  *
  * @internal
  */
-export async function applyModelTransaction(app: App): Promise<ModelTransactionResult> {
-  const transactionService = await Container.getInstance().get(TransactionService);
+export class ApplyTransaction {
+  /**
+   * Applies the model transaction: derives the full resource graph from intent (running every model
+   * action once) and sweeps it into terraform, returning the model transaction and resource diffs.
+   *
+   * This is the single "build" step of a lifecycle. In production each of generate/validate/commit is
+   * a separate process and builds its own; a single-process driver (e.g. the test harness) can build
+   * once and hand the same {@link ModelTransactionResult} to all three modes, so the graph is derived
+   * once rather than three times. No resource actions run here — that is `generateTerraform`'s path.
+   *
+   * @internal
+   */
+  static async applyModelTransaction(app: App): Promise<ModelTransactionResult> {
+    const transactionService = await Container.getInstance().get(TransactionService);
 
-  const transaction = transactionService.beginTransaction(await app.diff(), {
-    generateTerraform: true,
-    yieldModelTransaction: true,
-    yieldResourceDiffs: true,
-  });
+    const transaction = transactionService.beginTransaction(await app.diff(), {
+      generateTerraform: true,
+      yieldModelTransaction: true,
+      yieldResourceDiffs: true,
+    });
 
-  const modelTransaction = (await transaction.next()).value as DiffMetadata[][];
-  const resourceDiffs = (await transaction.next()).value as DiffMetadata[][];
+    const modelTransaction = (await transaction.next()).value as DiffMetadata[][];
+    const resourceDiffs = (await transaction.next()).value as DiffMetadata[][];
 
-  return { modelTransaction, resourceDiffs };
+    return { modelTransaction, resourceDiffs };
+  }
 }

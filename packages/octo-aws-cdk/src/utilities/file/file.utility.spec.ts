@@ -4,7 +4,7 @@ import { FileUtility } from './file.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-describe('File Utility Test', () => {
+describe('FileUtility UT', () => {
   describe('readDirectoryRecursively()', () => {
     it('should return with file path if the input is a file', async () => {
       const result = await FileUtility.readDirectoryRecursively(join(__dirname, 'file.utility.ts'));

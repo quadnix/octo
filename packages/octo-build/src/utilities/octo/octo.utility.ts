@@ -214,6 +214,7 @@ export class OctoUtility {
     };
     const startedAt = Date.now();
 
+    // Emitted before the listeners register; EventService replays it to them from its buffer.
     eventService.emit(new CommandStartedEvent(undefined, { command }));
 
     // Run the command, announcing how it ended.

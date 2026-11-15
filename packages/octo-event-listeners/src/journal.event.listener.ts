@@ -79,7 +79,7 @@ export type JournalHeader = {
    */
   startedAt: number;
   /**
-   * The format of the journal files.
+   * The format of the journal files. It stays `1` until a release changes the format.
    */
   version: 1;
 };

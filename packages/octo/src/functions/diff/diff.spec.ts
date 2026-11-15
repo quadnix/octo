@@ -1,8 +1,8 @@
 import { DiffUtility } from '../../utilities/diff/diff.utility.js';
-import { createResource } from '../../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { Diff, DiffAction } from './diff.js';
 
-const TestResource = createResource('test-resource').setClassName('TestResource');
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 
 describe('Diff UT', () => {
   describe('toJSON()', () => {

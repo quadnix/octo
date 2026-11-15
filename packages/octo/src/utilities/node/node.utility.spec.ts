@@ -1,4 +1,4 @@
-import { createTestResources } from '../test-helpers/test-resources.js';
+import { TestResources } from '../test-helpers/test-resources.js';
 import { NodeUtility } from './node.utility.js';
 
 describe('NodeUtility UT', () => {
@@ -9,7 +9,7 @@ describe('NodeUtility UT', () => {
         '@octo/test-resource=resource-2': resource2,
         '@octo/test-resource=resource-3': resource3,
         '@octo/test-resource=resource-4': resource4,
-      } = await createTestResources([
+      } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
         {

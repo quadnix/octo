@@ -19,11 +19,11 @@ import { ModuleContainer } from '../src/modules/module.container.js';
 import { ImportService } from '../src/services/import/import.service.js';
 import { InputService } from '../src/services/input/input.service.js';
 import { ModelSerializationService } from '../src/services/serialization/model/model-serialization.service.js';
-import { create } from '../src/utilities/test-helpers/test-models.js';
-import { createAnchor, createOverlay, createTestOverlays } from '../src/utilities/test-helpers/test-overlays.js';
+import { TestModels } from '../src/utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../src/utilities/test-helpers/test-overlays.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 describe('App Serialization and Deserialization E2E Test', () => {
   let container: Container;
@@ -63,7 +63,7 @@ describe('App Serialization and Deserialization E2E Test', () => {
     const {
       account: [account1],
       app: [app],
-    } = create({
+    } = TestModels.create({
       account: ['aws,account1', 'aws,account2:-1', 'aws,account3:-2'],
       app: ['test-app'],
       deployment: ['v1'],
@@ -108,7 +108,7 @@ describe('App Serialization and Deserialization E2E Test', () => {
     account1.addAnchor(account1TestAnchor);
 
     // Add anchor - parent=model | location=overlay
-    const { '@octo/test-overlay=account1-overlay': account1Overlay } = await createTestOverlays([
+    const { '@octo/test-overlay=account1-overlay': account1Overlay } = await TestOverlays.createTestOverlays([
       { anchors: [account1TestAnchor], context: '@octo/test-overlay=account1-overlay' },
     ]);
 
@@ -117,7 +117,7 @@ describe('App Serialization and Deserialization E2E Test', () => {
     account1.addAnchor(account1OverlayTestAnchor);
 
     // Add anchor - parent=overlay | location=overlay
-    await createTestOverlays([
+    await TestOverlays.createTestOverlays([
       { anchors: [account1OverlayTestAnchor], context: '@octo/test-overlay=environment1-overlay' },
     ]);
 

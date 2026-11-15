@@ -135,6 +135,10 @@ export class InputService {
   }
 
   /**
+   * The resources a module's actions created. A resource belongs to its creator: only that module's
+   * actions find it here and only its tags apply, though another module may change it through the
+   * resource's own methods.
+   *
    * @internal
    */
   getModuleResources(moduleId: string): UnknownResource[] {

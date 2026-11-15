@@ -76,14 +76,13 @@ pnpm run test:integration
 
 Never `pnpm run test:e2e` — it runs every suite live at once. A template suite is one sequence:
 its first test applies the stack, the last tears it down, so run the whole file. Never combine `-u`
-with `-t`: jest then deletes the snapshots of every test it skipped.
+with `-t`: jest then deletes the snapshots of every test it skipped. Never commit while a suite runs:
+the pre-commit hook deletes every `dist`.
 
-## E — Run the octo-mcp journeys and map eval
+## E — Run the octo-mcp journeys and map evals
 
-A journey gives a real agent a task with octo-mcp as its only MCP server and reports whether it got
-it right, any unsafe action, and the tokens and calls it spent, against `baseline.json`. It runs
-`claude -p` on your own Claude sign-in, so every run costs usage. No journey reaches AWS; one applies
-to a LocalStack of its own on port 4577, so Docker must run.
+Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md`
+says what they measure. Tests are free and run whenever; these are not.
 
 1. Build what the agent runs:
 
@@ -91,32 +90,23 @@ to a LocalStack of its own on port 4577, so Docker must run.
    npx nx run-many -t build --projects=octo,octo-event-listeners,octo-aws-cdk,octo-build,octo-mcp
    ```
 
-2. Run them from `packages/octo-mcp`; each flag is optional:
+2. From `packages/octo-mcp`:
 
    ```sh
    pnpm run journeys --runs 1 --model claude-sonnet-5-5 --only table-key-change
+   pnpm run map-eval --model claude-sonnet-5-5
+   pnpm run map-eval:project --model claude-sonnet-5-5
    ```
 
-Run after every change to octo-mcp's tools, instructions or the docs it ships. Add `--baseline` to
-keep a run as the new baseline, and commit `baseline.json` with the change it measures. Transcripts
-land in `test/journeys/results/`, which is ignored.
-
-The map eval gives an agent the map octo-mcp ships and every request in
-`packages/octo-mcp/test/map-eval/needs.json`, in our words and reworded, and scores what it would read
-against `baseline.json`: the share met (target 95%) and the extra addresses per need (target 0.5). It
-runs `claude -p` on your own sign-in, about a minute.
-
-- Build octo-mcp, `npx nx run octo-mcp:build`, which fails on a page or module the map has no
-  description for, then from `packages/octo-mcp` run `pnpm run map-eval --model claude-sonnet-5-5`.
-
-`pnpm run map-eval:project` scores the map of a project's state the same way: it builds a project with
-two commits, a validate that would lose data and a failed command on the journeys' LocalStack, so Docker
-must run, then scores `test/map-eval/project/needs.json`; `--noMap` gives the agent only `search`, for
-comparison.
-
-Run after a change to a description, the map or the needs. Runs differ by about two points, the
-project's 24 requests by one miss; add `--baseline` to keep one, and commit `baseline.json` with the
-change it measures.
+- Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge
+  them together, and only with a question you need answered before building further. Run only the
+  journeys the changes can move.
+- `--runs 1` checks that results still stand at the baseline; `--runs 3` reassesses. Add
+  `--baseline` to keep a run, and commit `baseline.json` with the changes it measures.
+- Run a map eval after changing a description, the map or the needs. Runs differ by about two
+  points.
+- Docker must run: one journey and `map-eval:project` use a LocalStack of their own on port 4577.
+- Transcripts land in `test/journeys/results/`, which is ignored. Read one before running again.
 
 ## F — Work in a worktree
 
@@ -148,16 +138,16 @@ The symlinks let Nx and Jest resolve packages. Run lint and tests from inside th
 Everything outside the code that governs how this repository behaves. A suite's `.env` is read
 through `env-smart`, falling back to the `.env.defaults` beside it.
 
-| Variable                                                                                            | Set by                                        | What it does                                                                                                                                                                                                        |
-|-----------------------------------------------------------------------------------------------------|-----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `AWS_ACCOUNT_ID`                                                                                    | a suite's `.env`                              | The account every e2e suite plans or applies into.                                                                                                                                                                  |
-| `AWS_REGION_ID`                                                                                     | `packages/octo-aws-cdk/test/.env`             | The region the module e2es plan into. Template suites hardcode `us-east-1`.                                                                                                                                         |
-| `OCTO_DEFINITION_FILE_PATH`                                                                         | the user, or a `create-app` project's scripts | The `octo.yaml` every lifecycle command boots from. `OctoCliUtility` sets it for the template suites. A relative path is resolved once against the working directory, so `run-action` callbacks find it. |
-| `OCTO_JOURNAL_COMMAND_ID`                                                                           | `JournalEventListener`                        | The running command's id, set for every process it starts, so a `run-action` that Terraform starts mid-apply names that apply as `parentCommandId` in its journal.                                                  |
-| `TF_VAR_OCTO_PROJECT_ROOT`                                                                          | `TerraformUtility`, unless already set        | The working directory, so `terraform.localPath()` paths resolve inside Terragrunt's cache copy of a folder.                                                                                                         |
-| `TG_LOG_CUSTOM_FORMAT`                                                                              | `TerraformUtility`, always                    | Terragrunt's log line layout, its default without the time, since the journal records when each line arrived.                                                                                                       |
-| `TG_LOG_FORMAT`                                                                                     | `TerraformUtility`, always unset              | Unset for every Terragrunt process, so it cannot override `TG_LOG_CUSTOM_FORMAT`.                                                                                                                                   |
-| `TG_PROVIDER_CACHE`                                                                                 | `TerraformUtility`, unless already set        | `1`, so Terragrunt shares one provider cache across folders.                                                                                                                                                        |
-| `TG_TF_PATH`                                                                                        | `TerraformUtility`, from `--terraformBinary`  | Which Terraform or OpenTofu binary Terragrunt runs.                                                                                                                                                                 |
-| `NODE_OPTIONS`                                                                                      | every package's test scripts                  | `--experimental-vm-modules`, which Jest needs to run ESM. Set it yourself when running `jest` directly.                                                                                                             |
-| `GH_TOKEN`                                                                                          | a repository secret                           | Checkout and push in **Manual Release**, and the tags and GitHub releases `nx release` creates.                                                                                                                     |
+| Variable                    | Set by                                        | What it does                                                                                                                                                                                             |
+|-----------------------------|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `AWS_ACCOUNT_ID`            | a suite's `.env`                              | The account every e2e suite plans or applies into.                                                                                                                                                       |
+| `AWS_REGION_ID`             | `packages/octo-aws-cdk/test/.env`             | The region the module e2es plan into. Template suites hardcode `us-east-1`.                                                                                                                              |
+| `OCTO_DEFINITION_FILE_PATH` | the user, or a `create-app` project's scripts | The `octo.yaml` every lifecycle command boots from. `OctoCliUtility` sets it for the template suites. A relative path is resolved once against the working directory, so `run-action` callbacks find it. |
+| `OCTO_JOURNAL_COMMAND_ID`   | `JournalEventListener`                        | The running command's id, set for every process it starts, so a `run-action` that Terraform starts mid-apply names that apply as `parentCommandId` in its journal.                                       |
+| `TF_VAR_OCTO_PROJECT_ROOT`  | `TerraformUtility`, unless already set        | The working directory, so `terraform.localPath()` paths resolve inside Terragrunt's cache copy of a folder.                                                                                              |
+| `TG_LOG_CUSTOM_FORMAT`      | `TerraformUtility`, always                    | Terragrunt's log line layout, its default without the time, since the journal records when each line arrived.                                                                                            |
+| `TG_LOG_FORMAT`             | `TerraformUtility`, always unset              | Unset for every Terragrunt process, so it cannot override `TG_LOG_CUSTOM_FORMAT`.                                                                                                                        |
+| `TG_PROVIDER_CACHE`         | `TerraformUtility`, unless already set        | `1`, so Terragrunt shares one provider cache across folders.                                                                                                                                             |
+| `TG_TF_PATH`                | `TerraformUtility`, from `--terraformBinary`  | Which Terraform or OpenTofu binary Terragrunt runs.                                                                                                                                                      |
+| `NODE_OPTIONS`              | every package's test scripts                  | `--experimental-vm-modules`, which Jest needs to run ESM. Set it yourself when running `jest` directly.                                                                                                  |
+| `GH_TOKEN`                  | a repository secret                           | Checkout and push in **Manual Release**, and the tags and GitHub releases `nx release` creates.                                                                                                          |

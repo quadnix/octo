@@ -4,7 +4,7 @@ import { App } from '../../models/app/app.model.js';
 import { StateManagementService } from '../../services/state-management/state-management.service.js';
 import { TestStateProvider } from '../../services/state-management/test.state-provider.js';
 import { TransactionService } from '../../services/transaction/transaction.service.js';
-import { attributeToModule } from '../../utilities/test-helpers/test-models.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
 import { Container } from '../container/container.js';
 
 describe('CommitHook UT', () => {
@@ -38,7 +38,7 @@ describe('CommitHook UT', () => {
       preCommitHooks: [{ handle: preCommitHookMock as any }],
     });
     const app = new App('test-app');
-    await attributeToModule([app]);
+    await TestModels.attributeToModule([app]);
     const stateManagementService = await Container.getInstance().get(StateManagementService);
     const { lockId } = await stateManagementService.lockApp();
     await octo.commit(app, { lockId, outputs: new Map() });

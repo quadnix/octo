@@ -1,12 +1,12 @@
 import { TestContainer } from '../functions/container/test-container.js';
 import type { ANode } from '../functions/node/node.abstract.js';
 import { App } from '../models/app/app.model.js';
-import { create } from '../utilities/test-helpers/test-models.js';
-import { createAnchor, createOverlay, createTestOverlays } from '../utilities/test-helpers/test-overlays.js';
+import { TestModels } from '../utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { AOverlay } from './overlay.abstract.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 describe('Overlay UT', () => {
   beforeEach(async () => {
@@ -20,11 +20,11 @@ describe('Overlay UT', () => {
   it('should set context', async () => {
     const {
       app: [app],
-    } = create({ app: ['test'] });
+    } = TestModels.create({ app: ['test'] });
     const anchor1 = new TestAnchor('anchor-1', {}, app);
     app.addAnchor(anchor1);
 
-    const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+    const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
       { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
     ]);
 
@@ -35,7 +35,7 @@ describe('Overlay UT', () => {
     it('should throw error when parent field cannot be determined', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
@@ -44,7 +44,7 @@ describe('Overlay UT', () => {
       (app.constructor as typeof ANode)['NODE_NAME'] = 'unknown';
 
       await expect(async () => {
-        await createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
+        await TestOverlays.createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
       }).rejects.toMatchInlineSnapshot(`[Error: Cannot derive anchor parent field!]`);
 
       // Reset app NODE_NAME
@@ -55,11 +55,11 @@ describe('Overlay UT', () => {
     it('should throw error creating duplicate anchors', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
       expect(overlay1.getAnchors()).toHaveLength(1);
@@ -72,11 +72,11 @@ describe('Overlay UT', () => {
     it('should create dependency between overlay and anchor parents', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -130,11 +130,11 @@ describe('Overlay UT', () => {
     it('should produce an add diff for an anchor', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -152,7 +152,7 @@ describe('Overlay UT', () => {
     });
 
     it('should not produce any diff for properties', async () => {
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [], context: '@octo/test-overlay=overlay-1' },
       ]);
       overlay1.properties.key1 = 'value1';
@@ -166,11 +166,11 @@ describe('Overlay UT', () => {
     it('should return an anchor', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
       expect(overlay1.getAnchor('anchor-1', app)).toBe(anchor1);
@@ -181,11 +181,11 @@ describe('Overlay UT', () => {
     it('should return the anchor index', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
       expect(overlay1.getAnchorIndex('anchor-1', app)).toBeGreaterThan(-1);
@@ -196,13 +196,13 @@ describe('Overlay UT', () => {
     it('should not remove an anchor that is not in the overlay', async () => {
       const {
         app: [app],
-      } = create({ app: ['test1'] });
+      } = TestModels.create({ app: ['test1'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -216,11 +216,11 @@ describe('Overlay UT', () => {
     it('should remove dependency between overlay and anchor parents', async () => {
       const {
         app: [app],
-      } = create({ app: ['test1'] });
+      } = TestModels.create({ app: ['test1'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -236,13 +236,13 @@ describe('Overlay UT', () => {
     it('should keep the dependency with parent while another anchor shares that parent', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -265,13 +265,13 @@ describe('Overlay UT', () => {
     it('should remove all anchors with parent dependencies', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -287,7 +287,7 @@ describe('Overlay UT', () => {
 
   describe('synth()', () => {
     it('should be able to synth an empty overlay', async () => {
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -303,13 +303,13 @@ describe('Overlay UT', () => {
     it('should be able to synth with anchors', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' },
       ]);
       overlay1.properties['key1'] = 'value1';
@@ -347,13 +347,13 @@ describe('Overlay UT', () => {
     it('should throw error while unSynth if anchor not found', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' },
       ]);
       overlay1.properties['key1'] = 'value1';
@@ -375,13 +375,13 @@ describe('Overlay UT', () => {
     it('should be able to unSynth with anchors', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' },
       ]);
       overlay1.properties['key1'] = 'value1';

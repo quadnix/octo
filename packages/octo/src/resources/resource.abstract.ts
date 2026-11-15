@@ -123,7 +123,8 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
   }
 
   /**
-   * Constructs resources in the given scope.
+   * Constructs resources in the given scope. Wrap only a synchronous `new`, never an `await`: another
+   * construction running meanwhile would take this scope.
    *
    * @internal
    */
@@ -139,7 +140,8 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
 
   /**
    * Runs a model action, so every resource it constructs is created in the given scope.
-   * Model actions run one at a time, which is what makes the scope safe to hold statically.
+   * Model actions run one at a time, which is what makes the scope safe to hold statically; two at
+   * once would give the first one's resources the second one's scope, and so the wrong `resourceId`.
    *
    * @internal
    */

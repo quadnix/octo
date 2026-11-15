@@ -10,15 +10,15 @@ import { Service } from '../../../models/service/service.model.js';
 import { Subnet } from '../../../models/subnet/subnet.model.js';
 import { TestModuleContainer } from '../../../modules/test-module.container.js';
 import { OverlayDataRepository } from '../../../overlays/overlay-data.repository.js';
-import { commit, create } from '../../../utilities/test-helpers/test-models.js';
-import { TEST_MODULE_ID, createAppModule, runModule } from '../../../utilities/test-helpers/test-modules.js';
-import { createAnchor, createOverlay, createTestOverlays } from '../../../utilities/test-helpers/test-overlays.js';
+import { TestModels } from '../../../utilities/test-helpers/test-models.js';
+import { TEST_MODULE_ID, TestModules } from '../../../utilities/test-helpers/test-modules.js';
+import { TestOverlays } from '../../../utilities/test-helpers/test-overlays.js';
 import { ImportService } from '../../import/import.service.js';
 import { TestStateProvider } from '../../state-management/test.state-provider.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
-const TestAppModule = createAppModule().setClassName('TestAppModule');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
+const TestAppModule = TestModules.createAppModule().setClassName('TestAppModule');
 import { ModelSerializationService } from './model-serialization.service.js';
 
 describe('Model Serialization Service UT', () => {
@@ -97,7 +97,7 @@ describe('Model Serialization Service UT', () => {
         app: [app],
       } = await testModuleContainer.createTestModels(TEST_MODULE_ID, { account: ['aws,account'], app: ['test-app'] });
 
-      const app_1 = await commit(app);
+      const app_1 = await TestModels.commit(app);
 
       expect(app_1.name).toBe('test-app');
     });
@@ -107,7 +107,7 @@ describe('Model Serialization Service UT', () => {
         app: [app],
       } = await testModuleContainer.createTestModels(TEST_MODULE_ID, { app: ['test-app'] });
 
-      const app_1 = await commit(app);
+      const app_1 = await TestModels.commit(app);
 
       expect(app_1.name).toBe('test-app');
     });
@@ -121,7 +121,7 @@ describe('Model Serialization Service UT', () => {
         region: ['region'],
       });
 
-      const region_1 = await commit(region);
+      const region_1 = await TestModels.commit(region);
 
       expect(region_1.regionId).toBe('region');
     });
@@ -141,7 +141,7 @@ describe('Model Serialization Service UT', () => {
       });
       await testModuleContainer.createTestModels('public-subnet-module', { region: [region], subnet: ['public'] });
 
-      const app_1 = await commit(app);
+      const app_1 = await TestModels.commit(app);
 
       const previousDependencies = (await service.serialize(app_1)).dependencies.sort((a, b) =>
         a.from + a.to > b.from + b.to ? 1 : b.from + b.to > a.from + a.to ? -1 : 0,
@@ -159,14 +159,14 @@ describe('Model Serialization Service UT', () => {
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
       const anchor2 = new TestAnchor('anchor-2', {}, overlay1);
       app.addAnchor(anchor2);
 
-      const app_1 = await commit(app);
+      const app_1 = await TestModels.commit(app);
 
       expect(app_1.getAnchors().map((a) => a.anchorId)).toEqual(['anchor-1', 'anchor-2']);
       expect(app_1.getAnchor('anchor-1')!.getParent().getContext()).toBe(app_1.getContext());
@@ -184,9 +184,9 @@ describe('Model Serialization Service UT', () => {
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      await createTestOverlays([{ anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' }]);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' }]);
 
-      const app_1 = await commit(app);
+      const app_1 = await TestModels.commit(app);
       expect(overlayDataRepository['newOverlays']).toHaveLength(1);
 
       const overlay1_1 = overlayDataRepository['newOverlays'][0];
@@ -217,13 +217,13 @@ describe('Model Serialization Service UT', () => {
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      await createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
 
       // Before commit the overlay has reference to the app, and the app has no region children.
       expect(overlayDataRepository['newOverlays'][0].getAnchors()[0].getParent().getChildren()['region']).toBe(
         undefined,
       );
-      await commit(app);
+      await TestModels.commit(app);
 
       // Modify the new app.
       account.addRegion(new Region('region-1'));
@@ -240,7 +240,7 @@ describe('Model Serialization Service UT', () => {
     it('should throw error when a model is not associated with any module', async () => {
       const {
         app: [app],
-      } = create({ app: ['test-app'] });
+      } = TestModels.create({ app: ['test-app'] });
 
       const service = await container.get(ModelSerializationService);
 
@@ -335,7 +335,7 @@ describe('Model Serialization Service UT', () => {
       const anchor2 = new TestAnchor('anchor-2', {}, app);
       app.addAnchor(anchor2);
 
-      await createTestOverlays([{ anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' }]);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor1, anchor2], context: '@octo/test-overlay=overlay-1' }]);
 
       const service = await container.get(ModelSerializationService);
 
@@ -349,7 +349,7 @@ describe('Model Serialization Service UT', () => {
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -371,7 +371,7 @@ describe('Model Serialization Service UT', () => {
       app.addAnchor(anchor2);
 
       const { '@octo/test-overlay=overlay-1': overlay1, '@octo/test-overlay=overlay-2': overlay2 } =
-        await createTestOverlays([
+        await TestOverlays.createTestOverlays([
           { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
           { anchors: [anchor2], context: '@octo/test-overlay=overlay-2' },
         ]);
@@ -384,7 +384,7 @@ describe('Model Serialization Service UT', () => {
     });
 
     it('should serialize every module that ran with the inputs it was given', async () => {
-      const { 'app-module.model.app': app } = await runModule<UnknownModule>(container, {
+      const { 'app-module.model.app': app } = await TestModules.runModule<UnknownModule>(container, {
         inputs: { name: 'test-app' },
         moduleId: 'app-module',
         type: TestAppModule,
@@ -398,7 +398,7 @@ describe('Model Serialization Service UT', () => {
     });
 
     it('should serialize every imported module beside the modules that ran', async () => {
-      const { 'app-module.model.app': app } = await runModule<UnknownModule>(container, {
+      const { 'app-module.model.app': app } = await TestModules.runModule<UnknownModule>(container, {
         inputs: { name: 'test-app' },
         moduleId: 'app-module',
         type: TestAppModule,
@@ -422,13 +422,13 @@ describe('Model Serialization Service UT', () => {
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay1 } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay1 } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
       // An anchor parented by an overlay, and held by an overlay rather than by a model.
       const anchor2 = new TestAnchor('anchor-2', {}, overlay1);
-      await createTestOverlays([{ anchors: [anchor2], context: '@octo/test-overlay=overlay-2' }]);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor2], context: '@octo/test-overlay=overlay-2' }]);
 
       const service = await container.get(ModelSerializationService);
 

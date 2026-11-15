@@ -24,7 +24,9 @@ export interface OctoDefinition {
 }
 
 /**
- * Drives a template through the `octo` CLI and its `octo.yaml`, the way a user does.
+ * Drives a template through the `octo` CLI and its `octo.yaml`, the way a user does. A suite asserts
+ * on what `validate` printed, through {@link ValidateReportUtility.parse}, and a case changes one input
+ * through {@link OctoCliUtility.writeDefinition}.
  *
  * The CLI's own bin directory is prepended to `PATH`, because terraform shells back out to
  * `octo run-action` and `octo get-response` by bare name.

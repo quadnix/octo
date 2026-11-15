@@ -270,7 +270,7 @@ has every step.
 The lock you tried to resume is not held. Somebody already finished that run; `octo generate` picks
 up what it left.
 
-**`App state moved since it was last refreshed! Run "octo generate" again.`**
+**`App state moved since it was last refreshed! Run "octo generate" again!`**
 
 `RemoteStateProvider` only. Another run finished after your `generate`, so the Terraform you
 generated was planned against a state that is no longer the newest. The lock was released again

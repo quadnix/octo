@@ -1,10 +1,8 @@
 # octo-docs
 
 The source of the documentation site at [octo.quadnix.com](https://octo.quadnix.com/), built with
-Docusaurus 3. Pages follow `docs/DOCUMENTATION-STANDARDS.md` at the repository root. Nothing in this
-repository deploys it.
-
-This app manages its own dependencies.
+Docusaurus 3. Pages follow `docs/DOCUMENTATION-STANDARDS.md`. This app manages its own dependencies,
+and nothing in this repository deploys it.
 
 ---
 
@@ -17,7 +15,7 @@ pnpm run start
 
 ## B — Build the API reference
 
-The API pages are generated from the packages' JSDoc by the ported `typedoc-api` plugin, which needs
+The `typedoc-api` plugin generates the API pages from the packages' JSDoc, and needs
 `octo-aws-cdk`'s index files to exist while it runs:
 
 ```sh
@@ -32,15 +30,45 @@ pnpm run plugin:post-script
 1. Update the dependencies in `package.json`.
 2. Re-swizzle the theme components; each one under `src/theme/*/index.tsx` names its own reference.
 
-## D — Ship the pages inside `octo-mcp`
+## D — Check a page before it is done
 
-`octo-mcp`'s `build` runs `utilities/write-mcp-docs.utility.ts`, which writes `dist/docs/knowledge.json`
-into the package: every page under `docs/` but `docs/contributions/`, and under `architectures/`, cut at
-each `##` and `###`; the API reference, read by TypeDoc from the entry points `docusaurus.config.ts`
-lists, one chunk per declaration and per documented member or schema input, an error class with the kinds of
-failure its `@throws` tags state. Each chunk carries the site address it is served at, so a page's own links
-are addresses the agent reads. It also writes the map an agent reads first: each sidebar category with its
-`link.description`, each page with its `description` frontmatter, and each module with the first paragraph of its
-JSDoc. The build fails on any of them without a description; lint refuses a module whose JSDoc names the model it
-implements instead of what it gives.
-The script's `SDK_ENTRY_POINTS` must match the plugin's packages.
+The hook and CI run `pnpm run check:docs-code` (every TypeScript block parses) and the secrets spec
+(no account number, credential or provider id). The rest is by hand:
+
+```sh
+# prose wraps at 100; code blocks and table rows excluded
+awk '/^```/{c=!c} !c && length>100 && $0 !~ /^\|/ {print FNR": "length}' <page>
+
+# em and en dashes, allowed only inside captured output
+grep -n '—\|–' <page>
+
+# banned phrases
+grep -nE "load-bearing|under the hood|leverage|seamless|it's worth noting|simply|just " <page>
+
+# no version of anything we publish
+grep -rnE '@quadnix/[a-z-]+[`"]? *@?~?\^?[0-9]+\.[0-9]+|pre-1\.0|written against' docs
+
+# no page-order references
+grep -rnE "next page|last page|previous page|next section|the book" docs
+
+# no absolute local paths; /home/you/ is the stand-in
+grep -rn '/Users/\|/home/\|/private/tmp\|/var/folders' docs | grep -v '/home/you/'
+
+# link text naming a page matches its title; read each hit, proper nouns over-report
+python3 - <<'EOF'
+import re, glob
+titles = {'/docs/' + f[5:-4]: re.search(r'^title:\s*(.+)$', open(f).read(), re.M).group(1).strip()
+          for f in glob.glob('docs/**/*.mdx', recursive=True)}
+for f in glob.glob('docs/**/*.mdx', recursive=True):
+    for m in re.finditer(r'\[([^\]]+)\]\((/docs/[a-z0-9/-]+)\)', open(f).read()):
+        text, want = ' '.join(m.group(1).split()), titles.get(m.group(2))
+        if want and text[0].isupper() and text.lower() != want.lower():
+            print(f, text, '->', want)
+EOF
+
+# the site compiles; then grep the built HTML for each anchor a page links to
+npx docusaurus build --out-dir <scratch>
+```
+
+A build does not prove a mermaid diagram parses: run `mermaid.parse(code)` under jsdom, importing
+`node_modules/mermaid/dist/mermaid.core.mjs`.

@@ -1,14 +1,14 @@
-import { create } from '../utilities/test-helpers/test-models.js';
-import { createAnchor } from '../utilities/test-helpers/test-overlays.js';
+import { TestModels } from '../utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { AAnchor } from './anchor.abstract.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
 
 describe('Anchor UT', () => {
   it('should throw error adding an anchor twice to the same parent', () => {
     const {
       app: [app],
-    } = create({ app: ['test'] });
+    } = TestModels.create({ app: ['test'] });
 
     expect(() => {
       const anchor1_0 = new TestAnchor('anchor-1', {}, app);
@@ -22,7 +22,7 @@ describe('Anchor UT', () => {
     it('should be able to synth an anchor', () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor = new TestAnchor('anchor-1', { key1: 'value-1' }, app);
 
       expect(anchor.synth()).toMatchInlineSnapshot(`
@@ -44,7 +44,7 @@ describe('Anchor UT', () => {
     it('should be able to unSynth an anchor', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor = new TestAnchor('anchor-1', { key1: 'value-1' }, app);
 
       const deserializedAnchor = await AAnchor.unSynth(TestAnchor, anchor.synth(), () => Promise.resolve(app));

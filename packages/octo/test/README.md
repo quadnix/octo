@@ -2,8 +2,8 @@
 
 Build fixtures through the shared framework, never by hand:
 
-- **`TestContainer`** — an isolated `Container` per test file. Create it in `beforeAll()`, reset it
-  in `afterAll()`, and override factories with mocks through it.
+- **`TestContainer`** — an isolated `Container` per test. Create it in `beforeEach()`, reset it in
+  `afterEach()`, and override factories with mocks through it.
 - **`TestModuleContainer`** — drives the real module lifecycle and mints model, overlay, resource
   and anchor mocks. Most tests go through here; consumers outside octo use it too.
 - **`test-helpers`** — the dynamic factories `TestModuleContainer` is built on.

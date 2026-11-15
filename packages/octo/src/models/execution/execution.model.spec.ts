@@ -1,6 +1,6 @@
 import { NodeType } from '../../app.type.js';
 import { getSchemaInstance } from '../../functions/schema/schema.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
 import type { AModel } from '../model.abstract.js';
 import { ExecutionSchema } from './execution.schema.js';
 
@@ -8,7 +8,7 @@ describe('Execution UT', () => {
   it('should set static members', () => {
     const {
       execution: [execution],
-    } = create({
+    } = TestModels.create({
       account: ['aws,account'],
       app: ['test'],
       deployment: ['v1'],
@@ -28,7 +28,7 @@ describe('Execution UT', () => {
   it('should set executionId', () => {
     const {
       execution: [execution],
-    } = create({
+    } = TestModels.create({
       account: ['aws,account'],
       app: ['test'],
       deployment: ['v1'],
@@ -46,7 +46,7 @@ describe('Execution UT', () => {
     it('should validate environmentVariables', async () => {
       const {
         execution: [execution],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         deployment: ['v1'],

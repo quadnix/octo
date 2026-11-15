@@ -4,8 +4,8 @@ import { TestContainer } from '../../functions/container/test-container.js';
 import { OverlayDataRepository } from '../../overlays/overlay-data.repository.js';
 import { ResourceDataRepository } from '../../resources/resource-data.repository.js';
 import { AResource } from '../../resources/resource.abstract.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
-import { createResource, createTestResources } from '../../utilities/test-helpers/test-resources.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { ImportService } from '../import/import.service.js';
 import { InputService } from './input.service.js';
 
@@ -41,7 +41,7 @@ describe('InputService UT', () => {
       const {
         account: [account1],
         app: [app1],
-      } = create({ account: ['aws,account'], app: ['test-app'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test-app'] });
       inputService.registerModel('testModule', app1);
       inputService.registerModel('testModule', account1);
 
@@ -51,7 +51,7 @@ describe('InputService UT', () => {
     it('should return the app model when registered under multiple module ids', () => {
       const {
         app: [app1],
-      } = create({ app: ['test-app'] });
+      } = TestModels.create({ app: ['test-app'] });
       inputService.registerModel('module1', app1);
       inputService.registerModel('module2', app1);
 
@@ -61,10 +61,10 @@ describe('InputService UT', () => {
     it('should throw when two distinct app models are registered', () => {
       const {
         app: [app1],
-      } = create({ app: ['test-app-1'] });
+      } = TestModels.create({ app: ['test-app-1'] });
       const {
         app: [app2],
-      } = create({ app: ['test-app-2'] });
+      } = TestModels.create({ app: ['test-app-2'] });
       inputService.registerModel('module1', app1);
       inputService.registerModel('module2', app2);
 
@@ -88,10 +88,10 @@ describe('InputService UT', () => {
     it('should throw when another model of the same context is registered', () => {
       const {
         app: [app1],
-      } = create({ app: ['test-app'] });
+      } = TestModels.create({ app: ['test-app'] });
       const {
         app: [app2],
-      } = create({ app: ['test-app'] });
+      } = TestModels.create({ app: ['test-app'] });
       inputService.registerModel('module1', app1);
 
       expect(() => inputService.registerModel('module2', app2)).toThrow(
@@ -102,7 +102,7 @@ describe('InputService UT', () => {
     it('should register one model under two modules', () => {
       const {
         app: [app],
-      } = create({ app: ['test-app'] });
+      } = TestModels.create({ app: ['test-app'] });
       inputService.registerModel('module1', app);
       inputService.registerModel('module2', app);
 
@@ -112,7 +112,7 @@ describe('InputService UT', () => {
     it('should serve an account through the container by its id', async () => {
       const {
         account: [account],
-      } = create({ account: ['aws,123456789012'], app: ['test-app'] });
+      } = TestModels.create({ account: ['aws,123456789012'], app: ['test-app'] });
       inputService.registerModel('module1', account);
 
       await expect(container.get('Account', { metadata: { accountId: '123456789012' } })).resolves.toBe(account);
@@ -131,7 +131,7 @@ describe('InputService UT', () => {
     });
 
     it('should throw when a module creates two resources with one local resource id in two scopes', () => {
-      const TestResource = createResource('test-resource');
+      const TestResource = TestResources.createResource('test-resource');
       const resource1 = AResource.constructInScope(
         ['region=region-1,account=account,app=test'],
         () => new TestResource('sec-grp-web'),
@@ -148,7 +148,7 @@ describe('InputService UT', () => {
     });
 
     it('should register resources with one local resource id under two modules', () => {
-      const TestResource = createResource('test-resource');
+      const TestResource = TestResources.createResource('test-resource');
       const resource1 = AResource.constructInScope(
         ['region=region-1,account=account,app=test'],
         () => new TestResource('sec-grp-web'),
@@ -293,7 +293,7 @@ describe('InputService UT', () => {
       });
 
       it('should resolve a non-template tag', async () => {
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
         ]);
         inputService.registerModule('testModule', {} as UnknownModule);
@@ -314,7 +314,7 @@ describe('InputService UT', () => {
       });
 
       it('should resolve a template tag', async () => {
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
         ]);
         inputService.registerModule('testModule', {} as UnknownModule);

@@ -1,6 +1,6 @@
 import { NodeType } from '../../app.type.js';
 import { getSchemaInstance } from '../../functions/schema/schema.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
 import type { AModel } from '../model.abstract.js';
 import { Region } from '../region/region.model.js';
 import { Service } from './service.model.js';
@@ -10,7 +10,7 @@ describe('Service UT', () => {
   it('should set static members', () => {
     const {
       app: [app],
-    } = create({ app: ['test'] });
+    } = TestModels.create({ app: ['test'] });
     const service = new Service('table', [app], ServiceType.OTHER, 'test');
 
     expect((service.constructor as typeof AModel).NODE_NAME).toBe('service');
@@ -23,7 +23,7 @@ describe('Service UT', () => {
     it('should validate label', () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const service = new Service('table', [app], ServiceType.DATABASE, '$$');
 
       expect(() => {
@@ -34,7 +34,7 @@ describe('Service UT', () => {
     it('should validate type', () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const service = new Service('table', [app], 'unknown' as ServiceType, 'dynamodb');
 
       expect(() => {
@@ -59,7 +59,7 @@ describe('Service UT', () => {
     it('should throw error if a parent already has a service with the same ID', () => {
       const {
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'] });
       new Service('table', [region], ServiceType.OTHER, 'test');
 
       expect(() => {
@@ -70,7 +70,7 @@ describe('Service UT', () => {
     it('should allow the same ID under different parents', () => {
       const {
         region: [region1, region2],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region-1', 'region-2:-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1', 'region-2:-1'] });
       const service1 = new Service('table', [region1], ServiceType.OTHER, 'test');
       const service2 = new Service('table', [region2], ServiceType.OTHER, 'test');
 
@@ -80,7 +80,7 @@ describe('Service UT', () => {
     it('should attach under a region', () => {
       const {
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'] });
       const service = new Service('table', [region], ServiceType.OTHER, 'test');
 
       expect(service.getParents()['region'].map((d) => d.to)).toEqual([region]);
@@ -91,7 +91,7 @@ describe('Service UT', () => {
     it('should attach under two subnets', () => {
       const {
         subnet: [subnet1, subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         region: ['region'],
@@ -112,7 +112,7 @@ describe('Service UT', () => {
     it('should attach under another service', () => {
       const {
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'] });
       const zone = new Service('zone', [region], ServiceType.OTHER, 'test');
       const domain = new Service('domain', [zone], ServiceType.OTHER, 'test');
 
@@ -123,7 +123,7 @@ describe('Service UT', () => {
     it('should build the same context whatever order the parents are given in', () => {
       const {
         subnet: [subnet1, subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         region: ['region'],
@@ -131,7 +131,7 @@ describe('Service UT', () => {
       });
       const {
         subnet: [otherSubnet1, otherSubnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         region: ['region'],
@@ -147,7 +147,7 @@ describe('Service UT', () => {
     it('should not freeze the context before every parent is attached', () => {
       const {
         subnet: [subnet1, subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         region: ['region'],
@@ -167,7 +167,7 @@ describe('Service UT', () => {
     it('should synth parents in context order, with type and label', () => {
       const {
         subnet: [subnet1, subnet2],
-      } = create({
+      } = TestModels.create({
         account: ['aws,account'],
         app: ['test'],
         region: ['region'],

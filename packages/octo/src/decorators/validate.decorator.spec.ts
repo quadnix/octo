@@ -1,5 +1,5 @@
 import type { UnknownResource } from '../app.type.js';
-import { createTestResources } from '../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../utilities/test-helpers/test-resources.js';
 import { Validate } from './validate.decorator.js';
 
 class ValidationTest {
@@ -70,7 +70,7 @@ describe('Validate UT', () => {
   it('should validate a resource', async () => {
     const validationTest = new ValidationTest();
     const { '@octo/test-resource=resource-1': resource1, '@octo/unknown-resource=resource-2': resource2 } =
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { resourceContext: '@octo/unknown-resource=resource-2' },
       ]);

@@ -4,7 +4,7 @@ import type {
   ModeStartedEvent,
   ValidateModeCompletedEvent,
 } from '@quadnix/octo';
-import { buildReport } from './report.builder.js';
+import { ReportBuilder } from './report.builder.js';
 import type { OctoReport, RunObservation } from './report.model.js';
 
 /**
@@ -55,7 +55,7 @@ export class RunObserver {
     observation.terraformInMs = this.terraformInMs;
     this.terraformInMs = 0;
 
-    return buildReport(observation);
+    return ReportBuilder.buildReport(observation);
   }
 
   /**

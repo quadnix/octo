@@ -1,6 +1,6 @@
 import { NodeType } from '../../app.type.js';
 import { DependencyRelationship } from '../../functions/dependency/dependency.js';
-import { create } from '../../utilities/test-helpers/test-models.js';
+import { TestModels } from '../../utilities/test-helpers/test-models.js';
 import type { AModel } from '../model.abstract.js';
 import { ServerSchema } from './server.schema.js';
 
@@ -8,7 +8,7 @@ describe('Server UT', () => {
   it('should set static members', () => {
     const {
       server: [server],
-    } = create({ account: ['aws,account'], app: ['test'], server: ['backend'] });
+    } = TestModels.create({ account: ['aws,account'], app: ['test'], server: ['backend'] });
 
     expect((server.constructor as typeof AModel).NODE_NAME).toBe('server');
     expect((server.constructor as typeof AModel).NODE_PACKAGE).toBe('@octo');
@@ -19,7 +19,7 @@ describe('Server UT', () => {
   describe('schema validation', () => {
     it('should validate serverKey', async () => {
       expect(() => {
-        create({ account: ['aws,account'], app: ['test'], server: ['$$'] });
+        TestModels.create({ account: ['aws,account'], app: ['test'], server: ['$$'] });
       }).toThrow('Property "serverKey" in schema could not be validated!');
     });
   });
@@ -27,7 +27,12 @@ describe('Server UT', () => {
   describe('addDeployment()', () => {
     it('should throw error if duplicate deployment exist', () => {
       expect(() => {
-        create({ account: ['aws,account'], app: ['test'], deployment: ['v1', 'v1:-1'], server: ['backend'] });
+        TestModels.create({
+          account: ['aws,account'],
+          app: ['test'],
+          deployment: ['v1', 'v1:-1'],
+          server: ['backend'],
+        });
       }).toThrow('Deployment already exists!');
     });
 
@@ -35,7 +40,7 @@ describe('Server UT', () => {
       const {
         deployment: [deployment],
         server: [server],
-      } = create({ account: ['aws,account'], app: ['test'], deployment: ['v1'], server: ['backend'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], deployment: ['v1'], server: ['backend'] });
 
       expect(server.getDependencyIndex(deployment, DependencyRelationship.PARENT)).toBeGreaterThan(-1);
       expect(deployment.getDependencyIndex(server, DependencyRelationship.CHILD)).toBeGreaterThan(-1);

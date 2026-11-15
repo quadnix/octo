@@ -18,7 +18,7 @@ import { Octo } from '../main.js';
 import type { App } from '../models/app/app.model.js';
 import type { IModelAction } from '../models/model-action.interface.js';
 import { AModel } from '../models/model.abstract.js';
-import { applyModelTransaction } from '../modes/apply-transaction.js';
+import { ApplyTransaction } from '../modes/apply-transaction.js';
 import type { ValidateReport } from '../modes/validate.mode.js';
 import type { BaseAnchorSchema } from '../overlays/anchor.schema.js';
 import { OverlayDataRepository, type OverlayDataRepositoryFactory } from '../overlays/overlay-data.repository.js';
@@ -38,9 +38,9 @@ import { DiffUtility } from '../utilities/diff/diff.utility.js';
 import { HclUtility } from '../utilities/hcl/hcl.utility.js';
 import { TerraformUtility } from '../utilities/terraform/terraform.utility.js';
 import { TestAnchor } from '../utilities/test-helpers/test-classes.js';
-import { create } from '../utilities/test-helpers/test-models.js';
-import { createTestOverlays } from '../utilities/test-helpers/test-overlays.js';
-import { createResources, createTestResources } from '../utilities/test-helpers/test-resources.js';
+import { TestModels } from '../utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
+import { TestResources } from '../utilities/test-helpers/test-resources.js';
 import { AModule } from './module.abstract.js';
 import { ModuleContainer } from './module.container.js';
 
@@ -159,9 +159,9 @@ export class TestModuleContainer {
    */
   async createResources(
     moduleId: string,
-    args: Parameters<typeof createResources>[0],
-    options?: Parameters<typeof createResources>[1],
-  ): Promise<ReturnType<typeof createResources>> {
+    args: Parameters<typeof TestResources.createResources>[0],
+    options?: Parameters<typeof TestResources.createResources>[1],
+  ): Promise<ReturnType<typeof TestResources.createResources>> {
     const moduleContainer = await this.container.get(ModuleContainer);
 
     // Register new moduleId as instance of the universal module.
@@ -169,7 +169,7 @@ export class TestModuleContainer {
     // Immediately unload the universal module to ensure it does not run in apply().
     moduleContainer.unload(UniversalTestModule);
 
-    return createResources(args, { ...options, moduleId });
+    return TestResources.createResources(args, { ...options, moduleId });
   }
 
   /**
@@ -187,7 +187,10 @@ export class TestModuleContainer {
    * To seed models, as though the given module had produced them.
    * Each model gets a no-op action, so the models appear in a transaction without doing any work.
    */
-  async createTestModels(moduleId: string, args: Parameters<typeof create>[0]): Promise<ReturnType<typeof create>> {
+  async createTestModels(
+    moduleId: string,
+    args: Parameters<typeof TestModels.create>[0],
+  ): Promise<ReturnType<typeof TestModels.create>> {
     const container = this.container;
     const [inputService, moduleContainer, transactionService] = await Promise.all([
       container.get(InputService),
@@ -200,7 +203,7 @@ export class TestModuleContainer {
     // Immediately unload the universal module to ensure it does not run in apply().
     moduleContainer.unload(UniversalTestModule);
 
-    const result = create(args);
+    const result = TestModels.create(args);
     for (const models of Object.values(result)) {
       for (const model of models) {
         // Skip models that are already registered (a defined moduleId means it is known).
@@ -237,8 +240,8 @@ export class TestModuleContainer {
    */
   async createTestOverlays(
     moduleId: string,
-    args: Parameters<typeof createTestOverlays>[0],
-  ): Promise<ReturnType<typeof createTestOverlays>> {
+    args: Parameters<typeof TestOverlays.createTestOverlays>[0],
+  ): Promise<ReturnType<typeof TestOverlays.createTestOverlays>> {
     const moduleContainer = await this.container.get(ModuleContainer);
 
     // Register new moduleId as instance of the universal module.
@@ -259,7 +262,7 @@ export class TestModuleContainer {
       }
     }
 
-    return createTestOverlays(args, { moduleId });
+    return TestOverlays.createTestOverlays(args, { moduleId });
   }
 
   /**
@@ -268,9 +271,9 @@ export class TestModuleContainer {
    */
   async createTestResources<S extends BaseResourceSchema[]>(
     moduleId: string,
-    args: Parameters<typeof createTestResources<S>>[0],
-    options?: Parameters<typeof createTestResources>[1],
-  ): Promise<ReturnType<typeof createTestResources<S>>> {
+    args: Parameters<typeof TestResources.createTestResources<S>>[0],
+    options?: Parameters<typeof TestResources.createTestResources>[1],
+  ): Promise<ReturnType<typeof TestResources.createTestResources<S>>> {
     const moduleContainer = await this.container.get(ModuleContainer);
 
     // Register new moduleId as instance of the universal module.
@@ -292,7 +295,7 @@ export class TestModuleContainer {
       }
     }
 
-    return createTestResources(args, { ...options, moduleId });
+    return TestResources.createTestResources(args, { ...options, moduleId });
   }
 
   /**
@@ -512,7 +515,7 @@ export class TestModuleContainer {
     // builds the model transaction once and hands the same result to each mode. The previous run's
     // sweep is cleared first, as a new process would start without it.
     terraformService.resetTransactionState();
-    const transaction = await applyModelTransaction(app);
+    const transaction = await ApplyTransaction.applyModelTransaction(app);
 
     // Generate.
     const dir = outputDir ?? (await mkdtemp(join(tmpdir(), 'octo-hcl-')));

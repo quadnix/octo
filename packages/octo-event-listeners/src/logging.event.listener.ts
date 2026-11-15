@@ -54,7 +54,7 @@ import {
 import type { EventPayloads, JournalEntry } from './journal.event.listener.js';
 import { Logger, type LoggerOptions } from './logger/logger.factory.js';
 import { RunObserver } from './reporters/run.observer.js';
-import { renderReportText } from './reporters/text/text.reporter.js';
+import { TextReporter } from './reporters/text/text.reporter.js';
 import { JournalUtility } from './utilities/journal/journal.utility.js';
 import { EventWordingUtility, type WordingContext } from './utilities/wording/event-wording.utility.js';
 
@@ -329,7 +329,7 @@ export class LoggingEventListener {
   private reportRun(durationInMs: number, error?: string): void {
     const report = this.observer.finish({ durationInMs, error });
     if (report) {
-      this.logger.log.info(`\n${renderReportText(report)}\n`);
+      this.logger.log.info(`\n${TextReporter.renderReportText(report)}\n`);
     }
   }
 

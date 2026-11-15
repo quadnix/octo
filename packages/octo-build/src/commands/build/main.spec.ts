@@ -9,7 +9,7 @@ import { StreamManager } from './streams/stream-manager.js';
 jest.mock('./main.js');
 jest.mock('./streams/stream-manager.js');
 
-describe('Main Test', () => {
+describe('Main UT', () => {
   describe('runCommand()', () => {
     const args: IRunArguments = {
       buildFilePath: '',

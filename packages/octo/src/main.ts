@@ -24,11 +24,11 @@ import { Container } from './functions/container/container.js';
 import { DiffMetadata } from './functions/diff/diff-metadata.js';
 import { Account } from './models/account/account.model.js';
 import { App } from './models/app/app.model.js';
-import { type ModelTransactionResult, applyModelTransaction } from './modes/apply-transaction.js';
-import { type TerraformOutputs, commit as runCommit } from './modes/commit.mode.js';
-import { generate as runGenerate } from './modes/generate.mode.js';
-import { runAction as runRunAction } from './modes/run-action.mode.js';
-import { type TerraformPlan, validate as runValidate } from './modes/validate.mode.js';
+import { ApplyTransaction, type ModelTransactionResult } from './modes/apply-transaction.js';
+import { CommitMode, type TerraformOutputs } from './modes/commit.mode.js';
+import { GenerateMode } from './modes/generate.mode.js';
+import { RunActionMode } from './modes/run-action.mode.js';
+import { type TerraformPlan, ValidateMode } from './modes/validate.mode.js';
 import { ModuleContainer } from './modules/module.container.js';
 import { EventService } from './services/event/event.service.js';
 import { ImportReaderService, type ImportReaderServiceFactory } from './services/import/import-reader.service.js';
@@ -158,7 +158,7 @@ export class Octo {
     app: App,
     options: { lockId: string; outputs: Map<string, TerraformOutputs>; partial?: boolean },
     transaction?: ModelTransactionResult,
-  ): Promise<Pick<Awaited<ReturnType<typeof runCommit>>, 'emptiedModuleIds' | 'warnings'>> {
+  ): Promise<Pick<Awaited<ReturnType<typeof CommitMode.commit>>, 'emptiedModuleIds' | 'warnings'>> {
     // Checked before the mode starts, so a commit without the lock reads no state and writes none.
     if (!(await this.stateManagementService.isAppLocked(options.lockId))) {
       throw new TransactionError('App is not locked!');
@@ -170,7 +170,7 @@ export class Octo {
       );
 
       // Build the transaction unless a single-process driver already built it and passed it in.
-      const resolvedTransaction = transaction ?? (await applyModelTransaction(app));
+      const resolvedTransaction = transaction ?? (await ApplyTransaction.applyModelTransaction(app));
 
       // What each module's terraform state holds now, so the commit can tell what the apply changed.
       const terraformStateService = await Container.getInstance().get(TerraformStateService);
@@ -180,7 +180,7 @@ export class Octo {
       }
 
       const { addressDigestsByContext, externalResourceIds, modelTransaction, retainedMappings, ...completed } =
-        await runCommit({
+        await CommitMode.commit({
           ...options,
           addressDigests,
           previousFolders: userData.terraformFolders ?? [],
@@ -288,7 +288,7 @@ export class Octo {
     app: App,
     options: { outputDir: string },
     transaction?: ModelTransactionResult,
-  ): ReturnType<typeof runGenerate> {
+  ): ReturnType<typeof GenerateMode.generate> {
     return this.runMode('generate', app.name, async () => {
       // The previous folder records must be read before this run writes the new `models.json`, so a
       // module deleted from intent is caught on the generate right after its removal.
@@ -320,9 +320,9 @@ export class Octo {
       }
 
       // Build the transaction unless a single-process driver already built it and passed it in.
-      const resolvedTransaction = transaction ?? (await applyModelTransaction(app));
+      const resolvedTransaction = transaction ?? (await ApplyTransaction.applyModelTransaction(app));
       const previousFolderList = [...previousFolders.values()];
-      const resourceDiffs = await runGenerate({
+      const resourceDiffs = await GenerateMode.generate({
         ...options,
         previousFolders: previousFolderList,
         transaction: resolvedTransaction,
@@ -600,12 +600,12 @@ export class Octo {
   async runAction(
     app: App,
     options: { inputs?: Record<string, unknown>; resourceId: string },
-  ): ReturnType<typeof runRunAction> {
+  ): ReturnType<typeof RunActionMode.runAction> {
     return this.runMode(
       'run-action',
       app.name,
       async () => {
-        const result = await runRunAction(app, options);
+        const result = await RunActionMode.runAction(app, options);
         const { response: _response, ...completed } = result;
         this.eventService.emit(new RunActionModeCompletedEvent(undefined, completed));
         return result;
@@ -638,7 +638,7 @@ export class Octo {
     app: App,
     plans: { errors?: Map<string, string>; plans: Map<string, TerraformPlan> },
     transaction?: ModelTransactionResult,
-  ): ReturnType<typeof runValidate> {
+  ): ReturnType<typeof ValidateMode.validate> {
     return this.runMode('validate', app.name, async () => {
       const { userData } = await this.stateManagementService.getResourceState(
         this.stateManagementService.actualResourceStateFileName,
@@ -654,8 +654,8 @@ export class Octo {
       const externalResourceStateIds = await this.stateManagementService.listExternalResourceStateIds();
 
       // Build the transaction unless a single-process driver already built it and passed it in.
-      const resolvedTransaction = transaction ?? (await applyModelTransaction(app));
-      const report = await runValidate({
+      const resolvedTransaction = transaction ?? (await ApplyTransaction.applyModelTransaction(app));
+      const report = await ValidateMode.validate({
         externalResourceStateIds,
         persistedMappings,
         planErrors: plans.errors,

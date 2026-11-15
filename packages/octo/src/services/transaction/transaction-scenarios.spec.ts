@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import type { Container } from '../../functions/container/container.js';
 import { TestContainer } from '../../functions/container/test-container.js';
 import { TestResourceAction } from '../../utilities/test-helpers/test-classes.js';
-import { commitResources, createTestResources } from '../../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { TransactionService } from './transaction.service.js';
 
 describe('Transaction Scenarios UT', () => {
@@ -24,20 +24,20 @@ describe('Transaction Scenarios UT', () => {
     beforeEach(async () => {
       const transactionService = await container.get(TransactionService);
 
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
       const generator = transactionService.beginTransaction([]);
       await generator.next();
-      await commitResources({ skipAddActualResource: true });
+      await TestResources.commitResources({ skipAddActualResource: true });
     });
 
     describe('when no resources are modified', () => {
       it('should not produce any resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const generator = transactionService.beginTransaction([], {
@@ -53,7 +53,7 @@ describe('Transaction Scenarios UT', () => {
       it('should produce new resource changes on adding new resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -82,16 +82,16 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Create a change.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
         const generator1 = transactionService.beginTransaction([]);
         await generator1.next();
-        await commitResources({ skipAddActualResource: true });
+        await TestResources.commitResources({ skipAddActualResource: true });
 
         // Revert last change.
-        const { '@octo/test-resource=resource-2': resource2 } = await createTestResources([
+        const { '@octo/test-resource=resource-2': resource2 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -123,7 +123,7 @@ describe('Transaction Scenarios UT', () => {
 
       const transactionService = await container.get(TransactionService);
 
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
       ]);
       const generator = transactionService.beginTransaction([]);
@@ -131,7 +131,7 @@ describe('Transaction Scenarios UT', () => {
       try {
         await generator.next();
       } catch (error) {
-        await commitResources({ skipAddActualResource: true });
+        await TestResources.commitResources({ skipAddActualResource: true });
       }
     });
 
@@ -139,7 +139,7 @@ describe('Transaction Scenarios UT', () => {
       it('should only produce dirty resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const generator = transactionService.beginTransaction([], {
@@ -166,7 +166,7 @@ describe('Transaction Scenarios UT', () => {
       it('should produce new and dirty resource changes on adding new resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -200,7 +200,7 @@ describe('Transaction Scenarios UT', () => {
       it('should throw error on adding new resource with dependency on dirty resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -221,7 +221,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Modify resource-1 which is already a dirty resource.
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -273,7 +273,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Not creating resource-1 is equivalent to reverting the last change in this case.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
         const generator = transactionService.beginTransaction([], {
@@ -307,15 +307,15 @@ describe('Transaction Scenarios UT', () => {
       const transactionService = await container.get(TransactionService);
 
       // Add resource-1.
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
       ]);
       const generator1 = transactionService.beginTransaction([]);
       await generator1.next();
-      await commitResources({ skipAddActualResource: true });
+      await TestResources.commitResources({ skipAddActualResource: true });
 
       // Modify resource-1.
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['key1'] = 'value1';
@@ -324,7 +324,7 @@ describe('Transaction Scenarios UT', () => {
       try {
         await generator2.next();
       } catch (error) {
-        await commitResources({ skipAddActualResource: true });
+        await TestResources.commitResources({ skipAddActualResource: true });
       } finally {
         (universalResourceAction.handle as jest.Mock<() => Promise<void>>).mockReset();
       }
@@ -334,7 +334,7 @@ describe('Transaction Scenarios UT', () => {
       it('should only produce dirty resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         resource1.properties['key1'] = 'value1';
@@ -365,7 +365,7 @@ describe('Transaction Scenarios UT', () => {
       it('should produce new and dirty resource changes on adding new resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -403,7 +403,7 @@ describe('Transaction Scenarios UT', () => {
       it('should throw error on adding new resource with dependency on dirty resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           {
             parents: ['@octo/test-resource=resource-1'],
@@ -425,7 +425,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Modify resource-1 which is already a dirty resource.
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         resource1.properties['key1'] = 'value2';
@@ -456,7 +456,7 @@ describe('Transaction Scenarios UT', () => {
       it('should not produce any resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const generator = transactionService.beginTransaction([], {
@@ -473,7 +473,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Not creating resource-1 is equivalent to reverting the last change in this case.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -508,15 +508,15 @@ describe('Transaction Scenarios UT', () => {
       const transactionService = await container.get(TransactionService);
 
       // Add resource-1.
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
       ]);
       const generator1 = transactionService.beginTransaction([]);
       await generator1.next();
-      await commitResources({ skipAddActualResource: true });
+      await TestResources.commitResources({ skipAddActualResource: true });
 
       // Delete resource-1.
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.remove();
@@ -525,7 +525,7 @@ describe('Transaction Scenarios UT', () => {
       try {
         await generator2.next();
       } catch (error) {
-        await commitResources({ skipAddActualResource: true });
+        await TestResources.commitResources({ skipAddActualResource: true });
       }
     });
 
@@ -533,7 +533,7 @@ describe('Transaction Scenarios UT', () => {
       it('should only produce dirty resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         resource1.remove();
@@ -561,7 +561,7 @@ describe('Transaction Scenarios UT', () => {
       it('should produce new and dirty resource changes on adding new resource', async () => {
         const transactionService = await container.get(TransactionService);
 
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -597,7 +597,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-          await createTestResources([
+          await TestResources.createTestResources([
             { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
             { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
           ]);
@@ -616,7 +616,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Modify resource-1 which is already a dirty resource.
-        const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+        const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         resource1.properties['key1'] = 'value2';
@@ -647,7 +647,7 @@ describe('Transaction Scenarios UT', () => {
       it('should not produce any resource changes', async () => {
         const transactionService = await container.get(TransactionService);
 
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
         ]);
         const generator = transactionService.beginTransaction([], {
@@ -664,7 +664,7 @@ describe('Transaction Scenarios UT', () => {
         const transactionService = await container.get(TransactionService);
 
         // Not creating resource-1 is equivalent to reverting the last change in this case.
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-1' },
           { resourceActions: [universalResourceAction], resourceContext: '@octo/test-resource=resource-2' },
         ]);

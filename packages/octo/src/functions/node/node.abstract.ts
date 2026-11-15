@@ -351,7 +351,7 @@ export abstract class ANode<S, T> implements INode<S, T> {
       return undefined;
     }
     if (dependencies.length > 1) {
-      throw new NodeError('More than one children found! Use getChildren() instead.', this);
+      throw new NodeError('More than one children found! Use getChildren() instead!', this);
     }
     return dependencies[0].to;
   }

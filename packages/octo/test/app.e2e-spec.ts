@@ -1,5 +1,5 @@
 import type { UnknownModel } from '../src/app.type.js';
-import { attributeToModule, commit, create } from '../src/utilities/test-helpers/test-models.js';
+import { TestModels } from '../src/utilities/test-helpers/test-models.js';
 
 describe('App E2E Test', () => {
   it('should generate app diff', async () => {
@@ -7,7 +7,7 @@ describe('App E2E Test', () => {
     const {
       app: [app],
       environment: [environment],
-    } = create({
+    } = TestModels.create({
       account: ['aws,account'],
       app: ['test-app'],
       deployment: ['v1'],
@@ -21,9 +21,9 @@ describe('App E2E Test', () => {
       subnet: ['public'],
     });
     environment.environmentVariables.set('env', 'QA');
-    await attributeToModule(app.getBoundaryMembers() as UnknownModel[]);
+    await TestModels.attributeToModule(app.getBoundaryMembers() as UnknownModel[]);
 
-    await commit(app);
+    await TestModels.commit(app);
 
     const diffs = await app.diff();
     expect(diffs).toMatchSnapshot();

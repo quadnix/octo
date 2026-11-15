@@ -91,7 +91,8 @@ export interface OctoTerraformResourceScope<
   TResponse extends BaseResourceSchema['response'] = BaseResourceSchema['response'],
 > {
   /**
-   * Emits one `resource "<type>" "<name>"` block for this octo resource.
+   * Emits one `resource "<type>" "<name>"` block for this octo resource. Name it `this.resourceId`, or
+   * `${this.resourceId}_<suffix>` for a second block: octo moves state only for blocks named that way.
    * Multiple calls chain via `depends_on` in call order.
    * The provider alias is applied automatically when the resource was registered with a provider context.
    *
@@ -227,7 +228,8 @@ export interface TerraformModuleScope {
    *
    * The path renders relative to the octo project root and is joined to `var.OCTO_PROJECT_ROOT` at
    * plan time, so the generated folder holds the same text whichever machine wrote it. Terragrunt
-   * runs terraform from a copy of the folder, so a plain relative path would not resolve.
+   * runs terraform from a copy of the folder, so a plain relative path would not resolve. A resource
+   * pointing at a file renders it through this, never as an absolute path.
    */
   localPath(filePath: string): string;
 
@@ -1595,6 +1597,7 @@ export class TerraformService {
           }
         }
         lines.push(`${step}}`);
+        // Never allow `apply`: it would write the placeholders into live infrastructure.
         lines.push(`${step}mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]`);
         lines.push(`${step}mock_outputs_merge_strategy_with_state = "shallow"`);
       }

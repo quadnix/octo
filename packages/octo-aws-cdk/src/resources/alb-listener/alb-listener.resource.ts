@@ -359,7 +359,7 @@ export class AlbListener extends ATerraformResource<AlbListenerSchema, AlbListen
 
       // Before updating alb-listener must add alb-target-group.
       listenerToAlbTargetGroupDep.addBehavior('properties', DiffAction.UPDATE, 'resourceId', DiffAction.ADD);
-      // Before deleting alb-target-group must update  alb-listener.
+      // Before deleting alb-target-group must update alb-listener.
       albTargetGroupToListenerDep.addBehavior('resourceId', DiffAction.DELETE, 'properties', DiffAction.UPDATE);
     }
   }

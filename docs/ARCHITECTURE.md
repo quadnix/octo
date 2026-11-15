@@ -2,10 +2,6 @@
 
 The pieces this repository is made of, and how they fit together. What exists, not what is planned.
 
-`README.md` holds the commands. `CODING-STANDARDS.md` holds the rules. `OPEN-ITEMS.md` holds what is
-wrong and what is missing. What one package needs a maintainer to know before reading its code is in
-that package's `README.md`.
-
 ---
 
 ## The world this sits in
@@ -47,12 +43,11 @@ Nx controls `packages/` only; `apps/octo-docs` manages its own dependencies. Not
 
 ## The graph
 
-Everything in `octo` is a node in a graph, an edge between nodes, or a reaction to the graph
-changing.
-
 - **Models** are intent, in a fixed vocabulary of twelve: app, account, region, subnet, environment,
   server, deployment, execution, service, image, filesystem, pipeline. New intent composes these;
-  it does not add to them. A model may materialize nothing.
+  it does not add to them. A model may materialize nothing: a subnet is a division of a region, not
+  an AWS subnet. Components (a VPC, a certificate) and behaviors (a cold start) are never models.
+  Swapping one module family for another (Lambda for ECS) leaves the model graph unchanged.
 - **Overlays** are models that join other models — "this server reads that bucket". An overlay is a
   peer of what it joins, ordered after it, never its child.
 - **Anchors** are a model's public face: a small named set of properties other modules match on by
@@ -74,12 +69,8 @@ The model side is **pure ADD**: every run restates the whole desired graph as ad
 model action runs on every run. Comparison — and so UPDATE, REPLACE and DELETE — happens only in the
 resource graph, between what the model actions declared now and what was recorded.
 
-### Resource identity
-
-A module author names a resource with a `localResourceId`, unique among its siblings. Octo appends
-a hash of the resource's **scope** — where its creating model sits in the graph — to form the
-`resourceId`, unique across the app. The same stack built in two regions therefore yields distinct
-ids without the author naming the region. `packages/octo/README.md` holds the details.
+A resource's `resourceId` is its author's `localResourceId` plus a hash of its **scope**, where its
+creating model sits in the graph (`packages/octo/README.md`).
 
 ---
 
@@ -95,6 +86,13 @@ importing each other.
 - A resource belongs to the module whose action created it: one Terragrunt folder per module, and
   only that module's actions find it and tag it.
 - Hooks a module registers are global, keyed by action class name.
+
+### Other apps' graphs
+
+`extends` stands an app on a parent app's graph, and its state holds the parent too. `stores` reads
+other apps' graphs read-only, side by side: never planned, generated or committed. Either way a
+child never runs the parent's modules, and modules never know another graph is involved: they are
+passed models.
 
 ---
 
@@ -118,14 +116,9 @@ runs `octo run-action --resourceId=…`, and a `data "external"` that runs `octo
 Terraform therefore launches further octo processes mid-apply; each finds the modules through the
 definition file and the prior state through the state provider it names.
 
-`TestModuleContainer` runs all of this in one process for tests, deriving the model transaction once
-and handing it to every step.
-
 ---
 
 ## Terraform generation
-
-`TerraformService` collects what every resource renders and writes the folders.
 
 - **One folder per module.** A reference between two resources in one folder is an inline
   expression; across folders it becomes a variable, a Terragrunt `dependency`, and mock outputs so a
@@ -136,8 +129,7 @@ and handing it to every step.
 - **A renamed resource or folder moves its state.** When a `uniqueProperties` name survives an id
   change, generate writes `moved` blocks, and a folder change moves state between folders before
   Terraform runs.
-- **Generated Terraform is committed** and must name nothing machine-specific. The one account
-  number it carries by design is the provider alias, replaced by `accountName` where that matters.
+- **Generated Terraform is committed** and must name nothing machine-specific.
 
 ---
 
@@ -174,15 +166,16 @@ The Quadnix web app reads Octo's files through these two entry points.
 
 ## Testing
 
-| Kind  | File            | Where                           | Cost                                    |
-|-------|-----------------|---------------------------------|-----------------------------------------|
-| unit  | `*.spec.ts`     | every package; CI runs them     | free                                    |
-| integ | `*.ispec.ts`    | `octo`, `octo-templates`        | real Terraform, locally or LocalStack   |
-| e2e   | `*.e2e-spec.ts` | `octo-aws-cdk/test/modules`     | plans against real AWS, applies nothing |
-| e2e   | `*.e2e-spec.ts` | `octo-templates/src/<template>` | **creates real AWS resources**          |
+| Kind    | File            | Where                           | Cost                                    |
+|---------|-----------------|---------------------------------|-----------------------------------------|
+| unit    | `*.spec.ts`     | every package; CI runs them     | free                                    |
+| integ   | `*.ispec.ts`    | `octo`, `octo-templates`        | real Terraform, locally or LocalStack   |
+| e2e     | `*.e2e-spec.ts` | `octo-aws-cdk/test/modules`     | plans against real AWS, applies nothing |
+| e2e     | `*.e2e-spec.ts` | `octo-templates/src/<template>` | **creates real AWS resources**          |
+| journey | `*.journey.ts`  | `octo-mcp/test/journeys`        | a real agent through `claude -p`; usage |
 
 Every module test runs through `TestModuleContainer.runModules()`, whose `terraformTarget` is `skip`
-(unit), `plan`, or `apply`. Template suites that hold an external resource drive the real CLI
+(unit), `plan`, or `apply`. Template suites drive the real CLI through their `octo.yaml`
 instead. Packages import `octo` from `dist`, so a suite sees only what was built.
 
 ---

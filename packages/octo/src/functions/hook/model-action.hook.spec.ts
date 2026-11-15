@@ -6,13 +6,13 @@ import type { IModelAction } from '../../models/model-action.interface.js';
 import { TestModuleContainer } from '../../modules/test-module.container.js';
 import { TestStateProvider } from '../../services/state-management/test.state-provider.js';
 import { TransactionService } from '../../services/transaction/transaction.service.js';
-import { createAppModule, runModule } from '../../utilities/test-helpers/test-modules.js';
+import { TestModules } from '../../utilities/test-helpers/test-modules.js';
 import type { Container } from '../container/container.js';
 import { TestContainer } from '../container/test-container.js';
 import { DiffMetadata } from '../diff/diff-metadata.js';
 import { Diff, DiffAction } from '../diff/diff.js';
 
-const TestAppModule = createAppModule().setClassName('TestAppModule');
+const TestAppModule = TestModules.createAppModule().setClassName('TestAppModule');
 
 describe('ModelActionHook UT', () => {
   const universalModelAction: IModelAction<UnknownModule> = {
@@ -66,7 +66,7 @@ describe('ModelActionHook UT', () => {
       postModelActionHooks: [{ action: universalModelAction, handle: postModelActionHookMock as any }],
       preModelActionHooks: [{ action: universalModelAction, handle: preModelActionHookMock as any }],
     });
-    const { 'moduleId.model.app': app } = await runModule(container, {
+    const { 'moduleId.model.app': app } = await TestModules.runModule(container, {
       inputs: { name: 'app' },
       moduleId: 'moduleId',
       type: TestAppModule,

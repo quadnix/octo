@@ -2,11 +2,11 @@ import { jest } from '@jest/globals';
 import { OverlayDataRepository } from '../../overlays/overlay-data.repository.js';
 import { ModelSerializationService } from '../../services/serialization/model/model-serialization.service.js';
 import { ResourceSerializationService } from '../../services/serialization/resource/resource-serialization.service.js';
-import { createOverlay } from '../../utilities/test-helpers/test-overlays.js';
+import { TestOverlays } from '../../utilities/test-helpers/test-overlays.js';
 import type { Container } from './container.js';
 import { TestContainer } from './test-container.js';
 
-const TestOverlay = createOverlay('test-overlay').setClassName('TestOverlay');
+const TestOverlay = TestOverlays.createOverlay('test-overlay').setClassName('TestOverlay');
 
 describe('TestContainer UT', () => {
   describe('bootstrap()', () => {

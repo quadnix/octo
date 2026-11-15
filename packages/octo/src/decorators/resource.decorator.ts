@@ -68,12 +68,16 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * @param schema - The schema of the resource.
  * @param options - Optional settings of the resource.
  * `destroyLosesData` marks the resource as holding data that is lost when it is destroyed. Validate,
- * and apply's check for destroys, add a message to each destroy of it, whatever the cause.
+ * and apply's check for destroys, add a message to each destroy of it, whatever the cause. Set it on a
+ * resource holding data octo cannot put back, such as rows, objects or images; not on content octo
+ * rewrites every apply, nor on a loss that breaks loudly.
  *
- * `uniqueProperties` lists the names the cloud requires unique, one entry per name.
+ * `uniqueProperties` lists the names the cloud requires unique, one entry per name: every one the
+ * provider's documentation says it keeps unique.
  * - `path` is a dot path through the resource's properties, with `[]` after a key holding an array.
  *   A resource with no value at `path` is not checked.
- * - `within` names the properties whose values form the name's domain. A resource missing one is refused.
+ * - `within` names the properties whose values form the name's domain, as the provider's documentation
+ *   states it. A resource missing one is refused.
  *   An empty `within` makes the name unique across the app.
  *
  * Only resources of one class are compared with each other, and a class declaring no names is not checked.

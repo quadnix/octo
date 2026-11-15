@@ -15,7 +15,7 @@ describe('Logger UT', () => {
   });
 
   describe('shared()', () => {
-    it('applies options to a logger that was already built without them', () => {
+    it('should apply options to a logger that was already built without them', () => {
       // What EventService does on the first event dispatch, before octo.initialize() has run:
       // a no-argument factory call, which builds the logger with defaults.
       const early = Logger.shared();
@@ -29,13 +29,13 @@ describe('Logger UT', () => {
       expect(pinoLevelOf(early)).toBe('debug');
     });
 
-    it('keeps the running configuration when called without options', () => {
+    it('should keep the running configuration when called without options', () => {
       Logger.shared({ level: 'debug' });
 
       expect(pinoLevelOf(Logger.shared())).toBe('debug');
     });
 
-    it('does not rebuild when the options have not changed', () => {
+    it('should not rebuild when the options have not changed', () => {
       const logger = Logger.shared({ level: 'debug' });
       const log = logger.log;
 

@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
-import { commitResources, createTestResources } from '../utilities/test-helpers/test-resources.js';
+import { TestResources } from '../utilities/test-helpers/test-resources.js';
 import { ResourceDataRepository } from './resource-data.repository.js';
 
 describe('ResourceDataRepository UT', () => {
@@ -21,7 +21,7 @@ describe('ResourceDataRepository UT', () => {
     it('should produce an add diff', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
 
       const diffs = await resourceDataRepository.diff();
       expect(diffs).toMatchInlineSnapshot(`
@@ -39,7 +39,7 @@ describe('ResourceDataRepository UT', () => {
     it('should produce an add diff of a resource associated with another resource', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([
+      await TestResources.createTestResources([
         {
           resourceContext: '@octo/test-resource=resource-1',
         },
@@ -71,11 +71,11 @@ describe('ResourceDataRepository UT', () => {
     it('should produce a delete diff', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
 
-      await commitResources();
+      await TestResources.commitResources();
 
       resourceDataRepository.removeNewResource(resource1);
 
@@ -95,9 +95,9 @@ describe('ResourceDataRepository UT', () => {
     it('should produce an update diff using resource diff()', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
-      await commitResources();
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.commitResources();
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
 
       const resource1 = resourceDataRepository.getNewResourceByContext('@octo/test-resource=resource-1');
       const diffOverrideSpy = jest.spyOn(resource1!, 'diff');
@@ -113,8 +113,8 @@ describe('ResourceDataRepository UT', () => {
     it('should drop a resource that left intent', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
-      await commitResources();
+      await TestResources.createTestResources([{ resourceContext: '@octo/test-resource=resource-1' }]);
+      await TestResources.commitResources();
 
       resourceDataRepository.syncActualToNew();
 
@@ -124,11 +124,11 @@ describe('ResourceDataRepository UT', () => {
     it('should retain a resource, and the parents it deserializes with, in both graphs', async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
       ]);
-      await commitResources();
+      await TestResources.commitResources();
 
       resourceDataRepository.syncActualToNew(new Set(), new Set(['@octo/test-resource=resource-2']));
 
@@ -144,11 +144,11 @@ describe('ResourceDataRepository UT', () => {
     it("should keep a resource standing on another app's resource, which neither graph holds", async () => {
       const resourceDataRepository = await container.get(ResourceDataRepository);
 
-      await createTestResources([
+      await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
         { parents: ['@octo/test-resource=resource-1'], resourceContext: '@octo/test-resource=resource-2' },
       ]);
-      await commitResources();
+      await TestResources.commitResources();
       // The next run declares resource-2 again; resource-1 is another app's, which this state only copies.
       resourceDataRepository.addNewResource(
         resourceDataRepository.getActualResourceByContext('@octo/test-resource=resource-2')!,

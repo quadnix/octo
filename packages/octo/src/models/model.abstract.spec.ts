@@ -6,15 +6,15 @@ import { Schema } from '../functions/schema/schema.js';
 import { BaseResourceSchema } from '../resources/resource.schema.js';
 import { InputService } from '../services/input/input.service.js';
 import { SchemaTranslationService } from '../services/schema-translation/schema-translation.service.js';
-import { create } from '../utilities/test-helpers/test-models.js';
-import { createAnchor, createTestOverlays } from '../utilities/test-helpers/test-overlays.js';
-import { createTestResources } from '../utilities/test-helpers/test-resources.js';
+import { TestModels } from '../utilities/test-helpers/test-models.js';
+import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
+import { TestResources } from '../utilities/test-helpers/test-resources.js';
 import { Account } from './account/account.model.js';
 import { AccountType } from './account/account.schema.js';
 import { App } from './app/app.model.js';
 import { Region } from './region/region.model.js';
 
-const TestAnchor = createAnchor().setClassName('TestAnchor');
+const TestAnchor = TestOverlays.createAnchor().setClassName('TestAnchor');
 
 describe('Model UT', () => {
   let container: Container;
@@ -49,7 +49,7 @@ describe('Model UT', () => {
     it('should derive the field of an app that has no children', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
 
       expect(app.deriveDependencyField()).toBe('name');
     });
@@ -57,11 +57,11 @@ describe('Model UT', () => {
     it('should derive the field of an app that only has sibling edges', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      await createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
 
       expect(app.deriveDependencyField()).toBe('name');
     });
@@ -69,7 +69,7 @@ describe('Model UT', () => {
     it('should derive the field of an app that has children', async () => {
       const {
         app: [app],
-      } = create({ account: ['aws,account'], app: ['test'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'] });
 
       expect(app.deriveDependencyField()).toBe('name');
     });
@@ -77,7 +77,7 @@ describe('Model UT', () => {
     it('should derive the field of a model from the edge to its parent', async () => {
       const {
         region: [region],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'] });
 
       expect(region.deriveDependencyField()).toBe('regionId');
     });
@@ -95,7 +95,7 @@ describe('Model UT', () => {
       const {
         account: [account],
         region: [otherRegion],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['other-region'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['other-region'] });
       const region = new Region('region');
       region.addRelationship(otherRegion);
       account.addRegion(region);
@@ -106,10 +106,10 @@ describe('Model UT', () => {
     it('should derive the field of a service with several parents', async () => {
       const {
         region: [region1, region2],
-      } = create({ account: ['aws,account'], app: ['test'], region: ['region-1', 'region-2:-1'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1', 'region-2:-1'] });
       const {
         service: [service],
-      } = create({ service: [['service', {}, [region1, region2]]] });
+      } = TestModels.create({ service: [['service', {}, [region1, region2]]] });
 
       expect(service.deriveDependencyField()).toBe('serviceId');
     });
@@ -117,11 +117,11 @@ describe('Model UT', () => {
     it('should derive the field of an overlay', async () => {
       const {
         app: [app],
-      } = create({ app: ['test'] });
+      } = TestModels.create({ app: ['test'] });
       const anchor1 = new TestAnchor('anchor-1', {}, app);
       app.addAnchor(anchor1);
 
-      const { '@octo/test-overlay=overlay-1': overlay } = await createTestOverlays([
+      const { '@octo/test-overlay=overlay-1': overlay } = await TestOverlays.createTestOverlays([
         { anchors: [anchor1], context: '@octo/test-overlay=overlay-1' },
       ]);
 
@@ -142,7 +142,7 @@ describe('Model UT', () => {
     it('should return empty array if no matching models found', async () => {
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const models = await app.getModelsMatchingSchema(FromSchema);
 
       expect(models.length).toBe(0);
@@ -151,7 +151,7 @@ describe('Model UT', () => {
     it('should return matching models without translation', async () => {
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const models = await app.getModelsMatchingSchema(ToSchema);
 
       expect(models.length).toBe(1);
@@ -162,7 +162,7 @@ describe('Model UT', () => {
       const {
         account: [account],
         app: [, app2],
-      } = create({ account: ['aws,account'], app: ['app1', 'app2'] });
+      } = TestModels.create({ account: ['aws,account'], app: ['app1', 'app2'] });
       account.addRelationship(app2);
       const models = await account.getModelsMatchingSchema(ToSchema);
 
@@ -181,7 +181,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const models = await app.getModelsMatchingSchema(FromSchema);
 
       expect(models.length).toBe(1);
@@ -198,7 +198,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const models = await app.getModelsMatchingSchema(FromSchema, [{ key: 'appName', value: 'non-existent' }]);
 
       expect(models.length).toBe(0);
@@ -214,7 +214,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const models = await app.getModelsMatchingSchema(FromSchema, [{ key: 'appName', value: 'app' }]);
 
       expect(models.length).toBe(1);
@@ -239,14 +239,14 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema);
 
       expect(resources.length).toBe(0);
     });
 
     it('should return empty array if no matching resources found', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['toKey'] = 'value1';
@@ -257,14 +257,14 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema);
 
       expect(resources.length).toBe(0);
     });
 
     it('should return matching resources without translation', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['fromKey'] = 'value1';
@@ -275,7 +275,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema);
 
       expect(resources.length).toBe(1);
@@ -284,7 +284,7 @@ describe('Model UT', () => {
 
     it('should return all matching resources without translation', async () => {
       const { '@octo/test-resource=resource-1': resource1, '@octo/test-resource=resource-2': resource2 } =
-        await createTestResources([
+        await TestResources.createTestResources([
           { resourceContext: '@octo/test-resource=resource-1' },
           { resourceContext: '@octo/test-resource=resource-2' },
         ]);
@@ -297,7 +297,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema);
 
       expect(resources.length).toBe(1);
@@ -305,7 +305,7 @@ describe('Model UT', () => {
     });
 
     it('should return matching resources with translation', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['toKey'] = 'value1';
@@ -323,7 +323,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema);
 
       expect(resources.length).toBe(1);
@@ -331,7 +331,7 @@ describe('Model UT', () => {
     });
 
     it('should return empty array with translation and non-matching filters', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['toKey'] = 'value1';
@@ -349,14 +349,14 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema, [{ key: 'fromKey', value: 'non-existent' }]);
 
       expect(resources.length).toBe(0);
     });
 
     it('should return matching resources with translation and filters', async () => {
-      const { '@octo/test-resource=resource-1': resource1 } = await createTestResources([
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
       ]);
       resource1.properties['toKey'] = 'value1';
@@ -374,7 +374,7 @@ describe('Model UT', () => {
 
       const {
         app: [app],
-      } = create({ app: ['app'] });
+      } = TestModels.create({ app: ['app'] });
       const resources = await app.getResourcesMatchingSchema(FromSchema, [{ key: 'fromKey', value: 'value1' }]);
 
       expect(resources.length).toBe(1);
