@@ -10,7 +10,7 @@ const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof Sqlit
 export type KnowledgeChunk = {
   /**
    * Where the piece lives: a docs-site path such as `/docs/fundamentals/anchors#matching-anchors` or
-   * `/sdk/octo-aws-cdk/class/AwsS3StorageServiceModuleSchema#bucketName`, or `error:<package>/<file>`.
+   * `/sdk/octo-aws-cdk/class/AwsS3StorageServiceModuleSchema#bucketName`.
    */
   address: string;
   content: string;
@@ -20,11 +20,11 @@ export type KnowledgeChunk = {
    */
   names: string[];
   /**
-   * Where the piece comes from: a docs page, the SDK reference, or an error list; or, of a project, a command
+   * Where the piece comes from: a docs page or the SDK reference; or, of a project, a command
    * it ran or the model graph of a commit. A `module` chunk is the SDK reference of a module's own classes, its
    * declaration and its inputs.
    */
-  source: 'error' | 'graph' | 'module' | 'page' | 'run' | 'sdk';
+  source: 'graph' | 'module' | 'page' | 'run' | 'sdk';
   /**
    * The piece's first sentence.
    */
@@ -60,7 +60,6 @@ export class KnowledgeIndex {
    * definition file uses, so both win a tie with the rest of the SDK reference.
    */
   static readonly SOURCE_PRIORS: { [source in KnowledgeChunk['source']]: number } = {
-    error: 1,
     graph: 1,
     module: 1.5,
     page: 1.5,

@@ -2,6 +2,10 @@
  * Thrown when a value does not satisfy the schema it is being read as - a property missing, or one that cannot be resolved.
  *
  * @group Errors/Schema
+ *
+ * @throws When a property of a schema cannot be resolved, or fails its validation.
+ *
+ * @throws When a value's schema cannot be determined.
  */
 export class SchemaError extends Error {
   readonly schemaClassName: string;

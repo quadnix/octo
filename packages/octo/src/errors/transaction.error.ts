@@ -6,6 +6,14 @@ import type { ValidationService } from '../services/validation/validation.servic
  * Parent error class for all transaction errors.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a run needs the app locked and it is not, or state is a version this octo does not read.
+ *
+ * @throws When two resources use a name the provider keeps unique.
+ *
+ * @throws When a commit finds terraform outputs missing or null after an apply.
+ *
+ * @throws When the state management service cannot be reached.
  */
 export class TransactionError extends Error {
   /**
@@ -24,6 +32,10 @@ export class TransactionError extends Error {
  * holds journal files of a run that was never archived (`unfinished`), named in `stateFileNames`.
  *
  * @group Errors/Transaction
+ *
+ * @throws When another run holds the lock, or the lock given is not the one held.
+ *
+ * @throws When state moved since it was last read, or holds a run that was never archived.
  */
 export class AppLockError extends TransactionError {
   readonly holder?: { commitId?: string; context?: string; lockId: string; takenAt?: number };
@@ -62,6 +74,8 @@ export class AppLockError extends TransactionError {
  * Thrown when a run tries to change resources that a previous run left in an unsettled state. Commit or resolve those first.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a run changes resources a previous run left unsettled.
  */
 export class DiffsOnDirtyResourcesTransactionError extends TransactionError {
   readonly diffs: ReturnType<Diff['toJSON']>[];
@@ -86,6 +100,8 @@ export class DiffsOnDirtyResourcesTransactionError extends TransactionError {
  * Thrown when an action asks for an input its module never received.
  *
  * @group Errors/Transaction
+ *
+ * @throws When an action asks for an input its module never received.
  */
 export class InputNotFoundTransactionError extends TransactionError {
   readonly action: string;
@@ -113,6 +129,8 @@ export class InputNotFoundTransactionError extends TransactionError {
  * Thrown when a model action itself throws. Carries the action and the diff it was handling.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a model action fails, such as when a resource it reads is not found.
  */
 export class ModelActionExceptionTransactionError extends TransactionError {
   readonly actionClassName: string;
@@ -137,6 +155,8 @@ export class ModelActionExceptionTransactionError extends TransactionError {
  * Thrown when a diff is produced that no registered action accepts - usually a missing `@Action`, or a `filter()` that is too narrow.
  *
  * @group Errors/Transaction
+ *
+ * @throws When no registered action accepts a diff.
  */
 export class NoMatchingActionFoundTransactionError extends TransactionError {
   readonly diff: ReturnType<Diff['toJSON']>;
@@ -158,6 +178,8 @@ export class NoMatchingActionFoundTransactionError extends TransactionError {
  * Thrown when an overlay action itself throws. Carries the action and the diff it was handling.
  *
  * @group Errors/Transaction
+ *
+ * @throws When an overlay action fails, such as when a resource it reads is not found.
  */
 export class OverlayActionExceptionTransactionError extends TransactionError {
   readonly actionClassName: string;
@@ -182,6 +204,8 @@ export class OverlayActionExceptionTransactionError extends TransactionError {
  * Thrown when a resource action itself throws. Carries the action and the diff it was handling, and chains the original error's stack.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a resource action fails.
  */
 export class ResourceActionExceptionTransactionError extends TransactionError {
   readonly actionClassName: string;
@@ -210,6 +234,8 @@ export class ResourceActionExceptionTransactionError extends TransactionError {
  * Thrown when a resource action outruns its {@link IResourceAction.actionTimeoutInMs}.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a resource action outruns its timeout.
  */
 export class ResourceActionTimeoutTransactionError extends TransactionError {
   readonly actionClassName: string;
@@ -234,6 +260,8 @@ export class ResourceActionTimeoutTransactionError extends TransactionError {
  * Thrown when a value fails a {@link Validate} constraint. Carries every constraint that failed.
  *
  * @group Errors/Transaction
+ *
+ * @throws When a value fails a validation constraint.
  */
 export class ValidationTransactionError extends TransactionError {
   errors: ReturnType<ValidationService['validate']>;

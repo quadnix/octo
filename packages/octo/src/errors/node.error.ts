@@ -9,6 +9,10 @@ import type { AResource } from '../resources/resource.abstract.js';
  * Thrown when a {@link Dependency} is given a second relationship, or asked to drop a behavior it does not have.
  *
  * @group Errors/Node
+ *
+ * @throws When a dependency is given a relationship it already has.
+ *
+ * @throws When a dependency behavior it does not have is asked for.
  */
 export class DependencyError extends Error {
   readonly dependency: IDependency;
@@ -30,6 +34,10 @@ export class DependencyError extends Error {
  * Thrown when state cannot be deserialized back into a node, e.g. because it references something no longer in the graph.
  *
  * @group Errors/Node
+ *
+ * @throws When state names a class whose module the app does not import.
+ *
+ * @throws When an overlay's anchor, or a resource a link names, is in no state read.
  */
 export class NodeUnsynthError extends Error {
   readonly subject: string;
@@ -51,6 +59,10 @@ export class NodeUnsynthError extends Error {
  * Parent error class for all node errors.
  *
  * @group Errors/Node
+ *
+ * @throws When an anchor is added twice, or a child is added to a read-only node.
+ *
+ * @throws When a dependency loop is found, or one child is asked for where several exist.
  */
 export class NodeError extends Error {
   readonly node: string;
@@ -72,6 +84,8 @@ export class NodeError extends Error {
  * Thrown when a node's context cannot be derived, which usually means it was never attached to a parent.
  *
  * @group Errors/Node
+ *
+ * @throws When a node's context is read before it is attached to a parent.
  */
 export class ContextNodeError extends NodeError {
   /**
@@ -89,6 +103,10 @@ export class ContextNodeError extends NodeError {
  * Thrown when a model is used in a way its own rules forbid, e.g. adding a child that already exists.
  *
  * @group Errors/Node
+ *
+ * @throws When a model is given a child, anchor or member it already has.
+ *
+ * @throws When models are joined that their rules keep apart, such as an environment and a subnet in different regions.
  */
 export class ModelError extends NodeError {
   /**
@@ -106,6 +124,10 @@ export class ModelError extends NodeError {
  * Thrown when an account's credentials cannot be resolved, or end before a command could finish.
  *
  * @group Errors/Node
+ *
+ * @throws When an account has no working credentials.
+ *
+ * @throws When an account's credentials end, or would end before a command finishes.
  */
 export class AccountCredentialsError extends ModelError {
   readonly accountId: string;
@@ -127,6 +149,10 @@ export class AccountCredentialsError extends ModelError {
  * Thrown when an overlay is used in a way its own rules forbid.
  *
  * @group Errors/Node
+ *
+ * @throws When an overlay is added twice, or something that is not an overlay is added as one.
+ *
+ * @throws When an overlay's anchor is held by no model, or the overlay belongs to no module.
  */
 export class OverlayError extends NodeError {
   /**
@@ -144,6 +170,10 @@ export class OverlayError extends NodeError {
  * Thrown when a resource is used in a way its own rules forbid, e.g. an invalid resource ID.
  *
  * @group Errors/Node
+ *
+ * @throws When a resource is given properties, parents or changes its own rules refuse, such as updating an immutable property.
+ *
+ * @throws When something that is not a resource is added as one.
  */
 export class ResourceError extends NodeError {
   /**
@@ -161,6 +191,8 @@ export class ResourceError extends NodeError {
  * Thrown when a diff cannot be applied back onto a resource, because its field or action is not one the resource knows how to handle.
  *
  * @group Errors/Node
+ *
+ * @throws When a diff names a field or action the resource cannot apply back.
  */
 export class DiffInverseResourceError extends ResourceError {
   readonly diff: ReturnType<Diff['toJSON']>;
@@ -183,6 +215,8 @@ export class DiffInverseResourceError extends ResourceError {
  * Thrown when a resource is removed while other resources still depend on it. Carries the children that blocked it.
  *
  * @group Errors/Node
+ *
+ * @throws When a resource is removed while resources that depend on it remain.
  */
 export class RemoveResourceError extends ResourceError {
   readonly childrenResources: string[];

@@ -19,7 +19,7 @@ const OUTPUT = {
   hits: z.array(
     z.object({
       address: z.string(),
-      source: z.enum(['error', 'graph', 'module', 'page', 'run', 'sdk']),
+      source: z.enum(['graph', 'module', 'page', 'run', 'sdk']),
       summary: z.string(),
       title: z.string(),
     }),

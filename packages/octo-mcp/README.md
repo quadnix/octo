@@ -12,7 +12,7 @@ repository.
 | Docs pages | what happens and why, at a high level | us | the documentation standard |
 | JSDoc | what each declaration is and its facts, at a low level | us | the coding standard; lint for a module's five fact tags |
 | Project state | what happened in a user's app: journal, Terraform log, each run's model graph with intent | octo, as it runs | it is the record |
-| Builder | `utilities/write-mcp-docs.utility.ts`: pages, JSDoc and error messages into `dist/docs/knowledge.json`, with the map | the build | refuses a missing description |
+| Builder | `utilities/write-mcp-docs.utility.ts`: pages and JSDoc, error classes with their `@throws`, into `dist/docs/knowledge.json`, with the map | the build | refuses a missing description |
 | Index | `KnowledgeIndex`: chunks by address, a map, SQLite FTS5 search | `src/knowledge` | — |
 | Tools | `status`, `read`, `search`, `run_octo` (the only writer), `show_graph`, sign-in | `src/tools` | the map evals and the journeys |
 
@@ -31,8 +31,8 @@ while the thing it describes is reworded.
   with its `moduleIntent` and its nodes, then the newest runs and commands. A run released without a
   commit, and a validate's counts, are said so on its line.
 
-A chunk's address is its docs-site path (`/docs/…#section`, `/sdk/<package>/class/X`), `error:<file>`,
-or, of a project, `run:<commandId>[#…]` and `graph:<commitId>[#<context>]`, so the agent and a user
+A chunk's address is its docs-site path (`/docs/…#section`, `/sdk/<package>/class/X`), or, of a
+project, `run:<commandId>[#…]` and `graph:<commitId>[#<context>]`, so the agent and a user
 name the same place.
 
 ## Measuring

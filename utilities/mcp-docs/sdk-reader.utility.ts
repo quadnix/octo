@@ -29,6 +29,12 @@ export class SdkReaderUtility {
   };
 
   /**
+   * The tags a comment is rendered with under a heading of their own: a module's facts, and the kinds of failure an
+   * error class is thrown for.
+   */
+  static readonly HEADING_TAGS = { ...this.FACT_TAGS, '@throws': 'Throws' };
+
+  /**
    * The entry points the `/sdk` site documents, as `apps/octo-docs/docusaurus.config.ts` lists them, with the
    * path each is served under.
    */
@@ -205,7 +211,7 @@ export class SdkReaderUtility {
   }
 
   /**
-   * A comment as markdown: its summary, its facts under their headings, then each other block tag but `@group`, an
+   * A comment as markdown: its summary, its facts and failures under their headings, then each other block tag but `@group`, an
    * `@example` as written.
    */
   private static renderComment(comment: Comment | undefined): string {
@@ -213,13 +219,13 @@ export class SdkReaderUtility {
       return '';
     }
     const blocks = [this.renderParts(comment.summary)];
-    for (const [tagName, heading] of Object.entries(this.FACT_TAGS)) {
+    for (const [tagName, heading] of Object.entries(this.HEADING_TAGS)) {
       for (const tag of comment.blockTags.filter(({ tag }) => tag === tagName)) {
         blocks.push(`**${heading}:** ${this.renderParts(tag.content)}`);
       }
     }
     for (const tag of comment.blockTags) {
-      if (tag.tag === '@group' || tag.tag in this.FACT_TAGS) {
+      if (tag.tag === '@group' || tag.tag in this.HEADING_TAGS) {
         continue;
       }
       const text = this.renderParts(tag.content);

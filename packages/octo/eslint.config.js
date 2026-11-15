@@ -46,6 +46,24 @@ export default [
     },
   },
   {
+    // An error class states each kind of failure it is thrown for; a parent never thrown itself says so.
+    files: ['src/errors/*.error.ts'],
+    rules: {
+      'jsdoc/no-missing-syntax': [
+        'error',
+        {
+          contexts: [
+            {
+              comment: 'JsdocBlock:has(JsdocTag[tag="throws"])',
+              context: 'ClassDeclaration',
+              message: 'An error class states its @throws!',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/index.type.ts'],
     rules: {
       'no-restricted-syntax': [

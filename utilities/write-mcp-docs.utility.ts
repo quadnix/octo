@@ -1,7 +1,7 @@
 /**
  * Writes the docs `@quadnix/octo-mcp` ships, `dist/docs/knowledge.json`: the site's pages cut into their
- * sections, the SDK reference the `/sdk` site renders from JSDoc cut into its declarations and members, every
- * error message the published packages throw, and the map an agent reads first, each category, page and module
+ * sections, the SDK reference the `/sdk` site renders from JSDoc cut into its declarations and members, each
+ * error class with the kinds of failure it is thrown for, and the map an agent reads first, each category, page and module
  * with its description. Each chunk carries the docs-site address it lives at, so an agent and a user name the
  * same place. No chunk names a version, so the build is the same before and after `nx release` versions the
  * package. It refuses a page, category or module the map has no description for.
@@ -14,7 +14,6 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { KnowledgeChunk, KnowledgeFile } from '../packages/octo-mcp/src/knowledge/knowledge-index.js';
-import { ErrorReaderUtility } from './mcp-docs/error-reader.utility.js';
 import { MapWriterUtility } from './mcp-docs/map-writer.utility.js';
 import { type MapPage, PageReaderUtility } from './mcp-docs/page-reader.utility.js';
 import { SdkReaderUtility } from './mcp-docs/sdk-reader.utility.js';
@@ -53,9 +52,6 @@ try {
 } finally {
   execFileSync('pnpm', ['run', '--silent', 'generate-index', '--rm'], { cwd: awsCdkDirectory, stdio: 'ignore' });
 }
-
-// Read the errors.
-chunks.push(...ErrorReaderUtility.read(ROOT_DIRECTORY));
 
 // Map them.
 const folders = PAGE_FOLDERS.map(({ folder, sidebar }) => ({

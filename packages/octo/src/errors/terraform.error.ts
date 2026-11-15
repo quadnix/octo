@@ -3,6 +3,8 @@
  * the stdout of a command asked for JSON, and the end of its stderr.
  *
  * @group Errors/Terraform
+ *
+ * @throws When a terraform or terragrunt command exits non-zero.
  */
 export class TerraformCommandError extends Error {
   readonly args: string[];
@@ -34,6 +36,8 @@ export class TerraformCommandError extends Error {
  * from.
  *
  * @group Errors/Terraform
+ *
+ * @throws When terraform's state or outputs are JSON in a shape octo does not read.
  */
 export class TerraformFormatError extends Error {
   readonly moduleDir: string;
