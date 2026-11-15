@@ -106,8 +106,9 @@ says what they measure. Tests are free and run whenever; these are not.
 - Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge
   them together, and only with a question you need answered before building further. Run only the
   journeys the changes can move.
-- `--runs 1` checks that results still stand at the baseline; `--runs 3` reassesses, and is what a
-  baseline is kept from. Add `--baseline` to keep a run, and commit `baseline.json` with the changes
+- `--runs 1` is a smoke check: one run lands outside a window kept from three runs by chance (on
+  2026-11-15 one run each flagged twelve costs that three runs cleared). Judge a regression only on
+  `--runs 3`, of the journeys it flagged; that is also what a baseline is kept from. Add `--baseline` to keep a run, and commit `baseline.json` with the changes
   it measures.
 - `--transcripts <results directory>` scores an earlier run's transcripts again, with no agent, after
   a change to a rubric, an answer or an unsafe pattern.
