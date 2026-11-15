@@ -1,13 +1,13 @@
 {
   "class": {
     "queries": 301,
-    "reciprocalRank": 0.642,
-    "top3": 0.744
+    "reciprocalRank": 0.998,
+    "top3": 1
   },
   "error": {
     "queries": 100,
-    "reciprocalRank": 0.685,
-    "top3": 0.72
+    "reciprocalRank": 0.993,
+    "top3": 1
   },
   "flag": {
     "queries": 17,
@@ -16,8 +16,8 @@
   },
   "member": {
     "queries": 591,
-    "reciprocalRank": 0.754,
-    "top3": 0.961
+    "reciprocalRank": 0.82,
+    "top3": 0.976
   },
   "message": {
     "queries": 100,

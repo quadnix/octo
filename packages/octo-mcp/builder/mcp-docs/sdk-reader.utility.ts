@@ -101,7 +101,7 @@ export class SdkReaderUtility {
         chunks.push({
           address,
           content,
-          keywords: [],
+          keywords: [declaration.name],
           names: [
             ...new Set([
               declaration.name,
@@ -125,7 +125,7 @@ export class SdkReaderUtility {
           chunks.push({
             address: `${address}#${member.name}`,
             content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
-            keywords: [],
+            keywords: [member.name],
             names: [
               ...new Set([
                 member.name,

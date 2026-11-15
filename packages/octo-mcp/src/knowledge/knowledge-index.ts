@@ -14,6 +14,10 @@ export type KnowledgeChunk = {
    */
   address: string;
   content: string;
+  /**
+   * The exact names the piece is found by before any other: a declaration's or member's own name, a command and
+   * its outcome. A query naming one exactly ranks the piece first.
+   */
   keywords: string[];
   /**
    * Every exact name the piece holds: classes, inputs, Terraform types, flags.
@@ -80,6 +84,8 @@ export class KnowledgeIndex {
 
   private readonly chunks = new Map<string, KnowledgeChunk>();
 
+  private readonly chunksByKeyword = new Map<string, KnowledgeChunk[]>();
+
   private readonly database = new DatabaseSync(':memory:');
 
   /**
@@ -100,6 +106,9 @@ export class KnowledgeIndex {
     this.database.exec('BEGIN');
     for (const chunk of chunks) {
       this.chunks.set(chunk.address, chunk);
+      for (const keyword of chunk.keywords) {
+        this.chunksByKeyword.set(keyword, [...(this.chunksByKeyword.get(keyword) ?? []), chunk]);
+      }
       const names = chunk.names.flatMap((name) => [name, KnowledgeIndex.splitName(name)]);
       const prior = KnowledgeIndex.SOURCE_PRIORS[chunk.source];
       insert.run(chunk.address, prior, chunk.title, chunk.keywords.join(' '), names.join(' '), chunk.content);
@@ -136,8 +145,11 @@ export class KnowledgeIndex {
   }
 
   /**
-   * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content. Of two
-   * that score alike, the later address comes first, which for a project's runs and commits is the newer.
+   * The chunks matching any word of `query`, ranked by BM25 over title, keywords, names and content. A chunk the
+   * query names exactly comes first: one whose keyword is an identifier in the query (`AppLockError`, `bucketName`)
+   * or the whole query, or is a word of the query and whose names hold such an identifier (`bucketName` of a
+   * `…Schema` the query names). A word after `-` is a flag, never an identifier. Of two that score alike, the later
+   * address comes first, which for a project's runs and commits is the newer.
    */
   search(query: string, limit: number): KnowledgeHit[] {
     const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])].filter(
@@ -147,14 +159,31 @@ export class KnowledgeIndex {
       return [];
     }
 
+    // Rank every match by BM25.
     const { content, keywords, names, title } = KnowledgeIndex.COLUMN_WEIGHTS;
     const rows = this.database
       .prepare(
         'SELECT address FROM chunks WHERE chunks MATCH ? ' +
-          `ORDER BY prior * bm25(chunks, 0, 0, ${title}, ${keywords}, ${names}, ${content}), address DESC LIMIT ?`,
+          `ORDER BY prior * bm25(chunks, 0, 0, ${title}, ${keywords}, ${names}, ${content}), address DESC`,
       )
-      .all(terms.map((term) => `"${term}"`).join(' OR '), limit) as { address: string }[];
-    return rows.map(({ address }) => {
+      .all(terms.map((term) => `"${term}"`).join(' OR ')) as { address: string }[];
+
+    // Put the chunks the query names exactly first.
+    const words = [...query.matchAll(/(?<!-)\b[\p{L}\p{N}_]+/gu)].map(([word]) => word);
+    const identifiers = new Set(words.filter((word) => word === query.trim() || /\p{Ll}\p{Lu}|_/u.test(word)));
+    const exact = new Set(
+      words.flatMap((word) =>
+        (this.chunksByKeyword.get(word) ?? [])
+          .filter((chunk) => identifiers.has(word) || chunk.names.some((name) => identifiers.has(name)))
+          .map((chunk) => chunk.address),
+      ),
+    );
+    const ranked = [
+      ...rows.filter(({ address }) => exact.has(address)),
+      ...rows.filter(({ address }) => !exact.has(address)),
+    ];
+
+    return ranked.slice(0, limit).map(({ address }) => {
       const { source, summary, title: chunkTitle } = this.chunks.get(address)!;
       return { address, source, summary, title: chunkTitle };
     });

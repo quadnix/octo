@@ -98,6 +98,52 @@ describe('KnowledgeIndex UT', () => {
       expect(index.search('storage service', 5)).toHaveLength(1);
     });
 
+    it('should rank the chunk a query names exactly above those mentioning the name', () => {
+      const index = new KnowledgeIndex([
+        chunk('/sdk/x/class/CorsSchema#maxAge', {
+          keywords: ['maxAge'],
+          names: ['maxAge', 'CorsSchema'],
+          title: 'CorsSchema › maxAge',
+        }),
+        chunk('/sdk/x/class/CorsSchema', {
+          content: 'Inputs: maxAge.',
+          keywords: ['CorsSchema'],
+          names: ['CorsSchema'],
+        }),
+      ]);
+
+      expect(index.search('CorsSchema', 1).map(({ address }) => address)).toEqual(['/sdk/x/class/CorsSchema']);
+      expect(index.search('AppError: CorsSchema refused!', 1).map(({ address }) => address)).toEqual([
+        '/sdk/x/class/CorsSchema',
+      ]);
+    });
+
+    it('should rank a member exactly by its name and the class the query names', () => {
+      const index = new KnowledgeIndex([
+        chunk('/sdk/x/class/CorsSchema', { keywords: ['CorsSchema'], names: ['CorsSchema', 'region'] }),
+        chunk('/sdk/x/class/OtherSchema#region', { keywords: ['region'], names: ['region', 'OtherSchema'] }),
+        chunk('/sdk/x/class/CorsSchema#region', { keywords: ['region'], names: ['region', 'CorsSchema'] }),
+      ]);
+
+      expect(index.search('CorsSchema region', 3).map(({ address }) => address)).toEqual([
+        '/sdk/x/class/CorsSchema#region',
+        '/sdk/x/class/CorsSchema',
+        '/sdk/x/class/OtherSchema#region',
+      ]);
+    });
+
+    it('should not take a plain word of a sentence as a name', () => {
+      const index = new KnowledgeIndex([
+        chunk('/sdk/x/class/BucketSchema#region', { keywords: ['region'] }),
+        chunk('/docs/reference/cli#lock', { content: 'The region stays locked while a run holds the lock.' }),
+      ]);
+
+      expect(index.search('the region stays locked', 1).map(({ address }) => address)).toEqual([
+        '/docs/reference/cli#lock',
+      ]);
+      expect(index.search('region', 1).map(({ address }) => address)).toEqual(['/sdk/x/class/BucketSchema#region']);
+    });
+
     it('should find a word in another form', () => {
       const index = new KnowledgeIndex([chunk('/docs/techniques/schema', { content: 'Octo can translate schemas.' })]);
 
