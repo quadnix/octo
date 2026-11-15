@@ -37,7 +37,7 @@
       "ts"
     ],
     "moduleNameMapper": {
-      "(.+)\\.js": "$1"
+      "^(\\.{1,2}/.+)\\.js$": "$1"
     },
     "passWithNoTests": true,
     "preset": "ts-jest/presets/default-esm",
