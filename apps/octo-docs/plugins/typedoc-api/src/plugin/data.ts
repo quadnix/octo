@@ -117,6 +117,24 @@ export async function generateJson(
     [new TypeDoc.TSConfigReader(), new TypeDoc.TypeDocReader()],
   );
 
+  // Keep each property's initializer as its default, unwrapping `Schema<T>(value)` to `value`, and none for a bare
+  // `Schema<T>()`; TypeDoc keeps only literals and writes `...` for the rest.
+  const defaults = new Map<TypeDoc.DeclarationReflection, string | undefined>();
+  app.converter.on(TypeDoc.Converter.EVENT_CREATE_DECLARATION, (context, reflection) => {
+    const declaration = context.getSymbolFromReflection(reflection)?.valueDeclaration;
+    if (declaration && ts.isPropertyDeclaration(declaration) && declaration.initializer) {
+      const initializer = declaration.initializer.getText();
+      const schemaCall = initializer.match(/^Schema<[\s\S]+>\(([\s\S]*)\)$/);
+      const value = schemaCall ? schemaCall[1].trim() : initializer;
+      defaults.set(reflection, value ? value.replace(/\s+/g, ' ') : undefined);
+    }
+  });
+  app.converter.on(TypeDoc.Converter.EVENT_RESOLVE_BEGIN, () => {
+    for (const [reflection, value] of defaults) {
+      reflection.defaultValue = value;
+    }
+  });
+
   const project = await app.convert();
 
   if (project) {
