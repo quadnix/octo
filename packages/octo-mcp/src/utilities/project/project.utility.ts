@@ -33,15 +33,18 @@ type Definition = {
  * its state provider, and the `@quadnix` packages it has installed.
  */
 export class ProjectUtility {
-  static readonly DEFINITION_FILE_NAMES = ['octo.yaml', 'octo.yml'];
+  /**
+   * The definition file the CLI reads when `OCTO_DEFINITION_FILE_PATH` names none.
+   */
+  static readonly DEFAULT_DEFINITION_FILE_PATH = 'octo.yaml';
 
   /**
-   * The definition file of the project, or `undefined` when the directory holds none.
+   * The definition file of the project, as the CLI run there finds it: `OCTO_DEFINITION_FILE_PATH` from the
+   * server's environment, else `octo.yaml`, against the project's directory. `undefined` when it does not exist.
    */
   static findDefinitionFile(projectDirectory: string): string | undefined {
-    return this.DEFINITION_FILE_NAMES.map((name) => join(resolve(projectDirectory), name)).find((path) =>
-      existsSync(path),
-    );
+    const path = resolve(projectDirectory, process.env.OCTO_DEFINITION_FILE_PATH || this.DEFAULT_DEFINITION_FILE_PATH);
+    return existsSync(path) ? path : undefined;
   }
 
   /**

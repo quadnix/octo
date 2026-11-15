@@ -62,9 +62,27 @@ describe('ProjectUtility UT', () => {
       await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toBeUndefined();
     });
 
+    it('should answer nothing for a definition file the CLI does not read', async () => {
+      await writeFile(join(projectDirectory, 'octo.yml'), 'settings: {}\n');
+
+      await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toBeUndefined();
+    });
+
+    it('should read the definition file OCTO_DEFINITION_FILE_PATH names', async () => {
+      await writeFile(join(projectDirectory, 'infra.yaml'), 'settings: {}\n');
+      process.env.OCTO_DEFINITION_FILE_PATH = 'infra.yaml';
+
+      await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toEqual({
+        statePath: join(projectDirectory, '.octo'),
+        type: 'LocalStateProvider',
+      });
+
+      delete process.env.OCTO_DEFINITION_FILE_PATH;
+    });
+
     it('should read local state', async () => {
       await writeFile(
-        join(projectDirectory, 'octo.yml'),
+        join(projectDirectory, 'octo.yaml'),
         'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: state\n',
       );
 

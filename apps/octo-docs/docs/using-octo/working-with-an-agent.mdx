@@ -27,6 +27,13 @@ Any agent that speaks MCP takes the same command, `npx -y @quadnix/octo-mcp`, in
 settings. When the server and your project's Octo differ in version, the agent tells you.
 The server needs Node 22.13 or newer.
 
+The server finds your definition file as the CLI does: the path `OCTO_DEFINITION_FILE_PATH` names,
+else `octo.yaml`. If yours is named otherwise, give the server that variable in its MCP settings:
+
+```sh
+claude mcp add octo --env OCTO_DEFINITION_FILE_PATH=infra/octo.yaml -- npx -y @quadnix/octo-mcp
+```
+
 ## Sign in
 
 Your agent signs in when it first needs remote state. It opens a page in Octo and shows you a code.
