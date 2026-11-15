@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { Config } from '@docusaurus/types';
 import { themes as prismThemes } from 'prism-react-renderer';
+import mcpSourcePlugin from './plugins/mcp-source/index';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,6 +21,7 @@ const config: Config = {
   onBrokenMarkdownLinks: 'warn',
   plugins: [
     'docusaurus-plugin-sass',
+    mcpSourcePlugin,
     [
       '@docusaurus/plugin-content-docs',
       {
