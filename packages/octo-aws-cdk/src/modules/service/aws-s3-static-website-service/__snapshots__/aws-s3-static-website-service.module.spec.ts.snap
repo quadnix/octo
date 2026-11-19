@@ -106,9 +106,9 @@ resource "aws_s3_object" "bucket-changed-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-changed-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 + service/main.tf
@@ -116,9 +116,9 @@ resource "aws_s3_object" "bucket-changed-bucket-51fb32_file_indexhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-changed-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
   key = "index.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
 }
 
 + service/main.tf
@@ -126,9 +126,9 @@ resource "aws_s3_object" "bucket-changed-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-changed-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }
 
 - service/main.tf
@@ -136,9 +136,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 - service/main.tf
@@ -146,9 +146,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_indexhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
   key = "index.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
 }
 
 - service/main.tf
@@ -156,9 +156,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }
 
 + service/outputs.tf
@@ -198,9 +198,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 - service/main.tf
@@ -208,9 +208,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }"
 `;
 
@@ -279,9 +279,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 - service/main.tf
@@ -289,9 +289,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_indexhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
   key = "index.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
 }
 
 - service/main.tf
@@ -299,9 +299,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }
 
 - service/main.tf
@@ -432,9 +432,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 - service-1/main.tf
@@ -442,9 +442,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_indexhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
   key = "index.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
 }
 
 - service-1/main.tf
@@ -452,9 +452,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }
 
 - service-1/main.tf
@@ -562,9 +562,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_errorhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
   key = "error.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
 }
 
 + service-2/main.tf
@@ -572,9 +572,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_indexhtml" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
   key = "index.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
 }
 
 + service-2/main.tf
@@ -582,9 +582,9 @@ resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
   provider = aws._123-us-east-1
   bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
   content_type = "text/html"
-  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+  etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
   key = "page-1.html"
-  source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+  source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
 }
 
 + service-2/main.tf

@@ -8,7 +8,7 @@ import {
 } from './s3-file-source.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const resourcesPath = join(__dirname, '../../../resources');
+const resourcesPath = join(__dirname, '../../../test/fixtures/website');
 const websiteSourcePath = join(resourcesPath, 's3-static-website');
 
 describe('S3FileSourceUtility UT', () => {

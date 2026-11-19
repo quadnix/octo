@@ -5,7 +5,7 @@ import type { AwsServerlessRegionAnchorSchema } from '../../../anchors/aws-regio
 import { AwsS3StaticWebsiteServiceModule } from './index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const resourcesPath = join(__dirname, '../../../../resources');
+const resourcesPath = join(__dirname, '../../../../test/fixtures/website');
 const websiteSourcePath = join(resourcesPath, 's3-static-website');
 
 async function setup(testModuleContainer: TestModuleContainer, awsRegionId = 'us-east-1'): Promise<void> {
@@ -130,27 +130,27 @@ describe('AwsS3StaticWebsiteServiceModule UT', () => {
        provider = aws._123-us-east-1
        bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
        content_type = "text/html"
-       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html")
+       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html")
        key = "error.html"
-       source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/error.html"
+       source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/error.html"
      }
 
      resource "aws_s3_object" "bucket-test-bucket-51fb32_file_indexhtml" {
        provider = aws._123-us-east-1
        bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
        content_type = "text/html"
-       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html")
+       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html")
        key = "index.html"
-       source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/index.html"
+       source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/index.html"
      }
 
      resource "aws_s3_object" "bucket-test-bucket-51fb32_file_page1html" {
        provider = aws._123-us-east-1
        bucket = aws_s3_bucket.bucket-test-bucket-51fb32_website_bucket.id
        content_type = "text/html"
-       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html")
+       etag = filemd5("\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html")
        key = "page-1.html"
-       source = "\${var.OCTO_PROJECT_ROOT}/resources/s3-static-website/page-1.html"
+       source = "\${var.OCTO_PROJECT_ROOT}/test/fixtures/website/s3-static-website/page-1.html"
      }
 
      # service/outputs.tf

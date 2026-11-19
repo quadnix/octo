@@ -30,7 +30,7 @@ import {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = join(__dirname, 'generated', 'multiple-distributions');
-const WEBSITE_SOURCE_PATH = join(__dirname, '../../../resources/s3-static-website');
+const WEBSITE_SOURCE_PATH = join(__dirname, '../../../test/fixtures/website/s3-static-website');
 
 describe('Multiple distributions E2E', () => {
   let testModuleContainer: TestModuleContainer;

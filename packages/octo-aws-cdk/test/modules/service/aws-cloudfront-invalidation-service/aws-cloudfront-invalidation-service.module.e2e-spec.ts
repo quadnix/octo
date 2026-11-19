@@ -14,7 +14,7 @@ const { AWS_ACCOUNT_ID, AWS_REGION_ID } = config;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = join(__dirname, 'generated');
-const websiteSourcePath = join(__dirname, '../../../../resources', 's3-static-website');
+const websiteSourcePath = join(__dirname, '../../../../test/fixtures/website', 's3-static-website');
 
 /**
  * The CloudFront API the invalidation resource reaches for. An invalidation is an external resource,

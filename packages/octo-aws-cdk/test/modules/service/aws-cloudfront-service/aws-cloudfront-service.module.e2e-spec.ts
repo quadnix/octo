@@ -11,7 +11,7 @@ const { AWS_ACCOUNT_ID, AWS_REGION_ID } = config;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUTPUT_DIR = join(__dirname, 'generated', 'static-content');
-const websiteSourcePath = join(__dirname, '../../../../resources', 's3-static-website');
+const websiteSourcePath = join(__dirname, '../../../../test/fixtures/website', 's3-static-website');
 
 async function setup(testModuleContainer: TestModuleContainer): Promise<void> {
   const {
