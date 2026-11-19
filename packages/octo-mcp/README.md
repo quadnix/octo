@@ -57,7 +57,7 @@ while the thing it describes is reworded.
   it, under the model it implements. The build fails on a missing one; lint refuses a module whose JSDoc names the model
   it implements.
 - **The project map** (`read` `map` with `projectDirectory`) is each module of the newest committed graph
-  with its `moduleIntent` and its nodes, then the newest runs and commands. A run released without a
+  with its nodes, then the newest runs and commands. A run released without a
   commit, and a validate's counts, are said so on its line.
 
 A chunk's address is its docs-site path (`/docs/…#section`, `/sdk/<package>/class/X`), or, of a

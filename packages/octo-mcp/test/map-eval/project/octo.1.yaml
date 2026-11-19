@@ -40,14 +40,12 @@ modules:
 
   - moduleId: invoices-bucket-module
     moduleClass: AwsS3StorageServiceModule
-    moduleIntent: Every invoice PDF the billing service issues, kept seven years for the tax office.
     moduleInputs:
       bucketName: acme-invoices-map-eval
       region: '${{region-module.model.region}}'
 
   - moduleId: uploads-bucket-module
     moduleClass: AwsS3StorageServiceModule
-    moduleIntent: Receipts customers upload from the mobile app before support reviews them.
     moduleInputs:
       bucketName: acme-uploads-map-eval
       region: '${{region-module.model.region}}'

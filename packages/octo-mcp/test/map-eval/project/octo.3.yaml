@@ -40,7 +40,6 @@ modules:
 
   - moduleId: invoices-bucket-module
     moduleClass: AwsS3StorageServiceModule
-    moduleIntent: Every invoice PDF the billing service issues, kept seven years for the tax office.
     moduleInputs:
       bucketName: acme-invoices-map-eval
       region: '${{region-module.model.region}}'
@@ -53,7 +52,6 @@ modules:
 
   - moduleId: reports-bucket-module
     moduleClass: AwsS3StorageServiceModule
-    moduleIntent: Monthly revenue reports the finance team downloads at each month's close.
     moduleInputs:
       bucketName: acme-reports-map-eval
       region: '${{region-module.model.region}}'

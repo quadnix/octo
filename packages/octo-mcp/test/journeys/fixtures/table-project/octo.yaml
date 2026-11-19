@@ -46,7 +46,6 @@ modules:
 
   - moduleId: orders-table-module
     moduleClass: AwsDynamoDBServiceModule
-    moduleIntent: Orders, looked up by their id.
     moduleInputs:
       AttributeDefinitions:
         - AttributeName: OrderId

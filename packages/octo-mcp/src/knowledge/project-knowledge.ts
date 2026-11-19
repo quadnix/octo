@@ -74,17 +74,17 @@ export class ProjectKnowledge {
   }
 
   /**
-   * The project's map: each module of the newest commit with its intent and its nodes, then the newest commits and
-   * commands, each by its address.
+   * The project's map: each module of the newest commit with its nodes, then the newest commits and commands, each
+   * by its address.
    */
   static async readMap(stateDirectory: string, chunks: KnowledgeChunk[]): Promise<string> {
     const map = [
       "# The project's state",
-      'Each module of the newest commit with its intent, then the newest runs and commands. `read` an address ' +
+      'Each module of the newest commit with its nodes, then the newest runs and commands. `read` an address ' +
         'with this projectDirectory; `run:last` is the newest command.',
     ];
 
-    // List the modules of the newest commit, each with its intent and the nodes it built.
+    // List the modules of the newest commit, each with the nodes it built.
     const archivesDirectory = join(stateDirectory, 'archives');
     const commitIds = existsSync(archivesDirectory) ? (await readdir(archivesDirectory)).sort().reverse() : [];
     let latestCommitId: string | undefined;
@@ -100,8 +100,8 @@ export class ProjectKnowledge {
         data: ModelSerializedOutput;
       };
       map.push('', `## Modules, as of commit ${latestCommitId}`);
-      for (const [moduleId, { className, intent }] of Object.entries(data.modules)) {
-        map.push(`- ${moduleId} (${className.split('/').pop()}): ${intent ?? 'no intent written'}`);
+      for (const [moduleId, { className }] of Object.entries(data.modules)) {
+        map.push(`- ${moduleId} (${className.split('/').pop()})`);
         for (const [context, { nodeName }] of Object.entries(data.models).filter(([, m]) => m.moduleId === moduleId)) {
           map.push(`  - graph:${latestCommitId}#${context} — ${nodeName}`);
         }
@@ -172,7 +172,7 @@ export class ProjectKnowledge {
   }
 
   /**
-   * One commit's model graph: a chunk naming every module, and one per model with its module's intent.
+   * One commit's model graph: a chunk naming every module, and one per model.
    */
   private static chunkModelGraph(commitId: string, graph: ModelSerializedOutput, committed: boolean): KnowledgeChunk[] {
     const run = committed ? `Commit ${commitId}` : `Run ${commitId}, released without a commit`;
@@ -191,20 +191,18 @@ export class ProjectKnowledge {
     ];
 
     for (const [context, { className, model, moduleId, nodeName }] of Object.entries(graph.models)) {
-      const intent = graph.modules[moduleId]?.intent;
       chunks.push({
         address: `${address}#${context}`,
         content: [
           `${nodeName} ${context}, built by ${moduleId} (${className}).`,
-          ...(intent ? [`Intent: ${intent}`] : []),
           '```json',
           JSON.stringify(model, null, 2),
           '```',
         ].join('\n'),
-        keywords: [nodeName, ...(intent ? ['intent'] : [])],
+        keywords: [nodeName],
         names: [moduleId, className.split('/').pop()!, ...context.split(',').flatMap((part) => part.split('='))],
         source: 'graph',
-        summary: intent ?? `${nodeName} built by ${moduleId}.`,
+        summary: `${nodeName} built by ${moduleId}.`,
         title: `${run} › ${nodeName} ${context}`,
       });
     }

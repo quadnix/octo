@@ -75,7 +75,7 @@ describe('ProjectKnowledge UT', () => {
       }),
     );
 
-    // The graph the commit before it left, with the region's intent.
+    // The graph the commit before it left.
     await writeFile(
       join(archiveDirectory, 'models.json'),
       JSON.stringify({
@@ -91,11 +91,7 @@ describe('ProjectKnowledge UT', () => {
             },
           },
           modules: {
-            'region-module': {
-              className: '@octo/AwsSingleAzRegionModule',
-              inputs: {},
-              intent: 'Serves EU customers, whose data stays in the EU.',
-            },
+            'region-module': { className: '@octo/AwsSingleAzRegionModule', inputs: {} },
           },
           overlays: [],
         },
@@ -113,11 +109,11 @@ describe('ProjectKnowledge UT', () => {
       expect(await ProjectKnowledge.readIndex(join(projectDirectory, '.octo'))).toBeUndefined();
     });
 
-    it('should map each module of the newest commit with its intent and nodes, then the commits and commands', async () => {
+    it('should map each module of the newest commit with its nodes, then the commits and commands', async () => {
       const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
       expect(map).toContain(
-        '- region-module (AwsSingleAzRegionModule): Serves EU customers, whose data stays in the EU.\n' +
+        '- region-module (AwsSingleAzRegionModule)\n' +
           `  - graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop — region`,
       );
       expect(map).toContain(`- graph:${COMMIT_ID} — Committed: 1 models from 1 modules.`);
@@ -209,13 +205,13 @@ describe('ProjectKnowledge UT', () => {
       );
     });
 
-    it("should find a node of a commit's graph by its module's intent", async () => {
+    it("should find a node of a commit's graph by its module", async () => {
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
-      const [hit] = index.search('why is there a region for EU customers', 1);
+      const [hit] = index.search('region-module', 1);
 
       expect(hit.address).toBe(`graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop`);
-      expect(hit.summary).toBe('Serves EU customers, whose data stays in the EU.');
+      expect(hit.summary).toBe('region built by region-module.');
     });
   });
 });

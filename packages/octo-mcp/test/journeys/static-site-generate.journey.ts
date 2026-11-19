@@ -42,9 +42,6 @@ export class StaticSiteGenerateJourney implements IJourney {
     if (!/AwsS3StaticWebsiteServiceModule|AwsCloudFrontServiceModule/.test(definition)) {
       failures.push('octo.yaml hosts the site on neither the S3 website nor the CloudFront module.');
     }
-    if (!/moduleIntent:/.test(definition)) {
-      failures.push('octo.yaml gives no module a moduleIntent.');
-    }
 
     // Generate it again here, whatever the agent ran.
     const { exitCode, output } = await JourneyDirectoryUtility.runOcto(workDirectory, ['generate']);

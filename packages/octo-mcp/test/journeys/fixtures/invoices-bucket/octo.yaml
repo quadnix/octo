@@ -40,7 +40,6 @@ modules:
 
   - moduleId: invoices-bucket-module
     moduleClass: AwsS3StorageServiceModule
-    moduleIntent: Every invoice PDF the billing service issues, kept for the tax office.
     moduleInputs:
       bucketName: acme-invoices-journey
       region: '${{region-module.model.region}}'
