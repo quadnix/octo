@@ -42,19 +42,15 @@ describe('ModuleContainer UT', () => {
       expect(moduleContainer.getModuleInstances()).toEqual({});
     });
 
-    it('should record the intent a module was loaded with, and none when it was given none', () => {
-      moduleContainer.load(TestAppModule, 'app-module', { name: 'app' } as never, 'The shop, for customers in the EU.');
+    it('should record each module that ran, with its class and its inputs', () => {
+      moduleContainer.load(TestAppModule, 'app-module', { name: 'app' } as never);
       moduleContainer.load(OtherTestAppModule, 'other-app-module', { name: 'other-app' } as never);
       for (const module of [TestAppModule, OtherTestAppModule]) {
         moduleContainer.getMetadata(module)!.instances[0].applied = true;
       }
 
       expect(moduleContainer.getModuleInstances()).toEqual({
-        'app-module': {
-          className: '@octo/TestAppModule',
-          inputs: { name: 'app' },
-          intent: 'The shop, for customers in the EU.',
-        },
+        'app-module': { className: '@octo/TestAppModule', inputs: { name: 'app' } },
         'other-app-module': { className: '@octo/OtherTestAppModule', inputs: { name: 'other-app' } },
       });
     });
