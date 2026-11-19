@@ -223,15 +223,6 @@ describe('YamlDefinitionUtility UT', () => {
       jest.restoreAllMocks();
     });
 
-    it('should hand each module the intent the definition gives it', async () => {
-      jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
-      const definition = new YamlDefinitionUtility(fixture('module-intent-definition.yml'));
-
-      const [{ moduleIntent }] = await definition.resolveModules(await definition.resolveImports());
-
-      expect(moduleIntent).toBe('The shop, for customers in the EU.');
-    });
-
     it('should refuse an import reference inside a longer string', async () => {
       jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
       const definition = new YamlDefinitionUtility(fixture('import-reference-in-string-definition.yml'));

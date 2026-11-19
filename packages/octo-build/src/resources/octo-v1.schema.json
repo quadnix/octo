@@ -120,9 +120,6 @@
           },
           "moduleInputs": {
             "type": "object"
-          },
-          "moduleIntent": {
-            "type": "string"
           }
         },
         "required": ["moduleClass", "moduleId", "moduleInputs"],
