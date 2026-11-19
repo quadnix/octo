@@ -236,8 +236,9 @@ export abstract class AModel<S, T extends UnknownModel> extends ANode<S, T> impl
       from = translatedSchema.schema;
     }
 
+    // An overlay holds the anchors it joins, so an anchor is taken once, from wherever it is found first.
     const boundaryMembers = searchBoundaryMembers ? (this.getBoundaryMembers() as UnknownModel[]) : [this];
-    const anchors = boundaryMembers.map((m) => m.getAnchors()).flat();
+    const anchors = [...new Set(boundaryMembers.map((m) => m.getAnchors()).flat())];
     while (anchors.length > 0) {
       const anchor = anchors.shift()!;
 

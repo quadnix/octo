@@ -3,6 +3,7 @@ import { Validate } from '../decorators/validate.decorator.js';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { Schema } from '../functions/schema/schema.js';
+import { BaseAnchorSchema } from '../overlays/anchor.schema.js';
 import { BaseResourceSchema } from '../resources/resource.schema.js';
 import { InputService } from '../services/input/input.service.js';
 import { SchemaTranslationService } from '../services/schema-translation/schema-translation.service.js';
@@ -126,6 +127,21 @@ describe('Model UT', () => {
       ]);
 
       expect(overlay.deriveDependencyField()).toBe('overlayId');
+    });
+  });
+
+  describe('getAnchorsMatchingSchema()', () => {
+    it('should return an anchor once when an overlay joins it', async () => {
+      const {
+        app: [app],
+      } = TestModels.create({ app: ['test'] });
+      const anchor1 = new TestAnchor('anchor-1', {}, app);
+      app.addAnchor(anchor1);
+      await TestOverlays.createTestOverlays([{ anchors: [anchor1], context: '@octo/test-overlay=overlay-1' }]);
+
+      const anchors = await app.getAnchorsMatchingSchema(BaseAnchorSchema);
+
+      expect(anchors.map((a) => a.getActual().anchorId)).toEqual(['anchor-1']);
     });
   });
 
