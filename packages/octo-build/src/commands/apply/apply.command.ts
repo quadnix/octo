@@ -51,13 +51,16 @@ async function findDestroyRefusal(
   const { userData } = await stateManagementService.getResourceState(
     stateManagementService.actualResourceStateFileName,
   );
-  const addressesOf = (mappings: NonNullable<typeof userData.terraformResources>): Set<string> =>
-    new Set(
-      mappings.flatMap((mapping) => mapping.terraformAddresses.map((address) => `${mapping.moduleId} ${address}`)),
-    );
   const mappings = userData.terraformResources ?? [];
-  const dataLossAddresses = addressesOf(mappings.filter((mapping) => mapping.destroyLosesData));
-  const externalAddresses = addressesOf(mappings.filter((mapping) => mapping.external && !mapping.destroyLosesData));
+  const dataLossAddresses = new Set(
+    mappings.flatMap((mapping) => (mapping.dataAddresses ?? []).map((address) => `${mapping.moduleId} ${address}`)),
+  );
+  const externalAddresses = new Set(
+    mappings
+      .filter((mapping) => mapping.external)
+      .flatMap((mapping) => mapping.terraformAddresses.map((address) => `${mapping.moduleId} ${address}`))
+      .filter((address) => !dataLossAddresses.has(address)),
+  );
 
   // An external resource's placeholder holds nothing, so replacing one an action failed to create loses
   // nothing; what it stands for is deleted only at commit.

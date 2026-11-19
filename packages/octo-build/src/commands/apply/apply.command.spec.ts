@@ -212,7 +212,7 @@ describe('applyCommand UT', () => {
         userData: {
           terraformResources: [
             {
-              destroyLosesData: true,
+              dataAddresses: ['aws_efs_file_system.efs-1'],
               moduleId: 'region-module',
               resourceContext: '@octo/efs=efs-1',
               resourceId: 'efs-1',
@@ -339,7 +339,7 @@ describe('applyCommand UT', () => {
         userData: {
           terraformResources: [
             {
-              destroyLosesData: true,
+              dataAddresses: ['null_resource.tag-1'],
               external: true,
               moduleId: 'image-module',
               resourceContext: '@octo/ecr-image-tag=tag-1',
