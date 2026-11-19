@@ -4,7 +4,7 @@ import { EfsSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<Efs>('@octo', 'efs', EfsSchema, { destroyLosesData: true })
+@Resource<Efs>('@octo', 'efs', EfsSchema, { destroyLosesData: ['aws_efs_file_system'] })
 export class Efs extends ATerraformResource<EfsSchema, Efs> {
   declare properties: EfsSchema['properties'];
   declare response: EfsSchema['response'];

@@ -5,7 +5,7 @@ import { CloudWatchLogGroupSchema } from './index.schema.js';
  * @internal
  */
 @Resource<CloudWatchLogGroup>('@octo', 'cloudwatch-log-group', CloudWatchLogGroupSchema, {
-  destroyLosesData: true,
+  destroyLosesData: ['aws_cloudwatch_log_group'],
   uniqueProperties: [{ path: 'logGroupName', within: ['awsAccountId', 'awsRegionId'] }],
 })
 export class CloudWatchLogGroup extends ATerraformResource<CloudWatchLogGroupSchema, CloudWatchLogGroup> {

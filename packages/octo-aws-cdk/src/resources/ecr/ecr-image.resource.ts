@@ -5,7 +5,7 @@ import { EcrImageSchema } from './index.schema.js';
  * @internal
  */
 @Resource<EcrImage>('@octo', 'ecr-image', EcrImageSchema, {
-  destroyLosesData: true,
+  destroyLosesData: ['aws_ecr_repository'],
   uniqueProperties: [{ path: 'imageId', within: ['awsAccountId', 'awsRegionId'] }],
 })
 export class EcrImage extends ATerraformResource<EcrImageSchema, EcrImage> {

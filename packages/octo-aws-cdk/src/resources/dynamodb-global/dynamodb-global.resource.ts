@@ -23,7 +23,9 @@ export type DynamoDBGlobalDiff = {
 /**
  * @internal
  */
-@Resource<DynamoDBGlobal>('@octo', 'dynamodb-global', DynamoDBGlobalSchema, { destroyLosesData: true })
+@Resource<DynamoDBGlobal>('@octo', 'dynamodb-global', DynamoDBGlobalSchema, {
+  destroyLosesData: ['aws_dynamodb_table_replica'],
+})
 export class DynamoDBGlobal extends ATerraformResource<DynamoDBGlobalSchema, DynamoDBGlobal> {
   declare parents: [MatchingResource<DynamoDBSchema>];
   declare properties: DynamoDBGlobalSchema['properties'];

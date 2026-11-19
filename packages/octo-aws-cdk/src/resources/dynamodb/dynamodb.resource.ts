@@ -29,7 +29,7 @@ export type DynamoDBDiff = {
  * @internal
  */
 @Resource<DynamoDB>('@octo', 'dynamodb', DynamoDBSchema, {
-  destroyLosesData: true,
+  destroyLosesData: ['aws_dynamodb_table'],
   uniqueProperties: [{ path: 'TableName', within: ['awsAccountId', 'awsRegionId'] }],
 })
 export class DynamoDB extends ATerraformResource<DynamoDBSchema, DynamoDB> {
