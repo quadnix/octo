@@ -385,16 +385,19 @@ export abstract class AModel<S, T extends UnknownModel> extends ANode<S, T> impl
     }
 
     const models = searchBoundaryMembers ? (this.getBoundaryMembers() as UnknownModel[]) : [this];
+    const searchedModuleIds = new Set<string>();
     while (models.length > 0) {
       const model = models.shift()!;
 
+      // A module holding many nodes of the boundary is searched once.
       const moduleId =
         (model.constructor as typeof ANode).NODE_TYPE === NodeType.OVERLAY
           ? inputService.getModuleIdFromOverlay(model as UnknownOverlay)
           : inputService.getModuleIdFromModel(model);
-      if (moduleId === undefined) {
+      if (moduleId === undefined || searchedModuleIds.has(moduleId)) {
         continue;
       }
+      searchedModuleIds.add(moduleId);
       const moduleResources = inputService.getModuleResources(moduleId);
       for (const r of moduleResources) {
         try {

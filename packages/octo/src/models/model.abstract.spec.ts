@@ -263,6 +263,24 @@ describe('Model UT', () => {
       expect(resources.length).toBe(0);
     });
 
+    it('should return a resource once when its module holds many models of the boundary', async () => {
+      const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
+        { resourceContext: '@octo/test-resource=resource-1' },
+      ]);
+      resource1.properties['fromKey'] = 'value1';
+
+      const inputService = await container.get(InputService);
+      jest.spyOn(inputService, 'getModuleIdFromModel').mockReturnValue('testModule');
+      jest.spyOn(inputService, 'getModuleResources').mockReturnValue([resource1]);
+
+      const {
+        app: [app],
+      } = TestModels.create({ account: ['aws,account'], app: ['app'] });
+      const resources = await app.getResourcesMatchingSchema(FromSchema);
+
+      expect(resources.map((r) => r.getActual().getContext())).toEqual(['@octo/test-resource=resource-1']);
+    });
+
     it('should return matching resources without translation', async () => {
       const { '@octo/test-resource=resource-1': resource1 } = await TestResources.createTestResources([
         { resourceContext: '@octo/test-resource=resource-1' },
