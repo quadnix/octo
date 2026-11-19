@@ -116,14 +116,16 @@ describe('Resource UT', () => {
       expect(TestResource.NODE_PACKAGE).toEqual('@octo');
       expect(TestResource.NODE_SCHEMA).toEqual(TestResourceSchema);
       expect(TestResource.NODE_TYPE).toEqual(NodeType.RESOURCE);
-      expect(TestResource.DESTROY_LOSES_DATA).toBe(false);
+      expect(TestResource.DESTROY_LOSES_DATA).toEqual([]);
       expect(TestResource.UNIQUE_PROPERTIES).toEqual([]);
     });
 
-    it('should set that destroying the resource loses data', async () => {
-      Resource<TestResource>('@octo', 'test', TestResourceSchema, { destroyLosesData: true })(TestResource);
+    it('should set the terraform types whose destroy loses data', async () => {
+      Resource<TestResource>('@octo', 'test', TestResourceSchema, { destroyLosesData: ['aws_s3_bucket'] })(
+        TestResource,
+      );
 
-      expect(TestResource.DESTROY_LOSES_DATA).toBe(true);
+      expect(TestResource.DESTROY_LOSES_DATA).toEqual(['aws_s3_bucket']);
     });
 
     it('should set the unique names', async () => {

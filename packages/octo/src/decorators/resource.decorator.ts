@@ -51,11 +51,12 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * ```
  *
  * A resource holding data octo cannot put back from its inputs - a table's rows, a filesystem's files -
- * sets `options.destroyLosesData`, and every destroy terraform plans of it is reported as losing data.
+ * names in `options.destroyLosesData` the Terraform types of the blocks holding it, and every destroy
+ * terraform plans of such a block is reported as losing data.
  *
  * @example
  * ```ts
- * @Resource<MyTable>('@example', 'my-table', MyTableSchema, { destroyLosesData: true })
+ * @Resource<MyTable>('@example', 'my-table', MyTableSchema, { destroyLosesData: ['aws_dynamodb_table'] })
  * export class MyTable extends AResource<MyTableSchema, MyTable> { ... }
  * ```
  *
@@ -67,10 +68,12 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * @param resourceName - a string that uniquely represents the name of the resource.
  * @param schema - The schema of the resource.
  * @param options - Optional settings of the resource.
- * `destroyLosesData` marks the resource as holding data that is lost when it is destroyed. Validate,
- * and apply's check for destroys, add a message to each destroy of it, whatever the cause. Set it on a
- * resource holding data octo cannot put back, such as rows, objects or images; not on content octo
- * rewrites every apply, nor on a loss that breaks loudly.
+ * `destroyLosesData` names the Terraform types of the blocks holding data that is lost when one is
+ * destroyed, such as `aws_s3_bucket` but not its policy. Validate, and apply's check for destroys, add a
+ * message to each destroy of such a block, whatever the cause. Set it on a resource holding data octo
+ * cannot put back, such as rows, objects or images; not on content octo rewrites every apply, nor on a
+ * loss that breaks loudly. A named type the resource renders no block of is refused at generate; a block
+ * holding data added to the resource later is marked only once its type is named here.
  *
  * `uniqueProperties` lists the names the cloud requires unique, one entry per name: every one the
  * provider's documentation says it keeps unique.
@@ -91,10 +94,10 @@ export function Resource<T extends UnknownResource>(
   resourceName: string,
   schema: Constructable<ResourceSchema<T>>,
   {
-    destroyLosesData = false,
+    destroyLosesData = [],
     uniqueProperties = [],
   }: {
-    destroyLosesData?: boolean;
+    destroyLosesData?: string[];
     uniqueProperties?: {
       path: NamePath<ResourceSchema<T>['properties']>;
       within: (keyof ResourceSchema<T>['properties'] & string)[];

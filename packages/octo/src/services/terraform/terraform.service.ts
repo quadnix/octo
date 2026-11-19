@@ -39,9 +39,9 @@ import {
  */
 interface OctoTerraformResourceMapping {
   /**
-   * Whether destroying the octo resource loses data, as its class declares.
+   * The addresses of the blocks whose destroy loses data, of the types the resource's class declares.
    */
-  destroyLosesData: boolean;
+  dataAddresses: string[];
 
   /**
    * Set for external resources only: the single output carrying the entire response map.
@@ -382,7 +382,7 @@ class OctoTerraformResource<TResponse extends BaseResourceSchema['response'] = B
     readonly resourceId: string,
     readonly resourceContext: string,
     readonly moduleId: string,
-    readonly destroyLosesData: boolean,
+    readonly dataTypes: string[],
     readonly explicitParentResourceIds: string[] = [],
     private readonly providerRef?: string, // Fully-qualified provider reference (`aws._111111111-us-east-1`).
     readonly externalResultExpression?: string, // External resource marker with `data.external.<name>.result` value.
@@ -698,7 +698,9 @@ export class TerraformService {
     return [...this.resourceRegistry.values()].map((r) => {
       const isExternal = r.externalResultExpression !== undefined;
       return {
-        destroyLosesData: r.destroyLosesData,
+        dataAddresses: r.terraformResources
+          .map((t) => t.address)
+          .filter((address) => r.dataTypes.includes(address.split('.')[0])),
         entireResponseOutput: isExternal ? r.outputs.get(r.resourceId)!.name : undefined,
         moduleId: r.moduleId,
         outputMappings: isExternal ? [] : [...r.outputs.entries()].map(([key, o]) => ({ key, outputName: o.name })),
@@ -707,6 +709,16 @@ export class TerraformService {
         terraformAddresses: r.terraformResources.map((t) => t.address),
       };
     });
+  }
+
+  /**
+   * The Terraform types of the blocks an octo resource rendered, each once.
+   *
+   * @internal
+   */
+  getRenderedTypes(resourceId: string): string[] {
+    const blocks = this.resourceRegistry.get(resourceId)?.terraformResources ?? [];
+    return [...new Set(blocks.map((t) => t.address.split('.')[0]))];
   }
 
   /**
@@ -1090,7 +1102,7 @@ export class TerraformService {
       octoResource.resourceId,
       octoResource.getContext(),
       moduleId,
-      (octoResource.constructor as typeof AResource).DESTROY_LOSES_DATA ?? false,
+      (octoResource.constructor as typeof AResource).DESTROY_LOSES_DATA ?? [],
       explicitParentResourceIds,
       providerRef,
       options.externalResultExpression,

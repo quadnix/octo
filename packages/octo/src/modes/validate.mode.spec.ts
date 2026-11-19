@@ -866,15 +866,19 @@ describe('ValidateMode UT', () => {
         Object.assign(TfVpcResource, { DESTROY_LOSES_DATA: undefined });
       });
 
-      it('should mark the destroy of a deleted resource whose class loses data on destroy', async () => {
+      it('should mark the destroy of the block holding the data of a deleted resource, and no other block', async () => {
         const { app, persisted } = await stageDeletedIgwAndSg();
-        Object.assign(TfSgResource, { DESTROY_LOSES_DATA: true });
+        Object.assign(TfSgResource, { DESTROY_LOSES_DATA: ['aws_security_group'] });
+        persisted.get('@octo/tf-sg=sg-1')!.terraformAddresses.push('aws_security_group_rule.sg-1-rule');
 
         testModes.writePlan('region-module', [
           { actions: ['no-op'], address: 'aws_vpc.vpc-1' },
           { actions: ['delete'], address: 'null_resource.igw-1' },
         ]);
-        testModes.writePlan('sg-module', [{ actions: ['delete'], address: 'aws_security_group.sg-1' }]);
+        testModes.writePlan('sg-module', [
+          { actions: ['delete'], address: 'aws_security_group.sg-1' },
+          { actions: ['delete'], address: 'aws_security_group_rule.sg-1-rule' },
+        ]);
 
         const report = await runValidate(app, {
           persistedMappings: persisted,
@@ -894,7 +898,7 @@ describe('ValidateMode UT', () => {
       });
 
       it('should mark the replacement of a resource whose class loses data on destroy', async () => {
-        Object.assign(TfVpcResource, { DESTROY_LOSES_DATA: true });
+        Object.assign(TfVpcResource, { DESTROY_LOSES_DATA: ['aws_vpc'] });
         const { app } = await testModes.createResourceGraph({ save: true });
         await TestResources.commitResources({ skipAddActualResource: true });
         await recreateGraph({ changeVpc: true });

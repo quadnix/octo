@@ -16,6 +16,7 @@ import {
   InputNotFoundTransactionError,
   ResourceActionExceptionTransactionError,
   ResourceActionTimeoutTransactionError,
+  ResourceError,
   TransactionError,
   ValidationTransactionError,
 } from '../../errors/index.js';
@@ -848,6 +849,17 @@ export class TransactionService {
       } else {
         scope.addOctoTerraformExternalResource(resource);
         await resource.toExternalPresenceHCL(scope);
+      }
+
+      // Refuse a type declared as holding data that the resource renders no block of: no destroy would be marked.
+      const renderedTypes = this.terraformService.getRenderedTypes(resource.resourceId);
+      const dataTypes = (resource.constructor as typeof AResource).DESTROY_LOSES_DATA ?? [];
+      const missingType = dataTypes.find((t) => !renderedTypes.includes(t));
+      if (missingType !== undefined) {
+        throw new ResourceError(
+          `Resource "${resource.resourceId}" renders no "${missingType}" block its destroyLosesData names!`,
+          resource,
+        );
       }
     }
 

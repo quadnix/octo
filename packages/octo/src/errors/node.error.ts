@@ -174,6 +174,9 @@ export class OverlayError extends NodeError {
  * @throws When a resource is given properties, parents or changes its own rules refuse, such as updating an immutable property.
  *
  * @throws When something that is not a resource is added as one.
+ *
+ * @throws When a resource's class names a Terraform type in `destroyLosesData` that the resource renders
+ * no block of.
  */
 export class ResourceError extends NodeError {
   /**

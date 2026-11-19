@@ -775,19 +775,18 @@ export class ValidateMode {
       report.notes.push({ message, moduleId });
     }
 
-    // Find the addresses of every resource whose destroy loses data, deleted ones by their committed class.
+    // Find the addresses of every block whose destroy loses data, deleted ones by their committed class.
     const dataLossResourceIds = new Map<string, string>();
-    for (const mapping of mappings.filter((m) => m.destroyLosesData)) {
-      for (const address of mapping.terraformAddresses) {
+    for (const mapping of mappings) {
+      for (const address of mapping.dataAddresses) {
         dataLossResourceIds.set(`${mapping.moduleId} ${address}`, mapping.resourceId);
       }
     }
     for (const persisted of persistedMappings.values()) {
       const committed = resourceDataRepository.getActualResourceByContext(persisted.resourceContext);
-      if (committed && (committed.constructor as typeof AResource).DESTROY_LOSES_DATA) {
-        for (const address of persisted.terraformAddresses) {
-          dataLossResourceIds.set(`${persisted.moduleId} ${address}`, persisted.resourceId);
-        }
+      const dataTypes = committed ? ((committed.constructor as typeof AResource).DESTROY_LOSES_DATA ?? []) : [];
+      for (const address of persisted.terraformAddresses.filter((a) => dataTypes.includes(a.split('.')[0]))) {
+        dataLossResourceIds.set(`${persisted.moduleId} ${address}`, persisted.resourceId);
       }
     }
 

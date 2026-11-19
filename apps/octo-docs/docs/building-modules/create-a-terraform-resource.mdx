@@ -234,11 +234,12 @@ The check compares resources of one class with each other, and nothing else:
 ## Data a destroy loses
 
 Deleting a queue deletes the messages waiting in it, and nothing in `octo.yaml` can put them back.
-Say so with the `destroyLosesData` option of `@Resource`:
+Say so with the `destroyLosesData` option of `@Resource`, naming the Terraform types of the blocks
+that hold the data:
 
 ```typescript title="src/resources/shop-queue/shop-queue.resource.ts"
 @Resource<ShopQueue>('@shop', 'shop-queue', ShopQueueSchema, {
-  destroyLosesData: true,
+  destroyLosesData: ['aws_sqs_queue'],
   uniqueProperties: [{ path: 'queueName', within: ['awsAccountId', 'awsRegionId'] }],
 })
 export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
@@ -246,14 +247,19 @@ export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
 }
 ```
 
-Every destroy Terraform plans of a queue is then marked as losing data, in the validate report and in
-the list `octo apply` prints before it refuses, whether a module was removed or a property forced a
-replacement. It adds a message and nothing else: `octo apply` already refuses every destroy of a Terraform
-resource until it is approved.
+Every destroy Terraform plans of an `aws_sqs_queue` block is then marked as losing data, in the
+validate report and in the list `octo apply` prints before it refuses, whether a module was removed
+or a property forced a replacement. A block of another type the resource renders, such as a queue
+policy, is a destroy like any other. It adds a message and nothing else: `octo apply` already
+refuses every destroy of a Terraform resource until it is approved.
 
 Set it where the resource holds what Octo cannot rebuild from its inputs: rows, files, objects,
 messages, images. A bucket Octo fills from a folder on every apply loses nothing it cannot restore,
 and leaves it unset.
+
+`generate` refuses a type the resource renders no block of, so a misspelled type fails at once
+rather than marking nothing. A block holding data that you add to the resource later is not caught:
+name its type in `destroyLosesData` in the same change.
 
 ## Choosing parents
 

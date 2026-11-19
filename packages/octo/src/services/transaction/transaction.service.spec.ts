@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { MatchingResource, type UnknownModel, type UnknownModule, type UnknownResource, stub } from '../../app.type.js';
 import { Resource } from '../../decorators/resource.decorator.js';
-import { ResourceActionExceptionTransactionError } from '../../errors/index.js';
+import { ResourceActionExceptionTransactionError, ResourceError } from '../../errors/index.js';
 import type { Container } from '../../functions/container/container.js';
 import { TestContainer } from '../../functions/container/test-container.js';
 import { DiffMetadata } from '../../functions/diff/diff-metadata.js';
@@ -841,6 +841,27 @@ describe('TransactionService UT', () => {
       }
 
       await expect(generateTerraform()).rejects.toThrow('"tableName" "accounts" is not unique within regionId');
+    });
+
+    it('should throw error when a resource renders no block of a type its destroyLosesData names', async () => {
+      const { '@octo/test-tf-resource=vpc-1': vpc } = await testModuleContainer.createTestResources('region-module', [
+        { resourceContext: '@octo/test-tf-resource=vpc-1', terraform: true },
+      ]);
+      Object.assign(vpc.constructor, { DESTROY_LOSES_DATA: ['aws_vpc'] });
+
+      await expect(generateTerraform()).rejects.toThrow(
+        new ResourceError('Resource "vpc-1" renders no "aws_vpc" block its destroyLosesData names!', vpc),
+      );
+    });
+
+    it('should accept an external resource naming the block standing in for it in destroyLosesData', async () => {
+      const { '@octo/test-external-resource=igw-1': igw } = await testModuleContainer.createTestResources(
+        'region-module',
+        [{ resourceContext: '@octo/test-external-resource=igw-1' }],
+      );
+      Object.assign(igw.constructor, { DESTROY_LOSES_DATA: ['null_resource'] });
+
+      await expect(generateTerraform()).resolves.not.toThrow();
     });
   });
 

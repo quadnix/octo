@@ -771,7 +771,7 @@ export class Octo {
         terraformResources: [
           ...this.terraformService.getOctoTerraformResourceMappings().map(
             (m): TerraformResourceOutput => ({
-              ...(m.destroyLosesData ? { destroyLosesData: true } : {}),
+              ...(m.dataAddresses.length > 0 ? { dataAddresses: m.dataAddresses } : {}),
               ...(m.entireResponseOutput !== undefined ? { external: true } : {}),
               moduleId: m.moduleId,
               resourceContext: m.resourceContext,

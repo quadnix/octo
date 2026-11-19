@@ -1102,7 +1102,7 @@ describe('TerraformService UT', () => {
 
       expect(service.getOctoTerraformResourceMappings()).toEqual([
         {
-          destroyLosesData: false,
+          dataAddresses: [],
           moduleId: 'm1',
           outputMappings: [{ key: 'VpcId', outputName: 'vpc-1-VpcId' }],
           resourceContext: vpc.getContext(),
@@ -1110,7 +1110,7 @@ describe('TerraformService UT', () => {
           terraformAddresses: ['aws_vpc.vpc-1'],
         },
         {
-          destroyLosesData: false,
+          dataAddresses: [],
           entireResponseOutput: 'igw-1',
           moduleId: 'm1',
           outputMappings: [],

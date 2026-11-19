@@ -449,9 +449,10 @@ export type TerraformFolderOutput = {
  */
 export type TerraformResourceOutput = {
   /**
-   * Set when destroying the resource loses data, as its class declares.
+   * The addresses of the blocks whose destroy loses data, of the types the resource's class declares.
+   * Absent when none does.
    */
-  destroyLosesData?: true;
+  dataAddresses?: string[];
   /**
    * Set when the resource is an external resource, which terraform holds only as the `null_resource`
    * standing in for it.
