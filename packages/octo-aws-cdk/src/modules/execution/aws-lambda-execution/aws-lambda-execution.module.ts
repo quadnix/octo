@@ -71,6 +71,10 @@ import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index
  * @limit The function runs outside a VPC: it cannot reach a private subnet, an EFS filesystem or anything else
  * inside one, and the server's security group rules do not apply to it.
  *
+ * @limit It serves only through a function URL, one request and one response at a time: no websockets and no
+ * connection the server keeps open to push to a client. An app that will need live updates polls, or runs on an
+ * execution that serves connections, such as `AwsEcsExecutionModule`.
+ *
  * @losesData Nothing: a function holds no data. Its logs are kept for `logRetentionInDays` and deleted with it.
  *
  * @reference Resources {@link IamRoleSchema}
