@@ -1,4 +1,4 @@
-import { type Constructable, NodeType } from '../../app.type.js';
+import { type Constructable, NodeType, ValidationType } from '../../app.type.js';
 import { SchemaError, ValidationTransactionError } from '../../errors/index.js';
 import { getSchemaInstance } from '../../functions/schema/schema.js';
 import { AModel } from '../../models/model.abstract.js';
@@ -10,6 +10,58 @@ import { AResource } from '../../resources/resource.abstract.js';
  * @internal
  */
 export class ValidationUtility {
+  /**
+   * Runs each constraint against its value, or against each value its `destruct` reduces it to.
+   *
+   * @internal
+   */
+  static validate(
+    subjects: { constraint: any; destruct?: (value: any) => any[]; type: ValidationType; value: any }[],
+  ): { errors: { constraint: unknown; type: ValidationType; value: unknown }[]; pass: boolean } {
+    const errors: ReturnType<typeof ValidationUtility.validate>['errors'] = [];
+
+    for (const subject of subjects) {
+      const values = (subject.destruct ? subject.destruct(subject.value) : [subject.value]) ?? [undefined];
+
+      for (const value of values) {
+        let pass: boolean = true;
+
+        switch (subject.type) {
+          case ValidationType.CUSTOM:
+            pass = this.validateCustom(value, subject.constraint);
+            break;
+          case ValidationType.IS_MODEL:
+            pass = this.validateIsModel(value, subject.constraint);
+            break;
+          case ValidationType.IS_OVERLAY:
+            pass = this.validateIsOverlay(value, subject.constraint);
+            break;
+          case ValidationType.IS_RESOURCE:
+            pass = this.validateIsResource(value, subject.constraint);
+            break;
+          case ValidationType.IS_SCHEMA:
+            pass = this.validateIsSchema(value, subject.constraint);
+            break;
+          case ValidationType.MAX_LENGTH:
+            pass = this.validateMaxLength(value, subject.constraint);
+            break;
+          case ValidationType.MIN_LENGTH:
+            pass = this.validateMinLength(value, subject.constraint);
+            break;
+          case ValidationType.REGEX:
+            pass = this.validateRegex(value, subject.constraint);
+            break;
+        }
+
+        if (!pass) {
+          errors.push({ constraint: subject.constraint, type: subject.type, value });
+        }
+      }
+    }
+
+    return { errors, pass: errors.length === 0 };
+  }
+
   /**
    * @internal
    */

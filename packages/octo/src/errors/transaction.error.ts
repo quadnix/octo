@@ -1,6 +1,6 @@
 import type { IUnknownModelAction, ResourceSerializedSchema, UnknownResource } from '../app.type.js';
 import type { Diff } from '../functions/diff/diff.js';
-import type { ValidationService } from '../services/validation/validation.service.js';
+import type { ValidationUtility } from '../utilities/validation/validation.utility.js';
 
 /**
  * Parent error class for all transaction errors.
@@ -264,13 +264,13 @@ export class ResourceActionTimeoutTransactionError extends TransactionError {
  * @throws When a value fails a validation constraint.
  */
 export class ValidationTransactionError extends TransactionError {
-  errors: ReturnType<ValidationService['validate']>;
+  errors: ReturnType<typeof ValidationUtility.validate>;
 
   /**
    * @param message The error message.
    * @param errors Every constraint that failed.
    */
-  constructor(message: string, errors: ReturnType<ValidationService['validate']>) {
+  constructor(message: string, errors: ReturnType<typeof ValidationUtility.validate>) {
     super(message);
 
     this.errors = errors;

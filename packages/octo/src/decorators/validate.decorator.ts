@@ -1,6 +1,6 @@
 import type { ValidationType, ValidationTypeOptions } from '../app.type.js';
 import { ValidationTransactionError } from '../errors/index.js';
-import { ValidationService } from '../services/validation/validation.service.js';
+import { ValidationUtility } from '../utilities/validation/validation.utility.js';
 
 type ValidationOptions<T> = {
   destruct?: (value: any) => T[];
@@ -53,21 +53,16 @@ export function Validate<T>(
           newValue = transform(newValue);
         }
 
-        const validationService = new ValidationService();
-        for (const validator of validatorList) {
-          for (const [type, constraint] of Object.entries(validator.options)) {
-            validationService.addSubject(
-              type as ValidationType,
+        const result = ValidationUtility.validate(
+          validatorList.flatMap((validator) =>
+            Object.entries(validator.options).map(([type, constraint]) => ({
               constraint,
-              target,
-              propertyKey,
-              newValue,
-              validator.destruct,
-            );
-          }
-        }
-
-        const result = validationService.validate();
+              destruct: validator.destruct,
+              type: type as ValidationType,
+              value: newValue,
+            })),
+          ),
+        );
         if (!result.pass) {
           throw new ValidationTransactionError('Validation error!', result);
         }
