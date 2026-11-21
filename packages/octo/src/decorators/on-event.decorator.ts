@@ -20,8 +20,11 @@ import { EventService } from '../services/event/event.service.js';
  * @OnEvent(MyEvent)
  * onEvent(event: MyEvent): void { ... }
  * ```
+ *
  * @group Decorators
- * @param ofType The type of event being listened to.
+ *
+ * @param ofType - The type of event being listened to.
+ *
  * @returns The decorated method.
  */
 export function OnEvent(

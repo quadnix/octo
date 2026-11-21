@@ -15,7 +15,7 @@ const hooks = { CommitHook };
  *
  * @internal
  *
- * @param hook The only values supported are `CommitHook`.
+ * @param hook - The hook to enable; only `CommitHook` exists.
  *
  * @returns The decorated method.
  *

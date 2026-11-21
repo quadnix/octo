@@ -22,10 +22,10 @@ type ValidationOptions<T> = {
  *
  * @group Decorators
  *
- * @param validators One constraint, or an array of them. Each constraint carries the `options` to apply,
+ * @param validators - One constraint, or an array of them. Each constraint carries the `options` to apply,
  * and an optional `destruct` to reduce the property into the list of values the constraints run against.
  * Without `destruct`, the property value is validated as-is.
- * @param transform Runs before validation, and **replaces** the stored value with what it returns.
+ * @param transform - Runs before validation, and **replaces** the stored value with what it returns.
  *
  * @see Techniques for [Validation](/docs/techniques/validation) for the full list of constraints.
  */

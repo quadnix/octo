@@ -17,7 +17,7 @@ import { EventService } from '../services/event/event.service.js';
  *
  * @internal
  *
- * @param ofType The type of event being emitted.
+ * @param ofType - The type of event being emitted.
  *
  * @returns The decorated method.
  */

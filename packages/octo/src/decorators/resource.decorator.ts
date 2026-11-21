@@ -66,7 +66,7 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * @param packageName - The name of the package under which the resource is registered.
  * Selecting a unique package name helps avoid collisions between same resource class names across different libraries.
  * You will reuse the same package name throughout your library for different Octo components you create.
- * @param resourceName - a string that uniquely represents the name of the resource.
+ * @param resourceName - A string that uniquely represents the name of the resource.
  * @param schema - The schema of the resource.
  * @param options - Optional settings of the resource.
  * `destroyLosesData` names the Terraform types of the blocks holding data that is lost when one is

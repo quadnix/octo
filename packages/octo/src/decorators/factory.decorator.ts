@@ -28,9 +28,14 @@ import { Container } from '../functions/container/container.js';
  * // Pass args to factory.
  * const myService = await container.get(MyService, { args: [arg1, arg2] });
  * ```
+ *
  * @group Decorators
- * @param type The type of class that the factory creates.
- * @param options Allows registering multiple factories for the same class that differ by metadata.
+ *
+ * @param type - The type of class that the factory creates.
+ * @param options - Allows registering multiple factories for the same class that differ by metadata.
+ *
+ * @returns The decorated class.
+ *
  * @remarks
  * A factory that produces a singleton must `await` its own dependencies *before* the instance check.
  * Awaiting inside the check is a race - concurrent callers each pass the check while suspended,
@@ -44,7 +49,6 @@ import { Container } from '../functions/container/container.js';
  *   return this.instance;
  * }
  * ```
- * @returns The decorated class.
  */
 export function Factory<T>(
   type: Constructable<T> | string,

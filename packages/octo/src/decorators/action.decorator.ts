@@ -52,9 +52,13 @@ function isResource(nodeClass: Constructable<UnknownNode>): nodeClass is Constru
  * @Action(MyModel)
  * export class AddMyModelAction implements IModelAction<MyModule> { ... }
  * ```
+ *
  * @group Decorators
- * @param forNode The class of node for which this action is being declared.
+ *
+ * @param forNode - The class of node for which this action is being declared.
+ *
  * @returns The decorated class.
+ *
  * @see Definition of [Actions](/docs/fundamentals/actions).
  */
 export function Action<T extends UnknownNode>(
