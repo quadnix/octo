@@ -108,10 +108,10 @@ export function Resource<T extends UnknownResource>(
   const container = Container.getInstance();
 
   return function (constructor: any) {
-    if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
+    if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
-    if (!ValidationUtility.validateRegex(resourceName, /^[A-Za-z][\w-]+[A-Za-z]$/)) {
+    if (!ValidationUtility.validateNodeName(resourceName)) {
       throw new DecoratorInputError('Invalid resource name!', constructor.name, resourceName);
     }
     if (!(constructor.prototype instanceof AResource)) {

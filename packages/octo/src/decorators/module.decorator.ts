@@ -34,7 +34,7 @@ export function Module<T>(packageName: string, schema: Constructable<ModuleSchem
   const container = Container.getInstance();
 
   return function (constructor: any) {
-    if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
+    if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!(constructor.prototype instanceof AModule)) {

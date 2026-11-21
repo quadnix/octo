@@ -172,6 +172,20 @@ export class ValidationUtility {
   /**
    * @internal
    */
+  static validateNodeName(subject: string): boolean {
+    return this.validateRegex(subject, /^[A-Za-z][\w-]+[A-Za-z]$/);
+  }
+
+  /**
+   * @internal
+   */
+  static validatePackageName(subject: string): boolean {
+    return this.validateRegex(subject, /^[@A-Za-z][\w-]+[A-Za-z]$/);
+  }
+
+  /**
+   * @internal
+   */
   static validateRegex(subject: any, pattern: RegExp): boolean {
     if (typeof subject !== 'string') {
       return false;

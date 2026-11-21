@@ -39,10 +39,10 @@ export function Overlay<T extends UnknownOverlay>(
   const container = Container.getInstance();
 
   return function (constructor: any) {
-    if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
+    if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
-    if (!ValidationUtility.validateRegex(overlayName, /^[A-Za-z][\w-]+[A-Za-z]$/)) {
+    if (!ValidationUtility.validateNodeName(overlayName)) {
       throw new DecoratorInputError('Invalid overlay name!', constructor.name, overlayName);
     }
     if (!(constructor.prototype instanceof AOverlay)) {
