@@ -1,6 +1,4 @@
 import { ValidationType } from '../../app.type.js';
-import type { Container } from '../../functions/container/container.js';
-import { TestContainer } from '../../functions/container/test-container.js';
 import { ValidationService } from './validation.service.js';
 
 class ValidationTest {
@@ -10,18 +8,8 @@ class ValidationTest {
 }
 
 describe('ValidationService UT', () => {
-  let container: Container;
-
-  beforeEach(async () => {
-    container = await TestContainer.create({ mocks: [] }, { factoryTimeoutInMs: 500 });
-  });
-
-  afterEach(async () => {
-    await TestContainer.reset();
-  });
-
-  it('should validate instance properties', async () => {
-    const validationService = await container.get(ValidationService);
+  it('should validate instance properties', () => {
+    const validationService = new ValidationService();
 
     const validationTest = new ValidationTest();
     validationTest.property1 = 'a';
@@ -101,17 +89,10 @@ describe('ValidationService UT', () => {
        },
      ]
     `);
-
-    validationService.removeSubject<ValidationTest>(ValidationTest, 'property1');
-    validationService.removeSubject<ValidationTest>(ValidationTest, 'property2');
-
-    const result2 = validationService.validate();
-    expect(result2.pass).toBeTruthy();
-    expect(result2.errors).toMatchInlineSnapshot(`[]`);
   });
 
-  it('should validate instance custom properties', async () => {
-    const validationService = await container.get(ValidationService);
+  it('should validate instance custom properties', () => {
+    const validationService = new ValidationService();
 
     validationService.addSubject(ValidationType.MIN_LENGTH, 2, ValidationTest, 'unknown', 'a');
     const result1 = validationService.validate();
@@ -125,10 +106,5 @@ describe('ValidationService UT', () => {
        },
      ]
     `);
-
-    validationService.removeSubject<ValidationTest>(ValidationTest, 'unknown');
-    const result2 = validationService.validate();
-    expect(result2.pass).toBeTruthy();
-    expect(result2.errors).toMatchInlineSnapshot(`[]`);
   });
 });

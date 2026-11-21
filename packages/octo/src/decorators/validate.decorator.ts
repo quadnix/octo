@@ -33,6 +33,8 @@ export function Validate<T>(
   validators: ValidationOptions<T> | ValidationOptions<T>[],
   transform?: (value: any) => any,
 ): (target: any, propertyKey: string) => void {
+  const validatorList = Array.isArray(validators) ? validators : [validators];
+
   return function (target: any, propertyKey: string) {
     const symbol = Symbol();
 
@@ -51,12 +53,8 @@ export function Validate<T>(
           newValue = transform(newValue);
         }
 
-        if (!Array.isArray(validators)) {
-          validators = [validators];
-        }
-
         const validationService = new ValidationService();
-        for (const validator of validators) {
+        for (const validator of validatorList) {
           for (const [type, constraint] of Object.entries(validator.options)) {
             validationService.addSubject(
               type as ValidationType,
