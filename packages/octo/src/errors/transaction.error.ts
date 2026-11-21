@@ -223,10 +223,11 @@ export class ResourceActionExceptionTransactionError extends TransactionError {
     this.actionClassName = actionClassName;
     this.diff = diff.toJSON();
 
-    Object.setPrototypeOf(this, ResourceActionExceptionTransactionError.prototype);
-    if (originalError?.stack) {
+    if (originalError.stack) {
       this.stack = `${this.stack}\n\nCaused by: ${originalError.stack}`;
     }
+
+    Object.setPrototypeOf(this, ResourceActionExceptionTransactionError.prototype);
   }
 }
 
@@ -264,7 +265,7 @@ export class ResourceActionTimeoutTransactionError extends TransactionError {
  * @throws When a value fails a validation constraint.
  */
 export class ValidationTransactionError extends TransactionError {
-  errors: ReturnType<typeof ValidationUtility.validate>;
+  readonly errors: ReturnType<typeof ValidationUtility.validate>;
 
   /**
    * @param message The error message.
