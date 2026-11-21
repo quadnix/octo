@@ -36,9 +36,7 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * export class MyResource extends AResource<MyResourceSchema, MyResource> { ... }
  * ```
  *
- * A resource whose properties hold a name the cloud requires unique declares it in `options.uniqueProperties`, and
- * generate refuses two values of `path` that share the values of `within`, whether they come from two
- * resources of the class or from one.
+ * A resource holding names the cloud requires unique:
  *
  * @example
  * ```ts
@@ -51,9 +49,7 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * export class MyTable extends AResource<MyTableSchema, MyTable> { ... }
  * ```
  *
- * A resource holding data octo cannot put back from its inputs - a table's rows, a filesystem's files -
- * names in `options.destroyLosesData` the Terraform types of the blocks holding it, and every destroy
- * terraform plans of such a block is reported as losing data.
+ * A resource holding data a destroy loses:
  *
  * @example
  * ```ts
@@ -84,7 +80,9 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  *   states it. A resource missing one is refused.
  *   An empty `within` makes the name unique across the app.
  *
- * Only resources of one class are compared with each other, and a class declaring no names is not checked.
+ * Generate refuses two values of `path` that share the values of `within`, whether they come from two
+ * resources of the class or from one. Only resources of one class are compared with each other, and a
+ * class declaring no names is not checked.
  *
  * @returns The decorated class.
  *

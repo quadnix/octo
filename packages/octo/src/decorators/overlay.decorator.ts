@@ -24,8 +24,8 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  * @param overlayName - A string that uniquely represents the name of the overlay.
  * @param schema - The schema of the overlay.
  * @param options - Optional settings of the overlay.
- *   - options.createsNothing - The overlay creates no resources, as one only other nodes read from does, so
- *   it declares no action: every diff of it is applied by one that does nothing.
+ *   - options.createsNothing - The overlay creates no resources; other nodes only read from it. It declares
+ *   no action, and each of its diffs is applied by one that does nothing.
  *
  * @returns The decorated class.
  *

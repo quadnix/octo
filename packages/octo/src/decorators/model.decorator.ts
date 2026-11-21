@@ -25,8 +25,8 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  * @param modelName - The name of the base model you are extending, e.g. `region` for {@link Region}.
  * @param schema - The schema of the model.
  * @param options - Optional settings of the model.
- *   - options.createsNothing - The model creates no resources, as one only other nodes read from does, so
- *   it declares no action: every diff of it is applied by one that does nothing.
+ *   - options.createsNothing - The model creates no resources; other nodes only read from it. It declares
+ *   no action, and each of its diffs is applied by one that does nothing.
  *
  * @returns The decorated class.
  *

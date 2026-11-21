@@ -27,6 +27,8 @@ type ValidationOptions<T> = {
  * Without `destruct`, the property value is validated as-is.
  * @param transform - Runs before validation, and **replaces** the stored value with what it returns.
  *
+ * @returns The decorated property.
+ *
  * @see Techniques for [Validation](/docs/techniques/validation) for the full list of constraints.
  */
 export function Validate<T>(
