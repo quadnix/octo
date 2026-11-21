@@ -1,5 +1,5 @@
 import type { Constructable } from '../../app.type.js';
-import { SchemaError } from '../../errors/index.js';
+import { SchemaError, SchemaValidationError } from '../../errors/index.js';
 
 /**
  * @internal
@@ -21,7 +21,7 @@ export function getSchemaInstance<S extends object>(schemaClass: Constructable<S
         instance[key] = t[key];
       }
     } catch (error) {
-      throw new SchemaError(`Property "${key}" in schema could not be validated!`, schemaClass.name, error);
+      throw new SchemaValidationError(`Property "${key}" in schema could not be validated!`, schemaClass.name, error);
     }
 
     if (instance[key] === undefined) {
