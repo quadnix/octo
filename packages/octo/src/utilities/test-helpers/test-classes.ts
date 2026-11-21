@@ -1,6 +1,14 @@
-import { NodeType, type UnknownAnchor, type UnknownModel, type UnknownResource } from '../../app.type.js';
+import {
+  type ActionOutputs,
+  NodeType,
+  type UnknownAnchor,
+  type UnknownModel,
+  type UnknownModule,
+  type UnknownResource,
+} from '../../app.type.js';
 import type { Diff } from '../../functions/diff/diff.js';
 import { ANodeAction } from '../../functions/node/node-action.abstract.js';
+import type { IModelAction } from '../../models/model-action.interface.js';
 import { AModel } from '../../models/model.abstract.js';
 import { AAnchor } from '../../overlays/anchor.abstract.js';
 import type { BaseAnchorSchema } from '../../overlays/anchor.schema.js';
@@ -13,7 +21,21 @@ import type { BaseResourceSchema } from '../../resources/resource.schema.js';
 /**
  * @internal
  */
-export class TestAction {}
+export class TestAction implements IModelAction<UnknownModule> {
+  /**
+   * @internal
+   */
+  filter(): boolean {
+    return true;
+  }
+
+  /**
+   * @internal
+   */
+  async handle(): Promise<ActionOutputs> {
+    return {};
+  }
+}
 
 /**
  * A resource action handling every diff with `handle`.

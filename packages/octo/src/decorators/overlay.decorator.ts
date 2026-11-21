@@ -35,10 +35,10 @@ export function Overlay<T extends UnknownOverlay>(
   overlayName: string,
   schema: Constructable<OverlaySchema<T>>,
   { createsNothing = false }: { createsNothing?: boolean } = {},
-): (constructor: any) => void {
+): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<T>) {
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
@@ -49,11 +49,13 @@ export function Overlay<T extends UnknownOverlay>(
       throw new DecoratorTargetError('Class must extend AOverlay!', constructor.name);
     }
 
-    constructor.NODE_NAME = overlayName;
-    constructor.NODE_PACKAGE = packageName;
-    constructor.NODE_SCHEMA = schema;
-    constructor.NODE_TYPE = NodeType.OVERLAY;
-    constructor.CREATES_NOTHING = createsNothing;
+    Object.assign(constructor, {
+      CREATES_NOTHING: createsNothing,
+      NODE_NAME: overlayName,
+      NODE_PACKAGE: packageName,
+      NODE_SCHEMA: schema,
+      NODE_TYPE: NodeType.OVERLAY,
+    } satisfies Partial<typeof AOverlay>);
 
     const promise = container.get(ModelSerializationService).then((modelSerializationService) => {
       modelSerializationService.registerClass(`${packageName}/${constructor.name}`, constructor);

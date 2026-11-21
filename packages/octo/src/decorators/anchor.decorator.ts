@@ -1,3 +1,4 @@
+import type { Constructable, UnknownAnchor } from '../app.type.js';
 import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AAnchor } from '../overlays/anchor.abstract.js';
@@ -24,10 +25,10 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  *
  * @see Definition of [Anchors](/docs/fundamentals/anchors).
  */
-export function Anchor(packageName: string): (constructor: any) => void {
+export function Anchor(packageName: string): (constructor: Constructable<UnknownAnchor>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<UnknownAnchor>) {
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
@@ -35,7 +36,7 @@ export function Anchor(packageName: string): (constructor: any) => void {
       throw new DecoratorTargetError('Class must extend AAnchor!', constructor.name);
     }
 
-    constructor.NODE_PACKAGE = packageName;
+    Object.assign(constructor, { NODE_PACKAGE: packageName } satisfies Partial<typeof AAnchor>);
 
     const promise = container.get(ModelSerializationService).then((modelSerializationService) => {
       modelSerializationService.registerClass(`${packageName}/${constructor.name}`, constructor);

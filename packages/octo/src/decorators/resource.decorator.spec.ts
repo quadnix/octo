@@ -86,6 +86,7 @@ describe('Resource UT', () => {
 
   it('should throw error when resource class does not extend AResource', () => {
     expect(() => {
+      // @ts-expect-error an overlay is not a resource.
       Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestOverlay);
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AResource!"`);
   });

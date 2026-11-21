@@ -57,10 +57,12 @@ function isResource(nodeClass: Constructable<UnknownNode>): nodeClass is Constru
  * @returns The decorated class.
  * @see Definition of [Actions](/docs/fundamentals/actions).
  */
-export function Action<T extends UnknownNode>(forNode: Constructable<T>): (constructor: any) => void {
+export function Action<T extends UnknownNode>(
+  forNode: Constructable<T>,
+): (constructor: Constructable<IUnknownModelAction | IUnknownResourceAction>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<IUnknownModelAction | IUnknownResourceAction>) {
     const promise = container.get(TransactionService).then(async (transactionService) => {
       if (isModel(forNode) && !isOverlay(forNode)) {
         // Register model action.

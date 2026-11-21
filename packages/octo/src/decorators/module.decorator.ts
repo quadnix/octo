@@ -1,4 +1,4 @@
-import type { Constructable, ModuleSchema } from '../app.type.js';
+import type { Constructable, ModuleSchema, UnknownModule } from '../app.type.js';
 import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AModule } from '../modules/module.abstract.js';
@@ -30,10 +30,13 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  *
  * @see Definition of [Modules](/docs/fundamentals/modules).
  */
-export function Module<T>(packageName: string, schema: Constructable<ModuleSchema<T>>): (constructor: any) => void {
+export function Module<T extends UnknownModule>(
+  packageName: string,
+  schema: Constructable<ModuleSchema<T>>,
+): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<T>) {
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
@@ -41,8 +44,10 @@ export function Module<T>(packageName: string, schema: Constructable<ModuleSchem
       throw new DecoratorTargetError('Class must extend AModule!', constructor.name);
     }
 
-    constructor.MODULE_PACKAGE = packageName;
-    constructor.MODULE_SCHEMA = schema;
+    Object.assign(constructor, {
+      MODULE_PACKAGE: packageName,
+      MODULE_SCHEMA: schema,
+    } satisfies Partial<typeof AModule>);
 
     const promise = container.get(ModuleContainer).then((moduleContainer) => {
       moduleContainer.register(constructor, { packageName });

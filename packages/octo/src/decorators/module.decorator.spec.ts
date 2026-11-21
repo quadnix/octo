@@ -54,7 +54,8 @@ describe('Module UT', () => {
 
   it('should throw error when class does not extend AModule', async () => {
     await expect(async () => {
-      Module<TestModule>('@octo', TestModuleSchema)(TestModuleWithoutOnInit as any);
+      // @ts-expect-error the class is not a module.
+      Module<TestModule>('@octo', TestModuleSchema)(TestModuleWithoutOnInit);
     }).rejects.toThrowErrorMatchingInlineSnapshot(`"Class must extend AModule!"`);
   });
 

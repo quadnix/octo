@@ -46,6 +46,7 @@ describe('Anchor UT', () => {
 
   it('should throw error when anchor class does not extend AAnchor', () => {
     expect(() => {
+      // @ts-expect-error a model is not an anchor.
       Anchor('@octo')(TestModelWithoutUnsynth);
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AAnchor!"`);
   });

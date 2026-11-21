@@ -61,6 +61,7 @@ describe('Overlay UT', () => {
 
   it('should throw error when overlay class does not extend AOverlay', () => {
     expect(() => {
+      // @ts-expect-error a model is not an overlay.
       Overlay<TestOverlay>('@octo', 'test', TestOverlaySchema)(TestModelWithoutUnsynth);
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AOverlay!"`);
   });

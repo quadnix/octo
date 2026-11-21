@@ -22,9 +22,9 @@ import { EventService } from '../services/event/event.service.js';
  * @returns The decorated method.
  */
 export function EventSource(
-  ofType: Constructable<Event<unknown>>,
+  ofType: Constructable<Event<unknown>> & Pick<typeof Event, 'registrar'>,
 ): (target: any, propertyKey: string, descriptor: PropertyDescriptor) => void {
   return function (_target: any, _propertyKey: string, descriptor: PropertyDescriptor) {
-    (ofType as any).registrar(EventService.getInstance(), descriptor);
+    ofType.registrar(EventService.getInstance(), descriptor);
   };
 }

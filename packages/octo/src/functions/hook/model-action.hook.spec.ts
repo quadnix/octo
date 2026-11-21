@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import type { UnknownModule } from '../../app.type.js';
+import type { Constructable, UnknownModule } from '../../app.type.js';
 import { Action } from '../../decorators/action.decorator.js';
 import { App } from '../../models/app/app.model.js';
 import type { IModelAction } from '../../models/model-action.interface.js';
@@ -41,7 +41,7 @@ describe('ModelActionHook UT', () => {
       },
     );
 
-    Action(App)(universalModelAction);
+    Action(App)(universalModelAction.constructor as Constructable<IModelAction<UnknownModule>>);
 
     const service = await container.get(TransactionService);
     applyModels = service['applyModels'];

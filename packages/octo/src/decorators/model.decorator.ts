@@ -38,10 +38,10 @@ export function Model<T extends UnknownModel>(
   modelName: ModelName,
   schema: Constructable<ModelSchema<T>>,
   { createsNothing = false }: { createsNothing?: boolean } = {},
-): (constructor: any) => void {
+): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<T>) {
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
@@ -49,11 +49,13 @@ export function Model<T extends UnknownModel>(
       throw new DecoratorTargetError('Class must extend AModel!', constructor.name);
     }
 
-    constructor.NODE_NAME = modelName;
-    constructor.NODE_PACKAGE = packageName;
-    constructor.NODE_SCHEMA = schema;
-    constructor.NODE_TYPE = NodeType.MODEL;
-    constructor.CREATES_NOTHING = createsNothing;
+    Object.assign(constructor, {
+      CREATES_NOTHING: createsNothing,
+      NODE_NAME: modelName,
+      NODE_PACKAGE: packageName,
+      NODE_SCHEMA: schema,
+      NODE_TYPE: NodeType.MODEL,
+    } satisfies Partial<typeof AModel>);
 
     const promise = container.get(ModelSerializationService).then((modelSerializationService) => {
       modelSerializationService.registerClass(`${packageName}/${constructor.name}`, constructor);

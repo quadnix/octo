@@ -104,10 +104,10 @@ export function Resource<T extends UnknownResource>(
       within: (keyof ResourceSchema<T>['properties'] & string)[];
     }[];
   } = {},
-): (constructor: any) => void {
+): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: any) {
+  return function (constructor: Constructable<T>) {
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
@@ -118,12 +118,14 @@ export function Resource<T extends UnknownResource>(
       throw new DecoratorTargetError('Class must extend AResource!', constructor.name);
     }
 
-    constructor.DESTROY_LOSES_DATA = destroyLosesData;
-    constructor.NODE_NAME = resourceName;
-    constructor.NODE_PACKAGE = packageName;
-    constructor.NODE_SCHEMA = schema;
-    constructor.NODE_TYPE = NodeType.RESOURCE;
-    constructor.UNIQUE_PROPERTIES = uniqueProperties.map(({ path, within }) => ({ path, within: [...within] }));
+    Object.assign(constructor, {
+      DESTROY_LOSES_DATA: destroyLosesData,
+      NODE_NAME: resourceName,
+      NODE_PACKAGE: packageName,
+      NODE_SCHEMA: schema,
+      NODE_TYPE: NodeType.RESOURCE,
+      UNIQUE_PROPERTIES: uniqueProperties.map(({ path, within }) => ({ path, within: [...within] })),
+    } satisfies Partial<typeof AResource>);
 
     const promise = container.get(ResourceSerializationService).then((resourceSerializationService) => {
       resourceSerializationService.registerClass(`${packageName}/${constructor.name}`, constructor);

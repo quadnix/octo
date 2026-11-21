@@ -1,6 +1,6 @@
 import { CommitHook } from '../functions/hook/commit.hook.js';
 
-type Hook = 'CommitHook';
+const hooks = { CommitHook };
 
 /**
  * A `@EnableHook` is a method decorator to enable registration of hooks.
@@ -21,14 +21,10 @@ type Hook = 'CommitHook';
  *
  * @see Definition of [Hooks](/docs/techniques/hooks).
  */
-export function EnableHook(hook: Hook): (target: any, propertyKey: string, descriptor: PropertyDescriptor) => void {
+export function EnableHook(
+  hook: keyof typeof hooks,
+): (target: any, propertyKey: string, descriptor: PropertyDescriptor) => void {
   return function (_target: any, _propertyKey: string, descriptor: PropertyDescriptor) {
-    switch (hook) {
-      case 'CommitHook':
-        CommitHook.getInstance().registrar(descriptor);
-        break;
-      default:
-        throw new Error(`Invalid hook "${hook}"!`);
-    }
+    hooks[hook].getInstance().registrar(descriptor);
   };
 }
