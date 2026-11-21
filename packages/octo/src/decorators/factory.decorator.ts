@@ -1,5 +1,5 @@
 import type { Constructable } from '../app.type.js';
-import { Container } from '../functions/container/container.js';
+import { Container, type Factory as ContainerFactory } from '../functions/container/container.js';
 
 /**
  * A `@Factory` is a class decorator to be placed on top of a class that represents a factory.
@@ -34,8 +34,6 @@ import { Container } from '../functions/container/container.js';
  * @param type - The type of class that the factory creates.
  * @param options - Allows registering multiple factories for the same class that differ by metadata.
  *
- * @returns The decorated class.
- *
  * @remarks
  * A factory that produces a singleton must `await` its own dependencies *before* the instance check.
  * Awaiting inside the check is a race - concurrent callers each pass the check while suspended,
@@ -49,16 +47,18 @@ import { Container } from '../functions/container/container.js';
  *   return this.instance;
  * }
  * ```
+ * @returns The decorated class.
+ *
  */
 export function Factory<T>(
   type: Constructable<T> | string,
   options?: {
     metadata?: { [key: string]: string };
   },
-): (constructor: { create: (...args: unknown[]) => Promise<T> }) => void {
+): (constructor: ContainerFactory<T>) => void {
   const container = Container.getInstance();
 
-  return function (constructor: { create: (...args: unknown[]) => Promise<T> }) {
+  return function (constructor: ContainerFactory<T>) {
     container.registerFactory<T>(type, constructor, options);
   };
 }
