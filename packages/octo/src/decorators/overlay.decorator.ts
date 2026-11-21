@@ -1,4 +1,5 @@
 import { type Constructable, NodeType, type OverlaySchema, type UnknownOverlay } from '../app.type.js';
+import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AOverlay } from '../overlays/overlay.abstract.js';
 import { ModelSerializationService } from '../services/serialization/model/model-serialization.service.js';
@@ -39,13 +40,13 @@ export function Overlay<T extends UnknownOverlay>(
 
   return function (constructor: any) {
     if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid package name: ${packageName}`);
+      throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!ValidationUtility.validateRegex(overlayName, /^[A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid overlay name: ${overlayName}`);
+      throw new DecoratorInputError('Invalid overlay name!', constructor.name, overlayName);
     }
     if (!(constructor.prototype instanceof AOverlay)) {
-      throw new Error(`Class "${constructor.name}" must extend the AOverlay class!`);
+      throw new DecoratorTargetError('Class must extend AOverlay!', constructor.name);
     }
 
     constructor.NODE_NAME = overlayName;

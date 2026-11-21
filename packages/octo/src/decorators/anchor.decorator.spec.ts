@@ -41,13 +41,13 @@ describe('Anchor UT', () => {
   it('should throw error when packageName is invalid', () => {
     expect(() => {
       Anchor('$$')(TestAnchor);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name!"`);
   });
 
   it('should throw error when anchor class does not extend AAnchor', () => {
     expect(() => {
       Anchor('@octo')(TestModelWithoutUnsynth);
-    }).toThrowErrorMatchingInlineSnapshot(`"Class "TestModelWithoutUnsynth" must extend the AAnchor class!"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AAnchor!"`);
   });
 
   it('should set static members', async () => {

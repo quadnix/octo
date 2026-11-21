@@ -7,6 +7,7 @@ import type {
   UnknownOverlay,
   UnknownResource,
 } from '../app.type.js';
+import { DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { ModelActionHook } from '../functions/hook/model-action.hook.js';
 import { ResourceActionHook } from '../functions/hook/resource-action.hook.js';
@@ -83,7 +84,7 @@ export function Action<T extends UnknownNode>(forNode: Constructable<T>): (const
         // Wrap resource action with hooks.
         ResourceActionHook.getInstance().registrar(resourceAction);
       } else {
-        throw new Error(`Class "${forNode.name}" is not recognized in @Action decorator!`);
+        throw new DecoratorTargetError('Action must be for a model, overlay or resource!', forNode.name);
       }
     });
     container.registerStartupUnhandledPromise(promise);

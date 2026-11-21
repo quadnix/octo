@@ -1,4 +1,5 @@
 import { type Constructable, NodeType, type ResourceSchema, type UnknownResource } from '../app.type.js';
+import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AResource } from '../resources/resource.abstract.js';
 import { ResourceSerializationService } from '../services/serialization/resource/resource-serialization.service.js';
@@ -108,13 +109,13 @@ export function Resource<T extends UnknownResource>(
 
   return function (constructor: any) {
     if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid package name: ${packageName}`);
+      throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!ValidationUtility.validateRegex(resourceName, /^[A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid resource name: ${resourceName}`);
+      throw new DecoratorInputError('Invalid resource name!', constructor.name, resourceName);
     }
     if (!(constructor.prototype instanceof AResource)) {
-      throw new Error(`Class "${constructor.name}" must extend the AResource class!`);
+      throw new DecoratorTargetError('Class must extend AResource!', constructor.name);
     }
 
     constructor.DESTROY_LOSES_DATA = destroyLosesData;

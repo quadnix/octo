@@ -1,4 +1,5 @@
 import { type Constructable, type ModelName, type ModelSchema, NodeType, type UnknownModel } from '../app.type.js';
+import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AModel } from '../models/model.abstract.js';
 import { AOverlay } from '../overlays/overlay.abstract.js';
@@ -42,10 +43,10 @@ export function Model<T extends UnknownModel>(
 
   return function (constructor: any) {
     if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid package name: ${packageName}`);
+      throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!(constructor.prototype instanceof AModel) || constructor.prototype instanceof AOverlay) {
-      throw new Error(`Class "${constructor.name}" must extend the AModel class!`);
+      throw new DecoratorTargetError('Class must extend AModel!', constructor.name);
     }
 
     constructor.NODE_NAME = modelName;

@@ -48,7 +48,7 @@ describe('Action UT', () => {
 
     await expect(async () => {
       await container.waitToResolveAllFactories();
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"Class "Test" is not recognized in @Action decorator!"`);
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"Action must be for a model, overlay or resource!"`);
   });
 
   it('should register an action for model', async () => {

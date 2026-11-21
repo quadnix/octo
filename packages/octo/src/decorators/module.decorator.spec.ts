@@ -49,13 +49,13 @@ describe('Module UT', () => {
   it('should throw error when packageName is invalid', () => {
     expect(() => {
       Module<TestModule>('$$', TestModuleSchema)(TestModule);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name!"`);
   });
 
   it('should throw error when class does not extend AModule', async () => {
     await expect(async () => {
       Module<TestModule>('@octo', TestModuleSchema)(TestModuleWithoutOnInit as any);
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"Class "TestModuleWithoutOnInit" must extend the AModule class!"`);
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"Class must extend AModule!"`);
   });
 
   it('should set static members', async () => {

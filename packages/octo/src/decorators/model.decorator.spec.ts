@@ -52,13 +52,13 @@ describe('Model UT', () => {
   it('should throw error when packageName is invalid', () => {
     expect(() => {
       Model('$$', 'app', TestModelSchema)(TestModelWithoutUnsynth);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name!"`);
   });
 
   it('should throw error when model class does not extend AModel', () => {
     expect(() => {
       Model('@octo', 'app', TestModelSchema)(TestOverlay);
-    }).toThrowErrorMatchingInlineSnapshot(`"Class "TestOverlay" must extend the AModel class!"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AModel!"`);
   });
 
   it('should set static members', async () => {

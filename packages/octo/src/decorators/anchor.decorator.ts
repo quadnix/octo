@@ -1,3 +1,4 @@
+import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AAnchor } from '../overlays/anchor.abstract.js';
 import { ModelSerializationService } from '../services/serialization/model/model-serialization.service.js';
@@ -28,10 +29,10 @@ export function Anchor(packageName: string): (constructor: any) => void {
 
   return function (constructor: any) {
     if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid package name: ${packageName}`);
+      throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!(constructor.prototype instanceof AAnchor)) {
-      throw new Error(`Class "${constructor.name}" must extend the AAnchor class!`);
+      throw new DecoratorTargetError('Class must extend AAnchor!', constructor.name);
     }
 
     constructor.NODE_PACKAGE = packageName;

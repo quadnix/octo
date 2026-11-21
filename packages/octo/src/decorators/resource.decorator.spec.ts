@@ -75,19 +75,19 @@ describe('Resource UT', () => {
   it('should throw error when packageName is invalid', () => {
     expect(() => {
       Resource<TestResource>('$$', '$$', TestResourceSchema)(TestResource);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name!"`);
   });
 
   it('should throw error when resourceName is invalid', () => {
     expect(() => {
       Resource<TestResource>('@octo', '$$', TestResourceSchema)(TestResource);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid resource name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid resource name!"`);
   });
 
   it('should throw error when resource class does not extend AResource', () => {
     expect(() => {
       Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestOverlay);
-    }).toThrowErrorMatchingInlineSnapshot(`"Class "TestOverlay" must extend the AResource class!"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AResource!"`);
   });
 
   it('should throw error when registration fails', async () => {

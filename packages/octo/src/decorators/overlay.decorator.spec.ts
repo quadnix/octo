@@ -50,19 +50,19 @@ describe('Overlay UT', () => {
   it('should throw error when packageName is invalid', () => {
     expect(() => {
       Overlay<TestOverlay>('$$', '$$', TestOverlaySchema)(TestOverlay);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid package name!"`);
   });
 
   it('should throw error when overlayName is invalid', () => {
     expect(() => {
       Overlay<TestOverlay>('@octo', '$$', TestOverlaySchema)(TestOverlay);
-    }).toThrowErrorMatchingInlineSnapshot(`"Invalid overlay name: $$"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Invalid overlay name!"`);
   });
 
   it('should throw error when overlay class does not extend AOverlay', () => {
     expect(() => {
       Overlay<TestOverlay>('@octo', 'test', TestOverlaySchema)(TestModelWithoutUnsynth);
-    }).toThrowErrorMatchingInlineSnapshot(`"Class "TestModelWithoutUnsynth" must extend the AOverlay class!"`);
+    }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AOverlay!"`);
   });
 
   it('should set static members', async () => {

@@ -1,4 +1,5 @@
 import type { Constructable, ModuleSchema } from '../app.type.js';
+import { DecoratorInputError, DecoratorTargetError } from '../errors/index.js';
 import { Container } from '../functions/container/container.js';
 import { AModule } from '../modules/module.abstract.js';
 import { ModuleContainer } from '../modules/module.container.js';
@@ -34,10 +35,10 @@ export function Module<T>(packageName: string, schema: Constructable<ModuleSchem
 
   return function (constructor: any) {
     if (!ValidationUtility.validateRegex(packageName, /^[@A-Za-z][\w-]+[A-Za-z]$/)) {
-      throw new Error(`Invalid package name: ${packageName}`);
+      throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
     if (!(constructor.prototype instanceof AModule)) {
-      throw new Error(`Class "${constructor.name}" must extend the AModule class!`);
+      throw new DecoratorTargetError('Class must extend AModule!', constructor.name);
     }
 
     constructor.MODULE_PACKAGE = packageName;
