@@ -91,6 +91,7 @@ export class ResourceSerializationService {
    * holds is linked to; one neither holds is built from that app's copy of it. A class this app does
    * not import is read as a stand-in.
    *
+   * @param serializedOutput
    * @param declared The resources already declared, by context.
    */
   async deserializeImported(

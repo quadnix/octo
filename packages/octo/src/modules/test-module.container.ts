@@ -10,6 +10,7 @@ import type {
   UnknownModel,
   UnknownModule,
 } from '../app.type.js';
+import { TerraformError, TransactionError } from '../errors/index.js';
 import { type Container } from '../functions/container/container.js';
 import type { DiffMetadata } from '../functions/diff/diff-metadata.js';
 import { DiffAction } from '../functions/diff/diff.js';
@@ -217,17 +218,8 @@ export class TestModuleContainer {
         Object.assign(universalAction, {
           constructor: { name: `${UniversalModelAction.name}For${model.constructor.name}` },
         });
-        try {
-          transactionService.unregisterModelActions(model.constructor as Constructable<UnknownModel>);
-          transactionService.registerModelActions(model.constructor as Constructable<UnknownModel>, [universalAction]);
-        } catch (error) {
-          if (
-            error.message !==
-            `Action "${universalAction.constructor.name}" already registered for model "${model.constructor.name}"!`
-          ) {
-            throw error;
-          }
-        }
+        transactionService.unregisterModelActions(model.constructor as Constructable<UnknownModel>);
+        transactionService.registerModelActions(model.constructor as Constructable<UnknownModel>, [universalAction]);
       }
     }
 
@@ -341,7 +333,7 @@ export class TestModuleContainer {
     excludeInContainer?: Parameters<typeof Octo.prototype.initialize>[2],
   ): Promise<void> {
     if (stateProvider && !(stateProvider instanceof LocalStateProvider || stateProvider instanceof TestStateProvider)) {
-      throw new Error('TestModuleContainer is only meant to work with Local or Test state provider!');
+      throw new TransactionError('TestModuleContainer takes only a Local or Test state provider!');
     }
     this.stateProvider = stateProvider ?? new TestStateProvider();
     await this.octo.initialize(this.stateProvider, initializeInContainer, excludeInContainer);
@@ -433,8 +425,9 @@ export class TestModuleContainer {
    * - `'apply'` - generates, plans, applies, and commits. **This creates real infrastructure.**
    *
    * @param modules The modules to load, in order.
-   * @param options `filterByModuleIds` narrows the run to those modules; `outputDir` is where the
-   * terraform folders are written, defaulting to a temporary directory.
+   * @param options `filterByModuleIds` narrows the yielded diffs and transactions to those modules,
+   * under `'skip'` only; `outputDir` is where the terraform folders are written, defaulting to a
+   * temporary directory.
    */
   async *runModules<M extends UnknownModule>(
     modules: TestModule<M> | TestModule<M>[],
@@ -530,8 +523,8 @@ export class TestModuleContainer {
     const validateReport = await this.octo.validate(app, await terraformUtility.plan(dir, { json: true }), transaction);
 
     if (validateReport.failures.length > 0) {
-      throw new Error(
-        `runModules(): terraform could not plan:\n${validateReport.failures
+      throw new TerraformError(
+        `Terraform could not plan ${validateReport.failures.length} folder(s)!\n${validateReport.failures
           .map((failure) => `${failure.moduleId ? `[${failure.moduleId}] ` : ''}${failure.message}`)
           .join('\n')}`,
       );
@@ -580,13 +573,7 @@ export class TestModuleContainer {
    */
   private async commit(
     app: App,
-    {
-      filterByModuleIds = [],
-      skipResourceTransaction = false,
-    }: {
-      filterByModuleIds?: string[];
-      skipResourceTransaction?: boolean;
-    } = {},
+    { filterByModuleIds }: { filterByModuleIds: string[] },
   ): Promise<{
     modelDiffs: DiffMetadata[][];
     modelTransaction: DiffMetadata[][];
@@ -618,20 +605,14 @@ export class TestModuleContainer {
       response.modelDiffs = (await generator.next()).value;
       response.modelTransaction = (await generator.next()).value;
       response.resourceDiffs = (await generator.next()).value;
-      if (!skipResourceTransaction) {
-        response.resourceTransaction = (await generator.next()).value;
-        await generator.next();
-      } else {
-        response.resourceTransaction = [];
-      }
+      response.resourceTransaction = (await generator.next()).value;
+      await generator.next();
     } catch (error) {
       await this.reset();
       throw error;
     }
 
-    if (!skipResourceTransaction) {
-      await this.octo['commitTransaction'](app, response.modelTransaction, response.resourceTransaction);
-    }
+    await this.octo['commitTransaction'](app, response.modelTransaction, response.resourceTransaction);
 
     // Establish the HCL diff baseline from the same transaction that just applied the models, so the
     // next runModules() render reports its `diff` against the committed state. Captured before
@@ -657,9 +638,7 @@ export class TestModuleContainer {
       response.modelDiffs = keep(response.modelDiffs);
       response.modelTransaction = keep(response.modelTransaction);
       response.resourceDiffs = keep(response.resourceDiffs);
-      if (!skipResourceTransaction) {
-        response.resourceTransaction = keep(response.resourceTransaction);
-      }
+      response.resourceTransaction = keep(response.resourceTransaction);
     }
 
     await this.reset();

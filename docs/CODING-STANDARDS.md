@@ -149,6 +149,10 @@ with `hasMatchingBehavior` in the resource's spec. `LambdaFunction` is the worke
   when), `@replaces` (which input changes recreate), `@downtime` (when a change interrupts service)
   and `@losesData` (what a delete or replacement loses), one fact per tag. A fact that does not apply
   says so.
+- `@limit` also states what the module will never do that a user may want later: a capability, not
+  only a number (`aws-lambda-execution` serves through a function URL, so no websockets).
+- A module's docblock may state its opinions: each choice it makes that is not forced, why, and what
+  changing it means. This is the one place a comment says why something was chosen.
 - A module's first paragraph says what it gives its user, naming its notable inputs. It is the
   module's line in octo-mcp's map.
 - `{@link X}` resolves only within a package. Across packages, link the site:

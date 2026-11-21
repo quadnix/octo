@@ -1,9 +1,9 @@
 /**
- * Parent error class for all terraform errors.
+ * Parent error class for all terraform errors, and the one thrown when terraform cannot plan.
  *
  * @group Errors/Terraform
  *
- * @throws Never itself; the classes extending it are.
+ * @throws When terraform cannot plan a folder a test generated.
  */
 export class TerraformError extends Error {
   /**

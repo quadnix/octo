@@ -14,6 +14,8 @@ import type { ValidationUtility } from '../utilities/validation/validation.utili
  * @throws When a commit finds terraform outputs missing or null after an apply.
  *
  * @throws When the state management service cannot be reached.
+ *
+ * @throws When a test boots with a state provider that may write to shared state.
  */
 export class TransactionError extends Error {
   /**

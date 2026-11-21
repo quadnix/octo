@@ -145,6 +145,7 @@ export interface TerraformModuleScope {
    * says how to put it back.
    *
    * @param octoResource The external resource, added with {@link addOctoTerraformExternalResource}.
+   * @param check
    * @param check.condition Given the data source's address, the expression that holds while it is there.
    */
   addExternalPresenceCheck(
