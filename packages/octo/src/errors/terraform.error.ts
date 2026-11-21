@@ -1,4 +1,22 @@
 /**
+ * Parent error class for all terraform errors.
+ *
+ * @group Errors/Terraform
+ *
+ * @throws Never itself; the classes extending it are.
+ */
+export class TerraformError extends Error {
+  /**
+   * @param message The error message.
+   */
+  constructor(message: string) {
+    super(message);
+
+    Object.setPrototypeOf(this, TerraformError.prototype);
+  }
+}
+
+/**
  * Thrown when a terraform or terragrunt command exits non-zero. Carries the command's arguments, exit code,
  * the stdout of a command asked for JSON, and the end of its stderr.
  *
@@ -6,7 +24,7 @@
  *
  * @throws When a terraform or terragrunt command exits non-zero.
  */
-export class TerraformCommandError extends Error {
+export class TerraformCommandError extends TerraformError {
   readonly args: string[];
   readonly exitCode: number;
   readonly stderr: string;
@@ -39,7 +57,7 @@ export class TerraformCommandError extends Error {
  *
  * @throws When terraform's state or outputs are JSON in a shape octo does not read.
  */
-export class TerraformFormatError extends Error {
+export class TerraformFormatError extends TerraformError {
   readonly moduleDir: string;
 
   /**
