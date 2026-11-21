@@ -45,8 +45,11 @@ export function Model<T extends UnknownModel>(
     if (!ValidationUtility.validatePackageName(packageName)) {
       throw new DecoratorInputError('Invalid package name!', constructor.name, packageName);
     }
-    if (!(constructor.prototype instanceof AModel) || constructor.prototype instanceof AOverlay) {
+    if (!(constructor.prototype instanceof AModel)) {
       throw new DecoratorTargetError('Class must extend AModel!', constructor.name);
+    }
+    if (constructor.prototype instanceof AOverlay) {
+      throw new DecoratorTargetError('An overlay takes @Overlay, not @Model!', constructor.name);
     }
 
     Object.assign(constructor, {

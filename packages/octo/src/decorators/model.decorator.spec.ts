@@ -3,7 +3,7 @@ import { NodeType } from '../app.type.js';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { ModelSerializationService } from '../services/serialization/model/model-serialization.service.js';
-import { TestModelWithoutUnsynth } from '../utilities/test-helpers/test-classes.js';
+import { TestModelWithoutUnsynth, TestResource } from '../utilities/test-helpers/test-classes.js';
 import { TestOverlays } from '../utilities/test-helpers/test-overlays.js';
 import { Model } from './model.decorator.js';
 
@@ -57,8 +57,15 @@ describe('Model UT', () => {
 
   it('should throw error when model class does not extend AModel', () => {
     expect(() => {
-      Model('@octo', 'app', TestModelSchema)(TestOverlay);
+      // @ts-expect-error a resource is not a model.
+      Model('@octo', 'app', TestModelSchema)(TestResource);
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AModel!"`);
+  });
+
+  it('should throw error when model class is an overlay', () => {
+    expect(() => {
+      Model('@octo', 'app', TestModelSchema)(TestOverlay);
+    }).toThrowErrorMatchingInlineSnapshot(`"An overlay takes @Overlay, not @Model!"`);
   });
 
   it('should throw error when registration fails', async () => {
