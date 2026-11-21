@@ -1,3 +1,4 @@
+import { EventError } from '../errors/index.js';
 import type { EventService } from '../services/event/event.service.js';
 
 let nextSequence = 0;
@@ -56,16 +57,11 @@ export abstract class Event<T = undefined> {
    * to enhance that method to auto-emit events.
    *
    * @internal
-   * @param args Arguments are spread out using the array spread operator.
-   * - args[0] - Instance of {@link EventService}.
-   * - args[1] - [PropertyDescriptor](https://www.typescriptlang.org/docs/handbook/decorators.html).
    *
+   * @param _eventService - The {@link EventService} the method emits through.
+   * @param _descriptor - The [PropertyDescriptor](https://www.typescriptlang.org/docs/handbook/decorators.html) of the method.
    */
-  static registrar(...args: [EventService, PropertyDescriptor]): void {
-    if (args.length !== 2) {
-      throw new Error('Invalid number of args in event registrar!');
-    }
-
-    throw new Error('Method not implemented! Use derived class implementation');
+  static registrar(_eventService: EventService, _descriptor: PropertyDescriptor): void {
+    throw new EventError('Event has no registrar of its own!', this.name);
   }
 }
