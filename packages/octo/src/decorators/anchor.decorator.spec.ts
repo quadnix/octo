@@ -51,6 +51,19 @@ describe('Anchor UT', () => {
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AAnchor!"`);
   });
 
+  it('should throw error when registration fails', async () => {
+    const modelSerializationService = await container.get(ModelSerializationService);
+    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
+      throw new Error('error');
+    });
+
+    Anchor('@octo')(TestAnchor);
+
+    await expect(async () => {
+      await container.waitToResolveAllFactories();
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
+  });
+
   it('should set static members', async () => {
     expect(TestAnchor.NODE_PACKAGE).toBeUndefined();
 
@@ -66,18 +79,5 @@ describe('Anchor UT', () => {
 
     const modelSerializationService = await container.get(ModelSerializationService);
     expect(modelSerializationService.registerClass).toHaveBeenCalledTimes(1);
-  });
-
-  it('should throw error when registration fails', async () => {
-    const modelSerializationService = await container.get(ModelSerializationService);
-    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
-      throw new Error('error');
-    });
-
-    Anchor('@octo')(TestAnchor);
-
-    await expect(async () => {
-      await container.waitToResolveAllFactories();
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
   });
 });

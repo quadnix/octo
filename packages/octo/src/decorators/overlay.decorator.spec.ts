@@ -66,6 +66,19 @@ describe('Overlay UT', () => {
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AOverlay!"`);
   });
 
+  it('should throw error when registration fails', async () => {
+    const modelSerializationService = await container.get(ModelSerializationService);
+    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
+      throw new Error('error');
+    });
+
+    Overlay<TestOverlay>('@octo', 'test', TestOverlaySchema)(TestOverlay);
+
+    await expect(async () => {
+      await container.waitToResolveAllFactories();
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
+  });
+
   it('should set static members', async () => {
     expect(TestOverlay.NODE_NAME).toBeUndefined();
     expect(TestOverlay.NODE_PACKAGE).toBeUndefined();
@@ -87,18 +100,5 @@ describe('Overlay UT', () => {
 
     const modelSerializationService = await container.get(ModelSerializationService);
     expect(modelSerializationService.registerClass).toHaveBeenCalledTimes(1);
-  });
-
-  it('should throw error when registration fails', async () => {
-    const modelSerializationService = await container.get(ModelSerializationService);
-    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
-      throw new Error('error');
-    });
-
-    Overlay<TestOverlay>('@octo', 'test', TestOverlaySchema)(TestOverlay);
-
-    await expect(async () => {
-      await container.waitToResolveAllFactories();
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
   });
 });

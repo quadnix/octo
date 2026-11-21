@@ -61,6 +61,19 @@ describe('Model UT', () => {
     }).toThrowErrorMatchingInlineSnapshot(`"Class must extend AModel!"`);
   });
 
+  it('should throw error when registration fails', async () => {
+    const modelSerializationService = await container.get(ModelSerializationService);
+    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
+      throw new Error('error');
+    });
+
+    Model('@octo', 'app', class MySchema {})(TestModelWithoutUnsynth);
+
+    await expect(async () => {
+      await container.waitToResolveAllFactories();
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
+  });
+
   it('should set static members', async () => {
     expect(TestModelWithoutUnsynth.NODE_NAME).toBeUndefined();
     expect(TestModelWithoutUnsynth.NODE_PACKAGE).toBeUndefined();
@@ -82,18 +95,5 @@ describe('Model UT', () => {
 
     const modelSerializationService = await container.get(ModelSerializationService);
     expect(modelSerializationService.registerClass).toHaveBeenCalledTimes(1);
-  });
-
-  it('should throw error when registration fails', async () => {
-    const modelSerializationService = await container.get(ModelSerializationService);
-    jest.spyOn(modelSerializationService, 'registerClass').mockImplementation(() => {
-      throw new Error('error');
-    });
-
-    Model('@octo', 'app', class MySchema {})(TestModelWithoutUnsynth);
-
-    await expect(async () => {
-      await container.waitToResolveAllFactories();
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
   });
 });

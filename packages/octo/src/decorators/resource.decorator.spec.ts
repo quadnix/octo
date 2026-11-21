@@ -104,76 +104,72 @@ describe('Resource UT', () => {
     }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
   });
 
-  describe('when a resource is decorated', () => {
-    it('should set static members', async () => {
-      expect(TestResource.NODE_NAME).toBeUndefined();
-      expect(TestResource.NODE_PACKAGE).toBeUndefined();
-      expect(TestResource.NODE_SCHEMA).toBeUndefined();
-      expect(TestResource.NODE_TYPE).toBeUndefined();
+  it('should set static members', async () => {
+    expect(TestResource.NODE_NAME).toBeUndefined();
+    expect(TestResource.NODE_PACKAGE).toBeUndefined();
+    expect(TestResource.NODE_SCHEMA).toBeUndefined();
+    expect(TestResource.NODE_TYPE).toBeUndefined();
 
-      Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestResource);
+    Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestResource);
 
-      expect(TestResource.NODE_NAME).toEqual('test');
-      expect(TestResource.NODE_PACKAGE).toEqual('@octo');
-      expect(TestResource.NODE_SCHEMA).toEqual(TestResourceSchema);
-      expect(TestResource.NODE_TYPE).toEqual(NodeType.RESOURCE);
-      expect(TestResource.DESTROY_LOSES_DATA).toEqual([]);
-      expect(TestResource.UNIQUE_PROPERTIES).toEqual([]);
-    });
+    expect(TestResource.NODE_NAME).toEqual('test');
+    expect(TestResource.NODE_PACKAGE).toEqual('@octo');
+    expect(TestResource.NODE_SCHEMA).toEqual(TestResourceSchema);
+    expect(TestResource.NODE_TYPE).toEqual(NodeType.RESOURCE);
+    expect(TestResource.DESTROY_LOSES_DATA).toEqual([]);
+    expect(TestResource.UNIQUE_PROPERTIES).toEqual([]);
+  });
 
-    it('should set the terraform types whose destroy loses data', async () => {
-      Resource<TestResource>('@octo', 'test', TestResourceSchema, { destroyLosesData: ['aws_s3_bucket'] })(
-        TestResource,
-      );
+  it('should set the terraform types whose destroy loses data', async () => {
+    Resource<TestResource>('@octo', 'test', TestResourceSchema, { destroyLosesData: ['aws_s3_bucket'] })(TestResource);
 
-      expect(TestResource.DESTROY_LOSES_DATA).toEqual(['aws_s3_bucket']);
-    });
+    expect(TestResource.DESTROY_LOSES_DATA).toEqual(['aws_s3_bucket']);
+  });
 
-    it('should set the unique names', async () => {
-      Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-        uniqueProperties: [
-          { path: 'tableName', within: ['accountId', 'regionId'] },
-          { path: 'indexes[].name', within: ['accountId'] },
-          { path: 'tags[]', within: [] },
-        ],
-      })(TestTable);
-
-      expect(TestTable.UNIQUE_PROPERTIES).toEqual([
+  it('should set the unique names', async () => {
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      uniqueProperties: [
         { path: 'tableName', within: ['accountId', 'regionId'] },
         { path: 'indexes[].name', within: ['accountId'] },
         { path: 'tags[]', within: [] },
-      ]);
+      ],
+    })(TestTable);
+
+    expect(TestTable.UNIQUE_PROPERTIES).toEqual([
+      { path: 'tableName', within: ['accountId', 'regionId'] },
+      { path: 'indexes[].name', within: ['accountId'] },
+      { path: 'tags[]', within: [] },
+    ]);
+  });
+
+  it('should not type-check a unique name the properties do not have', () => {
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      // @ts-expect-error the property does not exist.
+      uniqueProperties: [{ path: 'tableTitle', within: [] }],
     });
 
-    it('should not type-check a unique name the properties do not have', () => {
-      Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-        // @ts-expect-error the property does not exist.
-        uniqueProperties: [{ path: 'tableTitle', within: [] }],
-      });
-
-      Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-        // @ts-expect-error a path must end at a string.
-        uniqueProperties: [{ path: 'indexes[].size', within: [] }],
-      });
-
-      Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-        // @ts-expect-error an array is named with `[]`.
-        uniqueProperties: [{ path: 'indexes.name', within: [] }],
-      });
-
-      Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-        // @ts-expect-error the domain property does not exist.
-        uniqueProperties: [{ path: 'tableName', within: ['awsRegionId'] }],
-      });
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      // @ts-expect-error a path must end at a string.
+      uniqueProperties: [{ path: 'indexes[].size', within: [] }],
     });
 
-    it('should register a resource', async () => {
-      Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestResource);
-
-      await container.waitToResolveAllFactories();
-
-      const resourceSerializationService = await container.get(ResourceSerializationService);
-      expect(resourceSerializationService.registerClass).toHaveBeenCalledTimes(1);
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      // @ts-expect-error an array is named with `[]`.
+      uniqueProperties: [{ path: 'indexes.name', within: [] }],
     });
+
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      // @ts-expect-error the domain property does not exist.
+      uniqueProperties: [{ path: 'tableName', within: ['awsRegionId'] }],
+    });
+  });
+
+  it('should register a resource', async () => {
+    Resource<TestResource>('@octo', 'test', TestResourceSchema)(TestResource);
+
+    await container.waitToResolveAllFactories();
+
+    const resourceSerializationService = await container.get(ResourceSerializationService);
+    expect(resourceSerializationService.registerClass).toHaveBeenCalledTimes(1);
   });
 });

@@ -51,6 +51,19 @@ describe('Action UT', () => {
     }).rejects.toThrowErrorMatchingInlineSnapshot(`"Action must be for a model, overlay or resource!"`);
   });
 
+  it('should throw error when registration fails', async () => {
+    const transactionService = await container.get(TransactionService);
+    jest.spyOn(transactionService, 'registerModelActions').mockImplementation(() => {
+      throw new Error('error');
+    });
+
+    Action(TestModelWithoutUnsynth)(TestAction);
+
+    await expect(async () => {
+      await container.waitToResolveAllFactories();
+    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
+  });
+
   it('should register an action for model', async () => {
     Action(TestModelWithoutUnsynth)(TestAction);
 
@@ -76,18 +89,5 @@ describe('Action UT', () => {
 
     const transactionService = await container.get(TransactionService);
     expect(transactionService.registerResourceActions).toHaveBeenCalledTimes(1);
-  });
-
-  it('should throw error when registration fails', async () => {
-    const transactionService = await container.get(TransactionService);
-    jest.spyOn(transactionService, 'registerModelActions').mockImplementation(() => {
-      throw new Error('error');
-    });
-
-    Action(TestModelWithoutUnsynth)(TestAction);
-
-    await expect(async () => {
-      await container.waitToResolveAllFactories();
-    }).rejects.toThrowErrorMatchingInlineSnapshot(`"error"`);
   });
 });
