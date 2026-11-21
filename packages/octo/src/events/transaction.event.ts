@@ -18,14 +18,14 @@ export class ModelActionTransactionEvent extends TransactionEvent<DiffMetadata> 
 
 /**
  * This event is emitted when transaction prepares a model diff.
-
+ *
  * @group Events/Transaction
  */
 export class ModelDiffsTransactionEvent extends TransactionEvent<DiffMetadata[][]> {}
 
 /**
  * This event is emitted when transaction prepares a model transaction.
-
+ *
  * @group Events/Transaction
  */
 export class ModelTransactionTransactionEvent extends TransactionEvent<DiffMetadata[][]> {}
@@ -57,14 +57,14 @@ export class ResourceActionSummaryTransactionEvent extends TransactionEvent<{
 
 /**
  * This event is emitted when transaction prepares a resource diff.
-
+ *
  * @group Events/Transaction
  */
 export class ResourceDiffsTransactionEvent extends TransactionEvent<[DiffMetadata[][], DiffMetadata[][]]> {}
 
 /**
  * This event is emitted when transaction prepares a resource transaction.
-
+ *
  * @group Events/Transaction
  */
 export class ResourceTransactionTransactionEvent extends TransactionEvent<[DiffMetadata[][], DiffMetadata[][]]> {}
