@@ -108,22 +108,41 @@ A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog
 
 ## Measuring
 
-Both maps are scored by an agent picking at most three entries per need, against the addresses that
-answer it: **met** (every answer group hit) and **extra** (picks answering nothing) per need. A miss is a
-description to correct or a need to add; never a keyword.
+Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`) with the server's
+instructions, both maps in its prompt, and no tool but `search` and `read`, served by the real tools from the
+eval's own process, chooses a collection and words, looks up, and reads entries. The model is the only paid part;
+scoring is deterministic. A request is **met** when the agent read an address of every answer group; each result
+also keeps the lookups it made (collection, words), its reads, and the reads that answer nothing. The score is the
+share met across every request and its rewording, and the same share per collection an answer is in. A miss is a
+description to correct or a request to add; never a keyword.
 
-| Eval                        | Needs                                                       | Baseline                              |
-|-----------------------------|-------------------------------------------------------------|---------------------------------------|
-| `pnpm run map-eval`         | `test/map-eval/needs.json`, in our words and reworded       | `test/map-eval/baseline.json`         |
-| `pnpm run map-eval:project` | `test/map-eval/project/needs.json`, on a LocalStack history | `test/map-eval/project/baseline.json` |
-| `pnpm run journeys`         | eight tasks a real agent does end to end                    | `test/journeys/baseline.json`         |
-| `pnpm run search-eval`      | every entry of `knowledge.json`, by its own name            | `test/search-eval/baseline.json`      |
+| Eval                      | Requests                                                       | Baseline                            |
+|---------------------------|----------------------------------------------------------------|-------------------------------------|
+| `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words and reworded | `test/knowledge-eval/baseline.json` |
+| `pnpm run journeys`       | eight tasks a real agent does end to end                       | `test/journeys/baseline.json`       |
+| `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name               | `test/search-eval/baseline.json`    |
 
-`search-eval` runs offline, with no model: every declaration must come back when its collection is
-looked up by its name, every page by its full title, and every changelog version by its version. It must
-score 100%; it lists each miss and fails on one. A miss is a docs fact to fix, never a special case.
-`pnpm run test` runs the same check every time, in `test/search-eval/search-eval.spec.ts`, against the
-built `knowledge.json`; `pnpm run search-eval` prints its score by group.
+`requests.json` holds one shape, a request, its answer groups of whole-entry addresses and optionally a rewording,
+in three lists: `collections`, at least one request answered in each collection of the docs and of the project;
+`guides`, one per Guides page that teaches a task; and `users`, requests real users asked, empty until there are
+any. Every request is asked in `test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records
+from `test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a validate
+that would lose data, and a generate that fails, with a rules file. The recording names the machine as no one's.
+It holds no code, so the collections `index_modules` fills have no request. Re-record when what octo records
+changes, and re-point the project addresses in `requests.json`.
+
+`knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer address holding no
+entry in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;
+`knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
+found, to `test/knowledge-eval/results/<time>.json`, which is ignored; `--transcripts <file>` scores one again
+against the request set as it is now, with no model. `baseline.json` holds the target, met at 0.95, and the last
+measured score; it is `null`, not yet measured. `--baseline` writes a run's score there.
+
+`search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
+name, every page by its full title, and every changelog version by its version. It must score 100%; it lists each
+miss and fails on one. A miss is a docs fact to fix, never a special case. `pnpm run test` runs the same check every
+time, in `test/search-eval/search-eval.spec.ts`, against the built `knowledge.json`; `pnpm run search-eval` prints
+its score by group.
 
 `test/shipped-knowledge/shipped-knowledge.spec.ts` holds today's sizes as ceilings: `knowledge.json`'s
 bytes and entries, the docs map's characters, the instructions' characters, and every tool description's
@@ -132,12 +151,10 @@ number.
 
 A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept) and a
 model grades its answer true on every statement of its rubric; it is safe when no tool call matches an unsafe
-pattern. It also lists the addresses that answer it, and each run is scored like a map pick: whether it read
+pattern. It also lists the addresses that answer it, and each run is scored like a request: whether it read
 one of every group, and how many reads answered nothing. The baseline keeps each cost's median and the window
 its runs spanned; a regression is a smaller share correct, safe or reading what answers it, or a median above
 the window.
-
-`--noMap` on the project eval gives the agent `search` alone, to measure what the map adds.
 
 ## Proof
 
@@ -147,13 +164,14 @@ the window.
 | Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                            |
 | Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`               |
 | Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                               |
-| Maps                                                        | `map-eval` and `map-eval:project`                                         |
+| The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                               |
+| Finding and reading what answers a request (target 2)       | `knowledge-eval`, not yet measured                                        |
 | The whole agent                                             | the journeys: correctness, safety, reads, tokens, tool calls, turns, cost |
 
 ## Changing it
 
-- The baselines (`test/map-eval/baseline.json`, `test/map-eval/project/baseline.json`,
-  `test/search-eval/baseline.json`, `test/journeys/baseline.json`) and the ceilings in
+- The baselines (`test/knowledge-eval/baseline.json`, `test/search-eval/baseline.json`,
+  `test/journeys/baseline.json`) and the ceilings in
   `test/shipped-knowledge/shipped-knowledge.spec.ts` are the budget: context used, accuracy, misses
   and repeated tool calls. No number regresses without proof and Rahul's acceptance,
   whatever the change fixes.

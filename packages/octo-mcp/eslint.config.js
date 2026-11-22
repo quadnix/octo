@@ -6,7 +6,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default [
   ...rootConfig,
-  { ignores: ['test/journeys/fixtures/**', 'test/journeys/results/**', 'test/map-eval/results/**'] },
+  {
+    ignores: [
+      'test/journeys/fixtures/**',
+      'test/journeys/results/**',
+      'test/knowledge-eval/project/**',
+      'test/knowledge-eval/results/**',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {

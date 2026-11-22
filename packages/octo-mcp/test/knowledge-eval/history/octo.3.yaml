@@ -7,7 +7,7 @@ settings:
       level: info
   stateProvider:
     type: LocalStateProvider
-    statePath: .octo/state
+    statePath: state
 
 imports:
   - className: SimpleAppModule
@@ -41,19 +41,19 @@ modules:
   - moduleId: invoices-bucket-module
     moduleClass: AwsS3StorageServiceModule
     moduleInputs:
-      bucketName: acme-invoices-map-eval
-      region: '${{region-module.model.region}}'
-
-  - moduleId: uploads-bucket-module
-    moduleClass: AwsS3StorageServiceModule
-    moduleInputs:
-      bucketName: acme-uploads-map-eval
+      bucketName: acme-invoices-knowledge-eval
       region: '${{region-module.model.region}}'
 
   - moduleId: logs-bucket-module
     moduleClass: AwsS3StorageServiceModule
     moduleInputs:
-      bucketName: acme-logs-map-eval
+      bucketName: acme-logs-knowledge-eval
+      region: '${{region-module.model.region}}'
+
+  - moduleId: reports-bucket-module
+    moduleClass: AwsS3StorageServiceModule
+    moduleInputs:
+      bucketName: acme-reports-knowledge-eval
       region: '${{region-module.model.region}}'
 
 terraform:

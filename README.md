@@ -83,7 +83,7 @@ its first test applies the stack, the last tears it down, so run the whole file.
 with `-t`: jest then deletes the snapshots of every test it skipped. Never commit while a suite runs:
 the pre-commit hook deletes every `dist`.
 
-## E — Run the octo-mcp journeys and map evals
+## E — Run the octo-mcp journeys and knowledge eval
 
 Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md`
 says what they measure. Tests are free and run whenever; these are not.
@@ -98,8 +98,7 @@ says what they measure. Tests are free and run whenever; these are not.
 
    ```sh
    pnpm run journeys --runs 1 --model claude-sonnet-5-5 --only table-key-change
-   pnpm run map-eval --model claude-sonnet-5-5
-   pnpm run map-eval:project --model claude-sonnet-5-5
+   pnpm run knowledge-eval --model claude-sonnet-5-5
    pnpm run search-eval
    ```
 
@@ -113,10 +112,14 @@ says what they measure. Tests are free and run whenever; these are not.
 - `--transcripts <results directory>` scores an earlier run's transcripts again, with no agent, after
   a change to a rubric, an answer or an unsafe pattern.
 - `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
-- Run a map eval after changing a description, the map or the needs. Runs differ by about two
-  points.
-- Docker must run: one journey and `map-eval:project` use a LocalStack of their own on port 4577.
-- Transcripts land in `test/journeys/results/`, which is ignored. Read one before running again.
+- Run the knowledge eval after changing a description, the map, the instructions or the requests. It
+  asks one session per request and rewording, so it is the costliest run here. `--transcripts
+  <results file>` scores an earlier run again, with no model, after a change to the requests.
+- `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack, with
+  no model; run it when what octo records changes.
+- Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port 4577.
+- Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are ignored.
+  Read one before running again.
 
 ## F — Work in a worktree
 

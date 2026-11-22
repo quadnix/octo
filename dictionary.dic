@@ -177,6 +177,7 @@ sso
 stderr
 stdin
 stdout
+streamable
 sts
 subarray
 subdomains
