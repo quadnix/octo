@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { StatusTool } from './status.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
@@ -25,10 +26,7 @@ describe('StatusTool UT', () => {
     process.env.AWS_CONFIG_FILE = join(projectDirectory, 'aws-config');
     process.env.AWS_SHARED_CREDENTIALS_FILE = join(projectDirectory, 'aws-credentials');
 
-    await writeFile(
-      join(projectDirectory, 'octo.yaml'),
-      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
-    );
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
     const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
     await mkdir(cliDirectory, { recursive: true });
     await writeFile(

@@ -6,7 +6,7 @@
  * Usage: pnpm run map-eval:project [--model claude-sonnet-5-5] [--noMap] [--baseline]. Docker must run.
  */
 
-import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -14,6 +14,7 @@ import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import { KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
 import { ProjectKnowledge } from '../../src/knowledge/project-knowledge.js';
+import { JournalUtility } from '../../src/utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../src/utilities/project/project.utility.js';
 import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
 import { MapEval, type MapEvalNeed, type MapEvalScore } from './map-eval.js';
@@ -118,7 +119,6 @@ console.log(`Project: ${workDirectory}`);
  */
 async function resolveTokens(path: string): Promise<Map<string, string>> {
   const tokens = new Map<string, string>();
-  const archives = join(path, 'archives');
   const listed = await new LocalStateProvider(path).listArchives();
   tokens.set('@first', listed[listed.length - 1].commitId);
   tokens.set('@latest', listed[0].commitId);
@@ -129,12 +129,18 @@ async function resolveTokens(path: string): Promise<Map<string, string>> {
     tokens.set(`@module:${moduleId}`, context);
   }
 
-  const journals = [path, ...readdirSync(archives).map((commitId) => join(archives, commitId))]
-    .flatMap((directory) => readdirSync(directory).map((file) => file.match(ProjectKnowledge.JOURNAL_FILE_PATTERN)))
-    .filter((match): match is RegExpMatchArray => match !== null)
-    .sort((a, b) => a[1].localeCompare(b[1]));
-  tokens.set('@last', journals[journals.length - 1][1]);
-  for (const [, commandId, command] of journals) {
+  const journals = (
+    await Promise.all(
+      [path, ...listed.map(({ directoryPath }) => directoryPath)].map((directory) =>
+        JournalUtility.readJournals(directory),
+      ),
+    )
+  )
+    .flat()
+    .map(({ journal }) => journal)
+    .sort((a, b) => a.startedAt - b.startedAt);
+  tokens.set('@last', journals[journals.length - 1].commandId);
+  for (const { command, commandId } of journals) {
     tokens.set(`@last-${command}`, commandId);
   }
   return tokens;

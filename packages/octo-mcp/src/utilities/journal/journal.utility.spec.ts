@@ -23,6 +23,32 @@ describe('JournalUtility UT', () => {
     await rm(stateDirectory, { force: true, recursive: true });
   });
 
+  describe('holdsCommand()', () => {
+    it('should find a command by its journal file name, and no other file', async () => {
+      await writeFile(join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.terraform.json'), '{}');
+      await writeFile(join(stateDirectory, 'journal.1794446900000-0a1b2c3d.generate.json'), '{}');
+
+      await expect(JournalUtility.holdsCommand(stateDirectory, '1794446900000-0a1b2c3d')).resolves.toBe(true);
+      await expect(JournalUtility.holdsCommand(stateDirectory, '1794446985624-bafbed9a')).resolves.toBe(false);
+    });
+  });
+
+  describe('readJournals()', () => {
+    it('should read each journal with its terraform log, and no other file', async () => {
+      const journal = { ...header('1794446985624-bafbed9a', 'apply'), entries: [] };
+      const terraformLog = { ...header('1794446985624-bafbed9a', 'apply'), outputs: [] };
+      await writeFile(join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.json'), JSON.stringify(journal));
+      await writeFile(
+        join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.terraform.json'),
+        JSON.stringify(terraformLog),
+      );
+      await writeFile(join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.fa8ee6af7e593e63.json'), '{}');
+      await writeFile(join(stateDirectory, 'models.json'), '{}');
+
+      await expect(JournalUtility.readJournals(stateDirectory)).resolves.toEqual([{ journal, terraformLog }]);
+    });
+  });
+
   describe('readLastCommand()', () => {
     it('should answer nothing when no command ran', async () => {
       await expect(JournalUtility.readLastCommand(stateDirectory)).resolves.toBeUndefined();
@@ -60,47 +86,6 @@ describe('JournalUtility UT', () => {
       const summary = await JournalUtility.readLastCommand(stateDirectory);
 
       expect(summary).toMatchObject({ command: 'generate', commandId: '1794447000000-0a1b2c3d' });
-    });
-
-    it('should read the error a command failed with, its next step, and its Terraform log', async () => {
-      await writeFile(
-        join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.json'),
-        JSON.stringify({
-          ...header('1794446985624-bafbed9a', 'apply'),
-          entries: [
-            {
-              name: '',
-              payload: {
-                command: 'apply',
-                durationInMs: 1,
-                error: { message: 'Apply failed!', name: 'Error' },
-                nextStep: 'octo apply',
-              },
-              sequence: 2,
-              time: 2,
-              type: 'CommandFailedEvent',
-            },
-          ],
-        }),
-      );
-      await writeFile(
-        join(stateDirectory, 'journal.1794446985624-bafbed9a.apply.terraform.json'),
-        JSON.stringify({
-          ...header('1794446985624-bafbed9a', 'apply'),
-          outputs: [
-            { process: 1, sequence: 1, stream: 'stdout', text: 'Plan: 1 to add\n', time: 1, type: 'output' },
-            { process: 1, sequence: 2, stream: 'stderr', text: 'Error: AccessDenied\n\n', time: 2, type: 'output' },
-          ],
-        }),
-      );
-
-      const summary = await JournalUtility.readLastCommand(stateDirectory);
-
-      expect(summary).toMatchObject({
-        errors: ['Apply failed!'],
-        nextStep: 'octo apply',
-        outcome: 'failed',
-      });
     });
   });
 });

@@ -31,7 +31,10 @@ every `read` or `search` naming a `projectDirectory`, so its answer is never sta
 at the top of the state directory (the run in progress), and the newest and the one before of the
 archives `LocalStateProvider.listArchives` lists, newest first; a remote provider keeps the archives this
 machine sealed on disk the same way. An older archive is read only when an address names it, and
-nothing is read but disk.
+nothing is read but disk. A project chunk presents what octo recorded and nothing else: an event as
+`EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate report,
+each of its entries and each graph node as their recorded JSON. A command's summary is the type of the
+last event it recorded.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
@@ -43,6 +46,7 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
 |-------------------------|-----------------------------------------------------------------------|
 | The docs                | `dist/docs/knowledge.json`, built with the package                    |
 | A project               | its definition file and state directory, read; the installed CLI, run |
+| Octo's own packages     | the definition reader, the command names, the journal's file names    |
 | The backend             | the published SDKs: sign-in, the lock, sealed states                  |
 | The machine             | Terraform, Terragrunt and the AWS identity, read by `status`          |
 
@@ -50,6 +54,10 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
   writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one;
   nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
+- The definition file is read by `@quadnix/octo-build/definition` at the server's own version, the command
+  names `run_octo` offers come from `@quadnix/octo-build/commands`, the order of archives from
+  `@quadnix/octo`'s `LocalStateProvider`, and journal file names from `JournalEventListener`. A project
+  running another version of octo is read by the server's; `status` names the mismatch.
 - The server keeps no store of its own; facts about a project live in the project.
 
 ## Collections, then addresses

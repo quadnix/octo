@@ -2,6 +2,21 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import {
+  applyCommand,
+  commitCommand,
+  createAnchorCommand,
+  createAppCommand,
+  createExternalResourceCommand,
+  createModelCommand,
+  createModuleCommand,
+  createOverlayCommand,
+  createTerraformResourceCommand,
+  generateCommand,
+  lockCommand,
+  unlockCommand,
+  validateCommand,
+} from '@quadnix/octo-build/commands';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
@@ -15,20 +30,34 @@ import {
   type ToolOutput,
 } from '../octo-tool.interface.js';
 
-const LIFECYCLE_COMMANDS = ['generate', 'validate', 'lock', 'apply', 'commit', 'unlock'] as const;
+/**
+ * The commands of a run, which read the state provider and sign in to it.
+ */
+const LIFECYCLE_COMMANDS = [
+  generateCommand,
+  validateCommand,
+  lockCommand,
+  applyCommand,
+  commitCommand,
+  unlockCommand,
+].map(({ command }) => command);
 
+/**
+ * The commands scaffolding code into the project, and `create-app`, which creates one.
+ */
 const SCAFFOLD_COMMANDS = [
-  'create-anchor',
-  'create-external-resource',
-  'create-model',
-  'create-module',
-  'create-overlay',
-  'create-terraform-resource',
-] as const;
+  createAnchorCommand,
+  createExternalResourceCommand,
+  createModelCommand,
+  createModuleCommand,
+  createOverlayCommand,
+  createTerraformResourceCommand,
+  createAppCommand,
+].map(({ command }) => command);
 
 const INPUT = {
   arguments: z.array(z.string()).default([]).describe('The flags after the command, such as ["--allowDestroy"].'),
-  command: z.enum([...LIFECYCLE_COMMANDS, ...SCAFFOLD_COMMANDS, 'create-app']),
+  command: z.enum([...LIFECYCLE_COMMANDS, ...SCAFFOLD_COMMANDS]),
   destroyConfirmedByUser: z
     .boolean()
     .optional()
@@ -86,7 +115,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     let program: [string, string[]];
     let statePath: string | undefined;
 
-    if (input.command === 'create-app') {
+    if (input.command === createAppCommand.command) {
       // Create the project with the CLI of this server's version.
       program = ['npx', ['--yes', `@quadnix/octo-build@${this.context.version}`, input.command, ...input.arguments]];
     } else {
@@ -96,27 +125,27 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       if (!cli) {
         return AnswerUtility.failure(`@quadnix/octo-build is not installed in "${directory}"!`);
       }
-      program = [process.execPath, [join(cli.directory, 'dist', 'index.js'), input.command, ...input.arguments]];
+      program = [process.execPath, [join(cli.directory, cli.bin.octo), input.command, ...input.arguments]];
 
       // Ask before a destroy, and sign the CLI in, for a lifecycle command.
-      if ((LIFECYCLE_COMMANDS as readonly string[]).includes(input.command)) {
+      if (LIFECYCLE_COMMANDS.includes(input.command)) {
         const stateProvider = await ProjectUtility.readStateProvider(directory);
         if (!stateProvider) {
           return AnswerUtility.failure(`No octo.yaml in "${directory}"!`);
         }
-        statePath = stateProvider.statePath;
+        statePath = stateProvider.type === 'TestStateProvider' ? undefined : stateProvider.statePath;
         const refusal = await this.confirmDestroy(input);
         if (refusal) {
           return refusal;
         }
-        if (stateProvider.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentKey) {
+        if (stateProvider.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentVariable) {
           const credential = await CredentialUtility.read(stateProvider.environment);
           if (!credential) {
             return AnswerUtility.failure(
               `Not signed in to Octo (${stateProvider.environment})! Call \`sign_in\` first.`,
             );
           }
-          environment[`OCTO_ENV_${stateProvider.sessionEnvironmentKey}`] = credential.session;
+          environment[stateProvider.sessionEnvironmentVariable] = credential.session;
         }
       }
     }

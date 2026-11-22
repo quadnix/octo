@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { ShowGraphTool } from './show-graph.tool.js';
 
 describe('ShowGraphTool UT', () => {
@@ -8,10 +9,7 @@ describe('ShowGraphTool UT', () => {
 
   beforeEach(async () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-show-graph-'));
-    await writeFile(
-      join(projectDirectory, 'octo.yaml'),
-      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
-    );
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
   });
 
   afterEach(async () => {

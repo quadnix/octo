@@ -6,6 +6,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
 import { OctoMcpServer } from '../../octo-mcp.server.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 
 /**
  * A client connected to a new server, asking nothing of the user unless `elicit` answers for them.
@@ -34,17 +35,14 @@ describe('RunOctoTool UT', () => {
 
   beforeEach(async () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-run-octo-'));
-    await writeFile(
-      join(projectDirectory, 'octo.yaml'),
-      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
-    );
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
 
     // Install an octo-build whose CLI prints what it ran, and writes a journal when asked to.
     const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
     await mkdir(join(cliDirectory, 'dist'), { recursive: true });
     await writeFile(
       join(cliDirectory, 'package.json'),
-      JSON.stringify({ name: '@quadnix/octo-build', version: '0.2.2' }),
+      JSON.stringify({ bin: { octo: './dist/index.js' }, name: '@quadnix/octo-build', version: '0.2.2' }),
     );
     await writeFile(
       join(cliDirectory, 'dist', 'index.js'),

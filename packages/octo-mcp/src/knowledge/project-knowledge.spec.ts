@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { TestDefinitionUtility } from '../utilities/test-helpers/test-definition.utility.js';
 import { ProjectKnowledge } from './project-knowledge.js';
 
 const COMMIT_ID = '1767225600000-0a1b2c3d';
@@ -17,10 +18,7 @@ describe('ProjectKnowledge UT', () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-project-knowledge-'));
     const archiveDirectory = join(projectDirectory, '.octo', 'archives', COMMIT_ID);
     await mkdir(archiveDirectory, { recursive: true });
-    await writeFile(
-      join(projectDirectory, 'octo.yaml'),
-      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
-    );
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
 
     // An apply that failed on the bucket of one module, while another module succeeded.
     await writeFile(
@@ -61,7 +59,7 @@ describe('ProjectKnowledge UT', () => {
       }),
     );
 
-    // The commit that sealed the run, which records no finish of its own.
+    // The commit that sealed the run.
     const commitCommandId = '1767225620000-2c3d4e5f';
     await writeFile(
       join(archiveDirectory, `journal.${commitCommandId}.commit.json`),
@@ -70,7 +68,13 @@ describe('ProjectKnowledge UT', () => {
         command: 'commit',
         commandId: commitCommandId,
         entries: [
-          { name: '', payload: {}, sequence: 1, time: 1, type: 'CommitModeCompletedEvent' },
+          {
+            name: '',
+            payload: { emptiedModuleIds: [], resources: [], responses: [], warnings: [] },
+            sequence: 1,
+            time: 1,
+            type: 'CommitModeCompletedEvent',
+          },
           { name: '', payload: {}, sequence: 2, time: 2, type: 'AppUnlockingEvent' },
         ],
         startedAt: 1767225620000,
@@ -116,29 +120,40 @@ describe('ProjectKnowledge UT', () => {
 
       expect(map).toContain(
         `## Modules, as of archive ${COMMIT_ID}\n` +
-          '- region-module (AwsSingleAzRegionModule)\n' +
+          '- region-module (@octo/AwsSingleAzRegionModule)\n' +
           `  - graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop — region`,
       );
       expect(map).toContain('## Run in progress\nNo command has run since the last archive.');
       expect(map).toContain(
         `## Current state: archive ${COMMIT_ID} (2026-01-01T00:00:00.000Z)\n` +
-          `- graph:${COMMIT_ID} — Committed: 1 models from 1 modules.\n` +
-          `- run:${COMMAND_ID} — apply ${COMMAND_ID} (failed): Error: Terraform exited with 1!`,
+          `- graph:${COMMIT_ID} — Model graph of archive ${COMMIT_ID}\n` +
+          `- run:${COMMAND_ID} — apply ${COMMAND_ID}: Last recorded: CommandFailedEvent.\n` +
+          '- run:1767225620000-2c3d4e5f — commit 1767225620000-2c3d4e5f: Last recorded: AppUnlockingEvent.',
       );
       expect(map).toContain('## Previous state\nNo previous archive is on disk.');
       expect(map).not.toContain('State is remote');
     });
 
     it('should say that only the archives this machine sealed are on disk, for remote state', async () => {
-      await writeFile(
-        join(projectDirectory, 'octo.yaml'),
-        'settings:\n  stateProvider:\n    type: RemoteStateProvider\n    statePath: .octo\n    appId: shop\n' +
-          '    organizationId: an-organization\n    sessionId: a-session\n',
-      );
+      await TestDefinitionUtility.write(projectDirectory, {
+        appId: 'shop',
+        organizationId: 'an-organization',
+        sessionId: 'a-session',
+        statePath: '.octo',
+        type: 'RemoteStateProvider',
+      });
 
       const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
       expect(map).toContain('State is remote: only the archives this machine sealed are on disk');
+    });
+
+    it('should say no state is on disk for a test state provider', async () => {
+      await TestDefinitionUtility.write(projectDirectory, { type: 'TestStateProvider' });
+
+      const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(map).toContain('TestStateProvider keeps state in memory, so none is on disk.');
     });
 
     it('should say no archive is on disk when none is', async () => {
@@ -180,7 +195,7 @@ describe('ProjectKnowledge UT', () => {
       expect(index.map).toContain(
         `## Previous state: archive ${PREVIOUS_COMMIT_ID} (2025-12-31T00:00:00.000Z)\n` +
           `Archive ${PREVIOUS_COMMIT_ID} holds no model graph.\n` +
-          '- run:1767139210000-1b2c3d4e — generate 1767139210000-1b2c3d4e',
+          '- run:1767139210000-1b2c3d4e — generate 1767139210000-1b2c3d4e: Recorded no event.',
       );
       expect(index.read('run:1767052810000-1b2c3d4e').chunk).toBeUndefined();
       expect(older.read('run:1767052810000-1b2c3d4e').chunk).toBeDefined();
@@ -208,7 +223,13 @@ describe('ProjectKnowledge UT', () => {
 
       const { children, chunk } = index.read(`run:${COMMAND_ID}`);
 
-      expect(chunk!.content).toContain('- Error: Terraform exited with 1!\nNext step: Fix it, then apply.');
+      expect(chunk!.content).toBe(
+        [
+          JSON.stringify(HEADER),
+          'DEBUG: Module loaded. {"moduleId":"receipts-module","name":""}',
+          'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"},"nextStep":"Fix it, then apply."}',
+        ].join('\n'),
+      );
       expect(children.map(({ address }) => address)).toEqual([
         `run:${COMMAND_ID}#region-module`,
         `run:${COMMAND_ID}#receipts-module`,
@@ -258,12 +279,15 @@ describe('ProjectKnowledge UT', () => {
       );
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
-      expect(index.lookup('Runs', 'loss dynamodb-orders')!.map(({ address }) => address)).toEqual([
+      expect(index.lookup('Runs', 'dataLoss dynamodb-orders')!.map(({ address }) => address)).toEqual([
         `run:${validateId}#data-loss-1`,
       ]);
+      expect(index.read(`run:${validateId}#report`).chunk).toMatchObject({
+        content: JSON.stringify(report, null, 2),
+        summary: 'Validate: 1 resource change(s), 1 terraform change(s), 0 drift (approximate).',
+      });
       expect(index.read(`run:${validateId}#change-1`).chunk!.content).toBe(
-        'orders-module will replace dynamodb-orders: KeySchema is force-new on aws_dynamodb_table.\n' +
-          '- delete+create aws_dynamodb_table.dynamodb-orders',
+        JSON.stringify(report.intentChanges[0], null, 2),
       );
     });
 
@@ -276,7 +300,9 @@ describe('ProjectKnowledge UT', () => {
         `graph:${COMMIT_ID}`,
         `graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop`,
       ]);
-      expect(hits[1].summary).toBe('region built by region-module.');
+      expect(hits[1].summary).toBe(
+        '{"className":"@octo/AwsSingleAzRegion","moduleId":"region-module","nodeName":"region"}',
+      );
     });
   });
 });

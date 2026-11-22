@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
-import type { JournalFile, RecordedError, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
+import type { JournalEntry, JournalFile, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
+import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
 import { AnswerUtility } from '../utilities/answer/answer.utility.js';
+import { JournalUtility } from '../utilities/journal/journal.utility.js';
 import { type ProjectStateProvider, ProjectUtility } from '../utilities/project/project.utility.js';
 import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
 
@@ -22,11 +24,10 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
  * What a project's state records, read by archive, cut into chunks to look up: the commands of the run in progress,
  * and of the current and previous archives, each command with its Terraform output by unit and each error on its
  * own, each archive's model graph by node; every archive the state provider lists; and the map an agent reads first.
- * An older archive is read only when an address names it.
+ * An older archive is read only when an address names it. Each chunk presents what octo recorded, worded as
+ * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
 export class ProjectKnowledge {
-  static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
-
   /**
    * A Terraform line's level and unit, as Terragrunt writes them: `STDOUT [image-module] terraform: …`.
    */
@@ -54,6 +55,10 @@ export class ProjectKnowledge {
     stateProvider: ProjectStateProvider,
     address?: string,
   ): Promise<{ chunks: KnowledgeChunk[]; map: string }> {
+    if (stateProvider.type === 'TestStateProvider') {
+      return { chunks: [], map: "# The project's state\nTestStateProvider keeps state in memory, so none is on disk." };
+    }
+
     // List the archives, and pick those to read.
     const archives = await new LocalStateProvider(stateProvider.statePath).listArchives();
     const [current, previous] = archives;
@@ -85,83 +90,54 @@ export class ProjectKnowledge {
   }
 
   /**
-   * One command of the journal: how it ended, the modules it ran, and every error it recorded. A `commit` or `unlock`
-   * seals the run before it can record finishing, so one that reached the seal reads as having sealed it.
+   * One command of the journal: its header, then every event it recorded, as the terminal words it, or as the
+   * recorded JSON where nothing words it. Its summary is the type of the last event it recorded.
    */
   private static chunkCommand(journal: JournalFile): KnowledgeChunk {
-    const errors: string[] = [];
-    const modules: string[] = [];
-    let nextStep: string | undefined;
-    let outcome = 'running or killed';
-    let report: string | undefined;
-    for (const entry of journal.entries) {
-      if (entry.type === 'AppUnlockingEvent' && outcome === 'running or killed') {
-        outcome = 'sealed the run';
-      } else if (entry.type === 'ValidateModeCompletedEvent') {
-        const { dataLoss, drift, intentChanges } = entry.payload.report;
-        report = `${intentChanges.length} changes, ${dataLoss.length} with data loss, ${drift.length} drifted.`;
-      } else if (entry.type === 'CommandFinishedEvent') {
-        outcome = 'succeeded';
-      } else if (entry.type === 'CommandFailedEvent') {
-        outcome = 'failed';
-        errors.push(this.describeError(entry.payload.error));
-        nextStep = entry.payload.nextStep;
-      } else if (entry.type === 'ModeFailedEvent') {
-        errors.push(this.describeError(entry.payload.error));
-      } else if (entry.type === 'ModuleEvent') {
-        modules.push(entry.payload.moduleId);
-      }
-    }
+    const { entries, ...header } = journal;
+    const modules = entries.flatMap((entry) => (entry.type === 'ModuleEvent' ? [entry.payload.moduleId] : []));
+    const errorClasses = entries.flatMap((entry) =>
+      entry.type === 'CommandFailedEvent' || entry.type === 'ModeFailedEvent'
+        ? [entry.payload.error.className ?? entry.payload.error.name]
+        : [],
+    );
 
-    const title = `${journal.command} ${journal.commandId} (${outcome})`;
-    const content = [
-      `Started ${AnswerUtility.formatInstant(journal.startedAt)} on octo ${journal.octoVersion ?? 'unknown'}.`,
-      ...(journal.parentCommandId ? [`Started by command ${journal.parentCommandId}.`] : []),
-      ...(modules.length > 0 ? [`Modules: ${modules.join(', ')}.`] : []),
-      ...[...new Set(errors)].map((error) => `- ${error}`),
-      ...(nextStep ? [`Next step: ${nextStep}`] : []),
-    ].join('\n');
     return {
       address: `run:${journal.commandId}`,
       collection: 'Runs',
-      content,
-      names: [...new Set([...modules, ...errors.map((error) => error.split(':')[0])])],
-      summary: errors[0] ?? report ?? `${journal.command} ${outcome}.`,
-      title,
+      content: [JSON.stringify(header), ...entries.flatMap((entry) => this.renderEntry(entry))].join('\n'),
+      names: [...new Set([...modules, ...errorClasses])],
+      summary: entries.length > 0 ? `Last recorded: ${entries[entries.length - 1].type}.` : 'Recorded no event.',
+      title: `${journal.command} ${journal.commandId}`,
     };
   }
 
   /**
-   * One commit's model graph: a chunk naming every module, and one per model.
+   * One archive's model graph: a chunk holding every module as recorded, and one per model.
    */
-  private static chunkModelGraph(commitId: string, graph: ModelSerializedOutput, committed: boolean): KnowledgeChunk[] {
-    const run = committed ? `Commit ${commitId}` : `Run ${commitId}, released without a commit`;
+  private static chunkModelGraph(commitId: string, graph: ModelSerializedOutput): KnowledgeChunk[] {
     const address = `graph:${commitId}`;
-    const modules = Object.entries(graph.modules).map(([moduleId, { className }]) => `- ${moduleId} (${className})`);
+    const title = `Model graph of archive ${commitId}`;
     const chunks: KnowledgeChunk[] = [
       {
         address,
         collection: 'Graphs',
-        content: [`# The model graph of ${run}`, ...modules].join('\n'),
+        content: JSON.stringify(graph.modules, null, 2),
         names: Object.keys(graph.modules),
-        summary: `${committed ? 'Committed' : 'Released without a commit'}: ${Object.keys(graph.models).length} models from ${modules.length} modules.`,
-        title: run,
+        summary: Object.keys(graph.modules).join(', '),
+        title,
       },
     ];
 
-    for (const [context, { className, model, moduleId, nodeName }] of Object.entries(graph.models)) {
+    for (const [context, node] of Object.entries(graph.models)) {
+      const { className, moduleId, nodeName } = node;
       chunks.push({
         address: `${address}#${context}`,
         collection: 'Graphs',
-        content: [
-          `${nodeName} ${context}, built by ${moduleId} (${className}).`,
-          '```json',
-          JSON.stringify(model, null, 2),
-          '```',
-        ].join('\n'),
-        names: [moduleId, className.split('/').pop()!, ...context.split(',').flatMap((part) => part.split('='))],
-        summary: `${nodeName} built by ${moduleId}.`,
-        title: `${run} › ${nodeName} ${context}`,
+        content: JSON.stringify(node, null, 2),
+        names: [moduleId, className, context],
+        summary: JSON.stringify({ className, moduleId, nodeName }),
+        title: `${title} › ${context}`,
       });
     }
     return chunks;
@@ -226,8 +202,8 @@ export class ProjectKnowledge {
   }
 
   /**
-   * A validate's report: a summary of it, then a chunk per change it plans, per data loss, per drift, and per
-   * folder it could not plan.
+   * A validate's report: the report as recorded, then a chunk per change it plans, per data loss, per drift, and per
+   * folder it could not plan, each as recorded.
    */
   private static chunkValidateReport(journal: JournalFile): KnowledgeChunk[] {
     const entry = journal.entries.find((e) => e.type === 'ValidateModeCompletedEvent');
@@ -237,92 +213,49 @@ export class ProjectKnowledge {
     const { report } = entry.payload;
     const address = `run:${journal.commandId}`;
     const titlePrefix = `${journal.command} ${journal.commandId}`;
-    const chunk = (suffix: string, title: string, lines: string[], names: (string | undefined)[]): KnowledgeChunk => ({
+    const chunk = (suffix: string, title: string, recorded: object, names: (string | undefined)[]): KnowledgeChunk => ({
       address: `${address}#${suffix}`,
       collection: 'Runs',
-      content: lines.join('\n'),
+      content: JSON.stringify(recorded, null, 2),
       names: [...new Set(names.filter((name): name is string => !!name))],
-      summary: lines[0],
+      summary: JSON.stringify(recorded),
       title: `${titlePrefix} › ${title}`,
     });
 
-    // Summarize it.
+    // Keep the report whole, summarized as the terminal words it.
     const chunks: KnowledgeChunk[] = [
-      chunk(
-        'report',
-        'Validate report',
-        [
-          `Confidence ${report.confidence}: ${report.intentChanges.length} changes, ${report.dataLoss.length} ` +
-            `with data loss, ${report.drift.length} drifted, ${report.failures.length} folders not planned, ` +
-            `${report.moves.length} moved, ${report.uncertain.length} uncertain, ` +
-            `${report.attributedChanges.length} attributed.`,
-          ...report.intentChanges.map(
-            ({ moduleId, octoAction, resourceId, terraformChanges }) =>
-              `- ${moduleId ?? 'no module'}: ${octoAction} ${resourceId} ` +
-              `(${terraformChanges.map(({ tfActions }) => tfActions.join('+')).join(', ') || 'no Terraform change'})`,
-          ),
-          ...report.moves.map(
-            ({ fromModuleId, moduleId, resourceId }) => `- moved ${resourceId}: ${fromModuleId} → ${moduleId}`,
-          ),
-          ...report.attributedChanges.map(
-            ({ address: tfAddress, causeKind, causeResourceId, tfActions }) =>
-              `- ${tfActions.join('+')} ${tfAddress}, caused by ${causeResourceId} (${causeKind})`,
-          ),
-          ...report.uncertain.map(({ address: tfAddress, reason }) => `- uncertain ${tfAddress}: ${reason}`),
-          ...report.notes.map(({ message }) => `- note: ${message}`),
-        ],
-        report.intentChanges.map(({ moduleId }) => moduleId),
-      ),
+      {
+        ...chunk(
+          'report',
+          'report',
+          report,
+          report.intentChanges.map(({ moduleId }) => moduleId),
+        ),
+        summary: EventWordingUtility.word(entry)![0].text,
+      },
     ];
 
     // Give each change, data loss, drift and failure a chunk of its own.
-    report.intentChanges.forEach(({ moduleId, octoAction, reason, resourceId, terraformChanges }, i) => {
+    report.intentChanges.forEach((change, i) => {
+      const { moduleId, resourceId, terraformChanges } = change;
       chunks.push(
-        chunk(
-          `change-${i + 1}`,
-          `${octoAction} ${resourceId}`,
-          [
-            `${moduleId ?? 'No module'} will ${octoAction} ${resourceId}${reason ? `: ${reason}` : ''}.`,
-            ...terraformChanges.flatMap(({ address: tfAddress, changedFields, tfActions: actions }) => [
-              `- ${actions.join('+')} ${tfAddress}`,
-              ...changedFields.map(({ field, from, to }) => `  - ${field}: ${from} → ${to}`),
-            ]),
-          ],
-          [moduleId, resourceId, ...terraformChanges.map(({ address: tfAddress }) => tfAddress)],
-        ),
+        chunk(`change-${i + 1}`, `intentChanges[${i}]`, change, [
+          moduleId,
+          resourceId,
+          ...terraformChanges.map(({ address: terraformAddress }) => terraformAddress),
+        ]),
       );
     });
-    report.dataLoss.forEach(({ address: tfAddress, message, moduleId, resourceId }, i) => {
-      chunks.push(
-        chunk(
-          `data-loss-${i + 1}`,
-          `Data loss › ${resourceId}`,
-          [`${message} (${tfAddress} in ${moduleId})`],
-          [moduleId, resourceId, tfAddress],
-        ),
-      );
+    report.dataLoss.forEach((loss, i) => {
+      chunks.push(chunk(`data-loss-${i + 1}`, `dataLoss[${i}]`, loss, [loss.moduleId, loss.resourceId, loss.address]));
     });
-    report.drift.forEach(({ address: tfAddress, moduleId, tfActions }, i) => {
-      chunks.push(
-        chunk(
-          `drift-${i + 1}`,
-          `Drift › ${tfAddress}`,
-          [`${tfAddress} in ${moduleId} drifted from intent: Terraform plans ${tfActions.join('+')}.`],
-          [moduleId, tfAddress],
-        ),
-      );
+    report.drift.forEach((drift, i) => {
+      chunks.push(chunk(`drift-${i + 1}`, `drift[${i}]`, drift, [drift.moduleId, drift.address]));
     });
-    report.failures.forEach(({ message, moduleId }, i) => {
-      chunks.push(chunk(`failure-${i + 1}`, `Not planned › ${moduleId ?? 'unknown'}`, [message], [moduleId]));
+    report.failures.forEach((failure, i) => {
+      chunks.push(chunk(`failure-${i + 1}`, `failures[${i}]`, failure, [failure.moduleId]));
     });
     return chunks;
-  }
-
-  /**
-   * An error as its journal entry records it: its class, then its message.
-   */
-  private static describeError(error: RecordedError): string {
-    return `${error.className ?? error.name}: ${error.message}`;
   }
 
   /**
@@ -339,8 +272,7 @@ export class ProjectKnowledge {
     }
 
     for (const archive of archives) {
-      const files = await readdir(archive.directoryPath);
-      if (files.some((file) => file.match(this.JOURNAL_FILE_PATTERN)?.[1] === id)) {
+      if (await JournalUtility.holdsCommand(archive.directoryPath, id)) {
         return archive;
       }
     }
@@ -348,31 +280,18 @@ export class ProjectKnowledge {
   }
 
   /**
-   * Whether a run's archive holds a commit that completed, rather than a run released without one.
-   */
-  private static async isCommitted(archiveDirectory: string): Promise<boolean> {
-    for (const file of (await readdir(archiveDirectory)).filter((name) => /\.commit\.json$/.test(name))) {
-      const journal = JSON.parse(await readFile(join(archiveDirectory, file), 'utf8')) as JournalFile;
-      if (journal.entries.some(({ type }) => type === 'CommitModeCompletedEvent')) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /**
-   * An archive's lines in the map: its model graph and its commands, in the order they ran.
+   * An archive's lines in the map: its model graph and its commands, in the order they started.
    */
   private static listArchive(archive: Archive, chunks: KnowledgeChunk[]): string[] {
     const graph = chunks.find(({ address }) => address === `graph:${archive.commitId}`);
     return [
-      graph ? `- ${graph.address} — ${graph.summary}` : `Archive ${archive.commitId} holds no model graph.`,
+      graph ? `- ${graph.address} — ${graph.title}` : `Archive ${archive.commitId} holds no model graph.`,
       ...this.listCommands(chunks),
     ];
   }
 
   /**
-   * The map's line of each command among `chunks`, in the order they ran.
+   * The map's line of each command among `chunks`, in the order they started.
    */
   private static listCommands(chunks: KnowledgeChunk[]): string[] {
     return chunks
@@ -381,7 +300,7 @@ export class ProjectKnowledge {
   }
 
   /**
-   * What an archive holds: the chunks of its commands, and of its model graph when it holds a `models.json`.
+   * What an archive holds: the chunks of its model graph when it holds a `models.json`, and of its commands.
    */
   private static async readArchive(archive: Archive): Promise<ReadArchive> {
     const chunks = await this.readCommands(archive.directoryPath);
@@ -391,34 +310,36 @@ export class ProjectKnowledge {
     }
 
     const { data } = JSON.parse(await readFile(modelsPath, 'utf8')) as { data: ModelSerializedOutput };
-    const committed = await this.isCommitted(archive.directoryPath);
-    return { chunks: [...this.chunkModelGraph(archive.commitId, data, committed), ...chunks], graph: data };
+    return { chunks: [...this.chunkModelGraph(archive.commitId, data), ...chunks], graph: data };
   }
 
   /**
    * Every chunk of the commands whose journal sits in `directory`, in the order they started.
    */
   private static async readCommands(directory: string): Promise<KnowledgeChunk[]> {
-    if (!existsSync(directory)) {
-      return [];
-    }
+    const journals = await JournalUtility.readJournals(directory);
+    return journals
+      .sort((a, b) => a.journal.startedAt - b.journal.startedAt)
+      .flatMap(({ journal, terraformLog }) => [
+        this.chunkCommand(journal),
+        ...this.chunkValidateReport(journal),
+        ...(terraformLog ? this.chunkTerraformLog(terraformLog) : []),
+      ]);
+  }
 
-    const journals: { file: string; journal: JournalFile }[] = [];
-    for (const file of (await readdir(directory)).filter((name) => this.JOURNAL_FILE_PATTERN.test(name))) {
-      journals.push({ file, journal: JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile });
+  /**
+   * An event as the terminal words it, one line each, or as its recorded type and payload where nothing words it.
+   */
+  private static renderEntry(entry: JournalEntry): string[] {
+    const worded = EventWordingUtility.word(entry);
+    if (!worded) {
+      return [`${entry.type} ${JSON.stringify(entry.payload ?? {})}`];
     }
-
-    const chunks: KnowledgeChunk[] = [];
-    for (const { file, journal } of journals.sort((a, b) => a.journal.startedAt - b.journal.startedAt)) {
-      chunks.push(this.chunkCommand(journal), ...this.chunkValidateReport(journal));
-
-      const terraformLogPath = join(directory, file.replace(/\.json$/, '.terraform.json'));
-      if (existsSync(terraformLogPath)) {
-        const terraformLog = JSON.parse(await readFile(terraformLogPath, 'utf8')) as TerraformLogFile;
-        chunks.push(...this.chunkTerraformLog(terraformLog));
-      }
-    }
-    return chunks;
+    return worded.map(({ level, metadata, text }) =>
+      [`${level.toUpperCase()}: ${text}`, ...(Object.keys(metadata).length > 0 ? [JSON.stringify(metadata)] : [])].join(
+        ' ',
+      ),
+    );
   }
 
   /**
@@ -426,7 +347,7 @@ export class ProjectKnowledge {
    * previous archives with their commands, each by its address.
    */
   private static writeMap(
-    stateProvider: ProjectStateProvider,
+    stateProvider: Exclude<ProjectStateProvider, { type: 'TestStateProvider' }>,
     { current, inProgress, previous }: { current?: Archive; inProgress: KnowledgeChunk[]; previous?: Archive },
     read: Map<string, ReadArchive>,
   ): string {
@@ -447,7 +368,7 @@ export class ProjectKnowledge {
         map.push(`Archive ${current.commitId} holds no model graph.`);
       }
       for (const [moduleId, { className }] of Object.entries(graph?.modules ?? {})) {
-        map.push(`- ${moduleId} (${className.split('/').pop()})`);
+        map.push(`- ${moduleId} (${className})`);
         for (const [context, { nodeName }] of Object.entries(graph!.models).filter(
           ([, m]) => m.moduleId === moduleId,
         )) {

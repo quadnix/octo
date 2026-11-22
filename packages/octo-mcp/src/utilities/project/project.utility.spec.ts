@@ -1,25 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { TestDefinitionUtility } from '../test-helpers/test-definition.utility.js';
 import { ProjectUtility } from './project.utility.js';
-
-const REMOTE_DEFINITION = `
-env:
-  - key: OCTO_APP_ID
-    kind: string
-    value: shop
-  - key: OCTO_SESSION
-    kind: string
-    value: ''
-settings:
-  stateProvider:
-    type: RemoteStateProvider
-    appId: '\${env.OCTO_APP_ID}'
-    environment: local
-    organizationId: '123456789012'
-    sessionId: '\${env.OCTO_SESSION}'
-    statePath: .octo
-`;
 
 describe('ProjectUtility UT', () => {
   let projectDirectory: string;
@@ -58,6 +41,14 @@ describe('ProjectUtility UT', () => {
   });
 
   describe('readStateProvider()', () => {
+    it('should refuse a definition file the CLI refuses, with its message', async () => {
+      await writeFile(join(projectDirectory, 'octo.yaml'), 'settings: {}\n');
+
+      await expect(ProjectUtility.readStateProvider(projectDirectory)).rejects.toThrow(
+        'Definition version "undefined" must be a number!',
+      );
+    });
+
     it('should answer nothing for a directory without a definition file', async () => {
       await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toBeUndefined();
     });
@@ -69,11 +60,15 @@ describe('ProjectUtility UT', () => {
     });
 
     it('should read the definition file OCTO_DEFINITION_FILE_PATH names', async () => {
-      await writeFile(join(projectDirectory, 'infra.yaml'), 'settings: {}\n');
-      process.env.OCTO_DEFINITION_FILE_PATH = 'infra.yaml';
+      await mkdir(join(projectDirectory, 'infra'));
+      await TestDefinitionUtility.write(join(projectDirectory, 'infra'), {
+        statePath: 'state',
+        type: 'LocalStateProvider',
+      });
+      process.env.OCTO_DEFINITION_FILE_PATH = 'infra/octo.yaml';
 
       await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toEqual({
-        statePath: join(projectDirectory, '.octo'),
+        statePath: join(projectDirectory, 'infra', 'state'),
         type: 'LocalStateProvider',
       });
 
@@ -81,10 +76,7 @@ describe('ProjectUtility UT', () => {
     });
 
     it('should read local state', async () => {
-      await writeFile(
-        join(projectDirectory, 'octo.yaml'),
-        'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: state\n',
-      );
+      await TestDefinitionUtility.write(projectDirectory, { statePath: 'state', type: 'LocalStateProvider' });
 
       await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toEqual({
         statePath: join(projectDirectory, 'state'),
@@ -92,15 +84,28 @@ describe('ProjectUtility UT', () => {
       });
     });
 
-    it('should resolve references the way the CLI does, and name the key the session is read from', async () => {
-      await writeFile(join(projectDirectory, 'octo.yaml'), REMOTE_DEFINITION);
+    it('should resolve references the way the CLI does, and name the variable the session is read from', async () => {
+      await TestDefinitionUtility.write(
+        projectDirectory,
+        {
+          appId: '${env.OCTO_APP_ID}',
+          organizationId: '123456789012',
+          sessionId: '${env.OCTO_SESSION}',
+          statePath: '.octo',
+          type: 'RemoteStateProvider',
+        },
+        [
+          { key: 'OCTO_APP_ID', kind: 'string', value: 'shop' },
+          { key: 'OCTO_SESSION', kind: 'string', value: '' },
+        ],
+      );
       process.env.OCTO_ENV_OCTO_APP_ID = 'shop-from-shell';
 
       await expect(ProjectUtility.readStateProvider(projectDirectory)).resolves.toEqual({
         appId: 'shop-from-shell',
-        environment: 'local',
+        environment: 'production',
         organizationId: '123456789012',
-        sessionEnvironmentKey: 'OCTO_SESSION',
+        sessionEnvironmentVariable: 'OCTO_ENV_OCTO_SESSION',
         statePath: join(projectDirectory, '.octo'),
         type: 'RemoteStateProvider',
       });

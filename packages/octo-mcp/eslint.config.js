@@ -22,7 +22,12 @@ export default [
           allow: [],
           depConstraints: [
             {
-              onlyDependOnLibsWithTags: ['scope:octo', 'scope:octo-event-listeners', 'scope:octo-mcp'],
+              onlyDependOnLibsWithTags: [
+                'scope:octo',
+                'scope:octo-build',
+                'scope:octo-event-listeners',
+                'scope:octo-mcp',
+              ],
               sourceTag: 'scope:octo-mcp',
             },
           ],

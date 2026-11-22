@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import { RemoteStateProvider } from '@quadnix/octo';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
-import { load } from 'js-yaml';
+import { YamlDefinitionUtility } from '@quadnix/octo-build/definition';
 
 /**
- * Where an octo project keeps its state, as its definition file says, with every `${env.KEY}` resolved
- * the way the CLI resolves it.
+ * Where an octo project keeps its state, as its definition file says, read and resolved by the CLI's own definition
+ * reader.
  */
 export type ProjectStateProvider =
   | { statePath: string; type: 'LocalStateProvider' }
@@ -15,18 +16,14 @@ export type ProjectStateProvider =
       environment: Environment;
       organizationId: string;
       /**
-       * The `env` key the definition reads the session from, which the CLI takes from `OCTO_ENV_<key>`.
-       * Absent when the session is written into the definition itself.
+       * The environment variable the CLI reads the session from, such as `OCTO_ENV_OCTO_SESSION`. Absent when the
+       * session is written into the definition itself.
        */
-      sessionEnvironmentKey?: string;
+      sessionEnvironmentVariable?: string;
       statePath: string;
       type: 'RemoteStateProvider';
-    };
-
-type Definition = {
-  env?: { key: string; value: unknown }[];
-  settings?: { stateProvider?: { [key: string]: unknown } };
-};
+    }
+  | { type: 'TestStateProvider' };
 
 /**
  * Reads what an agent needs to know about an octo project without running octo: its definition file,
@@ -34,26 +31,21 @@ type Definition = {
  */
 export class ProjectUtility {
   /**
-   * The definition file the CLI reads when `OCTO_DEFINITION_FILE_PATH` names none.
-   */
-  static readonly DEFAULT_DEFINITION_FILE_PATH = 'octo.yaml';
-
-  /**
-   * The definition file of the project, as the CLI run there finds it: `OCTO_DEFINITION_FILE_PATH` from the
-   * server's environment, else `octo.yaml`, against the project's directory. `undefined` when it does not exist.
+   * The definition file of the project, as the CLI run there finds it, or `undefined` when it does not exist.
    */
   static findDefinitionFile(projectDirectory: string): string | undefined {
-    const path = resolve(projectDirectory, process.env.OCTO_DEFINITION_FILE_PATH || this.DEFAULT_DEFINITION_FILE_PATH);
+    const path = YamlDefinitionUtility.resolveDefinitionFilePath(projectDirectory);
     return existsSync(path) ? path : undefined;
   }
 
   /**
-   * Every `@quadnix` package the project resolves, by the nearest `node_modules` holding it.
+   * Every `@quadnix` package the project resolves, by the nearest `node_modules` holding it, with the programs its
+   * manifest's `bin` names, by name.
    */
   static async findInstalledPackages(
     projectDirectory: string,
-  ): Promise<{ directory: string; name: string; version: string }[]> {
-    const packages = new Map<string, { directory: string; name: string; version: string }>();
+  ): Promise<{ bin: { [name: string]: string }; directory: string; name: string; version: string }[]> {
+    const packages = new Map<string, Awaited<ReturnType<typeof ProjectUtility.findInstalledPackages>>[number]>();
 
     // Walk up from the project, so a package hoisted to a workspace root is found too.
     let directory = resolve(projectDirectory);
@@ -65,8 +57,8 @@ export class ProjectUtility {
         if (packages.has(`@quadnix/${entry}`) || !existsSync(manifestPath)) {
           continue;
         }
-        const { name, version } = JSON.parse(await readFile(manifestPath, 'utf8'));
-        packages.set(name, { directory: packageDirectory, name, version });
+        const { bin = {}, name, version } = JSON.parse(await readFile(manifestPath, 'utf8'));
+        packages.set(name, { bin, directory: packageDirectory, name, version });
       }
 
       if (dirname(directory) === directory) {
@@ -80,37 +72,27 @@ export class ProjectUtility {
 
   /**
    * The project's state provider, or `undefined` when it has no definition file.
+   *
+   * @throws When the definition file is not one the CLI reads, with the CLI's own message.
    */
   static async readStateProvider(projectDirectory: string): Promise<ProjectStateProvider | undefined> {
     const definitionFile = this.findDefinitionFile(projectDirectory);
     if (!definitionFile) {
       return undefined;
     }
-    const definition = (load(await readFile(definitionFile, 'utf8')) ?? {}) as Definition;
-    const stateProvider = definition.settings?.stateProvider ?? {};
-    const resolveValue = (value: unknown): string => this.resolveEnvironmentReferences(definition, value);
-    const statePath = resolve(dirname(definitionFile), resolveValue(stateProvider.statePath ?? '.octo'));
 
+    const definition = new YamlDefinitionUtility(definitionFile);
+    const stateProvider = definition.readStateProvider();
     if (stateProvider.type !== 'RemoteStateProvider') {
-      return { statePath, type: 'LocalStateProvider' };
+      return stateProvider;
     }
     return {
-      appId: resolveValue(stateProvider.appId),
-      environment: (stateProvider.environment as Environment | undefined) ?? 'production',
-      organizationId: resolveValue(stateProvider.organizationId),
-      sessionEnvironmentKey: String(stateProvider.sessionId ?? '').match(/^\$\{env\.([A-Za-z0-9_]+)}$/)?.[1],
-      statePath,
+      appId: definition.resolveEnvironmentValue<string>(stateProvider.appId),
+      environment: stateProvider.environment ?? RemoteStateProvider.DEFAULT_ENVIRONMENT,
+      organizationId: definition.resolveEnvironmentValue<string>(stateProvider.organizationId),
+      sessionEnvironmentVariable: YamlDefinitionUtility.environmentVariableOf(stateProvider.sessionId),
+      statePath: stateProvider.statePath,
       type: 'RemoteStateProvider',
     };
-  }
-
-  /**
-   * A value with every `${env.KEY}` replaced by `OCTO_ENV_KEY` from the environment, or else by what the
-   * definition's `env` block declares for the key.
-   */
-  private static resolveEnvironmentReferences(definition: Definition, value: unknown): string {
-    return String(value ?? '').replaceAll(/\$\{env\.([A-Za-z0-9_]+)}/g, (_, key: string) =>
-      String(process.env[`OCTO_ENV_${key}`] || (definition.env ?? []).find((entry) => entry.key === key)?.value || ''),
-    );
   }
 }

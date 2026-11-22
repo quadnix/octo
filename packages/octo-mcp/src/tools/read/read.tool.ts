@@ -29,10 +29,10 @@ const OUTPUT = {
  */
 export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   /**
-   * What reading a command always answers in full: each error Terraform printed for a module, each folder its
-   * validate could not plan, its validate report, and each data loss the report lists.
+   * What reading a command always answers in full: each error Terraform printed for a module, and its validate
+   * report, which holds every data loss and every folder it could not plan.
    */
-  static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|failure-\d+|report|data-loss-\d+)$/;
+  static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|report)$/;
 
   readonly annotations = {
     destructiveHint: false,
@@ -81,7 +81,10 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     let resolvedAddress = address.replace(/^https?:\/\/[^/]+/, '');
     if (projectDirectory && resolvedAddress === 'run:last') {
       const stateProvider = (await ProjectUtility.readStateProvider(projectDirectory))!;
-      const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
+      const lastCommand =
+        stateProvider.type === 'TestStateProvider'
+          ? undefined
+          : await JournalUtility.readLastCommand(stateProvider.statePath);
       if (!lastCommand) {
         return AnswerUtility.failure(`No octo command has run in "${projectDirectory}" yet!`);
       }

@@ -2,78 +2,59 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LocalStateProvider } from '@quadnix/octo';
-import type { JournalFile } from '@quadnix/octo-event-listeners/types';
+import { JournalEventListener } from '@quadnix/octo-event-listeners/journal';
+import type { JournalFile, JournalHeader, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
 
 /**
- * What the newest command of a project did, read from its journal.
- */
-export type CommandSummary = {
-  command: string;
-  commandId: string;
-  /**
-   * The message of the error the command failed with, and of every mode that failed under it.
-   */
-  errors: string[];
-  nextStep?: string;
-  octoVersion?: string;
-  outcome: 'failed' | 'running or killed' | 'succeeded';
-  startedAt: number;
-};
-
-/**
- * Reads the journal a project's commands leave in its state directory, archived or not.
+ * Reads the journal a project's commands leave in its state directory and its archives.
  */
 export class JournalUtility {
-  static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
+  /**
+   * Whether `directory` holds the journal of the command `commandId`, by its files' names alone.
+   */
+  static async holdsCommand(directory: string, commandId: string): Promise<boolean> {
+    const files = existsSync(directory) ? await readdir(directory) : [];
+    return files.some((file) => JournalEventListener.readJournalFileName(file)?.commandId === commandId);
+  }
 
   /**
-   * The newest command's summary, or `undefined` when the state directory holds no journal: the newest of the run in
-   * progress, else of the newest archive its state provider lists.
+   * Every journal in `directory`, each with its terraform log when it has one.
    */
-  static async readLastCommand(stateDirectory: string): Promise<CommandSummary | undefined> {
-    // Find the newest journal of the run in progress, else of the newest archive.
+  static async readJournals(directory: string): Promise<{ journal: JournalFile; terraformLog?: TerraformLogFile }[]> {
+    if (!existsSync(directory)) {
+      return [];
+    }
+
+    const files = await readdir(directory);
+    const journals: { journal: JournalFile; terraformLog?: TerraformLogFile }[] = [];
+    for (const file of files) {
+      const command = JournalEventListener.readJournalFileName(file);
+      if (!command) {
+        continue;
+      }
+      const journal = JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile;
+      const terraformLogFile = JournalEventListener.fileNameOf(command, 'terraform log');
+      const terraformLog = files.includes(terraformLogFile)
+        ? (JSON.parse(await readFile(join(directory, terraformLogFile), 'utf8')) as TerraformLogFile)
+        : undefined;
+      journals.push({ journal, terraformLog });
+    }
+    return journals;
+  }
+
+  /**
+   * The header of the newest command, by when it started: of the run in progress, else of the newest archive its
+   * state provider lists. `undefined` when neither holds a journal.
+   */
+  static async readLastCommand(stateDirectory: string): Promise<JournalHeader | undefined> {
     const [newestArchive] = await new LocalStateProvider(stateDirectory).listArchives();
-    let newest: { commandId: string; directory: string; file: string } | undefined;
     for (const directory of [stateDirectory, newestArchive?.directoryPath].filter((path): path is string => !!path)) {
-      for (const file of existsSync(directory) ? await readdir(directory) : []) {
-        const commandId = file.match(this.JOURNAL_FILE_PATTERN)?.[1];
-        if (commandId && (!newest || commandId > newest.commandId)) {
-          newest = { commandId, directory, file };
-        }
-      }
+      const [newest] = (await this.readJournals(directory)).sort((a, b) => b.journal.startedAt - a.journal.startedAt);
       if (newest) {
-        break;
+        const { entries: _entries, ...header } = newest.journal;
+        return header;
       }
     }
-    if (!newest) {
-      return undefined;
-    }
-    const journal = JSON.parse(await readFile(join(newest.directory, newest.file), 'utf8')) as JournalFile;
-
-    // Read how the command ended.
-    const errors: string[] = [];
-    let nextStep: string | undefined;
-    let outcome: CommandSummary['outcome'] = 'running or killed';
-    for (const entry of journal.entries) {
-      if (entry.type === 'CommandFinishedEvent') {
-        outcome = 'succeeded';
-      } else if (entry.type === 'CommandFailedEvent') {
-        outcome = 'failed';
-        errors.push(entry.payload.error.message);
-        nextStep = entry.payload.nextStep;
-      } else if (entry.type === 'ModeFailedEvent' && !errors.includes(entry.payload.error.message)) {
-        errors.push(entry.payload.error.message);
-      }
-    }
-
-    return {
-      command: journal.command,
-      commandId: journal.commandId,
-      errors,
-      nextStep,
-      octoVersion: journal.octoVersion,
-      outcome,
-      startedAt: journal.startedAt,
-    };
+    return undefined;
   }
 }

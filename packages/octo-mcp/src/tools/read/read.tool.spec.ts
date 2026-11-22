@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { type KnowledgeChunk, KnowledgeIndex } from '../../knowledge/knowledge-index.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { ReadTool } from './read.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
@@ -34,10 +35,7 @@ describe('ReadTool UT', () => {
   beforeEach(async () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-read-'));
     await mkdir(join(projectDirectory, '.octo'));
-    await writeFile(
-      join(projectDirectory, 'octo.yaml'),
-      'settings:\n  stateProvider:\n    type: LocalStateProvider\n    statePath: .octo\n',
-    );
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
   });
 
   afterEach(async () => {
@@ -98,7 +96,9 @@ describe('ReadTool UT', () => {
       const result = await tool.handle({ address: 'run:last', projectDirectory });
 
       expect(textOf(result)).toContain(`(run:${COMMAND_ID})`);
-      expect(textOf(result)).toContain('- Error: Terraform exited with 1!');
+      expect(textOf(result)).toContain(
+        'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"}}',
+      );
       expect(textOf(result)).toContain(
         `<!-- run:${COMMAND_ID}#receipts-module-error-1 -->\nterraform: │ Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists`,
       );

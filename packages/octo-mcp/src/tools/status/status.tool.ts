@@ -114,6 +114,8 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (!stateProvider) {
       lines.push(`No octo.yaml in "${projectDirectory}".`);
+    } else if (stateProvider.type === 'TestStateProvider') {
+      lines.push('State is kept in memory by TestStateProvider, so none is on disk. Octo sign-in is not needed.');
     } else if (stateProvider.type === 'LocalStateProvider') {
       lines.push(`State is local, in "${stateProvider.statePath}". Octo sign-in is not needed.`);
       output.state = { statePath: stateProvider.statePath, type: stateProvider.type };
@@ -126,7 +128,7 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
           ? `Signed in as the token "${credential.botName}", until ${AnswerUtility.formatInstant(credential.expiresAt)}.`
           : 'Not signed in. Call `sign_in`.',
       );
-      if (!stateProvider.sessionEnvironmentKey) {
+      if (!stateProvider.sessionEnvironmentVariable) {
         lines.push(
           'octo.yaml writes sessionId itself rather than reading it from `env`, so `run_octo` cannot sign it in.',
         );
