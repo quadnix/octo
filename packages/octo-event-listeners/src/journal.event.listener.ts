@@ -65,6 +65,9 @@ export type JournalHeader = {
    * Unix milliseconds when the command started, then 8 random hex: `1767225600000-0a1b2c3d`.
    */
   commandId: string;
+  /**
+   * The name of the machine the command ran on.
+   */
   host: string;
   /**
    * The version of `@quadnix/octo` the command ran, absent when it could not be read.
@@ -118,6 +121,9 @@ export type JournalEntry = {
  * @group Event Listeners/Journal
  */
 export type JournalFile = JournalHeader & {
+  /**
+   * The command's events, in the order they were created.
+   */
   entries: JournalEntry[];
 };
 
@@ -139,6 +145,9 @@ export type TerraformLogRecord =
  * @group Event Listeners/Journal
  */
 export type TerraformLogFile = JournalHeader & {
+  /**
+   * The log's records, in the order they arrived.
+   */
   outputs: TerraformLogRecord[];
 };
 
