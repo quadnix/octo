@@ -5,6 +5,7 @@ import {
   type ProjectReflection,
   ReflectionKind,
   type SignatureReflection,
+  type SomeType,
 } from 'typedoc';
 import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
@@ -49,12 +50,13 @@ export class DeclarationReaderUtility {
     const isSchema = declaration.kind === ReflectionKind.Class && declaration.name.endsWith('Schema');
     const members = (declaration.children ?? []).filter((member) => !member.inheritedFrom);
 
-    // Name it, with how it is declared.
+    // Name it, with how it is declared; an object literal of members alone by its name.
     const kind = ReflectionKind.singularString(declaration.kind).toLowerCase();
     const extended = declaration.extendedTypes?.map((type) => type.toString()).join(', ');
+    const declaredType = this.isObjectOfMembers(declaration.type) ? '' : `: ${declaration.type!.toString()}`;
     const header =
       declaration.kind === ReflectionKind.TypeAlias || declaration.kind === ReflectionKind.Variable
-        ? [`${kind} ${declaration.name}: ${declaration.type?.toString() ?? 'unknown'}`]
+        ? [`${kind} ${declaration.name}${declaredType}`]
         : declaration.signatures
           ? declaration.signatures.map((signature) => `${kind} ${this.renderSignature(declaration.name, signature)}`)
           : [`${kind} ${declaration.name}${extended ? ` extends ${extended}` : ''}`];
@@ -96,6 +98,17 @@ export class DeclarationReaderUtility {
    */
   private static commentOf(member: DeclarationReflection): Comment | undefined {
     return member.comment ?? member.signatures?.[0]?.comment ?? member.getSignature?.comment;
+  }
+
+  /**
+   * Whether a declared type is an object literal of members alone, with no call or index signature, or no type at
+   * all, as TypeDoc gives a type alias of one, its members moved onto the alias.
+   */
+  private static isObjectOfMembers(type: SomeType | undefined): boolean {
+    if (!type) {
+      return true;
+    }
+    return type.type === 'reflection' && !type.declaration.signatures && !type.declaration.indexSignatures;
   }
 
   /**

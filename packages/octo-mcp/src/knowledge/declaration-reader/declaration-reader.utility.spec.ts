@@ -31,6 +31,44 @@ export class AwsBucketServiceModuleSchema {
  * @throws When the name is taken.
  */
 export class BucketError extends Error {}
+
+/**
+ * The flags of a bucket command.
+ *
+ * @group CLI/bucket
+ */
+export type BucketCommandArguments = {
+  /** The bucket's name. */
+  name: string;
+};
+
+/**
+ * The bucket command.
+ *
+ * @group CLI/bucket
+ */
+export const bucketCommand = { command: 'bucket', describe: 'Makes a bucket.' };
+
+/**
+ * The names a bucket may take.
+ *
+ * @group CLI/bucket
+ */
+export type BucketName = 'files' | 'logs';
+
+/**
+ * The tags of a bucket.
+ *
+ * @group CLI/bucket
+ */
+export type BucketTags = { [key: string]: string };
+
+/**
+ * Makes a bucket.
+ *
+ * @group CLI/bucket
+ */
+export type BucketMaker = (name: string) => void;
 `;
 
 describe('DeclarationReaderUtility UT', () => {
@@ -84,6 +122,17 @@ describe('DeclarationReaderUtility UT', () => {
       });
       expect(module.content).toContain('**Cost:** Billed per stored GB.');
       expect(error.content).toContain('**Throws:** When the name is taken.');
+    });
+
+    it('should name an object literal of members by its name alone, and any other type with its type', () => {
+      const header = (name: string): string =>
+        DeclarationReaderUtility.chunk(declarations[name], 'x').content.split('\n')[1];
+
+      expect(header('BucketCommandArguments')).toBe('type alias BucketCommandArguments');
+      expect(header('bucketCommand')).toBe('variable bucketCommand');
+      expect(header('BucketName')).toBe('type alias BucketName: "files" | "logs"');
+      expect(header('BucketTags')).toBe('type alias BucketTags: { [key: string]: string }');
+      expect(header('BucketMaker')).toBe('type alias BucketMaker: (name: string) => void');
     });
 
     it("should list a schema's inputs with their defaults", () => {
