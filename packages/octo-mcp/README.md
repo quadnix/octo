@@ -42,7 +42,8 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
 | The machine             | Terraform, Terragrunt and the AWS identity, read by `status`          |
 
 - `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
-  writes the session to `~/.config/octo/credentials.json`; nothing else.
+  writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one;
+  nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The server keeps no store of its own; facts about a project live in the project.
 
