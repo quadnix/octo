@@ -2,9 +2,8 @@ import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
 import { AwsServerlessRegionAnchorSchema } from '../../../anchors/aws-region/aws-serverless-region.anchor.schema.js';
 
 /**
- * `AwsS3StaticWebsiteServiceModuleSchema` is the input schema for the `AwsS3StaticWebsiteServiceModule` module.
- * This schema defines the configuration for S3-based static website services including bucket naming,
- * source directory management, and file processing options.
+ * `AwsS3StaticWebsiteServiceModuleSchema` is the input schema for the `AwsS3StaticWebsiteServiceModule` module:
+ * the bucket serving the website, and the local files it serves.
  *
  * @group Modules/Service/AwsS3StaticWebsiteService
  *
@@ -14,24 +13,23 @@ import { AwsServerlessRegionAnchorSchema } from '../../../anchors/aws-region/aws
  */
 export class AwsS3StaticWebsiteServiceModuleSchema {
   /**
-   * The name of the S3 bucket to create for the static website.
-   * This name must be globally unique across all AWS accounts and regions.
-   * Must follow S3 bucket naming conventions.
+   * The bucket's name, unique across every AWS account: 3 to 63 lowercase letters, digits, dots and
+   * hyphens. The website is served at the bucket's website endpoint, which carries this name.
    */
   @Validate({ options: { minLength: 1 } })
   bucketName = Schema<string>();
 
   /**
-   * The local directory path containing the static website files.
-   * This is the source directory that will be synchronized to S3.
+   * The local directory holding the website's files, relative to the project root. The bucket is kept
+   * in step with it: a new or changed file is uploaded, and a removed one is deleted from the bucket.
    */
   @Validate({ options: { minLength: 1 } })
   directoryPath = Schema<string>();
 
   /**
-   * Optional filter function to exclude specific files from upload.
-   * This function receives a file path and returns true to include the file or false to exclude it.
-   * Useful for excluding development files, system files, or temporary files.
+   * A function choosing which files under the directory are uploaded: given a file's path, it returns
+   * `true` to upload it, e.g. to leave out `.DS_Store`. Only TypeScript can pass a function; `octo.yaml`
+   * cannot.
    */
   @Validate({
     destruct: (value: AwsS3StaticWebsiteServiceModuleSchema['filter']): ((filePath: string) => boolean)[] => {
@@ -64,12 +62,8 @@ export class AwsS3StaticWebsiteServiceModuleSchema {
   region = Schema<Region>();
 
   /**
-   * Optional subdirectory or specific file path within the source directory.
-   * When specified, only this subdirectory or file will be uploaded instead of the entire directory.,
-   * but the path leading up to this subdirectory or file will still be preserved.
-   *
-   * For example, if `subDirectoryOrFilePath` is `subdirectory/file.html`, only the file `file.html` will be uploaded,
-   * but the path `subdirectory/` will still be preserved. The URL will be `my-website.com/subdirectory/file.html`.
+   * One directory or file within `directoryPath` to upload instead of all of it. Its path is kept in its
+   * key: `subdirectory/file.html` uploads only that file, served at `/subdirectory/file.html`.
    */
   @Validate({
     destruct: (value: AwsS3StaticWebsiteServiceModuleSchema['subDirectoryOrFilePath']): string[] => {
@@ -84,9 +78,8 @@ export class AwsS3StaticWebsiteServiceModuleSchema {
   subDirectoryOrFilePath? = Schema<string | null>(null);
 
   /**
-   * Optional transform function to modify file paths before upload.
-   * This function receives the original file path and returns the transformed path.
-   * Useful for renaming files, changing directory structures, or modifying extensions.
+   * A function giving each uploaded file its key in the bucket: given the file's path, it returns the
+   * key, e.g. to drop an `.html` extension. Only TypeScript can pass a function; `octo.yaml` cannot.
    */
   @Validate({
     destruct: (value: AwsS3StaticWebsiteServiceModuleSchema['transform']): ((filePath: string) => string)[] => {

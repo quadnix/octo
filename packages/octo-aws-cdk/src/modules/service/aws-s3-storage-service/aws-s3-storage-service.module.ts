@@ -49,6 +49,9 @@ import { AwsS3StorageService } from './models/service/index.js';
  * @limit S3 serves at least 3,500 writes and 5,500 reads a second for each key prefix, and one object holds up to
  * 5 TB.
  *
+ * @limit Objects are not versioned and the bucket is not replicated: an object overwritten or deleted, by octo
+ * or by an app, cannot be recovered.
+ *
  * @losesData Deleting the module, or a change that replaces the bucket, deletes every object in it, which octo
  * cannot put back. The files uploaded from `directoryPath` are uploaded again; anything else written to the bucket
  * is gone. Terraform refuses to delete a bucket that still holds such an object, so the apply fails until it is

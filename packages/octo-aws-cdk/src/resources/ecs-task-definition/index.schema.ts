@@ -89,8 +89,8 @@ export class EcsTaskDefinitionImageSchema {
 }
 
 /**
- * The `EcsTaskDefinitionSchema` class is the schema for the `EcsTaskDefinition` resource,
- * which represents the AWS Elastic Container Service (ECS) Task Definition resource.
+ * `EcsTaskDefinitionSchema` is the schema of the `EcsTaskDefinition` resource: an ECS task
+ * definition: the containers a task runs, with their image, CPU, memory and ports.
  * Terraform provisions it as
  * [`aws_ecs_task_definition`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_task_definition).
  *

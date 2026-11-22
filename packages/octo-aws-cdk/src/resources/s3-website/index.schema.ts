@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `S3WebsiteSchema` class is the schema for the `S3Website` resource,
- * which represents the AWS Simple Storage Service (S3) Website resource.
+ * `S3WebsiteSchema` is the schema of the `S3Website` resource: an S3 bucket serving a static website
+ * from its website endpoint.
  * Terraform provisions it as
  * [`aws_s3_object`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_object).
  *

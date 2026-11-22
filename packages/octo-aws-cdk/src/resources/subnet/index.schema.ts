@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `SubnetSchema` class is the schema for the `Subnet` resource,
- * which represents the AWS VPC Subnet resource.
+ * `SubnetSchema` is the schema of the `Subnet` resource: a subnet, a range of a VPC's addresses in
+ * one availability zone.
  * Terraform provisions it as
  * [`aws_subnet`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/subnet).
  *

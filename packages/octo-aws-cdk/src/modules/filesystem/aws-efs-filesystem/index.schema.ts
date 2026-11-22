@@ -2,9 +2,8 @@ import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
 import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.anchor.schema.js';
 
 /**
- * `AwsEfsFilesystemModuleSchema` is the input schema for the `AwsEfsFilesystemModule` module.
- * This schema defines the required inputs for creating EFS-based filesystems,
- * including naming and region association.
+ * `AwsEfsFilesystemModuleSchema` is the input schema for the `AwsEfsFilesystemModule` module: a shared
+ * filesystem in a region, named for the containers that mount it.
  *
  * @group Modules/Filesystem/AwsEfsFilesystem
  *
@@ -14,15 +13,13 @@ import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.an
  */
 export class AwsEfsFilesystemModuleSchema {
   /**
-   * The name of the filesystem.
-   * This name is used to identify the EFS filesystem and must be unique within the region.
+   * The filesystem's name, unique in its region. A container mounts it at `/mnt/<filesystemName>`.
    */
   @Validate({ options: { minLength: 1 } })
   filesystemName = Schema<string>();
 
   /**
-   * The AWS region where the filesystem will be created.
-   * The region must have AWS region anchors configured.
+   * The region the filesystem is in, from `AwsSingleAzRegionModule` or `AwsMultiAzRegionModule`.
    */
   @Validate([
     {

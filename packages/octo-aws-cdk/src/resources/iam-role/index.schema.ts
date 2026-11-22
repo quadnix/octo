@@ -150,8 +150,8 @@ export interface IIamRoleS3BucketPolicy {
 }
 
 /**
- * The `IamRoleSchema` class is the schema for the `IamRole` resource,
- * which represents the AWS Identity and Access Management (IAM) Role resource.
+ * `IamRoleSchema` is the schema of the `IamRole` resource: an IAM role, an identity a service such
+ * as ECS or Lambda assumes, with the permissions it holds.
  * Terraform provisions it as
  * [`aws_iam_role`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role).
  *

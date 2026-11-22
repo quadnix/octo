@@ -51,8 +51,8 @@ export class NetworkAclEntrySchema {
 }
 
 /**
- * The `NetworkAclSchema` class is the schema for the `NetworkAcl` resource,
- * which represents the AWS VPC Network ACL resource.
+ * `NetworkAclSchema` is the schema of the `NetworkAcl` resource: a network ACL, the rules for
+ * traffic entering and leaving one subnet.
  * Terraform provisions it as
  * [`aws_network_acl`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/network_acl).
  *

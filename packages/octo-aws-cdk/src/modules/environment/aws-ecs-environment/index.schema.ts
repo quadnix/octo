@@ -2,9 +2,8 @@ import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
 import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.anchor.schema.js';
 
 /**
- * `AwsEcsEnvironmentModuleSchema` is the input schema for the `AwsEcsEnvironmentModule` module.
- * This schema defines the required and optional inputs for creating ECS-based environments,
- * including environment naming, variables, and region association.
+ * `AwsEcsEnvironmentModuleSchema` is the input schema for the `AwsEcsEnvironmentModule` module: an
+ * environment in a region with a network, and the environment variables every execution in it gets.
  *
  * @group Modules/Environment/AwsEcsEnvironment
  *
@@ -14,16 +13,14 @@ import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.an
  */
 export class AwsEcsEnvironmentModuleSchema {
   /**
-   * The name of the environment (e.g., 'development', 'staging', 'production').
-   * This name is used to identify the environment and forms part of the ECS cluster name.
+   * The name of the environment, e.g. `qa` or `production`. It is part of the ECS cluster's name.
    */
   @Validate({ options: { minLength: 1 } })
   environmentName = Schema<string>();
 
   /**
-   * A collection of environment variables to be set for the environment.
-   * These variables are available to all services and deployments within the environment.
-   * Keys must be valid environment variable names (alphanumeric with minimum 2 characters).
+   * Environment variables passed to every execution in this environment. A key is two or more letters,
+   * digits or underscores; a value is not empty.
    */
   @Validate([
     {
@@ -38,8 +35,7 @@ export class AwsEcsEnvironmentModuleSchema {
   environmentVariables? = Schema<Record<string, string>>({});
 
   /**
-   * The AWS region where this environment will be created.
-   * The region must have AWS region anchors configured.
+   * The region this environment is in, from `AwsSingleAzRegionModule` or `AwsMultiAzRegionModule`.
    */
   @Validate([
     {

@@ -8,8 +8,9 @@ import {
 } from '../../../resources/dynamodb/index.schema.js';
 
 /**
- * `AwsDynamoDBServiceModuleSchema` is the input schema for the `AwsDynamoDBServiceModule` module.
- * This schema defines the comprehensive configuration for DynamoDB.
+ * `AwsDynamoDBServiceModuleSchema` is the input schema for the `AwsDynamoDBServiceModule` module: one
+ * table, its keys and indexes, how it is billed, and how it is protected. Its fields keep DynamoDB's own
+ * names, so the AWS documentation for a table explains each one too.
  *
  * @group Modules/Service/AwsDynamoDBService
  *
@@ -19,8 +20,9 @@ import {
  */
 export class AwsDynamoDBServiceModuleSchema {
   /**
-   * Attribute definitions for every attribute referenced in `KeySchema`, `LocalSecondaryIndexes`,
-   * or `GlobalSecondaryIndexes`. Each entry maps an attribute name to its scalar type.
+   * The type of every attribute a key or an index names, in `KeySchema`, `LocalSecondaryIndexes` or
+   * `GlobalSecondaryIndexes`: each an `AttributeName` and its `AttributeType`, `S` for a string, `N` for a
+   * number or `B` for binary. Other attributes of an item need no definition.
    */
   @Validate([
     {
@@ -37,7 +39,9 @@ export class AwsDynamoDBServiceModuleSchema {
   AttributeDefinitions = Schema<{ AttributeName: string; AttributeType: 'B' | 'N' | 'S' }[]>();
 
   /**
-   * Billing mode for the table.
+   * How the table is billed, as a `type` and its `settings`. `PAY_PER_REQUEST` bills each read and write,
+   * with an optional `OnDemandThroughput` cap; `PROVISIONED` bills the read and write capacity units you
+   * reserve, used or not.
    */
   @Validate<unknown>([
     {
@@ -78,7 +82,8 @@ export class AwsDynamoDBServiceModuleSchema {
   DeletionProtectionEnabled? = Schema<boolean>(false);
 
   /**
-   * Global Secondary Indexes to create on the table.
+   * Indexes with a key of their own, queried apart from the table. One is added per run, and an existing
+   * one never changes.
    */
   @Validate({
     destruct: (value: AwsDynamoDBServiceModuleSchema['GlobalSecondaryIndexes']): DynamoDBSecondaryIndexSchema[] =>
@@ -88,7 +93,7 @@ export class AwsDynamoDBServiceModuleSchema {
   GlobalSecondaryIndexes? = Schema<DynamoDBSecondaryIndexSchema[]>([]);
 
   /**
-   * Primary key schema: exactly one `HASH` key and an optional `RANGE` key.
+   * The table's primary key: exactly one `HASH` (partition) key, and an optional `RANGE` (sort) key.
    */
   @Validate<unknown>([
     {
@@ -103,8 +108,8 @@ export class AwsDynamoDBServiceModuleSchema {
   KeySchema = Schema<DynamoDBKeySchema[]>();
 
   /**
-   * Local Secondary Indexes to create on the table.
-   * LSIs are immutable after table creation.
+   * Indexes sharing the table's partition key with another sort key. They exist only from the table's
+   * creation: adding or changing one replaces the table.
    */
   @Validate({
     destruct: (value: AwsDynamoDBServiceModuleSchema['LocalSecondaryIndexes']): DynamoDBSecondaryIndexSchema[] =>
@@ -140,8 +145,8 @@ export class AwsDynamoDBServiceModuleSchema {
   region = Schema<Region>();
 
   /**
-   * Enables DynamoDB Streams with the specified view type.
-   * Required when `GlobalSecondaryIndexes` are defined.
+   * Turns on the table's change stream, recording each change as its `StreamViewType` says. Replicating
+   * the table with `AwsDynamoDBGlobalServiceModule` needs `NEW_AND_OLD_IMAGES`.
    */
   @Validate({
     destruct: (value: AwsDynamoDBServiceModuleSchema['StreamSpecification']): string[] =>
@@ -153,13 +158,14 @@ export class AwsDynamoDBServiceModuleSchema {
   } | null>(null);
 
   /**
-   * The DynamoDB table name..
+   * The table's name, unique in its region: 3 to 255 letters, digits, `_`, `-` and `.`.
    */
   @Validate({ options: { maxLength: 255, minLength: 3, regex: /^[\w.-]+$/ } })
   TableName = Schema<string>();
 
   /**
-   * The attribute name to use for TTL expiry (must store Unix epoch timestamp in seconds).
+   * The attribute holding each item's expiry, as a Unix time in seconds. DynamoDB deletes an item some
+   * time after it expires, at no cost.
    */
   @Validate({
     destruct: (value: AwsDynamoDBServiceModuleSchema['timeToLiveAttribute']): string[] => (value ? [value] : []),

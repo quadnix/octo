@@ -62,8 +62,8 @@ export class AlbTargetGroupHealthCheckSchema {
 }
 
 /**
- * The `AlbTargetGroupSchema` class is the schema for the `AlbTargetGroup` resource,
- * which represents the AWS Application Load Balancer Target Group resource.
+ * `AlbTargetGroupSchema` is the schema of the `AlbTargetGroup` resource: the targets an Application
+ * Load Balancer forwards requests to, and how it checks they are healthy.
  * Terraform provisions it as
  * [`aws_lb_target_group`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_target_group).
  *

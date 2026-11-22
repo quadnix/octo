@@ -17,8 +17,8 @@ import { AwsSecurityGroupAnchorRuleSchema } from '../../../anchors/aws-security-
 import type { CloudWatchLogGroupSchema } from '../../../resources/cloudwatch-log-group/index.schema.js';
 
 /**
- * Defines the container image properties for execution deployments.
- * This schema configures the container image settings including commands, networking, and runtime characteristics.
+ * How one container of an ECS execution runs its deployment's image: its name, whether the task needs
+ * it, the command it starts with and the ports it listens on.
  *
  * @group Modules/Execution/AwsEcsExecution
  *
@@ -26,8 +26,8 @@ import type { CloudWatchLogGroupSchema } from '../../../resources/cloudwatch-log
  */
 export class AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema {
   /**
-   * The command to run when the container starts, one argument per element.
-   * This overrides the default command specified in the Docker image.
+   * The command the container starts with, one argument per element, e.g. `['node', 'main.js']`. Left
+   * out, the deployment's `command` applies; ECS needs one of them.
    */
   @Validate({
     destruct: (value: AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema['command']): string[][] =>
@@ -37,22 +37,21 @@ export class AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema {
   command? = Schema<string[] | null>(null);
 
   /**
-   * Whether this container is essential for the task.
-   * If an essential container fails, the entire task is stopped.
+   * Whether the task needs this container: when an essential container stops, ECS stops the whole task
+   * and starts a new one.
    */
   @Validate({ options: { minLength: 1 } })
   essential = Schema<boolean>();
 
   /**
-   * The name of the container within the task definition.
-   * This name is used to reference the container in other configurations.
+   * The container's name in the task, which a load balancer's target names to reach it.
    */
   @Validate({ options: { minLength: 1 } })
   name = Schema<string>();
 
   /**
-   * The port mappings for the container.
-   * These define which container ports are exposed and on which protocols.
+   * The ports the container listens on, each a `containerPort` and its `protocol`, `tcp` or `udp`. Left
+   * out, the deployment's `ports` apply.
    */
   @Validate({
     destruct: (value: AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema['ports']): string[] => {
@@ -73,8 +72,7 @@ export class AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema {
 }
 
 /**
- * Defines the container properties for execution deployments.
- * This schema configures the CPU, memory, and image settings for containers in the execution.
+ * What one container of an ECS execution is given: its CPU, its memory and how it runs its image.
  *
  * @group Modules/Execution/AwsEcsExecution
  *
@@ -82,16 +80,14 @@ export class AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema {
  */
 export class AwsEcsExecutionModuleDeploymentContainerPropertiesSchema {
   /**
-   * The CPU units to allocate to the container.
-   * This is measured in CPU units where 1024 units = 1 vCPU.
+   * The CPU units of the whole task, where 1024 units are one vCPU; read from `main` only. Left out, the
+   * main deployment's `cpu` applies.
    */
   @Validate({ destruct: (value: number | null): number[] => (value ? [value] : []), options: { minLength: 1 } })
   cpu? = Schema<(256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384) | null>(null);
 
   /**
-   * The image configuration for the container.
-   * This defines the container image settings and runtime properties.
-   * See {@link AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema} for options.
+   * How the container runs its image. See {@link AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema}.
    */
   @Validate({
     options: { isSchema: { schema: AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema } },
@@ -99,17 +95,17 @@ export class AwsEcsExecutionModuleDeploymentContainerPropertiesSchema {
   image = Schema<AwsEcsExecutionModuleDeploymentContainerPropertiesImageSchema>();
 
   /**
-   * The memory limit in MiB to allocate to the container.
-   * This is the hard limit for memory usage.
+   * The memory of the whole task, in MiB, a size ECS pairs with its CPU; read from `main` only. Left
+   * out, the main deployment's `memory` applies.
    */
   @Validate({ destruct: (value: number | null): number[] => (value ? [value] : []), options: { minLength: 1 } })
   memory? = Schema<number | null>(null);
 }
 
 /**
- * `AwsEcsExecutionModuleSchema` is the input schema for the `AwsEcsExecutionModule` module.
- * This schema defines the comprehensive configuration for ECS-based executions,
- * including deployment orchestration, environment settings, networking, and security.
+ * `AwsEcsExecutionModuleSchema` is the input schema for the `AwsEcsExecutionModule` module: which
+ * deployments run as one ECS service, in which environment and subnet, how many tasks, and what they may
+ * reach.
  *
  * @group Modules/Execution/AwsEcsExecution
  *
@@ -119,8 +115,9 @@ export class AwsEcsExecutionModuleDeploymentContainerPropertiesSchema {
  */
 export class AwsEcsExecutionModuleSchema {
   /**
-   * The deployment configuration including main and sidecar containers.
-   * The main deployment is the primary application container, while sidecars provide supporting functionality.
+   * The deployments the task runs, each with its `containerProperties`. `main` is the server the
+   * execution is for; each of `sidecars` runs beside it in the same task, such as a log shipper or a
+   * proxy, and sets only its `image`.
    */
   @Validate<unknown>([
     {
@@ -163,15 +160,13 @@ export class AwsEcsExecutionModuleSchema {
   }>();
 
   /**
-   * The desired number of running instances of the service.
-   * This defines how many tasks should be running simultaneously.
+   * How many tasks the service keeps running at once. ECS replaces a task that stops.
    */
   @Validate({ options: { minLength: 1 } })
   desiredCount = Schema<number>();
 
   /**
-   * The environment where this execution will run.
-   * The environment must have ECS cluster anchors configured.
+   * The environment to run in, from `AwsEcsEnvironmentModule`; its ECS cluster runs the tasks.
    */
   @Validate([
     {
@@ -189,9 +184,8 @@ export class AwsEcsExecutionModuleSchema {
   environment = Schema<Environment>();
 
   /**
-   * Environment variables to set for the execution.
-   * These are available to all containers in the task.
-   * Keys must be valid environment variable names (alphanumeric with minimum 2 characters).
+   * Environment variables for every container of the task, on top of the environment's own. A key is two
+   * or more letters, digits or underscores; a value is not empty.
    */
   @Validate([
     {
@@ -213,8 +207,8 @@ export class AwsEcsExecutionModuleSchema {
   executionId = Schema<string>();
 
   /**
-   * The filesystems to mount in the execution.
-   * These provide persistent storage for the containers.
+   * The EFS filesystems every container mounts at `/mnt/<filesystemName>`, from
+   * `AwsEfsFilesystemModule`. The subnet must mount each one first, through its `localFilesystems`.
    */
   @Validate([
     {
@@ -255,8 +249,8 @@ export class AwsEcsExecutionModuleSchema {
   securityGroupRules? = Schema<AwsSecurityGroupAnchorRuleSchema[]>([]);
 
   /**
-   * The subnet where the execution will run.
-   * This defines the network isolation and connectivity for the containers.
+   * The subnet the tasks run in, from `AwsSimpleSubnetModule`. Its type decides whether they reach the
+   * internet, and through what.
    */
   @Validate([
     {

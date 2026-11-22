@@ -11,11 +11,9 @@ import { Schema, Validate } from '@quadnix/octo';
  */
 export class SimpleAppModuleSchema {
   /**
-   * When naming the app, it is essential to consider the project for which you are developing the infrastructure.
-   * If the project encompasses multiple services, such as several services kept in one repository,
-   * you will need to determine whether to implement a unified infrastructure for all services or to establish
-   * separate infrastructures for each one. The chosen approach will typically influence the app's name,
-   * reflecting the structure and organization of the project.
+   * The app's name, e.g. `shop`. It names the whole graph and is part of every node's context, so renaming
+   * it later renames everything under it. Name what one definition file builds: a repository holding
+   * several services that share infrastructure is one app, and services built apart are an app each.
    */
   @Validate({ options: { minLength: 1 } })
   name = Schema<string>();

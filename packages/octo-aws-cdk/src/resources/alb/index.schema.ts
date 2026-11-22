@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `AlbSchema` class is the schema for the `Alb` resource,
- * which represents the AWS Application Load Balancer resource.
+ * `AlbSchema` is the schema of the `Alb` resource: an Application Load Balancer, which spreads HTTP
+ * requests across its targets.
  * Terraform provisions it as
  * [`aws_lb`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb).
  *

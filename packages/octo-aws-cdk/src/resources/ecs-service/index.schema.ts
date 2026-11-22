@@ -29,8 +29,8 @@ export class EcsServiceLoadBalancerSchema {
 }
 
 /**
- * The `EcsServiceSchema` class is the schema for the `EcsService` resource,
- * which represents the AWS Elastic Container Service (ECS) Service resource.
+ * `EcsServiceSchema` is the schema of the `EcsService` resource: an ECS service, which keeps a
+ * number of tasks of one task definition running.
  * Terraform provisions it as
  * [`aws_ecs_service`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service).
  *

@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `EfsMountTargetSchema` class is the schema for the `EfsMountTarget` resource,
- * which represents the AWS Elastic File System (EFS) Mount Target resource.
+ * `EfsMountTargetSchema` is the schema of the `EfsMountTarget` resource: an EFS mount target, the
+ * address in one subnet through which the subnet reaches a filesystem.
  * Terraform provisions it as
  * [`aws_efs_mount_target`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/efs_mount_target).
  *

@@ -2,9 +2,9 @@ import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
 import { S3StorageCorsRuleSchema, S3StorageLifecycleRuleSchema } from '../../../resources/s3-storage/index.schema.js';
 
 /**
- * `AwsS3StorageServiceModuleSchema` is the input schema for the `AwsS3StorageServiceModule` module.
- * This schema defines the configuration for S3-based storage services including bucket naming,
- * region placement, access prefixes, CORS and lifecycle rules, and the local files to upload.
+ * `AwsS3StorageServiceModuleSchema` is the input schema for the `AwsS3StorageServiceModule` module: a
+ * private bucket, the key prefixes servers are granted, its CORS and expiry rules, and any local files
+ * uploaded into it.
  *
  * @group Modules/Service/AwsS3StorageService
  *
@@ -14,9 +14,8 @@ import { S3StorageCorsRuleSchema, S3StorageLifecycleRuleSchema } from '../../../
  */
 export class AwsS3StorageServiceModuleSchema {
   /**
-   * Optional key prefixes within the S3 bucket, e.g. `uploads`, that other modules may be granted
-   * read or write access to. A prefix creates nothing in the bucket; each one publishes an anchor
-   * that a module such as `AwsServerModule` grants access through.
+   * Key prefixes within the bucket, e.g. `uploads`, that a server can be granted access to through
+   * `AwsServerModule`'s `s3`. A prefix creates nothing in the bucket; it only names what may be granted.
    */
   @Validate({
     destruct: (value: AwsS3StorageServiceModuleSchema['accessPrefixes']): string[] => value!,
@@ -25,20 +24,20 @@ export class AwsS3StorageServiceModuleSchema {
   accessPrefixes? = Schema<string[]>([]);
 
   /**
-   * Blocks every public ACL and public policy on the bucket.
+   * Whether AWS refuses every public ACL and public policy on the bucket. Leave it on unless something
+   * outside octo must make objects public; `AwsCloudFrontServiceModule` serves the bucket with it on.
    */
   blockPublicAccess? = Schema<boolean>(true);
 
   /**
-   * The name of the S3 bucket to create.
-   * This name must be globally unique across all AWS accounts and regions.
-   * Must follow S3 bucket naming conventions.
+   * The bucket's name, unique across every AWS account: 3 to 63 lowercase letters, digits, dots and
+   * hyphens. A name anyone already holds is refused.
    */
   @Validate({ options: { minLength: 1 } })
   bucketName = Schema<string>();
 
   /**
-   * Optional rules letting a page on another origin call the bucket from a browser, such as one
+   * Rules letting a page on another origin call the bucket from a browser, such as one
    * uploading through a presigned URL, or reading a range of an object, which sends `Range`. Without
    * rules, a browser refuses every cross-origin response from the bucket.
    *
@@ -51,8 +50,9 @@ export class AwsS3StorageServiceModuleSchema {
   corsRules? = Schema<S3StorageCorsRuleSchema[]>([]);
 
   /**
-   * Optional local directory path containing the files to upload.
-   * When set, the directory is synchronized to the bucket. When omitted, nothing is uploaded.
+   * A local directory whose files are uploaded into the bucket, relative to the project root. The
+   * uploaded files are kept in step with it: a new or changed file is uploaded, and a removed one is
+   * deleted from the bucket. Left out, octo uploads nothing.
    */
   @Validate({
     destruct: (value: AwsS3StorageServiceModuleSchema['directoryPath']): string[] => {
@@ -67,9 +67,9 @@ export class AwsS3StorageServiceModuleSchema {
   directoryPath? = Schema<string | null>(null);
 
   /**
-   * Optional filter function to exclude specific files from upload.
-   * This function receives a file path and returns true to include the file or false to exclude it.
-   * Useful for excluding development files, system files, or temporary files.
+   * A function choosing which files under the directory are uploaded: given a file's path, it returns
+   * `true` to upload it, e.g. to leave out `.DS_Store`. Only TypeScript can pass a function; `octo.yaml`
+   * cannot.
    */
   @Validate({
     destruct: (value: AwsS3StorageServiceModuleSchema['filter']): ((filePath: string) => boolean)[] => {
@@ -86,7 +86,7 @@ export class AwsS3StorageServiceModuleSchema {
   filter? = Schema<((filePath: string) => boolean) | null>(null);
 
   /**
-   * Optional rules expiring the bucket's objects some days after each was written. A rule matches
+   * Rules expiring the bucket's objects some days after each was written. A rule matches
    * the objects under its `prefix` that carry every one of its `tags`, or the whole bucket with
    * neither. Without rules, the bucket keeps every object until it is deleted.
    *
@@ -117,12 +117,8 @@ export class AwsS3StorageServiceModuleSchema {
   region = Schema<Region>();
 
   /**
-   * Optional subdirectory or specific file path within `directoryPath`.
-   * When specified, only this subdirectory or file will be uploaded instead of the entire directory,
-   * but the path leading up to this subdirectory or file will still be preserved.
-   *
-   * For example, if `subDirectoryOrFilePath` is `subdirectory/file.html`, only the file `file.html` will be uploaded,
-   * but the path `subdirectory/` will still be preserved. Its key in the bucket will be `subdirectory/file.html`.
+   * One directory or file within `directoryPath` to upload instead of all of it. Its path is kept in its
+   * key: `subdirectory/file.html` uploads only that file, under the key `subdirectory/file.html`.
    */
   @Validate({
     destruct: (value: AwsS3StorageServiceModuleSchema['subDirectoryOrFilePath']): string[] => {
@@ -137,9 +133,8 @@ export class AwsS3StorageServiceModuleSchema {
   subDirectoryOrFilePath? = Schema<string | null>(null);
 
   /**
-   * Optional transform function to modify file paths before upload.
-   * This function receives the original file path and returns the transformed path.
-   * Useful for renaming files, changing directory structures, or modifying extensions.
+   * A function giving each uploaded file its key in the bucket: given the file's path, it returns the
+   * key, e.g. to drop an `.html` extension. Only TypeScript can pass a function; `octo.yaml` cannot.
    */
   @Validate({
     destruct: (value: AwsS3StorageServiceModuleSchema['transform']): ((filePath: string) => string)[] => {

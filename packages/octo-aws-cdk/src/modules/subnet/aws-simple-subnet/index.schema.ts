@@ -14,9 +14,8 @@ import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.an
 import { AwsSubnetAnchorSchema } from '../../../anchors/aws-subnet/aws-subnet.anchor.schema.js';
 
 /**
- * `AwsSimpleSubnetModuleSchema` is the input schema for the `AwsSimpleSubnetModule` module.
- * This schema defines the configuration for AWS subnets including networking settings,
- * availability zone placement, sibling relationships, nat gateway, and filesystem mounting.
+ * `AwsSimpleSubnetModuleSchema` is the input schema for the `AwsSimpleSubnetModule` module: a subnet of
+ * a region's network, where it sits, which subnets it talks to, and the filesystems mounted in it.
  *
  * @group Modules/Subnet/AwsSimpleSubnet
  *
@@ -26,8 +25,8 @@ import { AwsSubnetAnchorSchema } from '../../../anchors/aws-subnet/aws-subnet.an
  */
 export class AwsSimpleSubnetModuleSchema {
   /**
-   * Optional array of EFS filesystems to mount in this subnet.
-   * These filesystems provide shared persistent storage accessible from containers running in the subnet.
+   * The EFS filesystems mounted in this subnet, from `AwsEfsFilesystemModule` in the same region. An ECS
+   * execution in the subnet can then mount them in its containers.
    */
   @Validate([
     {
@@ -47,8 +46,8 @@ export class AwsSimpleSubnetModuleSchema {
   localFilesystems? = Schema<Filesystem[]>([]);
 
   /**
-   * The AWS region where this subnet will be created.
-   * The region must have AWS region anchors configured.
+   * The region whose network the subnet is part of, from `AwsSingleAzRegionModule` or
+   * `AwsMultiAzRegionModule`.
    */
   @Validate([
     {
@@ -66,35 +65,32 @@ export class AwsSimpleSubnetModuleSchema {
   region = Schema<Region>();
 
   /**
-   * The availability zone where the subnet will be created.
-   * Must be a valid availability zone within the specified region.
+   * The availability zone the subnet sits in, one of the region's, e.g. `us-east-1a`.
    */
   @Validate({ options: { minLength: 1 } })
   subnetAvailabilityZone = Schema<string>();
 
   /**
-   * The CIDR block for the subnet.
-   * This defines the IP address range for the subnet and must be within the VPC CIDR block.
+   * The subnet's address range, e.g. `10.0.1.0/24`, inside the region's `vpcCidrBlock` and apart from
+   * every other subnet's.
    */
   @Validate({ options: { minLength: 1 } })
   subnetCidrBlock = Schema<string>();
 
   /**
-   * The name of the subnet.
-   * This is used to identify the subnet within the region.
+   * The subnet's name, unique in its region, e.g. `private`. It is part of the context of everything
+   * placed in the subnet.
    */
   @Validate({ options: { minLength: 1 } })
   subnetName = Schema<string>();
 
   /**
-   * Optional subnet configuration options.
-   * These options control subnet behavior including NAT gateway creation and network isolation.
-   * * `subnetOptions.createNatGateway` - Whether to create a NAT gateway in the subnet.
-   * * `subnetOptions.disableSubnetIntraNetwork` - Whether to disable intra-network traffic within the subnet.
-   * With intra-network traffic disabled, traffic within the subnet will not be able to communicate with each other.
-   * They must go out of the subnet to communicate with each other. This can be useful in a private subnet where
-   * access between containers should be managed via a load balancer.
-   * * `subnetOptions.subnetType` - The type of subnet to create. See {@link SubnetType} for options.
+   * How the subnet behaves:
+   * * `subnetOptions.subnetType` - `private` or `public`, the default `private`. See {@link SubnetType}.
+   * * `subnetOptions.createNatGateway` - whether the subnet holds a NAT gateway that private siblings
+   *   reach the internet through. Only a public subnet holds one.
+   * * `subnetOptions.disableSubnetIntraNetwork` - whether things in the subnet are refused traffic from
+   *   each other, so they reach each other only from outside it, such as through a load balancer.
    */
   @Validate({
     destruct: (value: AwsSimpleSubnetModuleSchema['subnetOptions']): string[] => [
@@ -111,8 +107,11 @@ export class AwsSimpleSubnetModuleSchema {
   });
 
   /**
-   * Optional array of sibling subnets to establish network relationships with.
-   * Sibling subnets allow NAcl rules to allow traffic between the two subnets.
+   * The subnets of the same region this one exchanges traffic with, each opened in both subnets'
+   * network ACLs:
+   * * `subnetSiblings.subnet` - the sibling, from `AwsSimpleSubnetModule`.
+   * * `subnetSiblings.attachToNatGateway` - whether this subnet reaches the internet through the
+   *   sibling's NAT gateway.
    */
   @Validate<unknown>([
     {

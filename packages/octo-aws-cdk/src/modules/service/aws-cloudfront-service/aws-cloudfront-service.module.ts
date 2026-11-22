@@ -74,6 +74,8 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  * @limit A CloudFront Function's code is at most 10 KB, and it can neither reach the network nor read a request
  * body.
  *
+ * @limit No WAF web ACL can be attached, so the distribution cannot block requests by rule, address or rate.
+ *
  * @losesData Nothing: a distribution holds no data, only cached copies of its origins.
  *
  * @reference Resources {@link AlbSchema}

@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `NatGatewaySchema` class is the schema for the `NatGateway` resource,
- * which represents the AWS VPC NAT Gateway resource.
+ * `NatGatewaySchema` is the schema of the `NatGateway` resource: a NAT gateway, through which a
+ * private subnet reaches the internet without being reachable from it.
  * Terraform provisions it as
  * [`aws_nat_gateway`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/nat_gateway) and
  * [`aws_eip`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eip).

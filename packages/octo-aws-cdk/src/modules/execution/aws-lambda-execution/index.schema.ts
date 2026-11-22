@@ -14,8 +14,8 @@ import { AwsServerlessSubnetAnchorSchema } from '../../../anchors/aws-subnet/aws
 import type { CloudWatchLogGroupSchema } from '../../../resources/cloudwatch-log-group/index.schema.js';
 
 /**
- * `AwsLambdaExecutionModuleSchema` is the input schema for the `AwsLambdaExecutionModule` module.
- * This schema defines which deployment runs on Lambda, where, and who may call it.
+ * `AwsLambdaExecutionModuleSchema` is the input schema for the `AwsLambdaExecutionModule` module: which
+ * deployment runs on Lambda, where, and how many instances of it may run at once.
  *
  * @group Modules/Execution/AwsLambdaExecution
  *
@@ -63,8 +63,8 @@ export class AwsLambdaExecutionModuleSchema {
   environment = Schema<Environment>();
 
   /**
-   * Environment variables for this execution, on top of the environment's own.
-   * Keys must be valid environment variable names (alphanumeric with minimum 2 characters).
+   * Environment variables for this execution, on top of the environment's own. A key is two or more
+   * letters, digits or underscores; a value is not empty.
    */
   @Validate([
     {

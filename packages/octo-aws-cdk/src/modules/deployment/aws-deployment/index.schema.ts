@@ -4,8 +4,8 @@ import { AwsEcrImageAnchorSchema } from '../../../anchors/aws-ecr/aws-ecr-image.
 import { AwsServerAnchorSchema } from '../../../anchors/aws-server/aws-server.anchor.schema.js';
 
 /**
- * `AwsDeploymentModuleSchema` is the input schema for the `AwsDeploymentModule` module.
- * This schema defines the code a deployment runs and what that code needs.
+ * `AwsDeploymentModuleSchema` is the input schema for the `AwsDeploymentModule` module: the code a
+ * deployment runs, and what that code needs.
  *
  * The code is a container image: either `image` and `imageTag`, naming a tag octo publishes into ECR,
  * or `imageUri`, naming any other image. Every other field is what the code needs from whatever runs

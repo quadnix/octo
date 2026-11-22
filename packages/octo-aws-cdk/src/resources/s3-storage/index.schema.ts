@@ -205,8 +205,7 @@ export class PrincipalResourceSchema extends BaseResourceSchema {
 }
 
 /**
- * The `S3StorageSchema` class is the schema for the `S3Storage` resource,
- * which represents the AWS Simple Storage Service (S3) Bucket resource.
+ * `S3StorageSchema` is the schema of the `S3Storage` resource: an S3 bucket holding files.
  * Terraform provisions it as
  * [`aws_s3_bucket`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket),
  * [`aws_s3_bucket_public_access_block`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/s3_bucket_public_access_block)

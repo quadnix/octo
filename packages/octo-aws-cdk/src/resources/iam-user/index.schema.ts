@@ -74,8 +74,8 @@ export interface IIamUserS3BucketPolicy {
 }
 
 /**
- * The `IamUserSchema` class is the schema for the `IamUser` resource,
- * which represents the AWS Identity and Access Management (IAM) User resource.
+ * `IamUserSchema` is the schema of the `IamUser` resource: an IAM user, an identity with credentials
+ * of its own, with the permissions it holds.
  * Terraform provisions it as
  * [`aws_iam_user`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_user).
  *

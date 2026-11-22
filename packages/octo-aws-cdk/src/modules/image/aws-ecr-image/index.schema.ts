@@ -1,9 +1,8 @@
 import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * `AwsEcrImageModuleSchema` is the input schema for the `AwsEcrImageModule` module.
- * This schema defines the required inputs for creating ECR-based container images,
- * including naming and regional replication settings.
+ * `AwsEcrImageModuleSchema` is the input schema for the `AwsEcrImageModule` module: an image's name, and
+ * the regions it has a repository in.
  *
  * @group Modules/Image/AwsEcrImage
  *
@@ -13,15 +12,14 @@ import { type Region, RegionSchema, Schema, Validate } from '@quadnix/octo';
  */
 export class AwsEcrImageModuleSchema {
   /**
-   * The family name for the image.
-   * This is used to group related images together in the ECR repository structure.
+   * The group the image belongs to, such as your company or product, e.g. `shop`. The repository is
+   * named `<imageFamily>/<imageName>`.
    */
   @Validate({ options: { minLength: 1 } })
   imageFamily = Schema<string>();
 
   /**
-   * The specific name of the image within the family.
-   * This identifies the specific image repository within the image family.
+   * The image's name within its family, e.g. `checkout`.
    */
   @Validate({ options: { minLength: 1 } })
   imageName = Schema<string>();
@@ -35,9 +33,8 @@ export class AwsEcrImageModuleSchema {
   imageTagsToKeep? = Schema<number>(5);
 
   /**
-   * The AWS regions where the ECR repositories will be created.
-   * The image will be available in all specified regions for multi-region deployments.
-   * Each region is one with a network or a serverless one.
+   * The regions the image has a repository in, one each, from any of the AWS region modules. An
+   * execution runs the image only from a repository in its own region.
    */
   @Validate([
     {

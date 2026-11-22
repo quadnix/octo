@@ -1,8 +1,7 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `VpcSchema` class is the schema for the `Vpc` resource,
- * which represents the AWS Virtual Private Cloud (VPC) resource.
+ * `VpcSchema` is the schema of the `Vpc` resource: a VPC, the private network of a region.
  * Terraform provisions it as
  * [`aws_vpc`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc).
  *

@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `EcrImageSchema` class is the schema for the `EcrImage` resource,
- * which represents the AWS Elastic Container Registry (ECR) Image resource.
+ * `EcrImageSchema` is the schema of the `EcrImage` resource: an ECR repository, holding the
+ * published versions of one image.
  * Terraform provisions it as
  * [`aws_ecr_repository`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecr_repository).
  *

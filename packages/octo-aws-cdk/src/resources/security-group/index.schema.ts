@@ -42,8 +42,8 @@ export class SecurityGroupRuleSchema {
 }
 
 /**
- * The `SecurityGroupSchema` class is the schema for the `SecurityGroup` resource,
- * which represents the AWS VPC Security Group resource.
+ * `SecurityGroupSchema` is the schema of the `SecurityGroup` resource: a security group, the rules
+ * for traffic reaching and leaving what it is attached to.
  * Terraform provisions it as
  * [`aws_security_group`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) and
  * [`aws_vpc_security_group_egress_rule`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/vpc_security_group_egress_rule).

@@ -357,8 +357,8 @@ export class AlbListenerRuleSourceIpConditionSchema {
 }
 
 /**
- * The `AlbListenerSchema` class is the schema for the `AlbListener` resource,
- * which represents the AWS Application Load Balancer Listener resource.
+ * `AlbListenerSchema` is the schema of the `AlbListener` resource: a port an Application Load
+ * Balancer listens on, and the rules routing each request it receives.
  * Terraform provisions it as
  * [`aws_lb_listener`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_listener) and
  * [`aws_lb_listener_rule`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/lb_listener_rule).

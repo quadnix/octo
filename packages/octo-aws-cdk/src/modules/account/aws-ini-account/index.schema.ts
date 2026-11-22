@@ -1,9 +1,8 @@
 import { type App, AppSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * `AwsIniAccountModuleSchema` is the input schema for the `AwsIniAccountModule` module.
- * This schema defines the required and optional inputs for setting up an INI-based AWS account
- * using AWS credential profiles from configuration files.
+ * `AwsIniAccountModuleSchema` is the input schema for the `AwsIniAccountModule` module: an AWS account
+ * octo signs in to through a profile of the AWS CLI's configuration files.
  *
  * @group Modules/Account/AwsIniAccount
  *
@@ -13,22 +12,21 @@ import { type App, AppSchema, Schema, Validate } from '@quadnix/octo';
  */
 export class AwsIniAccountModuleSchema {
   /**
-   * The AWS account ID that the INI profile belongs to.
-   * This is validated against the actual account ID returned by AWS STS to ensure profile validity.
+   * The id of the AWS account the profile signs in to, e.g. `123456789012`. Terraform refuses to run when
+   * the profile belongs to another account.
    */
   @Validate({ options: { minLength: 1 } })
   accountId = Schema<string>();
 
   /**
-   * The `App` instance that this account will be associated with.
-   * This establishes the parent-child relationship between the app and the account.
+   * The app the account belongs to.
    */
   @Validate({ options: { isSchema: { schema: AppSchema } } })
   app = Schema<App>();
 
   /**
-   * A map of AWS service name to endpoint URL.
-   * Keys are Terraform AWS provider service names (e.g. `s3`, `ec2`, `sts`).
+   * An endpoint URL per AWS service, to reach a service somewhere other than AWS's own endpoints. Each
+   * key is the service's name in the Terraform AWS provider, e.g. `s3`, `ec2` or `sts`.
    */
   @Validate({
     destruct: (value: AwsIniAccountModuleSchema['endpoints']): string[] => Object.values(value!),
@@ -37,9 +35,8 @@ export class AwsIniAccountModuleSchema {
   endpoints? = Schema<Record<string, string>>({});
 
   /**
-   * The name of the AWS credential profile to use from the INI files.
-   * This profile should be configured in ~/.aws/credentials or ~/.aws/config.
-   * Defaults to 'default' if not specified.
+   * The profile to sign in with, as `~/.aws/config` or `~/.aws/credentials` names it. Defaults to
+   * `default`.
    */
   @Validate({ options: { minLength: 1 } })
   iniProfile? = Schema<string>('default');

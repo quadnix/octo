@@ -3,8 +3,8 @@ import { AwsServerlessRegionAnchorSchema } from '../../../anchors/aws-region/aws
 
 /**
  * `AwsServerlessEnvironmentModuleSchema` is the input schema for the `AwsServerlessEnvironmentModule`
- * module. This schema defines an environment in a serverless region, and the environment variables
- * every execution in it gets.
+ * module: an environment in a serverless region, and the environment variables every execution in it
+ * gets.
  *
  * @group Modules/Environment/AwsServerlessEnvironment
  *
@@ -20,8 +20,8 @@ export class AwsServerlessEnvironmentModuleSchema {
   environmentName = Schema<string>();
 
   /**
-   * Environment variables passed to every execution in this environment.
-   * Keys must be valid environment variable names (alphanumeric with minimum 2 characters).
+   * Environment variables passed to every execution in this environment. A key is two or more letters,
+   * digits or underscores; a value is not empty.
    */
   @Validate([
     {

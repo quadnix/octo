@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `EcsClusterSchema` class is the schema for the `EcsCluster` resource,
- * which represents the AWS Elastic Container Service (ECS) Cluster resource.
+ * `EcsClusterSchema` is the schema of the `EcsCluster` resource: an ECS cluster, which the ECS
+ * services of one environment run in.
  * Terraform provisions it as
  * [`aws_ecs_cluster`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_cluster).
  *

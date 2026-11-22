@@ -1,9 +1,8 @@
 import { type App, AppSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * `AwsLocalstackAccountModuleSchema` is the input schema for the `AwsLocalstackAccountModule` module.
- * This schema defines the required and optional inputs for setting up a LocalStack-based AWS account
- * for testing and development purposes.
+ * `AwsLocalstackAccountModuleSchema` is the input schema for the `AwsLocalstackAccountModule` module: an
+ * AWS account emulated by LocalStack on your machine, for development and tests.
  *
  * @group Modules/Account/AwsLocalstackAccount
  *
@@ -13,15 +12,14 @@ import { type App, AppSchema, Schema, Validate } from '@quadnix/octo';
  */
 export class AwsLocalstackAccountModuleSchema {
   /**
-   * The `App` instance that this account will be associated with.
-   * This establishes the parent-child relationship between the app and the account.
+   * The app the account belongs to.
    */
   @Validate({ options: { isSchema: { schema: AppSchema } } })
   app = Schema<App>();
 
   /**
-   * A map of AWS service name to endpoint URL for LocalStack services.
-   * Keys are Terraform AWS provider service names (e.g. `s3`, `ec2`, `sts`).
+   * An endpoint URL per AWS service, where LocalStack serves it. Each key is the service's name in the
+   * Terraform AWS provider, e.g. `s3`, `ec2` or `sts`.
    */
   @Validate({
     destruct: (value: AwsLocalstackAccountModuleSchema['endpoints']): string[] => Object.values(value!),

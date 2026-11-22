@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `InternetGatewaySchema` class is the schema for the `InternetGateway` resource,
- * which represents the AWS VPC Internet Gateway resource.
+ * `InternetGatewaySchema` is the schema of the `InternetGateway` resource: an internet gateway,
+ * which connects a VPC to the internet.
  * Terraform provisions it as
  * [`aws_internet_gateway`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/internet_gateway).
  *

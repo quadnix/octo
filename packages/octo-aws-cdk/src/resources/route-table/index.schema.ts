@@ -1,8 +1,8 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
 /**
- * The `RouteTableSchema` class is the schema for the `RouteTable` resource,
- * which represents the AWS VPC Route Table resource.
+ * `RouteTableSchema` is the schema of the `RouteTable` resource: a route table, which decides where
+ * traffic leaving a subnet goes.
  * Terraform provisions it as
  * [`aws_route_table`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table) and
  * [`aws_route_table_association`](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/route_table_association).

@@ -76,6 +76,9 @@ import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js
  * @limit `albName` is at most 32 characters, unique in its region. The load balancer is internet-facing and
  * answers anyone who reaches it, even behind `AwsCloudFrontServiceModule`.
  *
+ * @limit Every listener speaks plain HTTP: the load balancer holds no certificate and serves no HTTPS. Users
+ * reach it over HTTPS only through `AwsCloudFrontServiceModule` in front of it.
+ *
  * @losesData Nothing: a load balancer holds no data.
  *
  * @reference Resources {@link AlbListenerSchema}

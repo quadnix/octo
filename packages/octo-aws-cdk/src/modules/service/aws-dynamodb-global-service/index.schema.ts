@@ -39,8 +39,8 @@ class DynamoDBGlobalReplicaSchema {
 }
 
 /**
- * `AwsDynamoDBGlobalServiceModuleSchema` is the input schema for the `AwsDynamoDBGlobalServiceModule` module.
- * This schema defines the table being replicated, and the regions it is replicated into.
+ * `AwsDynamoDBGlobalServiceModuleSchema` is the input schema for the `AwsDynamoDBGlobalServiceModule` module:
+ * the table being replicated, and the regions it is replicated into.
  *
  * @group Modules/Service/AwsDynamoDBGlobalService
  *

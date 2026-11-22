@@ -88,6 +88,9 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  * @limit Tasks run all the time, so a service with `desiredCount` 0 serves nothing and one with 1 has nothing to
  * fail over to.
  *
+ * @limit The service runs `desiredCount` tasks and never scales with load: more or fewer tasks is a change of
+ * `desiredCount` in a run. Tasks run on Fargate only, never on Fargate Spot or on EC2 instances of your own.
+ *
  * @losesData Whatever a task writes to its own disk is lost when the task stops; data meant to outlive it goes
  * into an EFS filesystem (`filesystems`) or a storage service. Its logs are kept for `logRetentionInDays` and
  * deleted with it.

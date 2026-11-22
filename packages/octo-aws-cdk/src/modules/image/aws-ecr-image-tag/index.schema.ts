@@ -2,9 +2,8 @@ import { type Image, ImageSchema, Schema, Validate } from '@quadnix/octo';
 import { AwsEcrImageAnchorSchema } from '../../../anchors/aws-ecr/aws-ecr-image.anchor.schema.js';
 
 /**
- * `AwsEcrImageTagModuleSchema` is the input schema for the `AwsEcrImageTagModule` module.
- * This schema defines the image to publish, the tag to publish it under, and the ECR image whose
- * repositories it is published into.
+ * `AwsEcrImageTagModuleSchema` is the input schema for the `AwsEcrImageTagModule` module: the image to
+ * build and publish, the tag it is published under, and the ECR image whose repositories it goes into.
  *
  * @group Modules/Image/AwsEcrImageTag
  *
@@ -69,9 +68,8 @@ export class AwsEcrImageTagModuleSchema {
   dockerfileName? = Schema<string>('Dockerfile');
 
   /**
-   * The image whose repositories this version is published into.
-   * The image must have an AWS ECR image anchor configured, and the version is published into every
-   * repository the image has, i.e. into each of its regions.
+   * The image this version is published into, from `AwsEcrImageModule`. It is published into the image's
+   * repository in each of its regions.
    */
   @Validate([
     {
