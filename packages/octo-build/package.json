@@ -22,6 +22,7 @@
   },
   "exports": {
     ".": "./dist/index.js",
+    "./command-names": "./dist/utilities/command-name/command-name.utility.js",
     "./commands": "./dist/commands/index.js",
     "./definition": "./dist/utilities/definition/yaml/yaml-definition.utility.js",
     "./project-index": "./dist/utilities/project-index/project-index.utility.js"
