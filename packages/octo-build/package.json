@@ -20,7 +20,11 @@
   "engines": {
     "node": ">=18.18.0"
   },
-  "exports": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./commands": "./dist/commands/index.js",
+    "./definition": "./dist/utilities/definition/yaml/yaml-definition.utility.js"
+  },
   "files": [
     "dist",
     "!dist/tsconfig.build.tsbuildinfo",

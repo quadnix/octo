@@ -13,8 +13,6 @@ import {
 import chalk from 'chalk';
 import { YamlDefinitionUtility } from '../definition/yaml/yaml-definition.utility.js';
 
-const DEFAULT_DEFINITION_FILE_PATH = 'octo.yaml';
-
 /**
  * Boots octo the way every lifecycle command does, from the definition file `OCTO_DEFINITION_FILE_PATH`
  * names, else `octo.yaml`, and reports what went wrong when a command fails.
@@ -152,10 +150,7 @@ export class OctoUtility {
    *   actually invoked from.
    */
   static prepareCallbackEnvironment(): void {
-    process.env.OCTO_DEFINITION_FILE_PATH = resolve(
-      process.cwd(),
-      process.env.OCTO_DEFINITION_FILE_PATH || DEFAULT_DEFINITION_FILE_PATH,
-    );
+    process.env.OCTO_DEFINITION_FILE_PATH = YamlDefinitionUtility.resolveDefinitionFilePath(process.cwd());
 
     const binDirectories = [resolve(process.cwd(), 'node_modules', '.bin'), dirname(process.argv[1] ?? '')].filter(
       (directory) => directory && existsSync(directory),
@@ -262,10 +257,7 @@ export class OctoUtility {
    * @throws If the file does not exist.
    */
   private static resolveDefinitionFilePath(): string {
-    const definitionFilePath = resolve(
-      process.cwd(),
-      process.env.OCTO_DEFINITION_FILE_PATH || DEFAULT_DEFINITION_FILE_PATH,
-    );
+    const definitionFilePath = YamlDefinitionUtility.resolveDefinitionFilePath(process.cwd());
     if (!existsSync(definitionFilePath)) {
       throw new Error(
         `Octo definition file not found at "${definitionFilePath}"! Set OCTO_DEFINITION_FILE_PATH to its path.`,

@@ -80,9 +80,27 @@ interface IYamlDefinition {
 }
 
 /**
- * Reads `octo.yml` and turns each section into the values {@link Octo} is booted with.
+ * Reads a definition file and turns each section into the values {@link Octo} is booted with: the
+ * one reader of `octo.yaml`, for the CLI and for any tool that reads a project the way the CLI does.
+ *
+ * @internal
  */
 export class YamlDefinitionUtility {
+  /**
+   * The definition file a command reads when `OCTO_DEFINITION_FILE_PATH` names none.
+   */
+  static readonly DEFAULT_DEFINITION_FILE_PATH = 'octo.yaml';
+
+  /**
+   * What the environment variable overriding an `env` key is named: the key, after this prefix.
+   */
+  static readonly ENVIRONMENT_VARIABLE_PREFIX = 'OCTO_ENV_';
+
+  /**
+   * A value that is wholly one `${env.KEY}` reference, capturing the key.
+   */
+  private static readonly WHOLE_ENVIRONMENT_REFERENCE_PATTERN = /^\$\{env\.([^}]+)}$/;
+
   private readonly definition: IYamlDefinition;
 
   /**
@@ -115,6 +133,24 @@ export class YamlDefinitionUtility {
   }
 
   /**
+   * The environment variable that sets a value wholly one `${env.KEY}` reference: `OCTO_ENV_KEY`.
+   * `undefined` for any other value.
+   */
+  static environmentVariableOf(value: unknown): string | undefined {
+    const key = typeof value === 'string' ? value.match(this.WHOLE_ENVIRONMENT_REFERENCE_PATTERN)?.[1] : undefined;
+    return key === undefined ? undefined : `${this.ENVIRONMENT_VARIABLE_PREFIX}${key}`;
+  }
+
+  /**
+   * The absolute path of the definition file a command run in `directory` reads:
+   * `OCTO_DEFINITION_FILE_PATH`, else {@link YamlDefinitionUtility.DEFAULT_DEFINITION_FILE_PATH},
+   * against `directory`. The file may not exist.
+   */
+  static resolveDefinitionFilePath(directory: string): string {
+    return resolve(directory, process.env.OCTO_DEFINITION_FILE_PATH || this.DEFAULT_DEFINITION_FILE_PATH);
+  }
+
+  /**
    * Checks a document against a schema in `resources`, naming every failure.
    *
    * @throws Naming the document, with each failure in `failures`.
@@ -129,6 +165,19 @@ export class YamlDefinitionUtility {
     const error = new Error(`${documentName} failed validation against schema!`);
     error['failures'] = (validate.errors || []).map((e) => `  [${e.instancePath || '/'}] ${e.message}`);
     throw error;
+  }
+
+  /**
+   * The state provider the definition declares, as written, with its `statePath` anchored to the
+   * definition file. Its `${env.KEY}` references are left as written; resolve a field with
+   * {@link YamlDefinitionUtility.resolveEnvironmentValue}.
+   */
+  readStateProvider(): IYamlDefinition['settings']['stateProvider'] {
+    const stateProvider = this.definition.settings.stateProvider;
+    if (stateProvider.type === 'TestStateProvider') {
+      return stateProvider;
+    }
+    return { ...stateProvider, statePath: resolve(this.definitionDir, stateProvider.statePath) };
   }
 
   /**
@@ -514,7 +563,8 @@ export class YamlDefinitionUtility {
       throw new Error(`Key "${key}" not found under "env"!`);
     }
 
-    const resolvedValue = process.env[`OCTO_ENV_${key}`] || environmentKey.value;
+    const resolvedValue =
+      process.env[`${YamlDefinitionUtility.ENVIRONMENT_VARIABLE_PREFIX}${key}`] || environmentKey.value;
 
     const { kind } = environmentKey;
     switch (kind) {
@@ -552,7 +602,7 @@ export class YamlDefinitionUtility {
       return value as T;
     }
 
-    const wholeReference = value.match(/^\$\{env\.([^}]+)}$/);
+    const wholeReference = value.match(YamlDefinitionUtility.WHOLE_ENVIRONMENT_REFERENCE_PATTERN);
     if (wholeReference) {
       return this.readEnvironmentKey(wholeReference[1]) as T;
     }

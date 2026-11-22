@@ -9,6 +9,50 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string): string => join(__dirname, '..', '..', '..', '..', 'test', 'resources', name);
 
 describe('YamlDefinitionUtility UT', () => {
+  describe('environmentVariableOf()', () => {
+    it('should name no variable for a value that is not wholly one reference', () => {
+      expect(YamlDefinitionUtility.environmentVariableOf('a-session')).toBeUndefined();
+      expect(YamlDefinitionUtility.environmentVariableOf('arn:${env.KEY}')).toBeUndefined();
+      expect(YamlDefinitionUtility.environmentVariableOf(42)).toBeUndefined();
+    });
+
+    it('should name the variable overriding the key a value references', () => {
+      expect(YamlDefinitionUtility.environmentVariableOf('${env.OCTO_SESSION}')).toBe('OCTO_ENV_OCTO_SESSION');
+    });
+  });
+
+  describe('resolveDefinitionFilePath()', () => {
+    afterEach(() => {
+      delete process.env.OCTO_DEFINITION_FILE_PATH;
+    });
+
+    it('should resolve octo.yaml in the directory', () => {
+      expect(YamlDefinitionUtility.resolveDefinitionFilePath('/project')).toBe('/project/octo.yaml');
+    });
+
+    it('should resolve the file OCTO_DEFINITION_FILE_PATH names against the directory', () => {
+      process.env.OCTO_DEFINITION_FILE_PATH = 'infrastructure/octo.yml';
+
+      expect(YamlDefinitionUtility.resolveDefinitionFilePath('/project')).toBe('/project/infrastructure/octo.yml');
+    });
+  });
+
+  describe('readStateProvider()', () => {
+    it('should read the state provider as written, with its state path beside the definition file', () => {
+      const definition = new YamlDefinitionUtility(fixture('remote-state-definition.yml'));
+
+      expect(definition.readStateProvider()).toEqual({
+        appId: 'an-app',
+        checkInIntervalInSeconds: 30,
+        environment: 'local',
+        organizationId: 'an-organization',
+        sessionId: 'a-session',
+        statePath: join(dirname(fixture('remote-state-definition.yml')), '.octo'),
+        type: 'RemoteStateProvider',
+      });
+    });
+  });
+
   describe('resolveEnvironmentValue()', () => {
     const environmentKeys = [
       'OCTO_ENV_OCTO_TEST_BOOLEAN_TRUE',
