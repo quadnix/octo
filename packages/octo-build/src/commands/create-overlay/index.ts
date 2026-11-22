@@ -1,1 +1,1 @@
-export { createOverlayCommand } from './create-overlay.command.js';
+export { type CreateOverlayCommandArguments, createOverlayCommand } from './create-overlay.command.js';

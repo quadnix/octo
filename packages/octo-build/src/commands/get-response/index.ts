@@ -1,1 +1,1 @@
-export { getResponseCommand } from './get-response.command.js';
+export { type GetResponseCommandArguments, getResponseCommand } from './get-response.command.js';

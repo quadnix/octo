@@ -7,14 +7,57 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-model`.
+ *
+ * @group CLI/create-model
+ */
+export type CreateModelCommandArguments = {
+  /**
+   * The name of the module the model belongs to, in kebab-case. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The package name of the library the model belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+
+  /**
+   * The base model the model extends: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
+   * `service` or `subnet`. Required; alias `-t`.
+   */
+  type: string;
+};
+
+/**
+ * `octo create-model` writes a model, its schema and its add action under
+ * `src/modules/<type>/<name>/models/<type>/`, inside an existing module, and imports it from `src/index.ts` so its
+ * decorators register it. Run it after `create-module`, when the module needs a model of its own. It reads no
+ * definition file.
+ *
+ * It refuses a name that is not kebab-case and a directory that already holds files, and prints its progress and next
+ * steps on stdout.
+ *
+ * @example
+ * ```bash
+ * npx octo create-model -n checkout-server -t server --package @shop
+ * ```
+ *
+ * @group CLI/create-model
+ */
 export const createModelCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
       .option('name', {
         alias: 'n',
         demandOption: true,
-        description:
-          'Name of the module where the model is created. Should be in kebab-case (e.g., my-awesome-region).',
+        description: 'Name of the module the model is created in, in kebab-case.',
         type: 'string',
       })
       .option('type', {
@@ -38,9 +81,7 @@ export const createModelCommand = {
   },
   command: 'create-model',
   describe: 'Create a new Octo model.',
-  handler: async (
-    argv: ArgumentsCamelCase<{ name: string; package: string; path: string; type: string }>,
-  ): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateModelCommandArguments>): Promise<void> => {
     const { name, package: packageName, path, type } = argv;
 
     // Validate module name format (should be kebab-case)

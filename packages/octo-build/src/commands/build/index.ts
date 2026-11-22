@@ -1,1 +1,1 @@
-export { buildCommand } from './build.command.js';
+export { type BuildCommandArguments, buildCommand } from './build.command.js';

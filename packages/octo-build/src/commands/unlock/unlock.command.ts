@@ -3,16 +3,33 @@ import chalk from 'chalk';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
-type UnlockCommandArguments = {
+/**
+ * The flags of `octo unlock`.
+ *
+ * @group CLI/unlock
+ */
+export type UnlockCommandArguments = {
+  /**
+   * The lock ID to release, as `octo lock` printed it. Required.
+   */
   lockId: string;
 };
 
 /**
- * Finishes a run as it stands and releases its lock.
+ * `octo unlock` finishes a run as it stands and releases its app lock. A successful `commit` releases its own lock,
+ * so run this for a run that will not reach one: a run that never applied, or one somebody finished by hand.
  *
- * A successful `commit` releases its own lock, so this is for a run that will not reach one - a run
- * that never applied, or one somebody finished by hand. With a remote state provider, releasing
- * seals what the run wrote.
+ * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, for its state provider.
+ * Like `commit`, it seals the run into `archives/<commitId>/`: a copy of the state, and the journal moved beside it.
+ * With a remote state provider, unlocking makes what the run wrote the newest state, which the next `generate` plans
+ * against. Nothing goes to stdout; it says on stderr whether the app was unlocked or already was.
+ *
+ * @example
+ * ```bash
+ * npm run octo:unlock -- --lockId "$LOCK_ID"
+ * ```
+ *
+ * @group CLI/unlock
  */
 export const unlockCommand = {
   builder: (yargs: Argv): Argv => {

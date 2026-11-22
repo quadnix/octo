@@ -1,1 +1,4 @@
-export { createTerraformResourceCommand } from './create-terraform-resource.command.js';
+export {
+  type CreateTerraformResourceCommandArguments,
+  createTerraformResourceCommand,
+} from './create-terraform-resource.command.js';

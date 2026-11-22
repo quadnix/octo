@@ -7,6 +7,38 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-terraform-resource`.
+ *
+ * @group CLI/create-terraform-resource
+ */
+export type CreateTerraformResourceCommandArguments = {
+  /**
+   * The resource's name, in kebab-case. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The package name of the library the resource belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+};
+
+/**
+ * `octo create-terraform-resource` writes a resource whose lifecycle Terraform manages, with its schema, under
+ * `src/resources/<name>/`, and imports it from `src/index.ts` so its decorators register it. Run it when a module
+ * needs a resource Terraform can create. It reads no definition file.
+ *
+ * It refuses a name that is not kebab-case, a package name that is not valid, and a directory that already holds
+ * files, and prints its progress and next steps on stdout.
+ *
+ * @group CLI/create-terraform-resource
+ */
 export const createTerraformResourceCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -30,7 +62,7 @@ export const createTerraformResourceCommand = {
   },
   command: 'create-terraform-resource',
   describe: 'Create a new Terraform-managed Octo resource.',
-  handler: async (argv: ArgumentsCamelCase<{ name: string; package: string; path: string }>): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateTerraformResourceCommandArguments>): Promise<void> => {
     const { name, package: packageName, path } = argv;
 
     // Validate resource name format (should be kebab-case)

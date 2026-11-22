@@ -1,1 +1,4 @@
-export { createExternalResourceCommand } from './create-external-resource.command.js';
+export {
+  type CreateExternalResourceCommandArguments,
+  createExternalResourceCommand,
+} from './create-external-resource.command.js';

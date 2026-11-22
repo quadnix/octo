@@ -7,6 +7,39 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-external-resource`.
+ *
+ * @group CLI/create-external-resource
+ */
+export type CreateExternalResourceCommandArguments = {
+  /**
+   * The resource's name, in kebab-case. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The package name of the library the resource belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+};
+
+/**
+ * `octo create-external-resource` writes a resource whose lifecycle runs outside Terraform, with its schema and its
+ * add, update and delete actions, under `src/resources/<name>/`, and imports it from `src/index.ts` so its decorators
+ * register it. Run it when a module needs something Terraform cannot create; for one it can, run
+ * `create-terraform-resource`. It reads no definition file.
+ *
+ * It refuses a name that is not kebab-case, a package name that is not valid, and a directory that already holds
+ * files, and prints its progress and next steps on stdout.
+ *
+ * @group CLI/create-external-resource
+ */
 export const createExternalResourceCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -33,7 +66,7 @@ export const createExternalResourceCommand = {
   // one, and that is `create-terraform-resource`. This generator emits the other kind - a resource
   // whose add/delete run as SDK calls, which terraform drives by shelling back into `run-action`.
   describe: 'Create a new Octo resource whose lifecycle runs outside Terraform.',
-  handler: async (argv: ArgumentsCamelCase<{ name: string; package: string; path: string }>): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateExternalResourceCommandArguments>): Promise<void> => {
     const { name, package: packageName, path } = argv;
 
     // Validate resource name format (should be kebab-case)

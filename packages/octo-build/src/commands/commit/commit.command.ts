@@ -4,42 +4,87 @@ import chalk from 'chalk';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
-type CommitCommandArguments = {
+/**
+ * The flags of `octo commit`.
+ *
+ * @group CLI/commit
+ */
+export type CommitCommandArguments = {
+  /**
+   * The app lock ID `octo lock` printed, released when the commit succeeds. By default, the lock this app holds when
+   * it was taken in this state directory.
+   */
   lockId?: string;
+
+  /**
+   * Records what did apply, after an apply that failed, `false` by default. It commits only the folders whose plan is
+   * now empty, and within those every resource whose outputs all resolved; every other resource, and every resource
+   * standing on one, keeps what the last commit recorded of it, or stays out of Octo's state if it was never
+   * committed, and comes back as a warning naming what was skipped.
+   */
   partial?: boolean;
+
+  /**
+   * The Terraform or OpenTofu binary Terragrunt invokes, such as `tofu`, set as `TG_TF_PATH`. Terragrunt's own
+   * choice by default.
+   */
   terraformBinary?: string;
+
+  /**
+   * The Terragrunt binary to run, `terragrunt` by default.
+   */
   terragruntBinary?: string;
+
+  /**
+   * The generated directory, after an apply, `.octo-tf` by default.
+   */
   terragruntDir: string;
+
+  /**
+   * A time limit for each Terragrunt command, in milliseconds, 60 minutes by default.
+   */
   timeoutInMs?: number;
 };
 
 /**
- * Step 4 of the octo lifecycle. See `Octo.commit()`.
+ * `octo commit`, step 4 of a run and the end of it: it records what the apply produced, the IDs, ARNs and endpoints
+ * only the cloud could know, into Octo's state, and releases the app lock. Run it after every `apply`; a skipped
+ * commit leaves Octo believing none of it exists. It reads the definition file, `octo.yaml` or the file
+ * `OCTO_DEFINITION_FILE_PATH` names, and needs credentials that last 5 more minutes.
  *
- * This is the command that ends a run, so a commit that succeeds releases the app lock. One that
- * fails keeps it, and is run again with the same lock ID. Octo never unlocks on its own; the lock is
- * the CLI's to take and to drop.
+ * It plans every folder, the same plan `validate` runs, then reads every folder's Terraform outputs. It records all
+ * or nothing: a folder whose plan still holds changes, which would record a change that never reached the cloud, or
+ * a missing or null output, fails it before any state is written. A commit that fails keeps the lock: fix what it
+ * reported and run it again. After an apply that failed part way, `--partial` records the part that did apply.
+ *
+ * Nothing goes to stdout; the commit report and its warnings go to stderr. It deletes each emptied folder whose
+ * destroy it committed, naming it on stderr.
+ *
+ * @example
+ * ```bash
+ * npm run octo:commit
+ * npm run octo:commit -- --partial
+ * ```
+ *
+ * @group CLI/commit
  */
 export const commitCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
       .option('terragruntDir', {
         default: OctoUtility.DEFAULT_TERRAGRUNT_DIR,
-        description: 'The generated Terragrunt directory, post apply (`terragrunt run --all -- apply`).',
+        description: 'The generated Terragrunt directory, after an apply.',
         type: 'string',
       })
       .option('lockId', {
         demandOption: false,
-        description:
-          'The app lock ID from `octo lock`. Defaults to the lock this app holds when it was taken in this ' +
-          'state directory. Released when the commit succeeds.',
+        description: 'The app lock ID from `octo lock`, released when the commit succeeds.',
         type: 'string',
       })
       .option('partial', {
         default: false,
         demandOption: false,
-        description:
-          'Record what did apply, leaving uncommitted every folder whose plan still holds changes. For a failed apply.',
+        description: 'Record what did apply, after an apply that failed.',
         type: 'boolean',
       })
       .option('terraformBinary', {

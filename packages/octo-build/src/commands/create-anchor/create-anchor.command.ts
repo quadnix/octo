@@ -7,6 +7,50 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-anchor`.
+ *
+ * @group CLI/create-anchor
+ */
+export type CreateAnchorCommandArguments = {
+  /**
+   * The directory under `src/anchors/` to group the anchor in. Required.
+   */
+  family: string;
+
+  /**
+   * The anchor's name, in kebab-case. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The package name of the library the anchor belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+
+  /**
+   * The type of model the anchor attaches to: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
+   * `service` or `subnet`, or
+   * `overlay`. Required; alias `-t`.
+   */
+  type: string;
+};
+
+/**
+ * `octo create-anchor` writes an anchor and its schema under `src/anchors/<family>/`, and imports it from
+ * `src/index.ts` so its decorators register it. Run it when a model or overlay needs an anchor. It reads no
+ * definition file.
+ *
+ * It refuses a name that is not kebab-case and an anchor of that name already in the family, and prints its progress
+ * and next steps on stdout.
+ *
+ * @group CLI/create-anchor
+ */
 export const createAnchorCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -42,9 +86,7 @@ export const createAnchorCommand = {
   },
   command: 'create-anchor',
   describe: 'Create a new Octo anchor.',
-  handler: async (
-    argv: ArgumentsCamelCase<{ family: string; name: string; package: string; path: string; type: string }>,
-  ): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateAnchorCommandArguments>): Promise<void> => {
     const { family, name, package: packageName, path, type } = argv;
 
     // Validate anchor name format (should be kebab-case)

@@ -1,1 +1,1 @@
-export { createModelCommand } from './create-model.command.js';
+export { type CreateModelCommandArguments, createModelCommand } from './create-model.command.js';

@@ -1,1 +1,1 @@
-export { validateCommand } from './validate.command.js';
+export { type ValidateCommandArguments, validateCommand } from './validate.command.js';

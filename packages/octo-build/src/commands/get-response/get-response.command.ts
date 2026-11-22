@@ -2,16 +2,31 @@ import { Container, StateManagementService } from '@quadnix/octo';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
-type GetResponseCommandArguments = {
+/**
+ * The flags of `octo get-response`.
+ *
+ * @group CLI/get-response
+ */
+export type GetResponseCommandArguments = {
+  /**
+   * The ID of the resource whose response to print. Required.
+   */
   resourceId: string;
 };
 
 /**
- * Prints a resource's recorded response as JSON.
+ * `octo get-response` prints one resource's recorded response as JSON on stdout, and nothing else there. Terraform
+ * runs it as a `data "external"` for an external resource, on every plan and every apply of the folder that resource
+ * sits in; it is not a step you run yourself.
+ * [Create an External Resource](/docs/building-modules/create-an-external-resource) covers external resources.
  *
- * Terraform's `data "external"` runs this on every plan and every apply of a folder holding an
- * external resource; it is not a step you run yourself. It reads octo state and nothing else - no
- * modules are composed and no cloud is called, so it is safe at plan time and costs one file read.
+ * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, for its state provider,
+ * and Octo state and nothing else: no modules are composed and nothing is called, which is what makes it safe during
+ * a plan. The response comes from what `octo run-action` recorded while the commit has not folded it in yet, and
+ * from the committed resource graph after that. A resource that has neither is an error, and the plan or apply that
+ * asked for it fails with that error.
+ *
+ * @group CLI/get-response
  */
 export const getResponseCommand = {
   builder: (yargs: Argv): Argv => {

@@ -1,1 +1,1 @@
-export { createModuleCommand } from './create-module.command.js';
+export { type CreateModuleCommandArguments, createModuleCommand } from './create-module.command.js';

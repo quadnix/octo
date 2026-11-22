@@ -4,13 +4,49 @@ import chalk from 'chalk';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
-type ApplyCommandArguments = {
+/**
+ * The flags of `octo apply`.
+ *
+ * @group CLI/apply
+ */
+export type ApplyCommandArguments = {
+  /**
+   * One destroy to let through, as `<folder>/<address>`, the way a refused apply prints it. Repeat the flag for each;
+   * the apply then lets exactly those through and still refuses any other.
+   */
   allowDestroy?: string[];
+
+  /**
+   * Skips the destroy check and lets every destroy through, `false` by default. Also written `--auto-approve`.
+   */
   autoApprove?: boolean;
+
+  /**
+   * The app lock ID `octo lock` printed. By default, the lock this app holds when it was taken in this state
+   * directory.
+   */
   lockId?: string;
+
+  /**
+   * The Terraform or OpenTofu binary Terragrunt invokes, such as `tofu`, set as `TG_TF_PATH`. Terragrunt's own
+   * choice by default.
+   */
   terraformBinary?: string;
+
+  /**
+   * The Terragrunt binary to run, `terragrunt` by default.
+   */
   terragruntBinary?: string;
+
+  /**
+   * The generated directory to apply, `.octo-tf` by default.
+   */
   terragruntDir: string;
+
+  /**
+   * A time limit for the apply, in milliseconds. None by default, since a limit that fires part way through leaves
+   * infrastructure half changed; the plans it runs first stop after 60 minutes unless this is given.
+   */
   timeoutInMs?: number;
 };
 
@@ -103,14 +139,34 @@ async function findDestroyRefusal(
 }
 
 /**
- * Step 3 of the octo lifecycle, and the only one that changes live infrastructure.
+ * `octo apply`, step 3 of a run and the only command that changes live infrastructure. Run it after `generate` and
+ * `validate`, holding the app lock `octo lock` took; it runs Terragrunt over the generated folders, which applies them
+ * in the order their dependencies need, and never stops to ask for a yes. It does not release the lock, because the
+ * apply is the middle of a run and `commit` is the end of it.
  *
- * Unlike generate and validate, this is a terraform action rather than an octo mode. It composes the
- * model graph only to check every account's credentials before terraform starts. It needs the state
- * provider, both because terraform's own state is checked out of it before every terraform command
- * and back in after, and because this is one of the two commands that require the app lock. It
- * refuses to run when the plan would destroy anything `--allowDestroy` does not name, unless
- * `--auto-approve` is passed.
+ * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, and loads its modules
+ * only to check every account's credentials, which must last 15 more minutes; it reads no model or resource state.
+ * Terraform's own state is checked out of the definition's state provider and back into it around the apply. It
+ * verifies the lock before planning, so a run without it fails having done nothing. Applying a folder holding an
+ * external resource runs `octo run-action` and `octo get-response` for it, and `apply` puts the `octo` binary on the
+ * `PATH` for that.
+ *
+ * Before applying, it plans every folder, and refuses when a folder cannot be planned or the plan would destroy
+ * anything `--allowDestroy` does not name, unless `--autoApprove` is passed. The refusal lists each destroy on stderr,
+ * marking one that loses the data it holds, a table or a bucket, with `- the data it holds is lost with it`, and ends
+ * with one `--allowDestroy '<folder>/<address>'` per destroy, ready to paste.
+ *
+ * Nothing goes to stdout; Terraform's progress reaches stderr through the definition's listeners. An apply that
+ * fails part way prints the `octo commit --partial` that records what it did build, with this run's directory and
+ * lock ID already in it; one that fails before applying anything does not, because there is nothing to record.
+ *
+ * @example
+ * ```bash
+ * npm run octo:apply
+ * npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts'
+ * ```
+ *
+ * @group CLI/apply
  */
 export const applyCommand = {
   builder: (yargs: Argv): Argv => {
@@ -122,22 +178,19 @@ export const applyCommand = {
       })
       .option('lockId', {
         demandOption: false,
-        description:
-          'The app lock ID from `octo lock`. Defaults to the lock this app holds when it was taken in this ' +
-          'state directory. Applying without the lock is refused.',
+        description: 'The app lock ID from `octo lock`.',
         type: 'string',
       })
       .option('allowDestroy', {
         demandOption: false,
-        description:
-          'A destroy to let through, as <folder>/<address>, the way a refused apply prints it. Repeat it for each.',
+        description: 'A destroy to let through, as <folder>/<address>. Repeat it for each.',
         string: true,
         type: 'array',
       })
       .option('autoApprove', {
         default: false,
         demandOption: false,
-        description: 'Apply without first checking the plan for destroys. Required to destroy anything.',
+        description: 'Apply without checking the plan for destroys.',
         type: 'boolean',
       })
       .option('terraformBinary', {

@@ -7,15 +7,56 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-overlay`.
+ *
+ * @group CLI/create-overlay
+ */
+export type CreateOverlayCommandArguments = {
+  /**
+   * The name of the module the overlay is written inside, in kebab-case. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The overlay's own name, in kebab-case. Required.
+   */
+  overlay: string;
+
+  /**
+   * The package name of the library the overlay belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+
+  /**
+   * The type of model the overlay is for: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
+   * `service` or `subnet`. Required; alias `-t`.
+   */
+  type: string;
+};
+
+/**
+ * `octo create-overlay` writes an overlay, its schema and its add action under
+ * `src/modules/<type>/<name>/overlays/<name>-<overlay>/`, inside an existing module, and imports it from
+ * `src/index.ts` so its decorators register it. Run it when a module needs an overlay. It reads no definition file.
+ *
+ * It refuses a module or overlay name that is not kebab-case and a directory that already holds files, and prints
+ * its progress and next steps on stdout.
+ *
+ * @group CLI/create-overlay
+ */
 export const createOverlayCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
       .option('name', {
         alias: 'n',
         demandOption: true,
-        description:
-          'Name of the MODULE this overlay belongs to - the overlay is written inside it. ' +
-          "Should be in kebab-case (e.g., my-awesome-region). The overlay's own name is --overlay.",
+        description: 'Name of the module the overlay is written inside, in kebab-case.',
         type: 'string',
       })
       .option('type', {
@@ -44,9 +85,7 @@ export const createOverlayCommand = {
   },
   command: 'create-overlay',
   describe: 'Create a new Octo overlay.',
-  handler: async (
-    argv: ArgumentsCamelCase<{ name: string; overlay: string; package: string; path: string; type: string }>,
-  ): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateOverlayCommandArguments>): Promise<void> => {
     const { name, overlay, package: packageName, path, type } = argv;
 
     // Validate module and overlay name format (should be kebab-case)

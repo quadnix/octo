@@ -3,15 +3,53 @@ import { Container, TerraformUtility } from '@quadnix/octo';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
-type ValidateCommandArguments = {
+/**
+ * The flags of `octo validate`.
+ *
+ * @group CLI/validate
+ */
+export type ValidateCommandArguments = {
+  /**
+   * The Terraform or OpenTofu binary Terragrunt invokes, such as `tofu`, set as `TG_TF_PATH`. Terragrunt's own
+   * choice by default.
+   */
   terraformBinary?: string;
+
+  /**
+   * The Terragrunt binary to run, `terragrunt` by default.
+   */
   terragruntBinary?: string;
+
+  /**
+   * The generated directory to plan, `.octo-tf` by default.
+   */
   terragruntDir: string;
+
+  /**
+   * A time limit for each Terragrunt command, in milliseconds, 60 minutes by default.
+   */
   timeoutInMs?: number;
 };
 
 /**
- * Step 2 of the octo lifecycle. See `Octo.validate()`.
+ * `octo validate`, step 2 of a run: it plans every generated folder with Terraform and reports the plans against
+ * Octo's own diff, separating what changes because of the intent from drift nothing in the intent explains. Run it
+ * after `generate` and before `apply`, to read what an apply would do; it needs no lock and creates nothing.
+ *
+ * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, and needs credentials
+ * that last 5 more minutes. Planning a folder holding an external resource runs `octo get-response` for it, which
+ * reads Octo state and calls nothing; `validate` puts the `octo` binary on the `PATH` for that.
+ *
+ * Nothing goes to stdout; the report goes to stderr through the definition's listeners. It exits non-zero only when
+ * a folder could not be planned: drift and destructive changes are findings, not failures.
+ * [Reading a Validate Report](/docs/using-octo/reading-a-validate-report) covers what a report contains.
+ *
+ * @example
+ * ```bash
+ * npm run octo:validate
+ * ```
+ *
+ * @group CLI/validate
  */
 export const validateCommand = {
   builder: (yargs: Argv): Argv => {

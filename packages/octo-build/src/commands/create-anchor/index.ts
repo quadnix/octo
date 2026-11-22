@@ -1,1 +1,1 @@
-export { createAnchorCommand } from './create-anchor.command.js';
+export { type CreateAnchorCommandArguments, createAnchorCommand } from './create-anchor.command.js';

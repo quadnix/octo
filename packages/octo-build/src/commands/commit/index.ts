@@ -1,1 +1,1 @@
-export { commitCommand } from './commit.command.js';
+export { type CommitCommandArguments, commitCommand } from './commit.command.js';

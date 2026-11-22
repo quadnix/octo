@@ -7,6 +7,58 @@ import { Main } from './main.js';
 import type { IRunArguments } from './models/run-arguments.interface.js';
 import { BuildFileParser } from './parsers/build-file.parser.js';
 
+/**
+ * The flags of `octo build`.
+ *
+ * @group CLI/build
+ */
+export type BuildCommandArguments = {
+  /**
+   * The build file, relative to `--sourcePath`, `build.yml` by default; alias `-b`.
+   */
+  buildFilePath: string;
+
+  /**
+   * How many jobs run at once, `5` by default; alias `-c`.
+   */
+  concurrency: number;
+
+  /**
+   * Schedules every job without running any, `false` by default.
+   */
+  dryRun: boolean;
+
+  /**
+   * A writable directory each job's output is also written into, under a folder named for the build's start time.
+   * `false`, the default, writes none.
+   */
+  logsDir: string;
+
+  /**
+   * The directory jobs run in, `.` by default; alias `-s`.
+   */
+  sourcePath: string;
+
+  /**
+   * The longest the whole build may run, in milliseconds. `0`, the default, for no limit.
+   */
+  timeout: number;
+};
+
+/**
+ * `octo build` runs the jobs of a build file, each a shell command, in the order their `dependsOn` lists need and no
+ * more than `--concurrency` at once. It reads no definition file.
+ *
+ * The build file holds `env.variables`, the environment every job runs with, and `jobs`, each with its `command`,
+ * the jobs it `dependsOn`, how many times to `retry` it, a `timeout` in milliseconds, and `onError`: `throw`, the
+ * default, fails the build, and `ignore` lets it continue. It refuses a job without a command and jobs whose
+ * dependencies form a cycle.
+ *
+ * Each job's own output streams to stdout, followed by `Success` once every job has finished; a failure is printed on
+ * stderr.
+ *
+ * @group CLI/build
+ */
 export const buildCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -19,7 +71,7 @@ export const buildCommand = {
       .option('sourcePath', {
         alias: 's',
         default: '.',
-        description: 'The path to the source of the project',
+        description: 'The path to the source of the project.',
         type: 'string',
       })
       .option('concurrency', {
@@ -40,22 +92,13 @@ export const buildCommand = {
       })
       .option('timeout', {
         default: 0,
-        description: 'Defines the maximum amount of time (in minutes) this program can run.',
+        description: 'The maximum time the build can run, in milliseconds.',
         type: 'number',
       });
   },
   command: 'build',
   describe: 'Build a project using Octo build steps.',
-  handler: async (
-    argv: ArgumentsCamelCase<{
-      buildFilePath: string;
-      concurrency: number;
-      dryRun: boolean;
-      logsDir: string;
-      sourcePath: string;
-      timeout: number;
-    }>,
-  ): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<BuildCommandArguments>): Promise<void> => {
     let { buildFilePath, sourcePath } = argv;
     let logsDir: string | undefined = argv.logsDir;
     const { concurrency, dryRun, timeout } = argv;

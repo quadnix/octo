@@ -6,6 +6,43 @@ import { createEnv } from 'yeoman-environment';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-app`.
+ *
+ * @group CLI/create-app
+ */
+export type CreateAppCommandArguments = {
+  /**
+   * The app's name, and the name of the directory created for it. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The directory to create the app's directory in, `.` by default; alias `-p`.
+   */
+  path: string;
+
+  /**
+   * The template to start from: `aws-s3-website`, `aws-ecs-server` or `aws-dynamodb-service`. Required; alias `-t`.
+   */
+  template: 'aws-dynamodb-service' | 'aws-ecs-server' | 'aws-s3-website';
+};
+
+/**
+ * `octo create-app` creates a project from a template, in a new directory named for the app, and runs `npm install` in
+ * it. Run it once, through `npx @quadnix/octo-build`, to start a project; it reads no definition file and needs no
+ * credentials. [Project Structure](/docs/getting-started/project-structure) covers what it writes, and
+ * [Templates](/docs/reference/templates) lists the templates.
+ *
+ * It prints its progress and `Successfully created app!` on stdout, and exits non-zero on a failure.
+ *
+ * @example
+ * ```bash
+ * npx @quadnix/octo-build create-app -t aws-s3-website -n shop
+ * ```
+ *
+ * @group CLI/create-app
+ */
 export const createAppCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -19,7 +56,7 @@ export const createAppCommand = {
       .option('name', {
         alias: 'n',
         demandOption: true,
-        description: 'Name of the app to create. A new directory will be created with the same name.',
+        description: 'Name of the app, and of the directory created for it.',
         type: 'string',
       })
       .option('path', {
@@ -31,7 +68,7 @@ export const createAppCommand = {
   },
   command: 'create-app',
   describe: 'Create a new Octo app from a template.',
-  handler: async (argv: ArgumentsCamelCase<{ name: string; path: string; template: string }>): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateAppCommandArguments>): Promise<void> => {
     const { name, path, template } = argv;
 
     console.log(chalk.blue(`Creating app with template "${template}"...`));

@@ -7,6 +7,49 @@ import { StringUtility } from '../../utilities/string/string.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The flags of `octo create-module`.
+ *
+ * @group CLI/create-module
+ */
+export type CreateModuleCommandArguments = {
+  /**
+   * The module's name, in kebab-case, such as `checkout-server`. Required; alias `-n`.
+   */
+  name: string;
+
+  /**
+   * The package name of the library the module belongs to, such as `@shop`. Required.
+   */
+  package: string;
+
+  /**
+   * The project's root directory, `.` by default; alias `-p`.
+   */
+  path: string;
+
+  /**
+   * The type of model the module is for: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
+   * `service` or `subnet`. Required; alias `-t`.
+   */
+  type: string;
+};
+
+/**
+ * `octo create-module` writes a module and its input schema under `src/modules/<type>/<name>/`, and exports the module
+ * from `src/index.ts`, so the definition file can name it. Run it in a project to start a module of your own; the
+ * model and its action are a separate command, `create-model`. It reads no definition file.
+ *
+ * It refuses a name that is not kebab-case and a directory that already holds files, and prints its progress and next
+ * steps on stdout.
+ *
+ * @example
+ * ```bash
+ * npx octo create-module -n checkout-server -t server --package @shop
+ * ```
+ *
+ * @group CLI/create-module
+ */
 export const createModuleCommand = {
   builder: (yargs: Argv): Argv => {
     return yargs
@@ -37,9 +80,7 @@ export const createModuleCommand = {
   },
   command: 'create-module',
   describe: 'Create a new Octo module.',
-  handler: async (
-    argv: ArgumentsCamelCase<{ name: string; package: string; path: string; type: string }>,
-  ): Promise<void> => {
+  handler: async (argv: ArgumentsCamelCase<CreateModuleCommandArguments>): Promise<void> => {
     const { name, package: packageName, path, type } = argv;
 
     // Validate module name format (should be kebab-case)

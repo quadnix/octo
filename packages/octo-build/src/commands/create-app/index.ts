@@ -1,1 +1,1 @@
-export { createAppCommand } from './create-app.command.js';
+export { type CreateAppCommandArguments, createAppCommand } from './create-app.command.js';
