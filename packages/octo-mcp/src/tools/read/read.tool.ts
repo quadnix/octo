@@ -10,11 +10,10 @@ const INPUT = {
   address: z
     .string()
     .describe(
-      '"map", an address the map or `search` gave, or a docs-site link a page holds: "/docs/techniques/schema", ' +
+      '"map", an address `search` gave, or a docs-site link a page holds: "/docs/techniques/schema", ' +
         '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d". "run:last" is the newest command.',
     ),
   projectDirectory: z.string().optional().describe('The project a `run:` or `graph:` address belongs to.'),
-  whole: z.boolean().optional().describe('Also answer with every section under the address, not only their titles.'),
 };
 
 const OUTPUT = {
@@ -25,7 +24,7 @@ const OUTPUT = {
 };
 
 /**
- * `read`: one chunk of octo's docs or of a project, with the chunks under it.
+ * `read`: one whole entry of octo's docs or of a project, with the entries under it.
  */
 export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   /**
@@ -42,14 +41,13 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   };
 
   readonly description =
-    '`map` is every page and module of the docs with what it covers, or with `projectDirectory` every module of ' +
-    'the project with its intent and its newest commits and commands: read it first and pick from it. Otherwise ' +
-    "one chunk, by the address the map or `search` gave: a page's section, a declaration or input of the SDK reference, or, " +
+    '`map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` ' +
+    'every module of the project with its intent and its newest commits and commands: read it first. Otherwise one ' +
+    'whole entry by the address `search` gave: a page, a declaration with its members, a changelog version, or, ' +
     'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
-    "commit's model graph. A page, a declaration, a command or a commit also lists the chunks under it; " +
-    "`whole` answers with them too. A command answers with every error it recorded in full, Terraform's by " +
-    'module, and its validate report with every data loss; `run:last` is the newest, so read it first after a ' +
-    'command.';
+    "commit's model graph. A docs-site link with `#anchor` reads its page. A command answers with every error it " +
+    "recorded in full, Terraform's by module, and its validate report with every data loss, and lists the rest " +
+    'under it; `run:last` is the newest, so read it first after a command.';
 
   readonly inputSchema = INPUT;
 
@@ -65,7 +63,7 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   /**
    * {@inheritDoc IOctoTool.handle}
    */
-  async handle({ address, projectDirectory, whole }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+  async handle({ address, projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
@@ -86,19 +84,24 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       resolvedAddress = `run:${lastCommand.commandId}`;
     }
 
+    // Read a docs-site link to a heading as its page, unless an entry lives at the heading.
+    if (!knowledge.read(resolvedAddress).chunk && knowledge.read(resolvedAddress.split('#')[0]).chunk) {
+      resolvedAddress = resolvedAddress.split('#')[0];
+    }
+
     const { children, chunk } = knowledge.read(resolvedAddress);
     if (!chunk && children.length === 0) {
       return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
 
-    const title = chunk?.title ?? children[0].title.split(' › ')[0];
+    const title = chunk?.title ?? resolvedAddress;
     const blocks = [`# ${title}`, `(${resolvedAddress})`];
     if (chunk) {
       blocks.push(chunk.content);
     }
 
-    // Answer each child in full when asked, and what a command must show always; list the rest.
-    const inFull = children.filter((child) => whole || ReadTool.IN_FULL_ADDRESS_PATTERN.test(child.address));
+    // Answer in full what a command must show always; list the rest.
+    const inFull = children.filter((child) => ReadTool.IN_FULL_ADDRESS_PATTERN.test(child.address));
     const listed = children.filter((child) => !inFull.includes(child));
     blocks.push(...inFull.map((child) => `<!-- ${child.address} -->\n${child.content}`));
     if (listed.length > 0) {

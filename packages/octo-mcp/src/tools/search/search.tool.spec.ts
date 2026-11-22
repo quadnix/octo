@@ -9,13 +9,22 @@ describe('SearchTool UT', () => {
   const tool = new SearchTool({
     knowledge: new KnowledgeIndex([
       {
-        address: '/docs/reference/cli#lock',
+        address: '/docs/reference/cli',
+        collection: 'Guides',
         content: 'Takes the app lock.',
-        keywords: [],
-        names: ['--lockId'],
-        source: 'page',
-        summary: 'Takes the app lock.',
-        title: 'CLI › lock',
+        division: 'Reference',
+        names: [],
+        summary: 'Every command Octo has.',
+        title: 'CLI',
+      },
+      {
+        address: '/sdk/octo/class/AppLockError',
+        collection: 'Errors',
+        content: '',
+        division: 'Transaction',
+        names: ['AppLockError'],
+        summary: '',
+        title: 'AppLockError',
       },
     ]),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
@@ -23,17 +32,30 @@ describe('SearchTool UT', () => {
   });
 
   describe('handle()', () => {
-    it('should say when nothing matches', async () => {
-      const result = await tool.handle({ query: 'kubernetes' });
+    it('should refuse a collection the docs do not have, naming those they have', async () => {
+      const result = await tool.handle({ collection: 'Kubernetes' });
 
-      expect(textOf(result)).toBe('Nothing in the docs matches "kubernetes".');
-      expect(result.structuredContent).toEqual({ hits: [] });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toBe('No collection "Kubernetes"! The collections are: "Guides", "Errors".');
     });
 
-    it('should answer each hit as its address, title and summary', async () => {
-      const result = await tool.handle({ query: 'lockId' });
+    it('should say when nothing in the collection matches', async () => {
+      const result = await tool.handle({ collection: 'Guides', words: 'kubernetes' });
 
-      expect(textOf(result)).toBe('- /docs/reference/cli#lock — CLI › lock: Takes the app lock.');
+      expect(textOf(result)).toBe('None in "Guides" matches "kubernetes".');
+      expect(result.structuredContent).toEqual({ entries: [] });
+    });
+
+    it('should answer each entry as its address, title and summary', async () => {
+      const result = await tool.handle({ collection: 'Guides' });
+
+      expect(textOf(result)).toBe('- /docs/reference/cli — CLI: Every command Octo has.');
+    });
+
+    it('should answer an entry with no summary by its address and title', async () => {
+      const result = await tool.handle({ collection: 'Errors', words: 'AppLockError' });
+
+      expect(textOf(result)).toBe('- /sdk/octo/class/AppLockError — AppLockError');
     });
   });
 });

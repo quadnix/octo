@@ -2,100 +2,94 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
 import type { McpSourceFile } from '../mcp-source.type.js';
-import { MarkdownUtility } from './markdown.utility.js';
 
 /**
- * A page the map lists: its address, its title, and its `description` front matter.
+ * A sidebar item as the site loaded it.
  */
-export type MapPage = { address: string; description?: string; title: string };
+export type SidebarItem = {
+  id?: string;
+  items?: SidebarItem[];
+  label?: string;
+  type: string;
+};
 
 /**
- * Reads the docs site's pages, each cut into its sections.
+ * Reads the docs site's pages, one chunk each.
  */
 export class PageReaderUtility {
   /**
-   * The anchor Docusaurus gives a heading: its `{#id}`, else its text in lower case without punctuation.
-   */
-  static anchorHeading(heading: string): { id: string; text: string } {
-    const explicit = heading.match(/\s*\{#([\w-]+)\}\s*$/);
-    const text = heading.replace(/\s*\{#[\w-]+\}\s*$/, '').trim();
-    const id =
-      explicit?.[1] ??
-      text
-        .replace(/`/g, '')
-        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-        .trim()
-        .replace(/\s/g, '-');
-    return { id, text: text.replace(/`/g, '') };
-  }
-
-  /**
-   * A page's markdown cut into its sections: what comes before the first `##`, then one chunk per `##` and `###`
-   * heading. `body` is the page without its front matter.
-   */
-  static chunkPage(body: string, address: string, pageTitle: string): KnowledgeChunk[] {
-    // Cut the body at every `##` and `###` heading outside a code fence.
-    const sections: { headings: string[]; id?: string; lines: string[] }[] = [{ headings: [], lines: [] }];
-    let h2: string | undefined;
-    let inFence = false;
-    for (const line of body.split('\n')) {
-      if (/^\s*(```|~~~)/.test(line)) {
-        inFence = !inFence;
-      }
-      const heading = inFence ? null : line.match(/^(##|###) (.+)$/);
-      if (heading) {
-        const { id, text } = this.anchorHeading(heading[2]);
-        if (heading[1] === '##') {
-          h2 = text;
-        }
-        sections.push({ headings: heading[1] === '##' || !h2 ? [text] : [h2, text], id, lines: [line] });
-        continue;
-      }
-      if (!inFence && /^import .* from '.*';?$/.test(line)) {
-        continue;
-      }
-      sections[sections.length - 1].lines.push(line);
-    }
-
-    return sections
-      .map(({ headings, id, lines }) => ({ headings, id, text: lines.join('\n').trim() }))
-      .filter(({ text }) => text !== '')
-      .map(({ headings, id, text }) => ({
-        address: id ? `${address}#${id}` : address,
-        content: text,
-        keywords: [],
-        names: [...new Set(MarkdownUtility.collectNames(text))],
-        source: 'page',
-        summary: MarkdownUtility.summarize(text),
-        title: [pageTitle, ...headings].join(' › '),
-      }));
-  }
-
-  /**
-   * The pages of one docs folder as the site loaded them, but those whose id `exclude` matches: their chunks, and the
-   * page the map lists, by its id.
+   * The pages of one docs folder as the site loaded them, but those whose id `exclude` matches, each one chunk in
+   * `collection`, in sidebar order, divided by its sidebar category. It refuses a page in no sidebar, a page without
+   * a description, and a category holding anything but pages.
    */
   static read(
     siteDirectory: string,
     folder: McpSourceFile['folders'][number],
-    exclude: RegExp,
-  ): { chunks: KnowledgeChunk[]; pages: Map<string, MapPage> } {
-    const chunks: KnowledgeChunk[] = [];
-    const pages = new Map<string, MapPage>();
-    for (const page of [...folder.pages]
-      .filter(({ id }) => !exclude.test(id))
-      .sort((a, b) => a.source.localeCompare(b.source))) {
-      const content = readFileSync(join(siteDirectory, page.source), 'utf8');
-      const body = content.slice(content.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
-      chunks.push(...this.chunkPage(body, page.permalink.replace(/\/$/, ''), page.title));
-      pages.set(page.id, {
-        address: page.permalink.replace(/\/$/, ''),
-        description: page.description,
-        title: page.title,
-      });
+    { collection, exclude }: { collection: string; exclude: RegExp },
+  ): KnowledgeChunk[] {
+    // Place each page the sidebars list in its category.
+    const placed: { division?: string; id: string }[] = [];
+    for (const item of Object.values(folder.sidebars).flat() as SidebarItem[]) {
+      if (item.type === 'doc') {
+        placed.push({ id: item.id! });
+        continue;
+      }
+      if (item.type !== 'category') {
+        throw new Error(`A sidebar holds a ${item.type}; a collection holds pages and categories only!`);
+      }
+      for (const child of item.items ?? []) {
+        if (child.type !== 'doc') {
+          throw new Error(`Category "${item.label}" holds a ${child.type}; a collection divides into pages only!`);
+        }
+        placed.push({ division: item.label, id: child.id! });
+      }
     }
-    return { chunks, pages };
+
+    // Refuse a page in no sidebar.
+    const pages = folder.pages.filter(({ id }) => !exclude.test(id));
+    const unplaced = pages.filter(({ id }) => !placed.some((place) => place.id === id));
+    if (unplaced.length > 0) {
+      throw new Error(`These pages are in no sidebar!\n${unplaced.map(({ source }) => `  ${source}`).join('\n')}`);
+    }
+
+    // Read each page in sidebar order.
+    return placed
+      .filter(({ id }) => !exclude.test(id))
+      .map(({ division, id }) => {
+        const page = pages.find((candidate) => candidate.id === id);
+        if (!page) {
+          throw new Error(`Sidebar names "${folder.id}/${id}", which has no page!`);
+        }
+        if (!page.description) {
+          throw new Error(`Page "${page.source}" has no description!`);
+        }
+        return {
+          address: page.permalink.replace(/\/$/, ''),
+          collection,
+          content: this.readBody(readFileSync(join(siteDirectory, page.source), 'utf8')),
+          ...(division ? { division } : {}),
+          names: [],
+          summary: page.description,
+          title: page.title,
+        };
+      });
+  }
+
+  /**
+   * A page's markdown without its front matter, and without the MDX `import` lines outside a code fence.
+   */
+  static readBody(markdown: string): string {
+    const body = markdown.slice(markdown.match(/^---\n[\s\S]*?\n---\n/)?.[0].length ?? 0);
+    let inFence = false;
+    return body
+      .split('\n')
+      .filter((line) => {
+        if (/^\s*(```|~~~)/.test(line)) {
+          inFence = !inFence;
+        }
+        return inFence || !/^import .* from '.*';?$/.test(line);
+      })
+      .join('\n')
+      .trim();
   }
 }

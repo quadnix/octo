@@ -1,27 +1,14 @@
 {
-  "class": {
-    "queries": 301,
-    "reciprocalRank": 0.998,
-    "top3": 1
+  "declaration": {
+    "entries": 399,
+    "found": 1
   },
-  "error": {
-    "queries": 103,
-    "reciprocalRank": 0.994,
-    "top3": 1
+  "page": {
+    "entries": 46,
+    "found": 1
   },
-  "flag": {
-    "queries": 17,
-    "reciprocalRank": 0.863,
-    "top3": 1
-  },
-  "member": {
-    "queries": 591,
-    "reciprocalRank": 0.82,
-    "top3": 0.976
-  },
-  "message": {
-    "queries": 103,
-    "reciprocalRank": 0.162,
-    "top3": 0.204
+  "version": {
+    "entries": 1,
+    "found": 1
   }
 }

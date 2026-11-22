@@ -20,8 +20,8 @@ export class OctoMcpServer {
   static readonly INSTRUCTIONS = [
     'Octo turns the intent in octo.yaml into Terraform and applies it. Work with it this way.',
     '1. Start with `status` for the project.',
-    '2. Answer about octo only from its docs, never from memory: `read` `map` once, then read the addresses the ' +
-      'task needs; `search` only for an exact name or message. ' +
+    '2. Answer about octo only from its docs, never from memory: `read` `map` once, then `search` the collections ' +
+      'the task needs and read the entries that answer it. ' +
       'On an upgrade, read the changelog of every version in between and follow its steps.',
     "3. Design before you build. Learn the app's needs from its code; ask the user only what code cannot say: " +
       'where their users are, the load, the budget, where data must stay, which environments. For each need, ' +

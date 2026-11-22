@@ -10,25 +10,21 @@ const textOf = (result: CallToolResult): string => (result.content as { text: st
 
 const COMMAND_ID = '1767225610000-1b2c3d4e';
 
-const chunk = (address: string, title: string, content: string): KnowledgeChunk => ({
+const chunk = (address: string, title: string, content: string, collection = 'Guides'): KnowledgeChunk => ({
   address,
+  collection,
   content,
-  keywords: [],
   names: [],
-  source: 'page',
   summary: '',
   title,
 });
 
 describe('ReadTool UT', () => {
   const tool = new ReadTool({
-    knowledge: new KnowledgeIndex(
-      [
-        chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.'),
-        chunk('/docs/techniques/schema#declaring-one', 'Schema › Declaring one', '## Declaring one\n\nA class.'),
-      ],
-      "# Octo's docs\n\n- /docs/techniques/schema — Schema: how two modules agree on a shape.",
-    ),
+    knowledge: new KnowledgeIndex([
+      chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.\n\n## Declaring one\n\nA class.'),
+      chunk('/docs/reference/changelog#024', '0.2.4', '## 0.2.4\n\nNode 20.', 'Changelog'),
+    ]),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
     version: '0.2.2',
   });
@@ -52,7 +48,7 @@ describe('ReadTool UT', () => {
     it('should answer the map of the docs', async () => {
       const result = await tool.handle({ address: 'map' });
 
-      expect(textOf(result)).toContain('- /docs/techniques/schema — Schema: how two modules agree on a shape.');
+      expect(textOf(result)).toContain('- Guides, 1 entry\n- Changelog, 1 entry');
     });
 
     it('should refuse the newest command of a project that ran none', async () => {
@@ -116,26 +112,27 @@ describe('ReadTool UT', () => {
       expect(textOf(result)).toContain('Nothing at "/docs/techniques/hooks"!');
     });
 
-    it('should answer a page with the titles of its sections', async () => {
+    it('should answer a page whole', async () => {
       const result = await tool.handle({ address: '/docs/techniques/schema' });
 
       expect(textOf(result)).toBe(
-        '# Schema\n\n(/docs/techniques/schema)\n\nTwo modules must agree.\n\n' +
-          'Under it:\n\n- /docs/techniques/schema#declaring-one — Schema › Declaring one',
+        '# Schema\n\n(/docs/techniques/schema)\n\nTwo modules must agree.\n\n## Declaring one\n\nA class.',
       );
     });
 
-    it('should answer a page whole, its sections included', async () => {
-      const result = await tool.handle({ address: '/docs/techniques/schema', whole: true });
+    it('should list the entries under an address', async () => {
+      const result = await tool.handle({ address: '/docs/reference/changelog' });
 
-      expect(textOf(result)).toContain('<!-- /docs/techniques/schema#declaring-one -->\n## Declaring one\n\nA class.');
+      expect(textOf(result)).toContain('Under it:\n\n- /docs/reference/changelog#024 — 0.2.4');
     });
 
-    it('should read a full docs-site link as its address', async () => {
-      const result = await tool.handle({ address: 'https://octo.quadnix.com/docs/techniques/schema#declaring-one' });
+    it('should read an entry at a heading, and a full docs-site link to any other heading as its page', async () => {
+      const entry = await tool.handle({ address: '/docs/reference/changelog#024' });
+      const page = await tool.handle({ address: 'https://octo.quadnix.com/docs/techniques/schema#declaring-one' });
 
-      expect(result.isError).toBeUndefined();
-      expect(textOf(result)).toContain('A class.');
+      expect(textOf(entry)).toContain('Node 20.');
+      expect(page.isError).toBeUndefined();
+      expect(textOf(page)).toContain('(/docs/techniques/schema)');
     });
   });
 });

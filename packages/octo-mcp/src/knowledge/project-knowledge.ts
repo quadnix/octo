@@ -111,15 +111,15 @@ export class ProjectKnowledge {
     }
 
     // List the newest commits and commands, newest first.
-    const newest = (source: KnowledgeChunk['source']): KnowledgeChunk[] =>
+    const newest = (collection: KnowledgeChunk['collection']): KnowledgeChunk[] =>
       chunks
-        .filter((chunk) => chunk.source === source && !chunk.address.includes('#'))
+        .filter((chunk) => chunk.collection === collection && !chunk.address.includes('#'))
         .sort((a, b) => b.address.localeCompare(a.address))
         .slice(0, this.MAP_LIMIT);
     map.push('', '## Runs, newest first');
-    map.push(...newest('graph').map(({ address, summary }) => `- ${address} — ${summary}`));
+    map.push(...newest('Graphs').map(({ address, summary }) => `- ${address} — ${summary}`));
     map.push('', '## Commands, newest first');
-    map.push(...newest('run').map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`));
+    map.push(...newest('Runs').map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`));
     return map.join('\n');
   }
 
@@ -162,10 +162,9 @@ export class ProjectKnowledge {
     ].join('\n');
     return {
       address: `run:${journal.commandId}`,
+      collection: 'Runs',
       content,
-      keywords: [journal.command, outcome],
       names: [...new Set([...modules, ...errors.map((error) => error.split(':')[0])])],
-      source: 'run',
       summary: errors[0] ?? report ?? `${journal.command} ${outcome}.`,
       title,
     };
@@ -181,10 +180,9 @@ export class ProjectKnowledge {
     const chunks: KnowledgeChunk[] = [
       {
         address,
+        collection: 'Graphs',
         content: [`# The model graph of ${run}`, ...modules].join('\n'),
-        keywords: ['model graph'],
         names: Object.keys(graph.modules),
-        source: 'graph',
         summary: `${committed ? 'Committed' : 'Released without a commit'}: ${Object.keys(graph.models).length} models from ${modules.length} modules.`,
         title: run,
       },
@@ -193,15 +191,14 @@ export class ProjectKnowledge {
     for (const [context, { className, model, moduleId, nodeName }] of Object.entries(graph.models)) {
       chunks.push({
         address: `${address}#${context}`,
+        collection: 'Graphs',
         content: [
           `${nodeName} ${context}, built by ${moduleId} (${className}).`,
           '```json',
           JSON.stringify(model, null, 2),
           '```',
         ].join('\n'),
-        keywords: [nodeName],
         names: [moduleId, className.split('/').pop()!, ...context.split(',').flatMap((part) => part.split('='))],
-        source: 'graph',
         summary: `${nodeName} built by ${moduleId}.`,
         title: `${run} › ${nodeName} ${context}`,
       });
@@ -232,10 +229,9 @@ export class ProjectKnowledge {
       const content = lines.join('\n');
       chunks.push({
         address: `${address}#${unit}`,
+        collection: 'Runs',
         content,
-        keywords: [terraformLog.command],
         names: [unit, ...new Set(content.match(/\b(?:data\.)?aws_[a-z0-9_]+\.[\w-]+/g) ?? [])],
-        source: 'run',
         summary: `${lines.length} lines Terraform printed for ${unit}.`,
         title: `${terraformLog.command} ${terraformLog.commandId} › ${unit}`,
       });
@@ -251,15 +247,14 @@ export class ProjectKnowledge {
         const heading = block[0].replace(/^.*Error:\s*/, '');
         chunks.push({
           address: `${address}#${unit}-error-${errorCount}`,
+          collection: 'Runs',
           content: block.join('\n'),
-          keywords: [terraformLog.command, 'error', 'failed'],
           names: [
             unit,
             ...new Set(
               block.join('\n').match(/\b(?:data\.)?aws_[a-z0-9_]+\.[\w-]+|\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\b/g) ?? [],
             ),
           ],
-          source: 'run',
           summary: `Error: ${heading}`,
           title: `${terraformLog.command} ${terraformLog.commandId} › ${unit} › Error: ${heading}`,
         });
@@ -281,18 +276,11 @@ export class ProjectKnowledge {
     const { report } = entry.payload;
     const address = `run:${journal.commandId}`;
     const titlePrefix = `${journal.command} ${journal.commandId}`;
-    const chunk = (
-      suffix: string,
-      title: string,
-      lines: string[],
-      keywords: string[],
-      names: (string | undefined)[],
-    ): KnowledgeChunk => ({
+    const chunk = (suffix: string, title: string, lines: string[], names: (string | undefined)[]): KnowledgeChunk => ({
       address: `${address}#${suffix}`,
+      collection: 'Runs',
       content: lines.join('\n'),
-      keywords: ['validate report', ...keywords],
       names: [...new Set(names.filter((name): name is string => !!name))],
-      source: 'run',
       summary: lines[0],
       title: `${titlePrefix} › ${title}`,
     });
@@ -322,15 +310,12 @@ export class ProjectKnowledge {
           ...report.uncertain.map(({ address: tfAddress, reason }) => `- uncertain ${tfAddress}: ${reason}`),
           ...report.notes.map(({ message }) => `- note: ${message}`),
         ],
-        [],
         report.intentChanges.map(({ moduleId }) => moduleId),
       ),
     ];
 
     // Give each change, data loss, drift and failure a chunk of its own.
     report.intentChanges.forEach(({ moduleId, octoAction, reason, resourceId, terraformChanges }, i) => {
-      const tfActions = terraformChanges.flatMap((change) => change.tfActions);
-      const replaces = tfActions.includes('create') && tfActions.includes('delete');
       chunks.push(
         chunk(
           `change-${i + 1}`,
@@ -342,7 +327,6 @@ export class ProjectKnowledge {
               ...changedFields.map(({ field, from, to }) => `  - ${field}: ${from} → ${to}`),
             ]),
           ],
-          [octoAction, ...tfActions, ...(replaces ? ['replace'] : [])],
           [moduleId, resourceId, ...terraformChanges.map(({ address: tfAddress }) => tfAddress)],
         ),
       );
@@ -353,7 +337,6 @@ export class ProjectKnowledge {
           `data-loss-${i + 1}`,
           `Data loss › ${resourceId}`,
           [`${message} (${tfAddress} in ${moduleId})`],
-          ['data loss', 'loses data', 'delete', 'destroy'],
           [moduleId, resourceId, tfAddress],
         ),
       );
@@ -364,15 +347,12 @@ export class ProjectKnowledge {
           `drift-${i + 1}`,
           `Drift › ${tfAddress}`,
           [`${tfAddress} in ${moduleId} drifted from intent: Terraform plans ${tfActions.join('+')}.`],
-          ['drift', 'changed outside octo'],
           [moduleId, tfAddress],
         ),
       );
     });
     report.failures.forEach(({ message, moduleId }, i) => {
-      chunks.push(
-        chunk(`failure-${i + 1}`, `Not planned › ${moduleId ?? 'unknown'}`, [message], ['failed', 'error'], [moduleId]),
-      );
+      chunks.push(chunk(`failure-${i + 1}`, `Not planned › ${moduleId ?? 'unknown'}`, [message], [moduleId]));
     });
     return chunks;
   }

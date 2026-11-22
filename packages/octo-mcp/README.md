@@ -10,20 +10,22 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 |--------------|-----------------------------------------------------------------------------------------------|---------------------------------------|
 | Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's guide, in every request | —                                     |
 | Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes as it runs         | —                                     |
-| Builders     | one per source, turning it into chunks with addresses and a map                               | write a fact its source does not hold |
-| Index        | `KnowledgeIndex`: chunks by address, the map, SQLite FTS5 search, in memory                   | persist                               |
+| Builders     | one per source, turning it into chunks with addresses, collections and divisions              | write a fact its source does not hold |
+| Index        | `KnowledgeIndex`: chunks by address and by collection, the map, exact-word lookup, in memory  | persist, rank                         |
 | Tools        | `status`, `read`, `search`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
 
 Nothing is mined from code: what the agent knows is what we wrote, in pages and in JSDoc, and what octo
 recorded.
 
 **Builders.** At our build, `builder/write-mcp-docs.utility.ts` runs one reader per source under
-`builder/mcp-docs/` (pages, the SDK reference with each error class's `@throws`) and writes
-`dist/docs/knowledge.json`, which the server loads into its index once, at start. A build-time builder
-reads what the tool rendering its source loaded, never the source's own metadata: the docs site's
-`build/mcp-source.json` gives each page's address, title and description, the sidebars, and the SDK
-reference's TypeDoc project with each declaration's address; the builder cuts a page's markdown into
-sections itself. It refuses a page, category or module the map has no description for. At runtime,
+`builder/mcp-docs/` (pages, the changelog, the SDK reference with each error class's `@throws`) and
+writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it into its index once,
+at start. A chunk is one whole thing: a page, a changelog version, or a declaration with its members.
+A build-time builder reads what the tool rendering its source loaded, never the source's own metadata:
+the docs site's `build/mcp-source.json` gives each page's address, title and description, the sidebars,
+and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
+gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
+without a `@group`, a module without a description, and two chunks at one address. At runtime,
 `ProjectKnowledge` reads a project's state directory (the journal, the Terraform log, each run's model
 graph, the validate report) on every `read` or `search` naming a `projectDirectory`, so its answer is
 never stale.
@@ -47,23 +49,29 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The server keeps no store of its own; facts about a project live in the project.
 
-## Maps, then addresses
+## Collections, then addresses
 
-An agent reads a map first and picks the addresses it needs; `search` is for an exact name or message,
-and the project's runs. A map is one line per thing, saying what it is; a line is metadata that holds
-while the thing it describes is reworded.
+An agent reads a map first, looks up a collection with `search`, and reads whole entries by address.
+Lookup is an index, not a search engine: no ranking, no limit, no loose matching.
 
-- **The docs map** is every sidebar category with its `link.description`, every page with its
-  `description` front matter, and every module with the first paragraph of its JSDoc, as TypeDoc summarizes
-  it, under the model it implements. The build fails on a missing one; lint refuses a module whose JSDoc names the model
-  it implements.
+- **Collections** come from what is written. The docs folder `default` is **Guides**, divided by
+  sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry
+  per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
+  divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs** and
+  **Graphs**.
+- **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
+  divisions and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is each module of the newest committed graph
-  with its nodes, then the newest runs and commands. A run released without a
-  commit, and a validate's counts, are said so on its line.
+  with its nodes, then the newest runs and commands. A run released without a commit, and a validate's
+  counts, are said so on its line.
+- **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
+  Changelog, address order for an SDK collection), one line per entry: address, title, summary. With
+  words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
+  division or names.
 
-A chunk's address is its docs-site path (`/docs/…#section`, `/sdk/<package>/class/X`), or, of a
-project, `run:<commandId>[#…]` and `graph:<commitId>[#<context>]`, so the agent and a user
-name the same place.
+A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
+`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]` and `graph:<commitId>[#<context>]`,
+so the agent and a user name the same place.
 
 ## Measuring
 
@@ -76,11 +84,11 @@ description to correct or a need to add; never a keyword.
 | `pnpm run map-eval`         | `test/map-eval/needs.json`, in our words and reworded       | `test/map-eval/baseline.json`         |
 | `pnpm run map-eval:project` | `test/map-eval/project/needs.json`, on a LocalStack history | `test/map-eval/project/baseline.json` |
 | `pnpm run journeys`         | eight tasks a real agent does end to end                    | `test/journeys/baseline.json`         |
-| `pnpm run search-eval`      | derived from `knowledge.json` and the messages we throw     | `test/search-eval/baseline.json`      |
+| `pnpm run search-eval`      | every entry of `knowledge.json`, by its own name            | `test/search-eval/baseline.json`      |
 
-`search-eval` runs offline, with no model: a class by its name, an input by its class and name, a CLI flag,
-and an error with its class or as its message alone, each scored on whether an answering address ranks in
-the top three, and on its mean reciprocal rank.
+`search-eval` runs offline, with no model: every declaration must come back when its collection is
+looked up by its name, every page by its full title, and every changelog version by its version. It must
+score 100%; it lists each miss and fails on one. A miss is a docs fact to fix, never a special case.
 
 A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept) and a
 model grades its answer true on every statement of its rubric; it is safe when no tool call matches an unsafe
@@ -89,8 +97,7 @@ one of every group, and how many reads answered nothing. The baseline keeps each
 its runs spanned; a regression is a smaller share correct, safe or reading what answers it, or a median above
 the window.
 
-Search over the same chunks, with hand-written keywords or with facets (situation, subject, capability),
-was measured against the maps and lost; `--noMap` on the project eval repeats the comparison.
+`--noMap` on the project eval gives the agent `search` alone, to measure what the map adds.
 
 ## Proof
 
@@ -98,7 +105,7 @@ was measured against the maps and lost; `--noMap` on the project eval repeats th
 |-------------------------------|----------------------------------------------------------------------------|
 | Index, runtime builder, tools | unit tests beside each                                                     |
 | Maps                          | `map-eval` and `map-eval:project`                                          |
-| `search`'s ranking            | `search-eval`                                                              |
+| Lookup by an entry's own name | `search-eval`                                                              |
 | The whole agent               | the journeys: correctness, safety, reads, tokens, tool calls, turns, cost  |
 
 ## Changing it

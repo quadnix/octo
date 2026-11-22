@@ -5,16 +5,36 @@ import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
 
 const chunk = (address: string, fields: Partial<KnowledgeChunk>): KnowledgeChunk => ({
   address,
+  collection: 'Guides',
   content: '',
-  keywords: [],
   names: [],
-  source: 'page',
   summary: '',
   title: address,
   ...fields,
 });
 
 describe('KnowledgeIndex UT', () => {
+  describe('constructor()', () => {
+    it('should count each collection and its divisions in the order given', () => {
+      const index = new KnowledgeIndex([
+        chunk('/docs/introduction', { title: 'Introduction' }),
+        chunk('/docs/fundamentals/models', { division: 'Fundamentals' }),
+        chunk('/sdk/octo/class/AppLockError', { collection: 'Errors', division: 'Transaction' }),
+        chunk('/docs/fundamentals/state', { division: 'Fundamentals' }),
+      ]);
+
+      expect(index.collections).toEqual([
+        { divisions: [{ entries: 2, name: 'Fundamentals' }], entries: 3, name: 'Guides' },
+        { divisions: [{ entries: 1, name: 'Transaction' }], entries: 1, name: 'Errors' },
+      ]);
+      expect(index.map).toContain('- Guides, 3 entries: Fundamentals 2\n- Errors, 1 entry: Transaction 1');
+    });
+
+    it('should answer the map it is given instead of one of its collections', () => {
+      expect(new KnowledgeIndex([chunk('run:1', { collection: 'Runs' })], '# The project').map).toBe('# The project');
+    });
+  });
+
   describe('fromFile()', () => {
     it('should read the chunks of a knowledge file', async () => {
       const directory = await mkdtemp(join(tmpdir(), 'octo-mcp-knowledge-'));
@@ -27,21 +47,64 @@ describe('KnowledgeIndex UT', () => {
     });
   });
 
-  describe('splitName()', () => {
-    it('should split a class name into its words', () => {
-      expect(KnowledgeIndex.splitName('AwsDynamoDBGlobalServiceModule')).toBe('Aws Dynamo DB Global Service Module');
+  describe('tokenize()', () => {
+    it('should keep a version, a hyphenated word and a Terraform type whole, in lower case', () => {
+      expect(KnowledgeIndex.tokenize('0.2.4: Zero-Cost aws_s3_bucket (--lockId).')).toEqual([
+        '0.2.4',
+        'zero-cost',
+        'aws_s3_bucket',
+        'lockid',
+      ]);
+    });
+  });
+
+  describe('lookup()', () => {
+    const index = new KnowledgeIndex([
+      chunk('/docs/techniques/state-providers', { summary: 'Where Octo keeps state.', title: 'State Providers' }),
+      chunk('/docs/fundamentals/state', { division: 'Fundamentals', title: 'State' }),
+      chunk('/sdk/octo/class/AppLockError', { collection: 'Errors', names: ['AppLockError', 'appId'] }),
+    ]);
+
+    it('should answer nothing for a collection the index does not have', () => {
+      expect(index.lookup('Kubernetes')).toBeUndefined();
     });
 
-    it('should split a Terraform type and a flag into their words', () => {
-      expect(KnowledgeIndex.splitName('aws_cloudfront_distribution')).toBe('aws cloudfront distribution');
-      expect(KnowledgeIndex.splitName('--allowDestroy')).toBe('allow Destroy');
+    it('should list every entry of a collection in its order without words', () => {
+      expect(index.lookup('Guides')!.map(({ address }) => address)).toEqual([
+        '/docs/techniques/state-providers',
+        '/docs/fundamentals/state',
+      ]);
+    });
+
+    it('should keep only the entries holding every word whole, in any case', () => {
+      expect(index.lookup('Guides', 'state')!.map(({ address }) => address)).toEqual([
+        '/docs/techniques/state-providers',
+        '/docs/fundamentals/state',
+      ]);
+      expect(index.lookup('Guides', 'STATE keeps')!.map(({ address }) => address)).toEqual([
+        '/docs/techniques/state-providers',
+      ]);
+      expect(index.lookup('Guides', 'stat')).toEqual([]);
+    });
+
+    it("should match a word in an entry's division and names", () => {
+      expect(index.lookup('Guides', 'fundamentals')!.map(({ address }) => address)).toEqual([
+        '/docs/fundamentals/state',
+      ]);
+      expect(index.lookup('Errors', 'appid')).toHaveLength(1);
+    });
+
+    it("should not match a word only an entry's content holds", () => {
+      const withContent = new KnowledgeIndex([chunk('/docs/a', { content: 'A bucket.' })]);
+
+      expect(withContent.lookup('Guides', 'bucket')).toEqual([]);
     });
   });
 
   describe('read()', () => {
     const index = new KnowledgeIndex([
+      chunk('/docs/reference/changelog#024', { collection: 'Changelog', title: '0.2.4' }),
       chunk('/docs/techniques/schema', { title: 'Schema' }),
-      chunk('/docs/techniques/schema#declaring-one', { title: 'Schema › Declaring one' }),
       chunk('/docs/techniques/schema-translation', { title: 'Another page' }),
     ]);
 
@@ -49,105 +112,15 @@ describe('KnowledgeIndex UT', () => {
       expect(index.read('/docs/techniques/hooks')).toEqual({ children: [], chunk: undefined });
     });
 
-    it('should answer a page with its sections, and not a page sharing its prefix', () => {
-      const { children, chunk: page } = index.read('/docs/techniques/schema');
-
-      expect(page?.title).toBe('Schema');
-      expect(children.map(({ address }) => address)).toEqual(['/docs/techniques/schema#declaring-one']);
+    it('should answer the chunks under an address, and not a page sharing its prefix', () => {
+      expect(index.read('/docs/reference/changelog').children.map(({ address }) => address)).toEqual([
+        '/docs/reference/changelog#024',
+      ]);
+      expect(index.read('/docs/techniques/schema').children).toEqual([]);
     });
 
-    it('should answer a section alone', () => {
-      expect(index.read('/docs/techniques/schema#declaring-one').children).toEqual([]);
-    });
-  });
-
-  describe('search()', () => {
-    it('should answer nothing for a query without a word', () => {
-      expect(new KnowledgeIndex([chunk('/docs/reference/cli', { content: 'a' })]).search('? !', 5)).toEqual([]);
-    });
-
-    it('should rank a chunk titled with the words above one only mentioning them', () => {
-      const index = new KnowledgeIndex([
-        chunk('/docs/fundamentals/state', { content: 'The app lock is taken before apply.', title: 'State' }),
-        chunk('/docs/reference/cli#lock', { content: 'Takes it.', title: 'CLI › The app lock' }),
-      ]);
-
-      expect(index.search('app lock', 5).map(({ address }) => address)).toEqual([
-        '/docs/reference/cli#lock',
-        '/docs/fundamentals/state',
-      ]);
-    });
-
-    it('should rank the later of two chunks that score alike first', () => {
-      const index = new KnowledgeIndex([
-        chunk('run:1767225600000-0a1b2c3d', { content: 'AccessDenied' }),
-        chunk('run:1767225700000-1b2c3d4e', { content: 'AccessDenied' }),
-      ]);
-
-      expect(index.search('AccessDenied', 2).map(({ address }) => address)).toEqual([
-        'run:1767225700000-1b2c3d4e',
-        'run:1767225600000-0a1b2c3d',
-      ]);
-    });
-
-    it('should find a name by the words in it', () => {
-      const index = new KnowledgeIndex([
-        chunk('/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule', { names: ['AwsS3StorageServiceModule'] }),
-      ]);
-
-      expect(index.search('storage service', 5)).toHaveLength(1);
-    });
-
-    it('should rank the chunk a query names exactly above those mentioning the name', () => {
-      const index = new KnowledgeIndex([
-        chunk('/sdk/x/class/CorsSchema#maxAge', {
-          keywords: ['maxAge'],
-          names: ['maxAge', 'CorsSchema'],
-          title: 'CorsSchema › maxAge',
-        }),
-        chunk('/sdk/x/class/CorsSchema', {
-          content: 'Inputs: maxAge.',
-          keywords: ['CorsSchema'],
-          names: ['CorsSchema'],
-        }),
-      ]);
-
-      expect(index.search('CorsSchema', 1).map(({ address }) => address)).toEqual(['/sdk/x/class/CorsSchema']);
-      expect(index.search('AppError: CorsSchema refused!', 1).map(({ address }) => address)).toEqual([
-        '/sdk/x/class/CorsSchema',
-      ]);
-    });
-
-    it('should rank a member exactly by its name and the class the query names', () => {
-      const index = new KnowledgeIndex([
-        chunk('/sdk/x/class/CorsSchema', { keywords: ['CorsSchema'], names: ['CorsSchema', 'region'] }),
-        chunk('/sdk/x/class/OtherSchema#region', { keywords: ['region'], names: ['region', 'OtherSchema'] }),
-        chunk('/sdk/x/class/CorsSchema#region', { keywords: ['region'], names: ['region', 'CorsSchema'] }),
-      ]);
-
-      expect(index.search('CorsSchema region', 3).map(({ address }) => address)).toEqual([
-        '/sdk/x/class/CorsSchema#region',
-        '/sdk/x/class/CorsSchema',
-        '/sdk/x/class/OtherSchema#region',
-      ]);
-    });
-
-    it('should not take a plain word of a sentence as a name', () => {
-      const index = new KnowledgeIndex([
-        chunk('/sdk/x/class/BucketSchema#region', { keywords: ['region'] }),
-        chunk('/docs/reference/cli#lock', { content: 'The region stays locked while a run holds the lock.' }),
-      ]);
-
-      expect(index.search('the region stays locked', 1).map(({ address }) => address)).toEqual([
-        '/docs/reference/cli#lock',
-      ]);
-      expect(index.search('region', 1).map(({ address }) => address)).toEqual(['/sdk/x/class/BucketSchema#region']);
-    });
-
-    it('should find a word in another form', () => {
-      const index = new KnowledgeIndex([chunk('/docs/techniques/schema', { content: 'Octo can translate schemas.' })]);
-
-      expect(index.search('translations', 5)).toHaveLength(1);
+    it('should answer a chunk at its address', () => {
+      expect(index.read('/docs/reference/changelog#024').chunk?.title).toBe('0.2.4');
     });
   });
 });

@@ -133,11 +133,12 @@ describe('ProjectKnowledge UT', () => {
     it('should find the error a module printed, in a chunk of its own', async () => {
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
-      const [hit] = index.search('bucket already exists', 1);
+      const hits = index.lookup('Runs', 'BucketAlreadyExists')!;
 
-      expect(hit).toEqual({
+      expect(hits).toHaveLength(1);
+      expect(hits[0]).toMatchObject({
         address: `run:${COMMAND_ID}#receipts-module-error-1`,
-        source: 'run',
+        collection: 'Runs',
         summary: 'Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists',
         title: `apply ${COMMAND_ID} › receipts-module › Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists`,
       });
@@ -198,20 +199,25 @@ describe('ProjectKnowledge UT', () => {
       );
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
-      expect(index.search('will this lose data', 1)[0].address).toBe(`run:${validateId}#data-loss-1`);
+      expect(index.lookup('Runs', 'loss dynamodb-orders')!.map(({ address }) => address)).toEqual([
+        `run:${validateId}#data-loss-1`,
+      ]);
       expect(index.read(`run:${validateId}#change-1`).chunk!.content).toBe(
         'orders-module will replace dynamodb-orders: KeySchema is force-new on aws_dynamodb_table.\n' +
           '- delete+create aws_dynamodb_table.dynamodb-orders',
       );
     });
 
-    it("should find a node of a commit's graph by its module", async () => {
+    it("should find a commit's graph and its node by their module", async () => {
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
-      const [hit] = index.search('region-module', 1);
+      const hits = index.lookup('Graphs', 'region-module')!;
 
-      expect(hit.address).toBe(`graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop`);
-      expect(hit.summary).toBe('region built by region-module.');
+      expect(hits.map(({ address }) => address)).toEqual([
+        `graph:${COMMIT_ID}`,
+        `graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop`,
+      ]);
+      expect(hits[1].summary).toBe('region built by region-module.');
     });
   });
 });

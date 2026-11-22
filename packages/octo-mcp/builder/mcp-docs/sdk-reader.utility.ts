@@ -10,10 +10,9 @@ import {
 } from 'typedoc';
 import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
 import type { McpSourceFile } from '../mcp-source.type.js';
-import { MarkdownUtility } from './markdown.utility.js';
 
 /**
- * Reads the SDK reference the `/sdk` site renders from JSDoc, cut into its declarations and members.
+ * Reads the SDK reference the `/sdk` site renders from JSDoc, one chunk per declaration.
  */
 export class SdkReaderUtility {
   /**
@@ -34,9 +33,10 @@ export class SdkReaderUtility {
   static readonly HEADING_TAGS = { ...this.FACT_TAGS, '@throws': 'Throws' };
 
   /**
-   * One chunk per documented declaration, and one per documented member, or per input of a schema, each at the
-   * address the `/sdk` site serves it at: the declaration's permalink, and a member under it by its name, the anchor
-   * the site gives it.
+   * One chunk per declaration the `/sdk` site serves, at its permalink, with its members inside it, in the collection
+   * its `@group` area names and the division the rest of the group names, in address order. A re-export is its
+   * declaration's, so it has none of its own. It refuses a declaration without an address or a `@group`, and a module
+   * without a description.
    */
   static async read(sdk: McpSourceFile['sdk']): Promise<KnowledgeChunk[]> {
     // Revive the project the site's TypeDoc run wrote, keeping each declaration's permalink by its entry point and
@@ -59,15 +59,17 @@ export class SdkReaderUtility {
 
     const chunks: KnowledgeChunk[] = [];
     for (const entry of project.children ?? []) {
-      for (const declaration of entry.children ?? []) {
+      for (const declaration of (entry.children ?? []).filter(({ kind }) => kind !== ReflectionKind.Reference)) {
         const address = permalinks.get(`${entry.name}/${declaration.name}`);
         if (!address) {
           throw new Error(`"${declaration.name}" has no address on the /sdk site!`);
         }
-        const slug = address.replace(/^\/sdk\//, '').split(/[/#]/)[0];
-        const groupTag = declaration.comment?.getTag('@group');
-        const group = groupTag ? this.renderParts(groupTag.content) : undefined;
         const comment = this.commentOf(declaration);
+        const groupTag = comment?.getTag('@group');
+        if (!groupTag) {
+          throw new Error(`"${declaration.name}" has no @group!`);
+        }
+        const [collection, ...division] = this.renderParts(groupTag.content).split('/');
         const isSchema = declaration.kind === ReflectionKind.Class && declaration.name.endsWith('Schema');
         const members = (declaration.children ?? []).filter((member) => !member.inheritedFrom);
 
@@ -89,66 +91,29 @@ export class SdkReaderUtility {
           return this.renderMember(member).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
         });
 
-        const description = this.renderComment(comment);
         const content = [
           `\`\`\`ts\n${header.join('\n')}\n\`\`\``,
-          description,
+          this.renderComment(comment),
           memberLines.length > 0 ? `${isSchema ? 'Inputs' : 'Members'}:\n\n${memberLines.join('\n')}` : '',
         ]
           .filter(Boolean)
           .join('\n\n');
-        const title = [group ?? slug, declaration.name].join(' › ');
+        const summary = this.summarize(comment);
+        if (collection === 'Modules' && declaration.name.endsWith('Module') && !summary) {
+          throw new Error(`Module "${declaration.name}" has no description!`);
+        }
         chunks.push({
           address,
+          collection,
           content,
-          keywords: [declaration.name],
-          names: [
-            ...new Set([
-              declaration.name,
-              ...members.map(({ name }) => name),
-              ...this.collectTypeNames(header),
-              ...MarkdownUtility.collectNames(description),
-            ]),
-          ],
-          source: group?.startsWith('Modules/') ? 'module' : 'sdk',
-          summary: this.summarize(comment),
-          title,
+          ...(division.length > 0 ? { division: division.join('/') } : {}),
+          names: [...new Set([declaration.name, ...members.map(({ name }) => name)])],
+          summary,
+          title: declaration.name,
         });
-
-        // Give each documented member, and every input of a schema, a chunk of its own; an override is its base's.
-        for (const member of members) {
-          const memberDescription = this.renderComment(this.commentOf(member));
-          if ((!memberDescription && !isSchema) || member.overwrites) {
-            continue;
-          }
-          const lines = this.renderMember(member);
-          chunks.push({
-            address: `${address}#${member.name}`,
-            content: [`\`\`\`ts\n${lines.join('\n')}\n\`\`\``, memberDescription].filter(Boolean).join('\n\n'),
-            keywords: [member.name],
-            names: [
-              ...new Set([
-                member.name,
-                declaration.name,
-                ...this.collectTypeNames(lines),
-                ...MarkdownUtility.collectNames(memberDescription),
-              ]),
-            ],
-            source: 'sdk',
-            summary: this.summarize(this.commentOf(member)) || lines[0],
-            title: `${title} › ${member.name}`,
-          });
-        }
       }
     }
-    return chunks;
-  }
-
-  /**
-   * Every type name a line of TypeScript names.
-   */
-  private static collectTypeNames(lines: string[]): string[] {
-    return lines.flatMap((line) => line.match(/\b[A-Z][A-Za-z0-9]{2,}\b/g) ?? []);
+    return chunks.sort((a, b) => a.collection.localeCompare(b.collection) || a.address.localeCompare(b.address));
   }
 
   /**

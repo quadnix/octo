@@ -10,10 +10,10 @@ describe('OctoMcpServer UT', () => {
     const knowledge = new KnowledgeIndex([
       {
         address: '/docs/reference/cli',
+        collection: 'Guides',
         content: 'Every command Octo has, and every flag.',
-        keywords: [],
+        division: 'Reference',
         names: [],
-        source: 'page',
         summary: 'Every command Octo has, and every flag.',
         title: 'CLI',
       },
@@ -59,13 +59,12 @@ describe('OctoMcpServer UT', () => {
     });
 
     it('should answer a tool call with structured content its schema accepts', async () => {
-      const result = await client.callTool({ arguments: { query: 'every flag' }, name: 'search' });
+      const result = await client.callTool({ arguments: { collection: 'Guides', words: 'cli' }, name: 'search' });
 
       expect(result.structuredContent).toEqual({
-        hits: [
+        entries: [
           {
             address: '/docs/reference/cli',
-            source: 'page',
             summary: 'Every command Octo has, and every flag.',
             title: 'CLI',
           },

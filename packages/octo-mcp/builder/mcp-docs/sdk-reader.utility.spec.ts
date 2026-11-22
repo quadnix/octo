@@ -37,6 +37,7 @@ const ERRORS_SOURCE = `
 /**
  * Thrown when a bucket cannot be made.
  *
+ * @group Errors
  * @throws When the name is taken.
  */
 export class BucketError extends Error {}
@@ -78,56 +79,61 @@ describe('SdkReaderUtility UT', () => {
     );
 
   describe('read()', () => {
+    const served = ['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError'];
+
     it('should refuse a declaration the site serves no page for', async () => {
       const sdk = { permalinks: permalinksOf(['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema']), project };
 
       await expect(SdkReaderUtility.read(sdk)).rejects.toThrow('"BucketError" has no address on the /sdk site!');
     });
 
-    it('should chunk each declaration at its permalink, and each member under it by name', async () => {
-      const sdk = {
-        permalinks: permalinksOf(['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError']),
-        project,
-      };
+    it('should refuse a declaration without a @group', async () => {
+      const ungrouped = JSON.parse(JSON.stringify(project)) as JSONOutput.ProjectReflection;
+      const error = ungrouped
+        .children!.flatMap((entry) => entry.children ?? [])
+        .find(({ name }) => name === 'BucketError')!;
+      error.comment!.blockTags = error.comment!.blockTags!.filter(({ tag }) => tag !== '@group');
 
-      const chunks = await SdkReaderUtility.read(sdk);
+      await expect(SdkReaderUtility.read({ permalinks: permalinksOf(served), project: ungrouped })).rejects.toThrow(
+        '"BucketError" has no @group!',
+      );
+    });
 
-      expect(chunks.map(({ address, source }) => [address, source])).toEqual([
-        ['/sdk/x/class/BucketError', 'sdk'],
-        ['/sdk/x/class/AwsBucketServiceModule', 'module'],
-        ['/sdk/x/class/AwsBucketServiceModule#build', 'sdk'],
-        ['/sdk/x/class/AwsBucketServiceModuleSchema', 'module'],
-        ['/sdk/x/class/AwsBucketServiceModuleSchema#bucketName', 'sdk'],
-        ['/sdk/x/class/AwsBucketServiceModuleSchema#versioned', 'sdk'],
+    it('should refuse a module without a description', async () => {
+      const undescribed = JSON.parse(JSON.stringify(project)) as JSONOutput.ProjectReflection;
+      const module = undescribed
+        .children!.flatMap((entry) => entry.children ?? [])
+        .find(({ name }) => name === 'AwsBucketServiceModule')!;
+      module.comment!.summary = [];
+
+      await expect(SdkReaderUtility.read({ permalinks: permalinksOf(served), project: undescribed })).rejects.toThrow(
+        'Module "AwsBucketServiceModule" has no description!',
+      );
+    });
+
+    it('should chunk each declaration once at its permalink, in its collection and division, by address', async () => {
+      const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
+
+      expect(chunks.map(({ address, collection, division }) => [address, collection, division])).toEqual([
+        ['/sdk/x/class/BucketError', 'Errors', undefined],
+        ['/sdk/x/class/AwsBucketServiceModule', 'Modules', 'Service/AwsBucketService'],
+        ['/sdk/x/class/AwsBucketServiceModuleSchema', 'Modules', 'Service/AwsBucketService'],
       ]);
+      expect(chunks[2].names).toEqual(['AwsBucketServiceModuleSchema', 'bucketName', 'versioned']);
     });
 
     it("should state a module's facts and an error's failures under their headings", async () => {
-      const sdk = {
-        permalinks: permalinksOf(['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError']),
-        project,
-      };
+      const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
 
-      const chunks = await SdkReaderUtility.read(sdk);
-
-      expect(chunks[1]).toMatchObject({
-        summary: 'Gives an app a bucket.',
-        title: 'Modules/Service/AwsBucketService › AwsBucketServiceModule',
-      });
+      expect(chunks[1]).toMatchObject({ summary: 'Gives an app a bucket.', title: 'AwsBucketServiceModule' });
       expect(chunks[1].content).toContain('**Cost:** Billed per stored GB.');
       expect(chunks[0].content).toContain('**Throws:** When the name is taken.');
     });
 
     it("should list a schema's inputs with their defaults", async () => {
-      const sdk = {
-        permalinks: permalinksOf(['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError']),
-        project,
-      };
+      const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
 
-      const chunks = await SdkReaderUtility.read(sdk);
-
-      expect(chunks[3].content).toContain("- `bucketName?: string = 'files'` — The bucket's name.");
-      expect(chunks[4].content).toContain("bucketName?: string = 'files'");
+      expect(chunks[2].content).toContain("- `bucketName?: string = 'files'` — The bucket's name.");
     });
   });
 });

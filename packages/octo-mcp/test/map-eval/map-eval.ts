@@ -36,11 +36,10 @@ export class MapEval {
   documentOf(address: string): string {
     const page = address.replace(/^https?:\/\/[^/]+/, '').split('#')[0];
     const { chunk } = this.knowledge.read(page);
-    const group = chunk?.title.split(' › ')[0];
-    if (!group?.startsWith('Modules/')) {
+    if (chunk?.collection !== 'Modules' || !chunk.division) {
       return page;
     }
-    const family = group.split('/').pop()!;
+    const family = chunk.division.split('/').pop()!;
     return page.replace(/\/[^/]+$/, `/${family}Module`);
   }
 
@@ -55,15 +54,19 @@ export class MapEval {
       Object.assign(picks, await this.ask(batch));
     }
 
-    // Answer each search as `search` would, with its first three hits.
+    // Answer each search as `search` would, with its first three entries.
     return Object.fromEntries(
       Object.entries(picks).map(([id, entries]) => [
         id,
-        entries.flatMap((entry) =>
-          entry.startsWith('search:')
-            ? this.knowledge.search(entry.slice('search:'.length).trim(), 3).map(({ address }) => address)
-            : [entry],
-        ),
+        entries.flatMap((entry) => {
+          if (!entry.startsWith('search:')) {
+            return [entry];
+          }
+          const [collection, ...words] = entry.slice('search:'.length).split(':');
+          return (this.knowledge.lookup(collection.trim(), words.join(':').trim()) ?? [])
+            .slice(0, 3)
+            .map(({ address }) => address);
+        }),
       ]),
     );
   }
@@ -100,11 +103,11 @@ export class MapEval {
       ? [
           'Below is a map of what you can read. For each request, pick what you would read first to answer it: at',
           'most 3 entries, the fewest that suffice. An entry is an address from the map, "map" when the map itself',
-          'answers it, or "search: <text>" to find an exact class, input, flag or error message the request names.',
+          'answers it, or "search: <collection>: <words>" to find the entries of a collection holding exact words.',
         ]
       : [
           'You can only search. For each request, write what you would search for first to answer it: at most 3',
-          'entries, the fewest that suffice, each "search: <text>", or "run:last" for the newest command.',
+          'entries, the fewest that suffice, each "search: <collection>: <words>", or "run:last" for the newest command.',
         ];
     const prompt = [
       'You are an AI agent helping a user with octo, an infrastructure-as-code tool.',
