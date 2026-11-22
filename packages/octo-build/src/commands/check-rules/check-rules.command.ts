@@ -3,7 +3,8 @@ import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
 /**
  * Checks the rules file against the graph as `generate` would compose it, writing nothing, and prints
- * what each rule found as JSON on stdout. A broken rule does not fail it; a rule that cannot load does.
+ * what each rule found as JSON on stdout. A broken rule does not fail it; a rule that cannot load or be
+ * evaluated, such as one reading a misspelled nested field, does.
  */
 export const checkRulesCommand = {
   command: 'check-rules',

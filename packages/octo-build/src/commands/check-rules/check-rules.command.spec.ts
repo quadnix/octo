@@ -81,6 +81,22 @@ describe('checkRulesCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
+  it('should report the error and exit non-zero when a rule cannot be evaluated', async () => {
+    mockedCheckRules.mockRejectedValue(
+      new Error('Rule "cache-engine-7" assert cannot be evaluated on "@octo/cache=cache-1"!'),
+    );
+
+    await checkRulesCommand.handler();
+
+    expect(consoleLogSpy).not.toHaveBeenCalled();
+    expect(mockedReportError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Rule "cache-engine-7" assert cannot be evaluated on "@octo/cache=cache-1"!',
+      }),
+    );
+    expect(processExitSpy).toHaveBeenCalledWith(1);
+  });
+
   it('should print what each rule found as JSON, requiring the rules file', async () => {
     await checkRulesCommand.handler();
 

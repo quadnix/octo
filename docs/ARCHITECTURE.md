@@ -104,7 +104,7 @@ definition and the recorded state, and does one step:
 
 | Command         | Does                                                                                     | Touches the cloud |
 |-----------------|------------------------------------------------------------------------------------------|-------------------|
-| `octo generate` | diffs the resource graph and writes one Terragrunt folder per module                     | no                |
+| `octo generate` | checks the rules, diffs the resource graph and writes one Terragrunt folder per module   | no                |
 | `octo validate` | plans every folder and reads the plan against octo's own diff, as a report               | reads             |
 | `octo lock`     | takes the app's lock and prints its id; the lock is the **run**                          | no                |
 | `octo apply`    | refuses any planned destroy unless approved, then applies the folders through Terragrunt | yes               |
@@ -116,6 +116,17 @@ definition and the recorded state, and does one step:
 runs `octo run-action --resourceId=…`, and a `data "external"` that runs `octo get-response`.
 Terraform therefore launches further octo processes mid-apply; each finds the modules through the
 definition file and the prior state through the state provider it names.
+
+### Rules
+
+A rule is an assertion the user holds of the graph, with its reason, in a YAML file beside
+`octo.yaml` (`rules.yaml`, or the file its `rules` key names). Its `select` and `assert` are CEL
+(`@marcbachmann/cel-js`). `RuleService` (`packages/octo/src/services/rule/`) type checks every rule
+when it loads, against a vocabulary built from the registered node classes, so an unknown kind,
+field or relationship fails before anything runs. It evaluates over the graph as octo loaded it,
+extended states and stores included, never over state JSON. `generate` refuses a violation no
+exception covers before it writes anything; `octo check-rules` reports the same results and writes
+nothing. Nothing about rules is saved in state.
 
 ---
 
