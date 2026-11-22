@@ -282,25 +282,8 @@ exist.
 rules: policies/rules.yaml
 ```
 
-Each rule names what it is about with a `select`, says what must hold for each of them with an
-`assert`, both written in [CEL](https://cel.dev), and gives its `reason`. `exceptions` name things
-`select` returned that the rule lets through, each with its own `reason`: a module by its ID, a node
-by its context.
-
-```yaml
-rules:
-  - name: module-ids-end-in-module
-    reason: A module is told apart from the nodes it builds by its ID.
-    select: modules
-    assert: "self.moduleId.endsWith('-module')"
-    exceptions:
-      - node: legacy-api
-        reason: Renaming it replaces the API; it moves in Q3.
-```
-
-`octo generate` refuses a graph a rule does not hold for, before writing anything, and `octo
-check-rules` reports what each rule found. The file is checked against its own schema, which an
-editor can read the same way:
+[Writing Rules](/docs/using-octo/writing-rules) covers what a rules file holds. The file is checked
+against its own schema, which an editor can read the same way:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/quadnix/octo/refs/heads/main/packages/octo-build/src/resources/rules-v1.schema.json

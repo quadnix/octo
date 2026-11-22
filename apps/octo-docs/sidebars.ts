@@ -125,6 +125,11 @@ const sidebars: SidebarsConfig = {
           type: 'doc',
         },
         {
+          id: 'using-octo/writing-rules',
+          label: 'Writing Rules',
+          type: 'doc',
+        },
+        {
           id: 'using-octo/tagging-resources',
           label: 'Tagging Resources',
           type: 'doc',
