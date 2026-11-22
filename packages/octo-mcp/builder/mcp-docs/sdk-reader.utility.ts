@@ -9,9 +9,9 @@ import type { McpSourceFile } from '../mcp-source.type.js';
 export class SdkReaderUtility {
   /**
    * One chunk per declaration the `/sdk` site serves, at its permalink, with its members inside it, in the collection
-   * its `@group` area names and the division the rest of the group names, by collection, division and address. A re-export is its
-   * declaration's, so it has none of its own. It refuses a declaration without an address or a `@group`, and a module
-   * without a description.
+   * its `@group` area names and the division the rest of the group names, by collection, division and address. A
+   * re-export is its declaration's, so it has none of its own. It refuses a declaration without an address, a
+   * `@group` or a summary.
    */
   static async read(sdk: McpSourceFile['sdk']): Promise<KnowledgeChunk[]> {
     // Revive the project the site's TypeDoc run wrote, keeping each declaration's permalink by its entry point and
@@ -32,7 +32,7 @@ export class SdkReaderUtility {
       registry: new FileRegistry(),
     });
 
-    // Chunk each declaration at its permalink, refusing a module without a description.
+    // Chunk each declaration at its permalink, refusing one without a summary.
     const chunks: KnowledgeChunk[] = [];
     for (const entry of project.children ?? []) {
       for (const declaration of DeclarationReaderUtility.declarationsOf(entry)) {
@@ -41,8 +41,8 @@ export class SdkReaderUtility {
           throw new Error(`"${declaration.name}" has no address on the /sdk site!`);
         }
         const chunk = DeclarationReaderUtility.chunk(declaration, address);
-        if (chunk.collection === 'Modules' && declaration.name.endsWith('Module') && !chunk.summary) {
-          throw new Error(`Module "${declaration.name}" has no description!`);
+        if (!chunk.summary) {
+          throw new Error(`"${declaration.name}" has no summary in its JSDoc!`);
         }
         chunks.push(chunk);
       }

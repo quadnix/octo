@@ -10,8 +10,8 @@ import { PageReaderUtility } from './page-reader.utility.js';
 export class ChangelogReaderUtility {
   /**
    * One chunk in `collection` per `##` section of the changelog page, in the page's order, each at the anchor the
-   * site built for its heading. `html` is the page as the site built it. It refuses a page whose built headings are
-   * not its own.
+   * site built for its heading and summarized by its opening paragraph. `html` is the page as the site built it. It
+   * refuses a page whose built headings are not its own, and a version opening with no paragraph.
    */
   static read(
     siteDirectory: string,
@@ -39,15 +39,26 @@ export class ChangelogReaderUtility {
     if (builtHeadings.map(({ text }) => text).join('\n') !== sections.map(({ heading }) => heading).join('\n')) {
       throw new Error(`The site built other headings for "${page.source}" than it holds!`);
     }
+    // Summarize each version by its opening paragraph, refusing one that opens with a heading.
     const address = page.permalink.replace(/\/$/, '');
-    return sections.map(({ heading, lines }, i) => ({
-      address: `${address}#${builtHeadings[i].id}`,
-      collection,
-      content: lines.join('\n').trim(),
-      names: [],
-      summary: '',
-      title: heading,
-    }));
+    return sections.map(({ heading, lines }, i) => {
+      const [summary = ''] = lines
+        .slice(1)
+        .join('\n')
+        .trim()
+        .split(/\n\s*\n/);
+      if (summary === '' || summary.startsWith('#')) {
+        throw new Error(`Version "${heading}" of "${page.source}" opens with no sentence on its release!`);
+      }
+      return {
+        address: `${address}#${builtHeadings[i].id}`,
+        collection,
+        content: lines.join('\n').trim(),
+        names: [],
+        summary: summary.replace(/\s+/g, ' '),
+        title: heading,
+      };
+    });
   }
 
   /**

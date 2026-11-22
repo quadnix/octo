@@ -106,15 +106,15 @@ describe('SdkReaderUtility UT', () => {
       );
     });
 
-    it('should refuse a module without a description', async () => {
-      const undescribed = JSON.parse(JSON.stringify(project)) as JSONOutput.ProjectReflection;
-      const module = undescribed
+    it('should refuse a declaration without a summary', async () => {
+      const unsummarized = JSON.parse(JSON.stringify(project)) as JSONOutput.ProjectReflection;
+      const error = unsummarized
         .children!.flatMap((entry) => entry.children ?? [])
-        .find(({ name }) => name === 'AwsBucketServiceModule')!;
-      module.comment!.summary = [];
+        .find(({ name }) => name === 'BucketError')!;
+      error.comment!.summary = [];
 
-      await expect(SdkReaderUtility.read({ permalinks: permalinksOf(served), project: undescribed })).rejects.toThrow(
-        'Module "AwsBucketServiceModule" has no description!',
+      await expect(SdkReaderUtility.read({ permalinks: permalinksOf(served), project: unsummarized })).rejects.toThrow(
+        '"BucketError" has no summary in its JSDoc!',
       );
     });
 
