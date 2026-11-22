@@ -3,6 +3,9 @@ import { AwsRegionUtility } from '../../../../../utilities/aws-region/aws-region
 import { AwsSingleAzRegionSchema } from './aws-single-az-region.schema.js';
 
 /**
+ * The availability zones `AwsSingleAzRegionModule` takes as its `regionId`, one per AWS region and zone, such as
+ * `aws-us-east-1a`.
+ *
  * @group Modules/Region/AwsSingleAzRegion
  */
 export enum AwsSingleAzRegionId {

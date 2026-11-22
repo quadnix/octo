@@ -3,6 +3,9 @@ import { AwsRegionUtility } from '../../../../../utilities/aws-region/aws-region
 import { AwsMultiAzRegionSchema } from './aws-multi-az-region.schema.js';
 
 /**
+ * The availability zones `AwsMultiAzRegionModule` takes in its `regionIds`, one per AWS region and zone, such as
+ * `aws-us-east-1a`.
+ *
  * @group Modules/Region/AwsMultiAzRegion
  */
 export enum AwsMultiAzRegionId {

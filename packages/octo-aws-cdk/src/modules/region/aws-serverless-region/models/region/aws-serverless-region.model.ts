@@ -2,6 +2,8 @@ import { Model, Region } from '@quadnix/octo';
 import { AwsServerlessRegionSchema } from './aws-serverless-region.schema.js';
 
 /**
+ * The AWS regions `AwsServerlessRegionModule` takes as its `regionId`, one per region, such as `aws-us-east-1`.
+ *
  * @group Modules/Region/AwsServerlessRegion
  */
 export enum AwsServerlessRegionId {
