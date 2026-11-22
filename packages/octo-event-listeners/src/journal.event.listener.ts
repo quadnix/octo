@@ -158,6 +158,11 @@ export type TerraformLogFile = JournalHeader & {
 const COMMAND_ID_VARIABLE_NAME = 'OCTO_JOURNAL_COMMAND_ID';
 
 /**
+ * What the name of every journal file ends in.
+ */
+const JOURNAL_FILE_EXTENSION = '.json';
+
+/**
  * The terraform log file a command is writing.
  */
 interface OpenTerraformLog {
@@ -274,6 +279,37 @@ export class JournalEventListener {
    */
   constructor() {
     process.env[COMMAND_ID_VARIABLE_NAME] = this.commandId;
+  }
+
+  /**
+   * The name of a command's journal, `journal.<commandId>.<command>.json`, or of its terraform log,
+   * `journal.<commandId>.<command>.terraform.json`.
+   */
+  static fileNameOf(header: Pick<JournalHeader, 'command' | 'commandId'>, file: 'journal' | 'terraform log'): string {
+    return JournalEventListener.composeFileName(header, file === 'journal' ? 'json' : 'terraform.json');
+  }
+
+  /**
+   * The command whose journal the file named `fileName` is, or `undefined` for any other file: a
+   * terraform log, a state file copy, a file the journal did not write.
+   */
+  static readJournalFileName(fileName: string): Pick<JournalHeader, 'command' | 'commandId'> | undefined {
+    if (!fileName.startsWith(JOURNAL_STATE_FILE_NAME_PREFIX) || !fileName.endsWith(JOURNAL_FILE_EXTENSION)) {
+      return undefined;
+    }
+
+    const parts = fileName.slice(JOURNAL_STATE_FILE_NAME_PREFIX.length, -JOURNAL_FILE_EXTENSION.length).split('.');
+    return parts.length === 2 ? { command: parts[1], commandId: parts[0] } : undefined;
+  }
+
+  /**
+   * The name of one journal file of a command, ending in `rest`.
+   */
+  private static composeFileName(
+    { command, commandId }: Pick<JournalHeader, 'command' | 'commandId'>,
+    rest: string,
+  ): string {
+    return `${JOURNAL_STATE_FILE_NAME_PREFIX}${commandId}.${command}.${rest}`;
   }
 
   /**
@@ -434,7 +470,7 @@ export class JournalEventListener {
    * The name of one of this command's journal files.
    */
   private fileName(rest: string): string {
-    return `${JOURNAL_STATE_FILE_NAME_PREFIX}${this.commandId}.${this.command}.${rest}`;
+    return JournalEventListener.composeFileName({ command: this.command!, commandId: this.commandId }, rest);
   }
 
   /**

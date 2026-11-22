@@ -71,6 +71,39 @@ describe('JournalEventListener UT', () => {
     jest.restoreAllMocks();
   });
 
+  describe('fileNameOf()', () => {
+    it('should name the journal and the terraform log of a command', () => {
+      const header = { command: 'validate', commandId: '1767225600000-0a1b2c3d' };
+
+      expect(JournalEventListener.fileNameOf(header, 'journal')).toBe('journal.1767225600000-0a1b2c3d.validate.json');
+      expect(JournalEventListener.fileNameOf(header, 'terraform log')).toBe(
+        'journal.1767225600000-0a1b2c3d.validate.terraform.json',
+      );
+    });
+  });
+
+  describe('readJournalFileName()', () => {
+    it('should read no command from a terraform log, a state file copy, or another file', () => {
+      expect(
+        JournalEventListener.readJournalFileName('journal.1767225600000-0a1b2c3d.apply.terraform.json'),
+      ).toBeUndefined();
+      expect(
+        JournalEventListener.readJournalFileName('journal.1767225600000-0a1b2c3d.apply.fa8ee6af7e593e63.json'),
+      ).toBeUndefined();
+      expect(JournalEventListener.readJournalFileName('models.json')).toBeUndefined();
+    });
+
+    it('should read the command of the journal a command writes', async () => {
+      await runCommand('validate');
+      const [fileName] = await stateProvider.listStates('journal.');
+
+      expect(JournalEventListener.readJournalFileName(fileName)).toEqual({
+        command: 'validate',
+        commandId: (await readJson(fileName)).commandId,
+      });
+    });
+  });
+
   describe('onEvent()', () => {
     it('should not fail the command when the journal cannot be written', async () => {
       jest.spyOn(stateProvider, 'saveStates').mockRejectedValue(new Error('refused'));
