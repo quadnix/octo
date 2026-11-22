@@ -424,6 +424,49 @@ describe('LocalStateProvider UT', () => {
     });
   });
 
+  describe('listArchives()', () => {
+    let localStateProvider: LocalStateProvider;
+    let stateDirectoryPath: string;
+
+    beforeEach(async () => {
+      stateDirectoryPath = await mkdtemp(join(tmpdir(), 'octo-local-state-'));
+      localStateProvider = new LocalStateProvider(stateDirectoryPath);
+    });
+
+    afterEach(async () => {
+      await rm(stateDirectoryPath, { force: true, recursive: true });
+    });
+
+    it('should list nothing when nothing is sealed yet', async () => {
+      await expect(localStateProvider.listArchives()).resolves.toEqual([]);
+    });
+
+    it('should list every archive newest first by its time, leaving out a folder named with no time', async () => {
+      await localStateProvider.archiveState('2000000000000-a');
+      await localStateProvider.archiveState('10000000000000-b');
+      await localStateProvider.archiveState('3000000000000-c');
+      await mkdir(join(stateDirectoryPath, 'archives', '066c2e88-d592-4f32-97ad-eb30c77f88af'));
+
+      await expect(localStateProvider.listArchives()).resolves.toEqual([
+        {
+          commitId: '10000000000000-b',
+          directoryPath: join(stateDirectoryPath, 'archives', '10000000000000-b'),
+          takenAt: 10000000000000,
+        },
+        {
+          commitId: '3000000000000-c',
+          directoryPath: join(stateDirectoryPath, 'archives', '3000000000000-c'),
+          takenAt: 3000000000000,
+        },
+        {
+          commitId: '2000000000000-a',
+          directoryPath: join(stateDirectoryPath, 'archives', '2000000000000-a'),
+          takenAt: 2000000000000,
+        },
+      ]);
+    });
+  });
+
   describe('listStates()', () => {
     // Its own directory: this is the one method that reads whatever else the directory holds.
     let localStateProvider: LocalStateProvider;

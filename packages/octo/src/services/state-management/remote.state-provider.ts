@@ -80,6 +80,11 @@ interface RemoteStateLockFile {
  * @see Techniques for [State Providers](/docs/techniques/state-providers).
  */
 export class RemoteStateProvider implements IStateProvider {
+  /**
+   * The backend state is kept in when the constructor's `environment` names none.
+   */
+  static readonly DEFAULT_ENVIRONMENT: Environment = 'production';
+
   private readonly appId: string;
 
   private readonly client: StateManagementServiceClient;
@@ -96,9 +101,10 @@ export class RemoteStateProvider implements IStateProvider {
 
   /**
    * @param options `organizationId` and `appId` name the app whose state this is, and `sessionId`
-   * is the session the run acts as. `environment` is the backend the state is kept in, production
-   * unless named. `localStateDirectoryPath` is the directory state files are written into.
-   * `lockContext` is what a blocked run is shown about the holder.
+   * is the session the run acts as. `environment` is the backend the state is kept in,
+   * {@link RemoteStateProvider.DEFAULT_ENVIRONMENT} unless named. `localStateDirectoryPath` is the
+   * directory state files are written into. `lockContext` is what a blocked run is shown about the
+   * holder.
    */
   constructor(options: {
     appId: string;
@@ -111,7 +117,7 @@ export class RemoteStateProvider implements IStateProvider {
     this.appId = options.appId;
     this.client = createClient({
       axios: axios.create({ validateStatus: () => true }),
-      env: options.environment ?? 'production',
+      env: options.environment ?? RemoteStateProvider.DEFAULT_ENVIRONMENT,
     });
     this.localStateDirectoryPath = resolve(options.localStateDirectoryPath);
     this.localStateProvider = new LocalStateProvider(options.localStateDirectoryPath);

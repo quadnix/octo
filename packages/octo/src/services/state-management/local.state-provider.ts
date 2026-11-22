@@ -107,8 +107,8 @@ export class LocalStateProvider implements IStateProvider {
   }
 
   /**
-   * Reads state files from the newest archive, found by the time at the start of its commit id. Only
-   * one lock is held at a time, so the last lock taken is the last run sealed.
+   * Reads state files from the newest archive {@link LocalStateProvider.listArchives} lists. Only one
+   * lock is held at a time, so the last lock taken is the last run sealed.
    */
   async getSealedStates(stateFileNames: string[]): Promise<(Buffer | undefined)[]> {
     const [newestArchive] = await this.listArchives();
@@ -116,7 +116,7 @@ export class LocalStateProvider implements IStateProvider {
       return stateFileNames.map(() => undefined);
     }
 
-    return this.readStates(stateFileNames.map((n) => join(ARCHIVE_DIRECTORY_NAME, newestArchive.name, n)));
+    return this.readStates(stateFileNames.map((n) => join(ARCHIVE_DIRECTORY_NAME, newestArchive.commitId, n)));
   }
 
   /**
@@ -159,6 +159,33 @@ export class LocalStateProvider implements IStateProvider {
     }
 
     return true;
+  }
+
+  /**
+   * Every archive in `archives/`, newest first, by the time at the start of its commit id: each with
+   * its commit id, its directory, and that time in Unix milliseconds. A folder whose name starts with
+   * no time is no archive, and is left out.
+   */
+  async listArchives(): Promise<{ commitId: string; directoryPath: string; takenAt: number }[]> {
+    const archivesDirectoryPath = join(this.localStateDirectoryPath, ARCHIVE_DIRECTORY_NAME);
+    let names: string[];
+    try {
+      names = await readdir(archivesDirectoryPath);
+    } catch (error) {
+      if (error.code === 'ENOENT') {
+        return [];
+      }
+      throw error;
+    }
+
+    return names
+      .map((name) => ({
+        commitId: name,
+        directoryPath: join(archivesDirectoryPath, name),
+        takenAt: Number(ARCHIVE_NAME_PATTERN.exec(name)?.[1]),
+      }))
+      .filter(({ takenAt }) => Number.isSafeInteger(takenAt))
+      .sort((a, b) => b.takenAt - a.takenAt);
   }
 
   /**
@@ -314,26 +341,6 @@ export class LocalStateProvider implements IStateProvider {
     }
 
     return `${Math.floor(hours / 24)}d ${hours % 24}h`;
-  }
-
-  /**
-   * Every archive, newest first, by the time at the start of its commit id.
-   */
-  private async listArchives(): Promise<{ name: string; takenAt: number }[]> {
-    let names: string[];
-    try {
-      names = await readdir(join(this.localStateDirectoryPath, ARCHIVE_DIRECTORY_NAME));
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        return [];
-      }
-      throw error;
-    }
-
-    return names
-      .map((name) => ({ name, takenAt: Number(ARCHIVE_NAME_PATTERN.exec(name)?.[1]) }))
-      .filter(({ takenAt }) => Number.isSafeInteger(takenAt))
-      .sort((a, b) => b.takenAt - a.takenAt);
   }
 
   /**
