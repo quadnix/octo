@@ -87,7 +87,7 @@ class ImportedAccountModule extends AModule<ImportedAccountModuleSchema, Account
 
 const vpcOnly = {
   assert: "self.resourceId.startsWith('vpc')",
-  exceptions: [{ node: 'sg-module', reason: 'The security group moves in Q3.' }],
+  exceptions: [{ node: '@octo/tf-sg=sg-1', reason: 'The security group moves in Q3.' }],
   name: 'vpc-only',
   reason: 'Only networks for now.',
   select: 'resources',
@@ -227,7 +227,7 @@ describe('Main UT', () => {
           staleExceptions: [],
           violations: [
             { moduleId: 'region-module', node: '@octo/external-igw=igw-1' },
-            { exception: 'sg-module', moduleId: 'sg-module', node: '@octo/tf-sg=sg-1' },
+            { exception: '@octo/tf-sg=sg-1', moduleId: 'sg-module', node: '@octo/tf-sg=sg-1' },
           ],
         },
       ]);

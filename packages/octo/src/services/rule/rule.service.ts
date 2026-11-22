@@ -23,7 +23,7 @@ export type RuleStage = (typeof RULE_STAGES)[number];
 
 /**
  * One rule: an assertion about the infrastructure, with its reason. Each thing the CEL expression
- * `select` returns must satisfy the CEL expression `assert`, unless an exception names it.
+ * `select` returns must satisfy the CEL expression `assert`, unless an exception names it among them.
  *
  * @internal
  */
@@ -34,7 +34,8 @@ export type RuleDefinition = {
   assert: string;
 
   /**
-   * The things the rule does not hold for yet, each by its module id or node context, with its reason.
+   * The things `select` returned that the rule does not hold for yet, each with its reason: a module by
+   * its id, a node by its context.
    */
   exceptions?: { node: string; reason: string }[];
 
@@ -246,7 +247,7 @@ export class RuleService {
         );
       }
 
-      // Judge each selected thing, letting through the ones an exception names.
+      // Judge each selected thing, letting through the ones an exception names as select returned them.
       const violations: RuleResult['violations'] = [];
       for (const value of selected) {
         const subject = graph.getSubject(value)!;
@@ -270,7 +271,7 @@ export class RuleService {
           continue;
         }
 
-        const exception = exceptions.find((e) => e.node === subject.node || e.node === subject.moduleId);
+        const exception = exceptions.find((e) => e.node === subject.node);
         violations.push({
           ...(exception === undefined ? {} : { exception: exception.node }),
           ...subject,

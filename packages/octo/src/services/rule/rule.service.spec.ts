@@ -153,7 +153,7 @@ describe('RuleService UT', () => {
 
     it('should refuse nothing when every violation is let through by exception', async () => {
       ruleService.register([
-        { ...databasesInPrivateSubnets, exceptions: [{ node: 'billing-db-module', reason: 'Moves in Q3.' }] },
+        { ...databasesInPrivateSubnets, exceptions: [{ node: billingDb.getContext(), reason: 'Moves in Q3.' }] },
       ]);
       const results = await ruleService.evaluate();
 
@@ -314,7 +314,7 @@ describe('RuleService UT', () => {
         {
           ...databasesInPrivateSubnets,
           exceptions: [
-            { node: 'billing-db-module', reason: 'Billing moves to the private subnet in Q3.' },
+            { node: billingDb.getContext(), reason: 'Billing moves to the private subnet in Q3.' },
             { node: ordersDb.getContext(), reason: 'Orders was public once.' },
           ],
         },
@@ -326,7 +326,25 @@ describe('RuleService UT', () => {
           reason: 'Databases are reached only from inside the VPC.',
           selected: 2,
           staleExceptions: [{ node: ordersDb.getContext(), reason: 'Orders was public once.' }],
-          violations: [{ exception: 'billing-db-module', moduleId: 'billing-db-module', node: billingDb.getContext() }],
+          violations: [
+            { exception: billingDb.getContext(), moduleId: 'billing-db-module', node: billingDb.getContext() },
+          ],
+        },
+      ]);
+    });
+
+    it('should let nothing through by an exception naming the module of a selected node', async () => {
+      ruleService.register([
+        { ...databasesInPrivateSubnets, exceptions: [{ node: 'billing-db-module', reason: 'Moves in Q3.' }] },
+      ]);
+
+      expect(await ruleService.evaluate()).toEqual([
+        {
+          name: 'databases-in-private-subnets',
+          reason: 'Databases are reached only from inside the VPC.',
+          selected: 2,
+          staleExceptions: [{ node: 'billing-db-module', reason: 'Moves in Q3.' }],
+          violations: [{ moduleId: 'billing-db-module', node: billingDb.getContext() }],
         },
       ]);
     });
