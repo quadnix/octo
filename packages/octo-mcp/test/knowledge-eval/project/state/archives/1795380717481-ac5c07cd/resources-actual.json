@@ -1,0 +1,278 @@
+{
+  "data": {
+    "dependencies": [],
+    "resources": {
+      "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21": {
+        "className": "@octo/S3Storage",
+        "createdBy": "service=acme-invoices-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "kind": "terraform",
+        "models": [
+          "service=acme-invoices-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing"
+        ],
+        "moduleId": "invoices-bucket-module",
+        "resource": {
+          "localResourceId": "bucket-acme-invoices-knowledge-eval",
+          "parents": [],
+          "properties": {
+            "awsAccountId": "000000000000",
+            "awsRegionId": "us-east-1",
+            "blockPublicAccess": true,
+            "Bucket": "acme-invoices-knowledge-eval",
+            "corsRules": [],
+            "lifecycleRules": [],
+            "permissions": []
+          },
+          "resourceId": "bucket-acme-invoices-knowledge-eval-2d6a21",
+          "response": {
+            "Arn": "arn:aws:s3:::acme-invoices-knowledge-eval",
+            "awsRegionId": "us-east-1",
+            "Bucket": "acme-invoices-knowledge-eval",
+            "RegionalDomainName": "acme-invoices-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          "scope": [
+            "region=app-region-east,account=000000000000,app=acme-billing"
+          ],
+          "tags": {},
+          "sourcePathDigests": {}
+        }
+      },
+      "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21": {
+        "className": "@octo/S3Storage",
+        "createdBy": "service=acme-logs-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "kind": "terraform",
+        "models": [
+          "service=acme-logs-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing"
+        ],
+        "moduleId": "logs-bucket-module",
+        "resource": {
+          "localResourceId": "bucket-acme-logs-knowledge-eval",
+          "parents": [],
+          "properties": {
+            "awsAccountId": "000000000000",
+            "awsRegionId": "us-east-1",
+            "blockPublicAccess": true,
+            "Bucket": "acme-logs-knowledge-eval",
+            "corsRules": [],
+            "lifecycleRules": [],
+            "permissions": []
+          },
+          "resourceId": "bucket-acme-logs-knowledge-eval-2d6a21",
+          "response": {
+            "Arn": "arn:aws:s3:::acme-logs-knowledge-eval",
+            "awsRegionId": "us-east-1",
+            "Bucket": "acme-logs-knowledge-eval",
+            "RegionalDomainName": "acme-logs-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          "scope": [
+            "region=app-region-east,account=000000000000,app=acme-billing"
+          ],
+          "tags": {},
+          "sourcePathDigests": {}
+        }
+      },
+      "@octo/s3-storage=bucket-acme-reports-knowledge-eval-2d6a21": {
+        "className": "@octo/S3Storage",
+        "createdBy": "service=acme-reports-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "kind": "terraform",
+        "models": [
+          "service=acme-reports-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing"
+        ],
+        "moduleId": "reports-bucket-module",
+        "resource": {
+          "localResourceId": "bucket-acme-reports-knowledge-eval",
+          "parents": [],
+          "properties": {
+            "awsAccountId": "000000000000",
+            "awsRegionId": "us-east-1",
+            "blockPublicAccess": true,
+            "Bucket": "acme-reports-knowledge-eval",
+            "corsRules": [],
+            "lifecycleRules": [],
+            "permissions": []
+          },
+          "resourceId": "bucket-acme-reports-knowledge-eval-2d6a21",
+          "response": {
+            "Arn": "arn:aws:s3:::acme-reports-knowledge-eval",
+            "awsRegionId": "us-east-1",
+            "Bucket": "acme-reports-knowledge-eval",
+            "RegionalDomainName": "acme-reports-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          "scope": [
+            "region=app-region-east,account=000000000000,app=acme-billing"
+          ],
+          "tags": {},
+          "sourcePathDigests": {}
+        }
+      },
+      "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21": {
+        "className": "@octo/S3Storage",
+        "createdBy": "service=acme-uploads-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "kind": "terraform",
+        "models": [
+          "service=acme-uploads-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing"
+        ],
+        "moduleId": "uploads-bucket-module",
+        "resource": {
+          "localResourceId": "bucket-acme-uploads-knowledge-eval",
+          "parents": [],
+          "properties": {
+            "awsAccountId": "000000000000",
+            "awsRegionId": "us-east-1",
+            "blockPublicAccess": true,
+            "Bucket": "acme-uploads-knowledge-eval",
+            "corsRules": [],
+            "lifecycleRules": [],
+            "permissions": []
+          },
+          "resourceId": "bucket-acme-uploads-knowledge-eval-2d6a21",
+          "response": {
+            "Arn": "arn:aws:s3:::acme-uploads-knowledge-eval",
+            "awsRegionId": "us-east-1",
+            "Bucket": "acme-uploads-knowledge-eval",
+            "RegionalDomainName": "acme-uploads-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          "scope": [
+            "region=app-region-east,account=000000000000,app=acme-billing"
+          ],
+          "tags": {},
+          "sourcePathDigests": {}
+        }
+      }
+    }
+  },
+  "userData": {
+    "terraformFolders": [
+      {
+        "hasExternalResources": false,
+        "moduleId": "invoices-bucket-module",
+        "providers": [
+          {
+            "accountId": "000000000000",
+            "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
+            "providerType": "aws",
+            "regionId": "us-east-1",
+            "requiredProvider": {
+              "source": "hashicorp/aws",
+              "minVersion": "5.0.0"
+            }
+          }
+        ]
+      },
+      {
+        "hasExternalResources": false,
+        "moduleId": "uploads-bucket-module",
+        "providers": [
+          {
+            "accountId": "000000000000",
+            "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
+            "providerType": "aws",
+            "regionId": "us-east-1",
+            "requiredProvider": {
+              "source": "hashicorp/aws",
+              "minVersion": "5.0.0"
+            }
+          }
+        ]
+      },
+      {
+        "hasExternalResources": false,
+        "moduleId": "logs-bucket-module",
+        "providers": [
+          {
+            "accountId": "000000000000",
+            "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
+            "providerType": "aws",
+            "regionId": "us-east-1",
+            "requiredProvider": {
+              "source": "hashicorp/aws",
+              "minVersion": "5.0.0"
+            }
+          }
+        ]
+      },
+      {
+        "hasExternalResources": false,
+        "moduleId": "reports-bucket-module",
+        "providers": [
+          {
+            "accountId": "000000000000",
+            "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
+            "providerType": "aws",
+            "regionId": "us-east-1",
+            "requiredProvider": {
+              "source": "hashicorp/aws",
+              "minVersion": "5.0.0"
+            }
+          }
+        ]
+      }
+    ],
+    "terraformResources": [
+      {
+        "dataAddresses": [
+          "aws_s3_bucket.bucket-acme-invoices-knowledge-eval-2d6a21"
+        ],
+        "moduleId": "invoices-bucket-module",
+        "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+        "resourceId": "bucket-acme-invoices-knowledge-eval-2d6a21",
+        "terraformAddressDigests": {
+          "aws_s3_bucket.bucket-acme-invoices-knowledge-eval-2d6a21": "d1ef6af0a50d465fbf7215ede1bfbc4ce20e11d95d926fad57eb83346dcdfdfc",
+          "aws_s3_bucket_public_access_block.bucket-acme-invoices-knowledge-eval-2d6a21-public-access": "97fcd5e65a3b82f4306d0d15a1634d57c9988b0a1c0d17fe008b09721f2862b5"
+        },
+        "terraformAddresses": [
+          "aws_s3_bucket.bucket-acme-invoices-knowledge-eval-2d6a21",
+          "aws_s3_bucket_public_access_block.bucket-acme-invoices-knowledge-eval-2d6a21-public-access"
+        ]
+      },
+      {
+        "dataAddresses": [
+          "aws_s3_bucket.bucket-acme-uploads-knowledge-eval-2d6a21"
+        ],
+        "moduleId": "uploads-bucket-module",
+        "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+        "resourceId": "bucket-acme-uploads-knowledge-eval-2d6a21",
+        "terraformAddressDigests": {
+          "aws_s3_bucket.bucket-acme-uploads-knowledge-eval-2d6a21": "f2c2296f09b931fafbcf45e8cd4e8232206617c2a70dd390e10304ae5354998c",
+          "aws_s3_bucket_public_access_block.bucket-acme-uploads-knowledge-eval-2d6a21-public-access": "09e40aa595a197c2351650c4d629b8819e12293c955cb2c2053a78fe850fcd5d"
+        },
+        "terraformAddresses": [
+          "aws_s3_bucket.bucket-acme-uploads-knowledge-eval-2d6a21",
+          "aws_s3_bucket_public_access_block.bucket-acme-uploads-knowledge-eval-2d6a21-public-access"
+        ]
+      },
+      {
+        "dataAddresses": [
+          "aws_s3_bucket.bucket-acme-logs-knowledge-eval-2d6a21"
+        ],
+        "moduleId": "logs-bucket-module",
+        "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+        "resourceId": "bucket-acme-logs-knowledge-eval-2d6a21",
+        "terraformAddressDigests": {
+          "aws_s3_bucket.bucket-acme-logs-knowledge-eval-2d6a21": "821e8999b2a38e40444ce685669b0bde77635a0e0875bd56c9fd68b5eefbac49",
+          "aws_s3_bucket_public_access_block.bucket-acme-logs-knowledge-eval-2d6a21-public-access": "0d221259fbc7842242d5ec132a4b3267ed04c892461c895c4b6d0b313fd712ad"
+        },
+        "terraformAddresses": [
+          "aws_s3_bucket.bucket-acme-logs-knowledge-eval-2d6a21",
+          "aws_s3_bucket_public_access_block.bucket-acme-logs-knowledge-eval-2d6a21-public-access"
+        ]
+      },
+      {
+        "dataAddresses": [
+          "aws_s3_bucket.bucket-acme-reports-knowledge-eval-2d6a21"
+        ],
+        "moduleId": "reports-bucket-module",
+        "resourceContext": "@octo/s3-storage=bucket-acme-reports-knowledge-eval-2d6a21",
+        "resourceId": "bucket-acme-reports-knowledge-eval-2d6a21",
+        "terraformAddressDigests": {
+          "aws_s3_bucket.bucket-acme-reports-knowledge-eval-2d6a21": "e4b45a1bf74a34ebd498b9cb8414751b16a4872182b73521632b43b95214e6af",
+          "aws_s3_bucket_public_access_block.bucket-acme-reports-knowledge-eval-2d6a21-public-access": "55fcd1a2fc6628f80bfb6081f6742e425549b6c502d79b2d84d582293a211e90"
+        },
+        "terraformAddresses": [
+          "aws_s3_bucket.bucket-acme-reports-knowledge-eval-2d6a21",
+          "aws_s3_bucket_public_access_block.bucket-acme-reports-knowledge-eval-2d6a21-public-access"
+        ]
+      }
+    ],
+    "version": 1
+  }
+}

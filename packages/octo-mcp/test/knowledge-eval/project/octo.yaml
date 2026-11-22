@@ -1,0 +1,78 @@
+version: 1
+
+settings:
+  listeners:
+    - type: JournalEventListener
+    - type: LoggingEventListener
+      level: info
+  stateProvider:
+    type: LocalStateProvider
+    statePath: state
+
+imports:
+  - className: SimpleAppModule
+    importPath: '@quadnix/octo-aws-cdk/modules/app/simple-app'
+  - className: AwsLocalstackAccountModule
+    importPath: '@quadnix/octo-aws-cdk/modules/account/aws-localstack-account'
+  - className: AwsServerlessRegionModule
+    importPath: '@quadnix/octo-aws-cdk/modules/region/aws-serverless-region'
+  - className: AwsS3StorageServiceModule
+    importPath: '@quadnix/octo-aws-cdk/modules/service/aws-s3-storage-service'
+
+modules:
+  - moduleId: app-module
+    moduleClass: SimpleAppModule
+    moduleInputs:
+      name: acme-billing
+  - moduleId: account-module
+    moduleClass: AwsLocalstackAccountModule
+    moduleInputs:
+      app: '${{app-module.model.app}}'
+      endpoints:
+        s3: http://localhost:4577
+        sts: http://localhost:4577
+  - moduleId: region-module
+    moduleClass: AwsServerlessRegionModule
+    moduleInputs:
+      account: '${{account-module.model.account}}'
+      name: app-region-east
+      regionId: aws-us-east-1
+
+  - moduleId: invoices-bucket-module
+    moduleClass: AwsS3StorageServiceModule
+    moduleInputs:
+      bucketName: acme-invoices-knowledge-eval
+      region: '${{region-module.model.region}}'
+
+  - moduleId: logs-bucket-module
+    moduleClass: AwsS3StorageServiceModule
+    moduleInputs:
+      bucketName: acme-logs-knowledge-eval
+      region: '${{region-module.model.region}}'
+
+  - moduleId: reports-bucket-module
+    moduleClass: AwsS3StorageServiceModule
+    moduleInputs:
+      bucketName: acme-reports-knowledge-eval
+      region: '${{region-modul.model.region}}'
+
+terraform:
+  requiredVersion: '1.6.0'
+  requiredProviders:
+    aws:
+      source: hashicorp/aws
+      minVersion: '5.0.0'
+  providers:
+    - providerType: aws
+      accountId: '000000000000'
+      regionId: us-east-1
+      spec:
+        access_key: test
+        secret_key: test
+        endpoints:
+          s3: http://localhost:4577
+          sts: http://localhost:4577
+        s3_use_path_style: true
+        skip_credentials_validation: true
+        skip_metadata_api_check: true
+        skip_requesting_account_id: true

@@ -1,0 +1,10 @@
+rules:
+  - name: buckets-block-public-access
+    reason: Invoices and uploads hold customer data, so no bucket is open to the public.
+    select: modules.filter(m, m.class == '@octo/AwsS3StorageServiceModule')
+    assert: "!has(self.inputs.blockPublicAccess) || self.inputs.blockPublicAccess"
+
+  - name: module-ids-end-in-module
+    reason: A module is told apart from the nodes it builds by its ID.
+    select: modules
+    assert: self.moduleId.endsWith('-module')

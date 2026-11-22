@@ -1,0 +1,211 @@
+{
+  "command": "apply",
+  "commandId": "1795380676495-0305e8c0",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795380676495,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "apply"
+      },
+      "sequence": 0,
+      "time": 1795380676458,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "SimpleAppModule",
+      "payload": {
+        "inputs": {
+          "name": "acme-billing"
+        },
+        "moduleId": "app-module"
+      },
+      "sequence": 24,
+      "time": 1795380676508,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsLocalstackAccountModule",
+      "payload": {
+        "inputs": {
+          "app": "app=acme-billing",
+          "endpoints": {
+            "s3": "http://localhost:4577",
+            "sts": "http://localhost:4577"
+          }
+        },
+        "moduleId": "account-module"
+      },
+      "sequence": 25,
+      "time": 1795380676509,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsServerlessRegionModule",
+      "payload": {
+        "inputs": {
+          "account": "account=000000000000,app=acme-billing",
+          "name": "app-region-east",
+          "regionId": "aws-us-east-1"
+        },
+        "moduleId": "region-module"
+      },
+      "sequence": 26,
+      "time": 1795380676509,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-invoices-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "invoices-bucket-module"
+      },
+      "sequence": 27,
+      "time": 1795380676510,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-uploads-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "uploads-bucket-module"
+      },
+      "sequence": 28,
+      "time": 1795380676510,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-logs-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "logs-bucket-module"
+      },
+      "sequence": 29,
+      "time": 1795380676510,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "apply",
+      "payload": {
+        "command": "apply",
+        "dir": "/home/user/acme-billing/.octo-tf"
+      },
+      "sequence": 30,
+      "time": 1795380676514,
+      "type": "TerraformCommandStartedEvent"
+    },
+    {
+      "name": "apply",
+      "payload": {
+        "args": [
+          "--non-interactive",
+          "--no-color",
+          "--working-dir",
+          "/home/user/acme-billing/.octo-tf",
+          "run",
+          "--all",
+          "--",
+          "apply",
+          "-input=false",
+          "-auto-approve"
+        ],
+        "binary": "terragrunt",
+        "dir": "/home/user/acme-billing/.octo-tf",
+        "processId": 1
+      },
+      "sequence": 31,
+      "time": 1795380676514,
+      "type": "TerraformProcessStartedEvent"
+    },
+    {
+      "name": "apply",
+      "payload": {
+        "exitCode": 0,
+        "processId": 1
+      },
+      "sequence": 67,
+      "time": 1795380681254,
+      "type": "TerraformProcessExitedEvent"
+    },
+    {
+      "name": "apply",
+      "payload": {
+        "command": "apply",
+        "dir": "/home/user/acme-billing/.octo-tf",
+        "durationInMs": 4740,
+        "exitCode": 0
+      },
+      "sequence": 68,
+      "time": 1795380681254,
+      "type": "TerraformCommandFinishedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "7fdba2c313ab45ca6b9022b1ef8a0476",
+            "stateFileName": "invoices-bucket-module.tfstate"
+          },
+          {
+            "md5": "b86037e39e2b417113c562ab4210e862",
+            "stateFileName": "logs-bucket-module.tfstate"
+          },
+          {
+            "md5": "96b2c1702ee26370cecb7b39d09a966c",
+            "stateFileName": "uploads-bucket-module.tfstate"
+          }
+        ]
+      },
+      "sequence": 70,
+      "time": 1795380681257,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "command": "apply",
+        "durationInMs": 4799
+      },
+      "sequence": 71,
+      "time": 1795380681257,
+      "type": "CommandFinishedEvent"
+    }
+  ]
+}
