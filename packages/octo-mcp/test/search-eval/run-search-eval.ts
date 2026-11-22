@@ -11,20 +11,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import type { KnowledgeFile } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
+import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { SearchEval, type SearchEvalScore } from './search-eval.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const BASELINE_PATH = join(EVAL_DIRECTORY, 'baseline.json');
-const KNOWLEDGE_PATH = join(EVAL_DIRECTORY, '..', '..', 'dist', 'docs', 'knowledge.json');
 
 const { values } = parseArgs({ options: { baseline: { default: false, type: 'boolean' } } });
-if (!existsSync(KNOWLEDGE_PATH)) {
-  throw new Error('octo-mcp is not built! Run `pnpm run build` first.');
-}
 
 // Look every entry up by its own name.
-const knowledgeFile = JSON.parse(readFileSync(KNOWLEDGE_PATH, 'utf8')) as KnowledgeFile;
+const knowledgeFile = ShippedKnowledgeUtility.read();
 const searchEval = new SearchEval(new KnowledgeIndexService(knowledgeFile.chunks), knowledgeFile);
 const { groups, misses } = searchEval.score(searchEval.queries());
 

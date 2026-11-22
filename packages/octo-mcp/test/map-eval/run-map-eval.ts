@@ -11,11 +11,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
+import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { MapEval, type MapEvalNeed, type MapEvalScore } from './map-eval.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const BASELINE_PATH = join(EVAL_DIRECTORY, 'baseline.json');
-const KNOWLEDGE_PATH = join(EVAL_DIRECTORY, '..', '..', 'dist', 'docs', 'knowledge.json');
 
 const { values } = parseArgs({
   options: {
@@ -23,9 +23,6 @@ const { values } = parseArgs({
     model: { default: 'claude-sonnet-5-5', type: 'string' },
   },
 });
-if (!existsSync(KNOWLEDGE_PATH)) {
-  throw new Error('octo-mcp is not built! Run `pnpm run build` first.');
-}
 
 // Ask the agent for every need, in both wordings.
 const needs = JSON.parse(readFileSync(join(EVAL_DIRECTORY, 'needs.json'), 'utf8')) as MapEvalNeed[];
@@ -35,7 +32,9 @@ const requests = Object.fromEntries(
     ...(need.reworded ? [[`${need.id}~reworded`, need.reworded]] : []),
   ]),
 );
-const mapEval = new MapEval(KnowledgeIndexService.fromFile(KNOWLEDGE_PATH), { model: values.model });
+const mapEval = new MapEval(new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks), {
+  model: values.model,
+});
 const picks = await mapEval.pick(requests);
 const score = mapEval.score(needs, picks);
 

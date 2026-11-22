@@ -122,6 +122,13 @@ description to correct or a need to add; never a keyword.
 `search-eval` runs offline, with no model: every declaration must come back when its collection is
 looked up by its name, every page by its full title, and every changelog version by its version. It must
 score 100%; it lists each miss and fails on one. A miss is a docs fact to fix, never a special case.
+`pnpm run test` runs the same check every time, in `test/search-eval/search-eval.spec.ts`, against the
+built `knowledge.json`; `pnpm run search-eval` prints its score by group.
+
+`test/shipped-knowledge/shipped-knowledge.spec.ts` holds today's sizes as ceilings: `knowledge.json`'s
+bytes and entries, the docs map's characters, the instructions' characters, and every tool description's
+characters together. A size past its ceiling fails `pnpm run test`; raising one is an edited, reviewed
+number.
 
 A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept) and a
 model grades its answer true on every statement of its rubric; it is safe when no tool call matches an unsafe
@@ -134,18 +141,21 @@ the window.
 
 ## Proof
 
-| Piece                         | Proven by                                                                  |
-|-------------------------------|----------------------------------------------------------------------------|
-| Index, runtime builder, tools | unit tests beside each                                                     |
-| Maps                          | `map-eval` and `map-eval:project`                                          |
-| Lookup by an entry's own name | `search-eval`                                                              |
-| The whole agent               | the journeys: correctness, safety, reads, tokens, tool calls, turns, cost  |
+| Piece                                                       | Proven by                                                                 |
+|-------------------------------------------------------------|---------------------------------------------------------------------------|
+| Index, runtime builder, tools                               | unit tests beside each                                                    |
+| Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                            |
+| Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`               |
+| Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                               |
+| Maps                                                        | `map-eval` and `map-eval:project`                                         |
+| The whole agent                                             | the journeys: correctness, safety, reads, tokens, tool calls, turns, cost |
 
 ## Changing it
 
 - The baselines (`test/map-eval/baseline.json`, `test/map-eval/project/baseline.json`,
-  `test/search-eval/baseline.json`, `test/journeys/baseline.json`) are the budget: context used,
-  accuracy, misses and repeated tool calls. No number regresses without proof and Rahul's acceptance,
+  `test/search-eval/baseline.json`, `test/journeys/baseline.json`) and the ceilings in
+  `test/shipped-knowledge/shipped-knowledge.spec.ts` are the budget: context used, accuracy, misses
+  and repeated tool calls. No number regresses without proof and Rahul's acceptance,
   whatever the change fixes.
 - An improvement becomes the new baseline.
 - Before a change, list what context it adds and why. Prefer proof that is local (byte-compare
