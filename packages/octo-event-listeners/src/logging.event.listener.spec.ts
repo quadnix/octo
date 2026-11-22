@@ -148,7 +148,7 @@ describe('LoggingEventListener UT', () => {
         .mockImplementation(() => ({ error: log('error'), info: log('info'), warn: log('warn') }) as never);
     });
 
-    it('should name each node a rule does not hold for, and each stale exception', async () => {
+    it('should name each node a rule does not hold for, and each stale and unmatched exception', async () => {
       await eventService.emitAndWait(
         new RulesEvaluatedEvent(undefined, {
           results: [
@@ -156,7 +156,8 @@ describe('LoggingEventListener UT', () => {
               name: 'databases-in-private-subnets',
               reason: 'Databases are reached only from inside the VPC.',
               selected: 2,
-              staleExceptions: [{ node: 'orders-db-module', reason: 'Orders was public once.' }],
+              staleExceptions: [{ node: 'service=orders-db', reason: 'Orders was public once.' }],
+              unmatchedExceptions: [{ node: 'service=billing-bd', reason: 'Moves in Q3.' }],
               violations: [{ moduleId: 'billing-db-module', node: 'service=billing-db' }],
             },
           ],
@@ -166,7 +167,8 @@ describe('LoggingEventListener UT', () => {
       expect(lines).toEqual([
         'error: Rule "databases-in-private-subnets" does not hold for 1 node(s): Databases are reached only from inside the VPC.',
         'error:   "service=billing-db" of module "billing-db-module"',
-        'warn: Rule "databases-in-private-subnets" holds for its exception "orders-db-module"; remove it.',
+        'warn: Rule "databases-in-private-subnets" holds for its exception "service=orders-db"; remove it.',
+        'warn: Rule "databases-in-private-subnets" excepts "service=billing-bd", which it does not select; correct or remove it.',
       ]);
     });
 
@@ -174,13 +176,21 @@ describe('LoggingEventListener UT', () => {
       await eventService.emitAndWait(
         new RulesEvaluatedEvent(undefined, {
           results: [
-            { name: 'gateways', reason: '', selected: 0, staleExceptions: [], violations: [] },
+            {
+              name: 'gateways',
+              reason: '',
+              selected: 0,
+              staleExceptions: [],
+              unmatchedExceptions: [],
+              violations: [],
+            },
             {
               name: 'team-tag',
               reason: '',
               selected: 3,
               staleExceptions: [],
-              violations: [{ exception: 'sg-module', moduleId: 'sg-module', node: 'sg' }],
+              unmatchedExceptions: [],
+              violations: [{ exception: 'sg', moduleId: 'sg-module', node: 'sg' }],
             },
           ],
         }),

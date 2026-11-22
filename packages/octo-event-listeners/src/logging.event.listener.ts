@@ -62,7 +62,8 @@ import { EventWordingUtility, type WordingContext } from './utilities/wording/ev
  * Levels, each including the ones above it:
  *
  * - `error` - a mode failed, a rule does not hold.
- * - `warn`  - drift, commit warnings, a non-zero terraform exit, a rule selecting nothing, a stale rule exception.
+ * - `warn`  - drift, commit warnings, a non-zero terraform exit, a rule selecting nothing,
+ *             a stale or unmatched rule exception.
  * - `info`  - mode boundaries, folders written, terraform commands and every line they print,
  *             mode results, SDK resource actions, author `log()` calls, the mode's report in full, a rule that holds.
  * - `debug` - diffs, transactions, serialization, hooks, terraform processes starting and exiting.
@@ -192,7 +193,7 @@ export class LoggingEventListener {
    */
   @OnEvent(RulesEvaluatedEvent)
   onRulesEvaluated(event: RulesEvaluatedEvent): void {
-    for (const { name, reason, selected, staleExceptions, violations } of event.payload.results) {
+    for (const { name, reason, selected, staleExceptions, unmatchedExceptions, violations } of event.payload.results) {
       const log = this.logger.log.withMetadata({ rule: name });
       const uncovered = violations.filter((v) => v.exception === undefined);
       const covered = violations.length - uncovered.length;
@@ -212,9 +213,14 @@ export class LoggingEventListener {
         );
       }
 
-      // Each exception letting nothing through.
+      // Each exception on a selected node the rule now holds for.
       for (const exception of staleExceptions) {
         log.warn(`Rule "${name}" holds for its exception "${exception.node}"; remove it.`);
+      }
+
+      // Each exception naming nothing the rule selected.
+      for (const exception of unmatchedExceptions) {
+        log.warn(`Rule "${name}" excepts "${exception.node}", which it does not select; correct or remove it.`);
       }
     }
   }
