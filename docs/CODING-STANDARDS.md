@@ -140,6 +140,10 @@ with `hasMatchingBehavior` in the resource's spec. `LambdaFunction` is the worke
 
 ## Comments and JSDoc
 
+- JSDoc is the public documentation of what it is attached to. After every edit, re-read the
+  docblock of each item you touched and fix whatever is no longer true. It records the item's
+  important details, never the edit: when a detail changes, the docblock changes with it.
+- A docblock says what the item is, what it does, and when and how to use it. Never how it works inside.
 - Say what the code is, never how it got there or why it was chosen. No "previously", "no longer",
   "used to".
 - A docblock is one or two lines, longer only for a contract a caller cannot infer: a precedence
