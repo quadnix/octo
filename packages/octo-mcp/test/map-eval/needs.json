@@ -223,7 +223,7 @@
     "answers": [
       [
         "/docs/getting-started/installation",
-        "/docs/reference/cli"
+        "/sdk/octo-build#createAppCommand"
       ]
     ],
     "id": "build-new-project",
@@ -286,7 +286,7 @@
   {
     "answers": [
       [
-        "/docs/reference/cli",
+        "/sdk/octo-build#lockCommand",
         "/docs/getting-started/the-lifecycle",
         "/docs/using-octo/recovering-a-failed-run"
       ]
@@ -330,7 +330,7 @@
       [
         "/docs/using-octo/destroying-infrastructure",
         "/docs/using-octo/recovering-a-failed-run",
-        "/docs/reference/cli"
+        "/sdk/octo-build#ApplyCommandArguments"
       ]
     ],
     "id": "run-allow-destroy",
@@ -700,7 +700,7 @@
   {
     "answers": [
       [
-        "/docs/reference/cli"
+        "/sdk/octo-build#unlockCommand"
       ]
     ],
     "id": "h-unlock",
@@ -799,7 +799,7 @@
   {
     "answers": [
       [
-        "/docs/reference/cli",
+        "/sdk/octo-build#lockCommand",
         "/docs/using-octo/troubleshooting",
         "/sdk/octo/class/AppLockError"
       ]
@@ -892,7 +892,7 @@
     "answers": [
       [
         "/docs/building-modules/create-a-terraform-resource",
-        "/docs/reference/cli"
+        "/sdk/octo-build#createTerraformResourceCommand"
       ]
     ],
     "id": "spec-write-a-custom-terraform-resource",
@@ -911,7 +911,7 @@
     "answers": [
       [
         "/docs/getting-started/installation",
-        "/docs/reference/cli",
+        "/sdk/octo-build#createAppCommand",
         "/docs/reference/templates"
       ]
     ],
@@ -930,7 +930,6 @@
   {
     "answers": [
       [
-        "/docs/reference/cli",
         "/docs/using-octo/the-definition-file"
       ]
     ],
@@ -1030,7 +1029,8 @@
   {
     "answers": [
       [
-        "/docs/reference/cli",
+        "/sdk/octo-build#unlockCommand",
+        "/sdk/octo-build#lockCommand",
         "/docs/techniques/state-providers",
         "/docs/using-octo/recovering-a-failed-run"
       ]
@@ -1348,7 +1348,7 @@
     "answers": [
       [
         "/docs/getting-started/the-lifecycle",
-        "/docs/reference/cli"
+        "/sdk/octo-build#generateCommand"
       ]
     ],
     "id": "spec-what-does-generate-do",
@@ -1376,7 +1376,8 @@
   {
     "answers": [
       [
-        "/docs/reference/cli",
+        "/sdk/octo-build#ApplyCommandArguments",
+        "/sdk/octo-build#applyCommand",
         "/docs/using-octo/destroying-infrastructure"
       ]
     ],
@@ -1386,7 +1387,7 @@
   {
     "answers": [
       [
-        "/docs/reference/cli"
+        "/docs/using-octo/the-definition-file"
       ]
     ],
     "id": "spec-octo-definition-file-path",
@@ -1493,7 +1494,7 @@
     "answers": [
       [
         "/docs/getting-started/the-lifecycle",
-        "/docs/reference/cli",
+        "/sdk/octo-build#lockCommand",
         "/docs/techniques/state-providers"
       ]
     ],
@@ -2014,7 +2015,7 @@
     "answers": [
       [
         "/docs/getting-started/the-lifecycle",
-        "/docs/reference/cli"
+        "/sdk/octo-build#validateCommand"
       ]
     ],
     "id": "h2-validate-meaning",
