@@ -260,11 +260,6 @@ const sidebars: SidebarsConfig = {
     {
       items: [
         {
-          id: 'reference/cli',
-          label: 'CLI',
-          type: 'doc',
-        },
-        {
           id: 'reference/templates',
           label: 'Templates',
           type: 'doc',
@@ -277,7 +272,7 @@ const sidebars: SidebarsConfig = {
       ],
       label: 'Reference',
       link: {
-        description: 'Every command, the templates to start from, and what changed in each release.',
+        description: 'The templates to start from, and what changed in each release.',
         type: 'generated-index',
       },
       type: 'category',

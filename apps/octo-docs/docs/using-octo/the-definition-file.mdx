@@ -58,9 +58,10 @@ modules:
 `hooks`, `rules`, `stores`, and `tags` are optional. The file is checked against a schema before anything
 else happens, so a misspelled key is caught with a message naming it.
 
-Octo reads `octo.yaml` from the working directory, or the file `OCTO_DEFINITION_FILE_PATH` names.
-Everything the file names by relative path, imports and the state directory included, resolves
-against the file's own directory rather than your shell's working directory.
+Octo reads `octo.yaml` from the working directory, or the file `OCTO_DEFINITION_FILE_PATH` names,
+relative to the working directory; no command has a flag for it. Everything the file names by
+relative path, imports and the state directory included, resolves against the file's own directory
+rather than your shell's working directory.
 
 :::tip[Editor autocompletion]
 Put this at the top and your editor will complete keys and flag mistakes as you type:

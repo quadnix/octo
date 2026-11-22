@@ -77,6 +77,12 @@ npm run octo:commit      # record what was created, and release the lock
 Run Octo through these scripts rather than calling the binary yourself. During an apply, Terraform
 calls back into `octo`, and `npm run` is what puts it on the `PATH` for that call.
 
+The binary is `node_modules/.bin/octo`, used as `octo <command> [options]`. `octo --help` lists
+every command, `octo <command> --help` lists that command's flags, and `octo --version` prints the
+version installed. A flag written in camelCase is also accepted in kebab-case, so `--autoApprove`
+and `--auto-approve` are the same flag. [The SDK reference](/sdk/octo-build) documents every command
+and flag in full.
+
 To use OpenTofu instead of Terraform, pass `--terraformBinary tofu` to `validate`, `apply` and
 `commit`.
 

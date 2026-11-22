@@ -58,6 +58,13 @@ const config: Config = {
           },
           {
             entry: {
+              index: 'src/commands/index.ts',
+            },
+            path: 'packages/octo-build',
+            watchPattern: 'src/**/*.*',
+          },
+          {
+            entry: {
               index: 'src/index.ts',
               types: { label: 'Types', path: 'src/index.type.ts' },
               wording: { label: 'Wording', path: 'src/utilities/wording/event-wording.utility.ts' },
