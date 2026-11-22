@@ -121,19 +121,5 @@ describe('SdkReaderUtility UT', () => {
       ]);
       expect(chunks[2].names).toEqual(['AwsBucketServiceModuleSchema', 'bucketName', 'versioned']);
     });
-
-    it("should state a module's facts and an error's failures under their headings", async () => {
-      const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
-
-      expect(chunks[1]).toMatchObject({ summary: 'Gives an app a bucket.', title: 'AwsBucketServiceModule' });
-      expect(chunks[1].content).toContain('**Cost:** Billed per stored GB.');
-      expect(chunks[0].content).toContain('**Throws:** When the name is taken.');
-    });
-
-    it("should list a schema's inputs with their defaults", async () => {
-      const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
-
-      expect(chunks[2].content).toContain("- `bucketName?: string = 'files'` — The bucket's name.");
-    });
   });
 });

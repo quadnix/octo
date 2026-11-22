@@ -21,9 +21,10 @@ recorded.
 `builder/mcp-docs/` (pages, the changelog, the SDK reference with each error class's `@throws`) and
 writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it into its index once,
 at start. A chunk is one whole thing: a page, a changelog version, or a declaration with its members.
-A build-time builder reads what the tool rendering its source loaded, never the source's own metadata:
-the docs site's `build/mcp-source.json` gives each page's address, title and description, the sidebars,
-and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
+The SDK reference's declarations are chunked by `src/knowledge`'s `DeclarationReaderUtility`, the one
+reader of a TypeDoc project. A build-time builder reads what the tool rendering its source loaded,
+never the source's own metadata: the docs site's `build/mcp-source.json` gives each page's address,
+title and description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
 gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
 without a `@group`, a module without a description, and two chunks at one address. At runtime,
 `ProjectKnowledge` reads a project's state by archive, one archive being one whole change of state, on
