@@ -9,7 +9,7 @@ import type { McpSourceFile } from '../mcp-source.type.js';
 export class SdkReaderUtility {
   /**
    * One chunk per declaration the `/sdk` site serves, at its permalink, with its members inside it, in the collection
-   * its `@group` area names and the division the rest of the group names, in address order. A re-export is its
+   * its `@group` area names and the division the rest of the group names, by collection, division and address. A re-export is its
    * declaration's, so it has none of its own. It refuses a declaration without an address or a `@group`, and a module
    * without a description.
    */
@@ -47,6 +47,11 @@ export class SdkReaderUtility {
         chunks.push(chunk);
       }
     }
-    return chunks.sort((a, b) => a.collection.localeCompare(b.collection) || a.address.localeCompare(b.address));
+    return chunks.sort(
+      (a, b) =>
+        a.collection.localeCompare(b.collection) ||
+        (a.division ?? '').localeCompare(b.division ?? '') ||
+        a.address.localeCompare(b.address),
+    );
   }
 }

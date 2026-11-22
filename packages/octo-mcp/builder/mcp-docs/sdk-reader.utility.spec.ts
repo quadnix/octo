@@ -31,6 +31,13 @@ export class AwsBucketServiceModuleSchema {
 
   versioned = false;
 }
+
+/**
+ * Gives an app an account.
+ *
+ * @group Modules/Account/ZooAccount
+ */
+export class ZooAccountModule {}
 `;
 
 const ERRORS_SOURCE = `
@@ -79,7 +86,7 @@ describe('SdkReaderUtility UT', () => {
     );
 
   describe('read()', () => {
-    const served = ['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError'];
+    const served = ['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema', 'BucketError', 'ZooAccountModule'];
 
     it('should refuse a declaration the site serves no page for', async () => {
       const sdk = { permalinks: permalinksOf(['AwsBucketServiceModule', 'AwsBucketServiceModuleSchema']), project };
@@ -111,15 +118,16 @@ describe('SdkReaderUtility UT', () => {
       );
     });
 
-    it('should chunk each declaration once at its permalink, in its collection and division, by address', async () => {
+    it('should chunk each declaration once at its permalink, by collection, division and address', async () => {
       const chunks = await SdkReaderUtility.read({ permalinks: permalinksOf(served), project });
 
       expect(chunks.map(({ address, collection, division }) => [address, collection, division])).toEqual([
         ['/sdk/x/class/BucketError', 'Errors', undefined],
+        ['/sdk/x/class/ZooAccountModule', 'Modules', 'Account/ZooAccount'],
         ['/sdk/x/class/AwsBucketServiceModule', 'Modules', 'Service/AwsBucketService'],
         ['/sdk/x/class/AwsBucketServiceModuleSchema', 'Modules', 'Service/AwsBucketService'],
       ]);
-      expect(chunks[2].names).toEqual(['AwsBucketServiceModuleSchema', 'bucketName', 'versioned']);
+      expect(chunks[3].names).toEqual(['AwsBucketServiceModuleSchema', 'bucketName', 'versioned']);
     });
   });
 });
