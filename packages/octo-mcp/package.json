@@ -72,8 +72,10 @@
           "default",
           "^default",
           "{workspaceRoot}/apps/octo-docs/architectures/**/*",
-          "{workspaceRoot}/apps/octo-docs/build/mcp-source.json",
-          "{workspaceRoot}/apps/octo-docs/docs/**/*"
+          "{workspaceRoot}/apps/octo-docs/docs/**/*",
+          {
+            "runtime": "git hash-object --no-filters apps/octo-docs/build/mcp-source.json || echo missing"
+          }
         ]
       }
     }
