@@ -16,7 +16,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { KnowledgeChunk, KnowledgeFile } from '../src/knowledge/knowledge-index.js';
+import type { KnowledgeChunk, KnowledgeFile } from '../src/knowledge/knowledge-index/knowledge-index.type.js';
 import { ChangelogReaderUtility } from './mcp-docs/changelog-reader.utility.js';
 import { PageReaderUtility } from './mcp-docs/page-reader.utility.js';
 import { SdkReaderUtility } from './mcp-docs/sdk-reader.utility.js';

@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
-import { KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
-import { ProjectKnowledge } from '../../src/knowledge/project-knowledge.js';
+import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
+import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
 import { JournalUtility } from '../../src/utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../src/utilities/project/project.utility.js';
 import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
@@ -74,8 +74,10 @@ const needs = (JSON.parse(readFileSync(join(PROJECT_DIRECTORY, 'needs.json'), 'u
 );
 
 // Ask the agent, with the project's map or with search alone.
-const { chunks, map } = await ProjectKnowledge.readState((await ProjectUtility.readStateProvider(workDirectory))!);
-const mapEval = new MapEval(new KnowledgeIndex(chunks, values.noMap ? '' : map), { model: values.model });
+const { chunks, map } = await ProjectKnowledgeUtility.readState(
+  (await ProjectUtility.readStateProvider(workDirectory))!,
+);
+const mapEval = new MapEval(new KnowledgeIndexService(chunks, values.noMap ? '' : map), { model: values.model });
 const requests = Object.fromEntries(
   needs.flatMap((need) => [
     [need.id, need.request],

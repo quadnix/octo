@@ -1,6 +1,6 @@
 import { Application, FileRegistry, type JSONOutput } from 'typedoc';
-import { DeclarationReaderUtility } from '../../src/knowledge/declaration-reader.utility.js';
-import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
+import { DeclarationReaderUtility } from '../../src/knowledge/declaration-reader/declaration-reader.utility.js';
+import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 import type { McpSourceFile } from '../mcp-source.type.js';
 
 /**

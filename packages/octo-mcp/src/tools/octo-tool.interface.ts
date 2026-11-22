@@ -2,8 +2,8 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 import { z } from 'zod';
-import type { KnowledgeIndex } from '../knowledge/knowledge-index.js';
-import type { ModuleKnowledge } from '../knowledge/module-knowledge.js';
+import type { KnowledgeIndexService } from '../knowledge/knowledge-index/knowledge-index.service.js';
+import type { ModuleKnowledgeService } from '../knowledge/module-knowledge/module-knowledge.service.js';
 
 /**
  * A bot session request this process asked for and has not claimed yet.
@@ -15,8 +15,8 @@ export type PendingSignIn = { claimSecret: string; environment: Environment; exp
  * and the sign-in `sign_in` started for `finish_sign_in` to claim.
  */
 export type OctoToolContext = {
-  knowledge: KnowledgeIndex;
-  modules: ModuleKnowledge;
+  knowledge: KnowledgeIndexService;
+  modules: ModuleKnowledgeService;
   pendingSignIn?: PendingSignIn;
   server: McpServer;
   version: string;

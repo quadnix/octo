@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
-import { ModuleKnowledge } from '../../knowledge/module-knowledge.js';
+import { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
+import { ModuleKnowledgeService } from '../../knowledge/module-knowledge/module-knowledge.service.js';
 import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { StatusTool } from './status.tool.js';
 
@@ -16,8 +16,8 @@ describe('StatusTool UT', () => {
 
   const createTool = (version: string): StatusTool =>
     new StatusTool({
-      knowledge: new KnowledgeIndex([]),
-      modules: new ModuleKnowledge(),
+      knowledge: new KnowledgeIndexService([]),
+      modules: new ModuleKnowledgeService(),
       server: new McpServer({ name: 'octo', version }),
       version,
     });

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index.js';
+import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 import type { McpSourceFile } from '../mcp-source.type.js';
 import { PageReaderUtility } from './page-reader.utility.js';
 

@@ -1,14 +1,14 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
-import { ModuleKnowledge } from '../../knowledge/module-knowledge.js';
+import { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
+import { ModuleKnowledgeService } from '../../knowledge/module-knowledge/module-knowledge.service.js';
 import { FinishSignInTool } from './finish-sign-in.tool.js';
 
 describe('FinishSignInTool UT', () => {
   describe('handle()', () => {
     it('should refuse when no sign-in is waiting', async () => {
       const tool = new FinishSignInTool({
-        knowledge: new KnowledgeIndex([]),
-        modules: new ModuleKnowledge(),
+        knowledge: new KnowledgeIndexService([]),
+        modules: new ModuleKnowledgeService(),
         server: new McpServer({ name: 'octo', version: '0.2.2' }),
         version: '0.2.2',
       });

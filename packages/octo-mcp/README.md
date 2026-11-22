@@ -11,7 +11,7 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 | Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's workflow, in every request               | state a fact a source holds           |
 | Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries    | —                                     |
 | Builders     | one per source, turning it into chunks with addresses, collections and divisions                               | write a fact its source does not hold |
-| Index        | `KnowledgeIndex`: chunks by address and by collection, the map, exact-word lookup, in memory                   | persist, rank                         |
+| Index        | `KnowledgeIndexService`: chunks by address and by collection, the map, exact-word lookup, in memory            | persist, rank                         |
 | Tools        | `status`, `read`, `search`, `index_modules`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
 
 Nothing is mined from code: what the agent knows is what was written, in pages and in JSDoc, ours and a
@@ -27,7 +27,7 @@ never the source's own metadata: the docs site's `build/mcp-source.json` gives e
 title and description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
 gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
 without a `@group`, a module without a description, and two chunks at one address. At runtime,
-`ProjectKnowledge` reads a project's state by archive, one archive being one whole change of state, on
+`ProjectKnowledgeUtility` reads a project's state by archive, one archive being one whole change of state, on
 every `read` or `search` naming a `projectDirectory`, so its answer is never stale. It reads the commands
 at the top of the state directory (the run in progress), and the newest and the one before of the
 archives `LocalStateProvider.listArchives` lists, newest first; a remote provider keeps the archives this
@@ -35,9 +35,9 @@ machine sealed on disk the same way. An older archive is read only when an addre
 nothing is read but disk. A project chunk presents what octo recorded and nothing else: an event as
 `EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate report,
 each of its entries and each graph node as their recorded JSON. A command's summary is the type of the
-last event it recorded. `RuleKnowledge` reads the project's rules file on the same calls, as the CLI
+last event it recorded. `RuleKnowledgeUtility` reads the project's rules file on the same calls, as the CLI
 finds and checks it, one chunk per rule as written; a rule carries no result, since the journal records
-none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledge` reads a project's code only when
+none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledgeService` reads a project's code only when
 `index_modules` asks, with TypeDoc over one TypeScript program built from the project's `tsconfig.json`:
 the `src/index.ts` octo-build's `ProjectIndexUtility` names, and every installed package whose manifest
 depends on `@quadnix/octo`, whole, from the module TypeScript resolves for it, but octo's own packages,

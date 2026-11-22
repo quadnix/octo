@@ -1,9 +1,9 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TestDefinitionUtility } from '../utilities/test-helpers/test-definition.utility.js';
-import { ModuleKnowledge } from './module-knowledge.js';
-import { ProjectKnowledge } from './project-knowledge.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
+import { ModuleKnowledgeService } from '../module-knowledge/module-knowledge.service.js';
+import { ProjectKnowledgeUtility } from './project-knowledge.utility.js';
 
 const COMMIT_ID = '1767225600000-0a1b2c3d';
 const PREVIOUS_COMMIT_ID = '1767139200000-0a1b2c3d';
@@ -12,8 +12,8 @@ const COMMAND_ID = '1767225610000-1b2c3d4e';
 
 const HEADER = { command: 'apply', commandId: COMMAND_ID, host: 'laptop', startedAt: 1767225610000, version: 1 };
 
-describe('ProjectKnowledge UT', () => {
-  const modules = new ModuleKnowledge();
+describe('ProjectKnowledgeUtility UT', () => {
+  const modules = new ModuleKnowledgeService();
   let projectDirectory: string;
 
   beforeEach(async () => {
@@ -114,11 +114,11 @@ describe('ProjectKnowledge UT', () => {
 
   describe('readIndex()', () => {
     it('should answer nothing for a directory without a definition file', async () => {
-      expect(await ProjectKnowledge.readIndex(join(projectDirectory, '.octo'), modules)).toBeUndefined();
+      expect(await ProjectKnowledgeUtility.readIndex(join(projectDirectory, '.octo'), modules)).toBeUndefined();
     });
 
     it("should map the current state's modules with their nodes, the run in progress, and the archives", async () => {
-      const { map } = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(map).toContain(
         `## Modules, as of archive ${COMMIT_ID}\n` +
@@ -142,7 +142,7 @@ describe('ProjectKnowledge UT', () => {
         'rules:\n  - name: one-region\n    reason: Data stays in the EU.\n    select: modules\n    assert: "true"\n',
       );
 
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(index.lookup('Rules')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
         'rule:one-region Data stays in the EU.',
@@ -159,7 +159,7 @@ describe('ProjectKnowledge UT', () => {
         type: 'RemoteStateProvider',
       });
 
-      const { map } = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(map).toContain('State is remote: only the archives this machine sealed are on disk');
     });
@@ -167,7 +167,7 @@ describe('ProjectKnowledge UT', () => {
     it('should say no state is on disk for a test state provider', async () => {
       await TestDefinitionUtility.write(projectDirectory, { type: 'TestStateProvider' });
 
-      const { map } = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(map).toContain('TestStateProvider keeps state in memory, so none is on disk.');
     });
@@ -179,7 +179,7 @@ describe('ProjectKnowledge UT', () => {
         JSON.stringify({ ...HEADER, entries: [] }),
       );
 
-      const { map } = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(map).not.toContain('## Modules');
       expect(map).toContain(`## Run in progress\n- run:${COMMAND_ID} — apply ${COMMAND_ID}`);
@@ -200,8 +200,8 @@ describe('ProjectKnowledge UT', () => {
       }
       await mkdir(join(archives, '066c2e88-d592-4f32-97ad-eb30c77f88af'));
 
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
-      const older = (await ProjectKnowledge.readIndex(projectDirectory, modules, 'run:1767052810000-1b2c3d4e'))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
+      const older = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, 'run:1767052810000-1b2c3d4e'))!;
 
       expect(index.lookup('Archives')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
         `archive:${COMMIT_ID} 2026-01-01T00:00:00.000Z`,
@@ -221,7 +221,7 @@ describe('ProjectKnowledge UT', () => {
     });
 
     it('should find the error a module printed, in a chunk of its own', async () => {
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       const hits = index.lookup('Runs', 'BucketAlreadyExists')!;
 
@@ -235,7 +235,7 @@ describe('ProjectKnowledge UT', () => {
     });
 
     it('should list a command with its Terraform output by module under it', async () => {
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       const { children, chunk } = index.read(`run:${COMMAND_ID}`);
 
@@ -293,7 +293,7 @@ describe('ProjectKnowledge UT', () => {
           entries: [{ name: '', payload: { report }, sequence: 1, time: 1, type: 'ValidateModeCompletedEvent' }],
         }),
       );
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       expect(index.lookup('Runs', 'dataLoss dynamodb-orders')!.map(({ address }) => address)).toEqual([
         `run:${validateId}#data-loss-1`,
@@ -308,7 +308,7 @@ describe('ProjectKnowledge UT', () => {
     });
 
     it("should find a commit's graph and its node by their module", async () => {
-      const index = (await ProjectKnowledge.readIndex(projectDirectory, modules))!;
+      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       const hits = index.lookup('Graphs', 'region-module')!;
 

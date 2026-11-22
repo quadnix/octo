@@ -1,8 +1,8 @@
 import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { TestDefinitionUtility } from '../utilities/test-helpers/test-definition.utility.js';
-import { ModuleKnowledge } from './module-knowledge.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
+import { ModuleKnowledgeService } from './module-knowledge.service.js';
 
 const MODULE_PATH = 'src/modules/shop-queue/shop-queue.module.ts';
 
@@ -58,7 +58,7 @@ export declare class AcmeQueueModule {}
   }),
 };
 
-describe('ModuleKnowledge UT', () => {
+describe('ModuleKnowledgeService UT', () => {
   let projectDirectory: string;
 
   beforeEach(async () => {
@@ -76,14 +76,14 @@ describe('ModuleKnowledge UT', () => {
 
   describe('describe()', () => {
     it('should say the code is not indexed yet, and which tool indexes it', async () => {
-      expect(await new ModuleKnowledge().describe(projectDirectory)).toEqual({
+      expect(await new ModuleKnowledgeService().describe(projectDirectory)).toEqual({
         chunks: [],
         map: ['## Code: modules and libraries', "Not indexed in this server's life yet; `index_modules` indexes them."],
       });
     });
 
     it('should say when the code was indexed, and that no source changed since', async () => {
-      const modules = new ModuleKnowledge();
+      const modules = new ModuleKnowledgeService();
       await modules.index(projectDirectory);
 
       const { chunks, map } = await modules.describe(projectDirectory);
@@ -99,7 +99,7 @@ describe('ModuleKnowledge UT', () => {
     }, 30_000);
 
     it('should name each source file and library changed since the code was indexed', async () => {
-      const modules = new ModuleKnowledge();
+      const modules = new ModuleKnowledgeService();
       await modules.index(projectDirectory);
       await appendFile(join(projectDirectory, MODULE_PATH), '\nexport class QueueDrain {}\n');
       await writeFile(
@@ -117,7 +117,7 @@ describe('ModuleKnowledge UT', () => {
 
   describe('index()', () => {
     it("should chunk the project's code by file and each library by name, in the collections their groups name", async () => {
-      const { chunks, read, unread } = await new ModuleKnowledge().index(projectDirectory);
+      const { chunks, read, unread } = await new ModuleKnowledgeService().index(projectDirectory);
 
       expect(chunks.map(({ address, collection, division }) => [address, collection, division])).toEqual([
         ['package:@acme/octo-queue#AcmeQueueModule', 'Modules', 'Queue/AcmeQueue'],
@@ -133,7 +133,7 @@ describe('ModuleKnowledge UT', () => {
     it('should say the project has no src/index.ts when it has none', async () => {
       await rm(join(projectDirectory, 'src', 'index.ts'));
 
-      const { read, unread } = await new ModuleKnowledge().index(projectDirectory);
+      const { read, unread } = await new ModuleKnowledgeService().index(projectDirectory);
 
       expect(read).toEqual(['@acme/octo-queue@1.0.0']);
       expect(unread[0]).toBe('the project has no src/index.ts');

@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { ProjectIndexUtility } from '@quadnix/octo-build/project-index';
-import { AnswerUtility } from '../utilities/answer/answer.utility.js';
-import { ProjectUtility } from '../utilities/project/project.utility.js';
-import type { KnowledgeChunk } from './knowledge-index.js';
+import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
+import { ProjectUtility } from '../../utilities/project/project.utility.js';
+import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
 /**
  * What the size and modification time of each file an indexing read, and each library's version, were when it ran:
@@ -42,7 +42,7 @@ export type IndexedModules = {
  * area names, divided by the rest of the group; one without a `@group` is in `Ungrouped`. The server writes nothing
  * into the project.
  */
-export class ModuleKnowledge {
+export class ModuleKnowledgeService {
   /**
    * Octo's own packages, whose knowledge the server ships, so none is read from a project.
    */
@@ -100,7 +100,7 @@ export class ModuleKnowledge {
   async index(projectDirectory: string): Promise<IndexedModules> {
     const ts = (await import('typescript')).default;
     const { Application, OptionDefaults } = await import('typedoc');
-    const { DeclarationReaderUtility } = await import('./declaration-reader.utility.js');
+    const { DeclarationReaderUtility } = await import('../declaration-reader/declaration-reader.utility.js');
 
     // Read the compiler options the project's tsconfig.json gives, as TypeScript finds it.
     const indexPath = ProjectIndexUtility.indexPathOf(projectDirectory);
@@ -172,7 +172,7 @@ export class ModuleKnowledge {
       const project = app.converter.convert([{ displayName: file, program, sourceFile }]);
       for (const declaration of DeclarationReaderUtility.declarationsOf(project)) {
         const address = addressOf(declaration.name, declaration.sources?.[0]?.fullFileName ?? file);
-        chunks.push(DeclarationReaderUtility.chunk(declaration, address, ModuleKnowledge.UNGROUPED_COLLECTION));
+        chunks.push(DeclarationReaderUtility.chunk(declaration, address, ModuleKnowledgeService.UNGROUPED_COLLECTION));
       }
     }
     chunks.sort((a, b) => a.collection.localeCompare(b.collection) || a.address.localeCompare(b.address));
@@ -233,7 +233,7 @@ export class ModuleKnowledge {
    */
   private async findLibraries(projectDirectory: string): Promise<{ name: string; version: string }[]> {
     const packages = await ProjectUtility.findPackagesDependingOn(projectDirectory, '@quadnix/octo');
-    return packages.filter(({ name }) => !ModuleKnowledge.SHIPPED_PACKAGES.includes(name));
+    return packages.filter(({ name }) => !ModuleKnowledgeService.SHIPPED_PACKAGES.includes(name));
   }
 
   /**

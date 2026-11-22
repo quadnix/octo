@@ -6,7 +6,7 @@ import {
   ReflectionKind,
   type SignatureReflection,
 } from 'typedoc';
-import type { KnowledgeChunk } from './knowledge-index.js';
+import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
 /**
  * Turns the declarations of a TypeDoc project into chunks, one per declaration with its members: the one reader of

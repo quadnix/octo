@@ -1,7 +1,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
+import { KnowledgeIndexService } from './knowledge-index.service.js';
+import type { KnowledgeChunk } from './knowledge-index.type.js';
 
 const chunk = (address: string, fields: Partial<KnowledgeChunk>): KnowledgeChunk => ({
   address,
@@ -13,10 +14,10 @@ const chunk = (address: string, fields: Partial<KnowledgeChunk>): KnowledgeChunk
   ...fields,
 });
 
-describe('KnowledgeIndex UT', () => {
+describe('KnowledgeIndexService UT', () => {
   describe('constructor()', () => {
     it('should count each collection and its divisions in the order given', () => {
-      const index = new KnowledgeIndex([
+      const index = new KnowledgeIndexService([
         chunk('/docs/introduction', { title: 'Introduction' }),
         chunk('/docs/fundamentals/models', { division: 'Fundamentals' }),
         chunk('/sdk/octo/class/AppLockError', { collection: 'Errors', division: 'Transaction' }),
@@ -31,7 +32,9 @@ describe('KnowledgeIndex UT', () => {
     });
 
     it('should answer the map it is given instead of one of its collections', () => {
-      expect(new KnowledgeIndex([chunk('run:1', { collection: 'Runs' })], '# The project').map).toBe('# The project');
+      expect(new KnowledgeIndexService([chunk('run:1', { collection: 'Runs' })], '# The project').map).toBe(
+        '# The project',
+      );
     });
   });
 
@@ -41,7 +44,7 @@ describe('KnowledgeIndex UT', () => {
       const path = join(directory, 'knowledge.json');
       await writeFile(path, JSON.stringify({ chunks: [chunk('/docs/reference/cli', { title: 'CLI' })] }));
 
-      expect(KnowledgeIndex.fromFile(path).read('/docs/reference/cli').chunk?.title).toBe('CLI');
+      expect(KnowledgeIndexService.fromFile(path).read('/docs/reference/cli').chunk?.title).toBe('CLI');
 
       await rm(directory, { force: true, recursive: true });
     });
@@ -49,7 +52,7 @@ describe('KnowledgeIndex UT', () => {
 
   describe('tokenize()', () => {
     it('should keep a version, a hyphenated word and a Terraform type whole, in lower case', () => {
-      expect(KnowledgeIndex.tokenize('0.2.4: Zero-Cost aws_s3_bucket (--lockId).')).toEqual([
+      expect(KnowledgeIndexService.tokenize('0.2.4: Zero-Cost aws_s3_bucket (--lockId).')).toEqual([
         '0.2.4',
         'zero-cost',
         'aws_s3_bucket',
@@ -59,7 +62,7 @@ describe('KnowledgeIndex UT', () => {
   });
 
   describe('lookup()', () => {
-    const index = new KnowledgeIndex([
+    const index = new KnowledgeIndexService([
       chunk('/docs/techniques/state-providers', { summary: 'Where Octo keeps state.', title: 'State Providers' }),
       chunk('/docs/fundamentals/state', { division: 'Fundamentals', title: 'State' }),
       chunk('/sdk/octo/class/AppLockError', { collection: 'Errors', names: ['AppLockError', 'appId'] }),
@@ -95,14 +98,14 @@ describe('KnowledgeIndex UT', () => {
     });
 
     it("should not match a word only an entry's content holds", () => {
-      const withContent = new KnowledgeIndex([chunk('/docs/a', { content: 'A bucket.' })]);
+      const withContent = new KnowledgeIndexService([chunk('/docs/a', { content: 'A bucket.' })]);
 
       expect(withContent.lookup('Guides', 'bucket')).toEqual([]);
     });
   });
 
   describe('read()', () => {
-    const index = new KnowledgeIndex([
+    const index = new KnowledgeIndexService([
       chunk('/docs/reference/changelog#024', { collection: 'Changelog', title: '0.2.4' }),
       chunk('/docs/techniques/schema', { title: 'Schema' }),
       chunk('/docs/techniques/schema-translation', { title: 'Another page' }),

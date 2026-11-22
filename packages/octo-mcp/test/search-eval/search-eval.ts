@@ -1,4 +1,5 @@
-import type { KnowledgeFile, KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
+import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
+import type { KnowledgeFile } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 
 /**
  * One lookup by an entry's own name, and the address that must come back: a declaration by its name, a page by its
@@ -26,7 +27,7 @@ export class SearchEval {
    * @param knowledgeFile The same docs, as the build wrote them.
    */
   constructor(
-    private readonly knowledge: KnowledgeIndex,
+    private readonly knowledge: KnowledgeIndexService,
     private readonly knowledgeFile: KnowledgeFile,
   ) {}
 

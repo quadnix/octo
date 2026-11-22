@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { KnowledgeIndex } from './knowledge/knowledge-index.js';
-import { ModuleKnowledge } from './knowledge/module-knowledge.js';
+import type { KnowledgeIndexService } from './knowledge/knowledge-index/knowledge-index.service.js';
+import { ModuleKnowledgeService } from './knowledge/module-knowledge/module-knowledge.service.js';
 import {
   FinishSignInTool,
   type IOctoTool,
@@ -56,9 +56,14 @@ export class OctoMcpServer {
    * @param version The version of `@quadnix/octo-mcp`, which `create-app` installs the CLI at.
    * @param knowledge The docs the server ships.
    */
-  constructor(version: string, knowledge: KnowledgeIndex) {
+  constructor(version: string, knowledge: KnowledgeIndexService) {
     this.mcpServer = new McpServer({ name: 'octo', version }, { instructions: OctoMcpServer.INSTRUCTIONS });
-    const context: OctoToolContext = { knowledge, modules: new ModuleKnowledge(), server: this.mcpServer, version };
+    const context: OctoToolContext = {
+      knowledge,
+      modules: new ModuleKnowledgeService(),
+      server: this.mcpServer,
+      version,
+    };
 
     // Register every tool.
     const tools: IOctoTool[] = [

@@ -5,12 +5,13 @@ import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import type { JournalEntry, JournalFile, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
 import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
-import { AnswerUtility } from '../utilities/answer/answer.utility.js';
-import { JournalUtility } from '../utilities/journal/journal.utility.js';
-import { type ProjectStateProvider, ProjectUtility } from '../utilities/project/project.utility.js';
-import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
-import type { ModuleKnowledge } from './module-knowledge.js';
-import { RuleKnowledge } from './rule-knowledge.js';
+import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
+import { JournalUtility } from '../../utilities/journal/journal.utility.js';
+import { type ProjectStateProvider, ProjectUtility } from '../../utilities/project/project.utility.js';
+import { KnowledgeIndexService } from '../knowledge-index/knowledge-index.service.js';
+import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
+import type { ModuleKnowledgeService } from '../module-knowledge/module-knowledge.service.js';
+import { RuleKnowledgeUtility } from '../rule-knowledge/rule-knowledge.utility.js';
 
 /**
  * One archive of a project's state, as its state provider lists it.
@@ -30,7 +31,7 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
  * An older archive is read only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
-export class ProjectKnowledge {
+export class ProjectKnowledgeUtility {
   /**
    * A Terraform line's level and unit, as Terragrunt writes them: `STDOUT [image-module] terraform: …`.
    */
@@ -42,18 +43,18 @@ export class ProjectKnowledge {
    */
   static async readIndex(
     projectDirectory: string,
-    modules: ModuleKnowledge,
+    modules: ModuleKnowledgeService,
     address?: string,
-  ): Promise<KnowledgeIndex | undefined> {
+  ): Promise<KnowledgeIndexService | undefined> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (!stateProvider) {
       return undefined;
     }
 
     const state = await this.readState(stateProvider, address);
-    const rules = RuleKnowledge.read(projectDirectory);
+    const rules = RuleKnowledgeUtility.read(projectDirectory);
     const code = await modules.describe(projectDirectory);
-    return new KnowledgeIndex(
+    return new KnowledgeIndexService(
       [...state.chunks, ...rules.chunks, ...code.chunks],
       [state.map, '', ...rules.map, '', ...code.map].join('\n'),
     );

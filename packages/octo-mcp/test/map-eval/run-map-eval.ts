@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
+import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import { MapEval, type MapEvalNeed, type MapEvalScore } from './map-eval.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ const requests = Object.fromEntries(
     ...(need.reworded ? [[`${need.id}~reworded`, need.reworded]] : []),
   ]),
 );
-const mapEval = new MapEval(KnowledgeIndex.fromFile(KNOWLEDGE_PATH), { model: values.model });
+const mapEval = new MapEval(KnowledgeIndexService.fromFile(KNOWLEDGE_PATH), { model: values.model });
 const picks = await mapEval.pick(requests);
 const score = mapEval.score(needs, picks);
 

@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { type KnowledgeChunk, KnowledgeIndex } from '../../knowledge/knowledge-index.js';
-import { ModuleKnowledge } from '../../knowledge/module-knowledge.js';
+import { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
+import type { KnowledgeChunk } from '../../knowledge/knowledge-index/knowledge-index.type.js';
+import { ModuleKnowledgeService } from '../../knowledge/module-knowledge/module-knowledge.service.js';
 import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { ReadTool } from './read.tool.js';
 
@@ -23,11 +24,11 @@ const chunk = (address: string, title: string, content: string, collection = 'Gu
 
 describe('ReadTool UT', () => {
   const tool = new ReadTool({
-    knowledge: new KnowledgeIndex([
+    knowledge: new KnowledgeIndexService([
       chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.\n\n## Declaring one\n\nA class.'),
       chunk('/docs/reference/changelog#024', '0.2.4', '## 0.2.4\n\nNode 20.', 'Changelog'),
     ]),
-    modules: new ModuleKnowledge(),
+    modules: new ModuleKnowledgeService(),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
     version: '0.2.2',
   });

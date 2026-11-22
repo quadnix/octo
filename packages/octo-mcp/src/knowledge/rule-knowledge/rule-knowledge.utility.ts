@@ -1,12 +1,12 @@
-import { ProjectUtility } from '../utilities/project/project.utility.js';
-import type { KnowledgeChunk } from './knowledge-index.js';
+import { ProjectUtility } from '../../utilities/project/project.utility.js';
+import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
 /**
  * A project's rules, read from its rules file as the CLI reads it: one chunk per rule in the collection `Rules`, at
  * `rule:<name>`, titled by its name, summarized by its reason, and holding the rule as written; and the map's lines
  * on them. A rule carries no result: octo's journal records none.
  */
-export class RuleKnowledge {
+export class RuleKnowledgeUtility {
   /**
    * The chunks of the project's rules, and the map's section on them. A rules file the CLI cannot read is stated in
    * the map with the CLI's own message, and gives no chunk.

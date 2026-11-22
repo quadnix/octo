@@ -10,7 +10,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { type KnowledgeFile, KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
+import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
+import type { KnowledgeFile } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 import { SearchEval, type SearchEvalScore } from './search-eval.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +25,7 @@ if (!existsSync(KNOWLEDGE_PATH)) {
 
 // Look every entry up by its own name.
 const knowledgeFile = JSON.parse(readFileSync(KNOWLEDGE_PATH, 'utf8')) as KnowledgeFile;
-const searchEval = new SearchEval(new KnowledgeIndex(knowledgeFile.chunks), knowledgeFile);
+const searchEval = new SearchEval(new KnowledgeIndexService(knowledgeFile.chunks), knowledgeFile);
 const { groups, misses } = searchEval.score(searchEval.queries());
 
 // Report against the baseline, then every miss.

@@ -1,13 +1,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { KnowledgeIndex } from './knowledge/knowledge-index.js';
+import { KnowledgeIndexService } from './knowledge/knowledge-index/knowledge-index.service.js';
 import { OctoMcpServer } from './octo-mcp.server.js';
 
 describe('OctoMcpServer UT', () => {
   let client: Client;
 
   beforeEach(async () => {
-    const knowledge = new KnowledgeIndex([
+    const knowledge = new KnowledgeIndexService([
       {
         address: '/docs/reference/cli',
         collection: 'Guides',

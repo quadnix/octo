@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import type { KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
+import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 
 /**
  * One need: a request in our words, the same request reworded by someone else, and the addresses that answer it.
@@ -26,7 +26,7 @@ export class MapEval {
    * @param knowledge The docs octo-mcp ships, with their map.
    */
   constructor(
-    private readonly knowledge: KnowledgeIndex,
+    private readonly knowledge: KnowledgeIndexService,
     private readonly options: { model: string },
   ) {}
 

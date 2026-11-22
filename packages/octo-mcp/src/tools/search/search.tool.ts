@@ -1,6 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
-import { ProjectKnowledge } from '../../knowledge/project-knowledge.js';
+import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/project-knowledge.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
@@ -56,7 +56,7 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    */
   async handle({ collection, projectDirectory, words }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const knowledge = projectDirectory
-      ? await ProjectKnowledge.readIndex(projectDirectory, this.context.modules)
+      ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules)
       : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
