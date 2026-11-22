@@ -33,6 +33,7 @@ an area's events, and a container-registered class with its factory.
 | `*.service.ts`                                       | one container-registered service plus its `*ServiceFactory`              |
 | `*.factory.ts`                                       | container factories for third-party classes, such as an SDK client       |
 | `*.utility.ts`                                       | one class of `static` methods, holding no state                          |
+| `*.helper.ts`                                        | one internal class only the service beside it uses                       |
 | `*.error.ts`                                         | the error classes of one area                                            |
 | `index.ts`                                           | re-exports, nothing else                                                 |
 

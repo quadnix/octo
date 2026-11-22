@@ -9,6 +9,7 @@ const mockedReportError = jest.fn<(error: unknown) => void>();
 const mockedGenerate = jest.fn<(app: unknown, options: { outputDir: string }) => Promise<void>>();
 const mockedBootOcto = jest.fn<() => Promise<unknown>>();
 const mockedBootStateProvider = jest.fn<() => Promise<void>>().mockResolvedValue();
+const mockedRegisterRules = jest.fn<(octo: unknown) => boolean>();
 
 // Real ESM (`--experimental-vm-modules`) doesn't support `jest.mock()`'s hoisted auto-mocking of
 // named function exports the way Jest's CJS mode does — `jest.unstable_mockModule` + a dynamic
@@ -17,6 +18,7 @@ jest.unstable_mockModule('../../utilities/octo/octo.utility.js', () => ({
   OctoUtility: {
     bootOcto: mockedBootOcto,
     bootStateProvider: mockedBootStateProvider,
+    registerRules: mockedRegisterRules,
     reportError: mockedReportError,
     runCommand: async (_command: string, body: () => Promise<void>): Promise<void> => {
       try {
@@ -63,6 +65,7 @@ describe('generateCommand UT', () => {
     mockedReportError.mockReset();
     mockedGenerate.mockReset();
     mockedBootOcto.mockReset();
+    mockedRegisterRules.mockReset();
   });
 
   afterAll(async () => {
@@ -74,6 +77,18 @@ describe('generateCommand UT', () => {
 
     expect(mockedGenerate).toHaveBeenCalledWith(expect.anything(), { outputDir: resolvedOutputDir });
     expect(processExitSpy).not.toHaveBeenCalled();
+  });
+
+  it('should register the rules file before generating, so a broken rule writes nothing', async () => {
+    mockedRegisterRules.mockImplementation(() => {
+      expect(mockedGenerate).not.toHaveBeenCalled();
+      return true;
+    });
+
+    await generateCommand.handler(argv);
+
+    expect(mockedRegisterRules).toHaveBeenCalledWith({ generate: mockedGenerate });
+    expect(mockedGenerate).toHaveBeenCalled();
   });
 
   it('should refresh the state before octo boots and reads it', async () => {

@@ -165,6 +165,24 @@ export class OctoUtility {
   }
 
   /**
+   * Registers the rules of the rules file: the one `octo.yaml`'s `rules` names, else `rules.yaml`
+   * beside it. Call after {@link OctoUtility.bootOcto}, so every class a rule names is loaded.
+   * Returns whether a rules file was found.
+   *
+   * @param required Whether a missing `rules.yaml` is refused. A file `rules` names is always required.
+   * @throws If a required rules file is missing, is not YAML, or fails its schema.
+   */
+  static registerRules(octo: Octo, { required = false }: { required?: boolean } = {}): boolean {
+    const rules = new YamlDefinitionUtility(OctoUtility.resolveDefinitionFilePath()).resolveRules({ required });
+    if (rules === undefined) {
+      return false;
+    }
+
+    octo.registerRules(rules);
+    return true;
+  }
+
+  /**
    * Prints an octo error to stderr, including the properties it carries - the diff that matched no
    * action, most of all - which a bare stack trace would hide.
    */

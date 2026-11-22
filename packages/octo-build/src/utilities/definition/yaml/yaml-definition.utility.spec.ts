@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, writeFile } from 'fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -295,6 +295,91 @@ describe('YamlDefinitionUtility UT', () => {
       const versions = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml')).resolvePackageVersions();
 
       expect(versions).toEqual({ '@quadnix/octo': octoPackage.version });
+    });
+  });
+
+  describe('resolveRules()', () => {
+    const teamTag = [
+      'rules:',
+      '  - name: team-tag',
+      '    reason: Every bill names a team.',
+      '    select: resources',
+      '    assert: "\'team\' in self.tags"',
+    ].join('\n');
+
+    /**
+     * A minimal definition in a directory of its own, with `rules` naming its rules file if given.
+     */
+    async function writeDefinition(
+      rules?: string,
+    ): Promise<{ definitionDirectory: string; definitionFilePath: string }> {
+      const definitionDirectory = await mkdtemp(join(tmpdir(), 'octo-definition-'));
+      const definitionFilePath = join(definitionDirectory, 'octo.yml');
+      const definition = await readFile(fixture('terraform-minimal-definition.yml'), 'utf-8');
+      await writeFile(definitionFilePath, rules === undefined ? definition : `${definition}\nrules: ${rules}\n`);
+      return { definitionDirectory, definitionFilePath };
+    }
+
+    it('should throw error when a required rules file is missing', async () => {
+      const { definitionDirectory, definitionFilePath } = await writeDefinition();
+
+      expect(() => new YamlDefinitionUtility(definitionFilePath).resolveRules({ required: true })).toThrow(
+        `Rules file not found at "${join(definitionDirectory, 'rules.yaml')}"!`,
+      );
+    });
+
+    it('should throw error when the rules file the definition names is missing', async () => {
+      const { definitionDirectory, definitionFilePath } = await writeDefinition('policies/rules.yaml');
+
+      expect(() => new YamlDefinitionUtility(definitionFilePath).resolveRules()).toThrow(
+        `Rules file not found at "${join(definitionDirectory, 'policies', 'rules.yaml')}"!`,
+      );
+    });
+
+    it('should throw error when the rules file fails its schema', async () => {
+      const { definitionDirectory, definitionFilePath } = await writeDefinition();
+      await writeFile(join(definitionDirectory, 'rules.yaml'), 'rules:\n  - name: team-tag\nversion: 1\n');
+
+      let error: unknown;
+      try {
+        new YamlDefinitionUtility(definitionFilePath).resolveRules();
+      } catch (e) {
+        error = e;
+      }
+      expect((error as Error).message).toBe(
+        `Rules file "${join(definitionDirectory, 'rules.yaml')}" failed validation against schema!`,
+      );
+      expect(error!['failures']).toEqual([
+        '  [/] must NOT have additional properties',
+        "  [/rules/0] must have required property 'assert'",
+        "  [/rules/0] must have required property 'reason'",
+        "  [/rules/0] must have required property 'select'",
+      ]);
+    });
+
+    it('should return nothing when there is no rules file', async () => {
+      const { definitionFilePath } = await writeDefinition();
+
+      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toBeUndefined();
+    });
+
+    it('should read rules.yaml beside the definition file', async () => {
+      const { definitionDirectory, definitionFilePath } = await writeDefinition();
+      await writeFile(join(definitionDirectory, 'rules.yaml'), teamTag);
+
+      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toEqual([
+        { assert: "'team' in self.tags", name: 'team-tag', reason: 'Every bill names a team.', select: 'resources' },
+      ]);
+    });
+
+    it('should read the rules file the definition names, relative to the definition file', async () => {
+      const { definitionDirectory, definitionFilePath } = await writeDefinition('policies/shop.yaml');
+      await mkdir(join(definitionDirectory, 'policies'));
+      await writeFile(join(definitionDirectory, 'policies', 'shop.yaml'), teamTag);
+
+      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toEqual([
+        { assert: "'team' in self.tags", name: 'team-tag', reason: 'Every bill names a team.', select: 'resources' },
+      ]);
     });
   });
 

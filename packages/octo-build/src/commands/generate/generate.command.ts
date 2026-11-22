@@ -10,7 +10,8 @@ type GenerateCommandArguments = {
 /**
  * Step 1 of the octo lifecycle. See `Octo.generate()`.
  *
- * The state is refreshed before octo boots, because booting is what reads it.
+ * The state is refreshed before octo boots, because booting is what reads it. The rules file beside the
+ * definition file, if there is one, is checked before anything is written.
  */
 export const generateCommand = {
   builder: (yargs: Argv): Argv => {
@@ -33,6 +34,7 @@ export const generateCommand = {
       await (await Container.getInstance().get(StateManagementService)).refreshState();
 
       const { app, octo } = await OctoUtility.bootOcto({ readImportsAsGenerated: false });
+      OctoUtility.registerRules(octo);
 
       const resolvedOutputDir = resolve(process.cwd(), outputDir);
       await octo.generate(app, { outputDir: resolvedOutputDir });

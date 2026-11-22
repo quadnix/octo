@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "rules": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "assert": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "exceptions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "node": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "reason": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["node", "reason"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "select": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "stage": {
+            "enum": ["generate"],
+            "type": "string"
+          }
+        },
+        "required": ["assert", "name", "reason", "select"],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "required": ["rules"],
+  "title": "Octo V1 Rules Schema",
+  "type": "object"
+}

@@ -1,9 +1,67 @@
+import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
-import { CommandFailedEvent, CommandFinishedEvent, CommandStartedEvent, Container, type Event } from '@quadnix/octo';
+import {
+  CommandFailedEvent,
+  CommandFinishedEvent,
+  CommandStartedEvent,
+  Container,
+  type Event,
+  type Octo,
+} from '@quadnix/octo';
 
 import { OctoUtility } from './octo.utility.js';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
 describe('OctoUtility UT', () => {
+  describe('registerRules()', () => {
+    let directory: string;
+    let octo: Octo;
+    let registerRules: jest.Mock<Octo['registerRules']>;
+
+    beforeEach(async () => {
+      directory = await mkdtemp(join(tmpdir(), 'octo-rules-'));
+      await copyFile(
+        join(__dirname, '..', '..', '..', 'test', 'resources', 'terraform-minimal-definition.yml'),
+        join(directory, 'octo.yaml'),
+      );
+      process.env.OCTO_DEFINITION_FILE_PATH = join(directory, 'octo.yaml');
+      registerRules = jest.fn<Octo['registerRules']>();
+      octo = { registerRules } as unknown as Octo;
+    });
+
+    afterEach(async () => {
+      delete process.env.OCTO_DEFINITION_FILE_PATH;
+      await rm(directory, { force: true, recursive: true });
+    });
+
+    it('should register nothing when there is no rules file', () => {
+      expect(OctoUtility.registerRules(octo)).toBe(false);
+      expect(registerRules).not.toHaveBeenCalled();
+    });
+
+    it('should register the rules of the rules file', async () => {
+      await writeFile(
+        join(directory, 'rules.yaml'),
+        [
+          'rules:',
+          '  - name: team-tag',
+          '    reason: Every bill names a team.',
+          '    select: resources',
+          '    assert: "\'team\' in self.tags"',
+        ].join('\n'),
+      );
+
+      expect(OctoUtility.registerRules(octo)).toBe(true);
+      expect(registerRules).toHaveBeenCalledWith([
+        { assert: "'team' in self.tags", name: 'team-tag', reason: 'Every bill names a team.', select: 'resources' },
+      ]);
+    });
+  });
+
   describe('runCommand()', () => {
     let emitted: Event<unknown>[];
     let processExitSpy: jest.SpiedFunction<typeof process.exit>;

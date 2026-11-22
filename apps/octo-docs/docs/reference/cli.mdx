@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "Every octo command and flag, the lifecycle, lock and unlock, create-app and the create-* scaffolds, run-action, get-response and the environment variables."
+description: "Every octo command and flag, the lifecycle, lock and unlock, create-app and the create-* scaffolds, check-rules, run-action, get-response and the environment variables."
 ---
 
 Every command Octo has, and every flag. The `octo` binary ships inside `@quadnix/octo-build`, and a
@@ -51,6 +51,9 @@ octo generate
 ```
 
 A successful generate prints only what the listeners report. Silence is success.
+
+With a [rules file](/docs/using-octo/the-definition-file#rules), generate first checks the graph
+against it, and refuses one a rule does not hold for before writing anything.
 
 With [`RemoteStateProvider`](/docs/techniques/state-providers#remote-state), generate first brings
 the state directory up to the newest state a finished run left in the backend.
@@ -280,6 +283,16 @@ Writes a resource whose lifecycle runs outside Terraform, plus its add, update, 
 | `-p`, `--path` |          | Project root.                                       |
 
 ## Others
+
+### check-rules
+
+Checks the [rules file](/docs/using-octo/the-definition-file#rules) against the graph `generate`
+would write, and prints what each rule found as JSON on stdout. It writes nothing, and a rule that
+does not hold does not fail it; a missing rules file, or a rule that cannot load, does.
+
+```bash
+octo check-rules
+```
 
 ### run-action
 

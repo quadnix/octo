@@ -45,6 +45,7 @@ interface IYamlDefinition {
     moduleId: string;
     moduleInputs: Record<string, unknown>;
   }>;
+  rules?: string;
   settings: {
     listeners?: (
       | {
@@ -111,6 +112,23 @@ export class YamlDefinitionUtility {
     }
 
     this.validateDefinition();
+  }
+
+  /**
+   * Checks a document against a schema in `resources`, naming every failure.
+   *
+   * @throws Naming the document, with each failure in `failures`.
+   */
+  private static validate(document: unknown, schemaFileName: string, documentName: string): void {
+    const schemaPath = resolve(join(__dirname, '..', '..', '..', 'resources', schemaFileName));
+    const validate = new Ajv({ allErrors: true, strict: true }).compile(JSON.parse(readFileSync(schemaPath, 'utf-8')));
+    if (validate(document)) {
+      return;
+    }
+
+    const error = new Error(`${documentName} failed validation against schema!`);
+    error['failures'] = (validate.errors || []).map((e) => `  [${e.instancePath || '/'}] ${e.message}`);
+    throw error;
   }
 
   /**
@@ -308,6 +326,33 @@ export class YamlDefinitionUtility {
     }
 
     return versions;
+  }
+
+  /**
+   * The rules of the rules file: the one the definition's `rules` names, relative to the definition
+   * file, else `rules.yaml` beside it. `undefined` when the default file is missing and not required;
+   * a file `rules` names is always required.
+   *
+   * @throws If a required rules file is missing, is not YAML, or fails `rules-v1.schema.json`.
+   */
+  resolveRules({ required = false }: { required?: boolean } = {}): Parameters<Octo['registerRules']>[0] | undefined {
+    const rulesFilePath = resolve(this.definitionDir, this.definition.rules ?? 'rules.yaml');
+    if (!existsSync(rulesFilePath)) {
+      if (required || this.definition.rules !== undefined) {
+        throw new Error(`Rules file not found at "${rulesFilePath}"!`);
+      }
+      return undefined;
+    }
+
+    let document: unknown;
+    try {
+      document = load(readFileSync(rulesFilePath, 'utf-8'));
+    } catch (error) {
+      throw new Error(`Unable to parse rules file "${rulesFilePath}": ${error?.message}`);
+    }
+    YamlDefinitionUtility.validate(document, 'rules-v1.schema.json', `Rules file "${rulesFilePath}"`);
+
+    return (document as { rules: Parameters<Octo['registerRules']>[0] }).rules;
   }
 
   /**
@@ -602,30 +647,10 @@ export class YamlDefinitionUtility {
     if (!this.definition?.version || typeof this.definition?.version !== 'number') {
       throw new Error(`Definition version "${this.definition?.version}" must be a number!`);
     }
-
-    const schemaPath =
-      this.definition.version === 1
-        ? resolve(join(__dirname, '..', '..', '..', 'resources', 'octo-v1.schema.json'))
-        : undefined;
-    if (!schemaPath) {
+    if (this.definition.version !== 1) {
       throw new Error(`Could not find schema for version "${this.definition.version}"!`);
     }
 
-    const schema = JSON.parse(readFileSync(schemaPath, 'utf-8'));
-    const ajv = new Ajv({ allErrors: true, strict: true });
-    const validate = ajv.compile(schema);
-
-    const valid = validate(this.definition);
-    if (!valid) {
-      const error = new Error('Definition file failed validation against schema!');
-
-      const failures: string[] = [];
-      for (const err of validate.errors || []) {
-        failures.push(`  [${err.instancePath || '/'}] ${err.message}`);
-      }
-      error['failures'] = failures;
-
-      throw error;
-    }
+    YamlDefinitionUtility.validate(this.definition, 'octo-v1.schema.json', 'Definition file');
   }
 }

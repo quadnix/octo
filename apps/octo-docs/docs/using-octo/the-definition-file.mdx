@@ -1,6 +1,6 @@
 ---
 title: The Definition File
-description: "Every key of octo.yaml (modules, imports, terraform, settings, env, hooks, tags, extends and stores), references between modules, and functions from your own code."
+description: "Every key of octo.yaml (modules, imports, terraform, settings, env, hooks, tags, extends, stores and rules), references between modules, and functions from your own code."
 ---
 
 Everything Octo does starts from one file. It says which modules make up your infrastructure, what
@@ -55,7 +55,7 @@ modules:
 ```
 
 `version`, `imports`, `modules`, `settings`, and `terraform` are required. `env`, `extends`,
-`hooks`, `stores`, and `tags` are optional. The file is checked against a schema before anything
+`hooks`, `rules`, `stores`, and `tags` are optional. The file is checked against a schema before anything
 else happens, so a misspelled key is caught with a message naming it.
 
 Octo reads `octo.yaml` from the working directory, or the file `OCTO_DEFINITION_FILE_PATH` names.
@@ -271,6 +271,39 @@ Resources](/docs/using-octo/tagging-resources) covers what to put there.
 
 Two optional sections let one app build on the state of another, such as a web app standing on the
 backend it calls. [Building on Other Apps](/docs/using-octo/building-on-other-apps) covers both.
+
+## rules
+
+The rules file, relative to `octo.yaml`. Without the key, Octo reads `rules.yaml` beside
+`octo.yaml` when there is one, and runs without rules when there is not; a file the key names must
+exist.
+
+```yaml
+rules: policies/rules.yaml
+```
+
+Each rule names what it is about with a `select`, says what must hold for each of them with an
+`assert`, both written in [CEL](https://cel.dev), and gives its `reason`. `exceptions` name the
+nodes, by context, or the modules, by ID, the rule lets through, each with its own `reason`.
+
+```yaml
+rules:
+  - name: executions-in-private-subnets
+    reason: Traffic reaches an execution only through the load balancer.
+    select: model.execution
+    assert: "self.parents.subnet.all(s, s.options.subnetType == 'private')"
+    exceptions:
+      - node: worker-module
+        reason: The worker moves to a private subnet in Q3.
+```
+
+`octo generate` refuses a graph a rule does not hold for, before writing anything, and `octo
+check-rules` reports what each rule found. The file is checked against its own schema, which an
+editor can read the same way:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/quadnix/octo/refs/heads/main/packages/octo-build/src/resources/rules-v1.schema.json
+```
 
 ## References between modules
 
