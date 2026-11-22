@@ -27,7 +27,9 @@ never the source's own metadata: the docs site's `build/mcp-source.json` gives e
 title and description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
 gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
 without a `@group` or a summary, a changelog version not opening with a sentence on its release, and two
-chunks at one address. At runtime,
+chunks at one address. The published package ships the docs of its release commit: the release job
+builds the site, then this package from that build (`README.md` G); a local build reads whatever site
+build is on disk. At runtime,
 `ProjectKnowledgeUtility` reads a project's state by archive, one archive being one whole change of state, on
 every `read` or `search` naming a `projectDirectory`, so its answer is never stale. It reads the commands
 at the top of the state directory (the run in progress), and the newest and the one before of the

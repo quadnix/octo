@@ -42,9 +42,17 @@ testing what depends on it**, or the suite runs against the old code and still p
 `pnpm run build` also type-checks every package, tests included, through each package's
 `check:types`.
 
-`octo-mcp`'s build reads `apps/octo-docs/build/mcp-source.json`, which the docs site's build writes.
-Build the site (`apps/octo-docs/README.md` B) before the first `pnpm run build`, and again after
-changing a page or JSDoc, for `octo-mcp` to ship the change. CI builds it on every run.
+`octo-mcp`'s build reads `apps/octo-docs/build/mcp-source.json`, which the docs site's build writes,
+and the site's build reads the other packages' `dist`. On a fresh clone, build in that order:
+
+```sh
+pnpm exec nx run-many -t build --exclude=@quadnix/octo-mcp
+# then build the site: apps/octo-docs/README.md B
+pnpm run build
+```
+
+Rebuild the site after changing a page or JSDoc, for `octo-mcp` to ship the change; a local build
+reads whatever site build is on disk. CI builds in the same order on every run.
 
 `pnpm run format` writes what `pnpm run format:check` checks. Lint does not check formatting.
 
@@ -88,7 +96,8 @@ the pre-commit hook deletes every `dist`.
 Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md`
 says what they measure. Tests are free and run whenever; these are not.
 
-1. Build the docs site (`apps/octo-docs/README.md` B), then what the agent runs:
+1. Build in the order B gives: every package but `octo-mcp`, the docs site
+   (`apps/octo-docs/README.md` B), then what the agent runs:
 
    ```sh
    npx nx run-many -t build --projects=octo,octo-event-listeners,octo-aws-cdk,octo-build,octo-mcp
@@ -144,8 +153,11 @@ The symlinks let Nx and Jest resolve packages. Run lint and tests from inside th
 2. Run `pnpm run check:changelog`, which names the next version, and write its entry in
    `apps/octo-docs/docs/reference/changelog.mdx` from the commits since the last tag, opening with
    the release in one sentence; octo-mcp's build refuses an entry without one.
-3. Run the **Manual Release** workflow on `main`. It refuses a version without an entry, then
-   versions every package together, tags `<version>`, and publishes to npm.
+3. Run the **Manual Release** workflow on `main`. On the commit it releases, it builds every package
+   but `octo-mcp`, then the docs site, then `octo-mcp` from that site build, so the published
+   `octo-mcp` ships that commit's docs; a failed site build, or an `octo-mcp` build that finds no
+   `mcp-source.json`, stops the release. It then refuses a version without an entry, versions every
+   package together, tags `<version>`, and publishes to npm.
 
 ## Environment variables
 

@@ -15,10 +15,11 @@ pnpm run start
 
 ## B — Build the site
 
-The `typedoc-api` plugin generates the API pages from the packages' JSDoc, and needs
-`octo-aws-cdk`'s index files to exist while it runs. The `mcp-source` plugin writes
-`build/mcp-source.json`, every page, sidebar and SDK declaration as the site loaded it, which
-`octo-mcp`'s build reads:
+The `typedoc-api` plugin generates the API pages from the packages' JSDoc. It needs
+`octo-aws-cdk`'s index files to exist while it runs, and every package but `octo-mcp` built first
+(the root `README.md` B): a type one package takes from another is read from that package's `dist`.
+The `mcp-source` plugin writes `build/mcp-source.json`, every page, sidebar and SDK declaration as
+the site loaded it, which `octo-mcp`'s build reads:
 
 ```sh
 pnpm run plugin:pre-script

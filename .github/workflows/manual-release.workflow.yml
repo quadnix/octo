@@ -41,6 +41,8 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Build Packages
+        run: pnpm exec nx run-many -t build --exclude=@quadnix/octo-mcp
       - name: Build Docs Site
         run: |
           pnpm install --frozen-lockfile
