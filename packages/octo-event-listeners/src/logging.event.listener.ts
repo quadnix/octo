@@ -28,6 +28,7 @@ import {
   ResourceActionRegistrationEvent,
   ResourceDeserializedEvent,
   ResourceRegistrationEvent,
+  RulesEvaluatedEvent,
   SerializationEvent,
   TerraformCommandFinishedEvent,
   TerraformCommandStartedEvent,
@@ -60,10 +61,10 @@ import { EventWordingUtility, type WordingContext } from './utilities/wording/ev
  *
  * Levels, each including the ones above it:
  *
- * - `error` - a mode failed.
- * - `warn`  - drift, commit warnings, a non-zero terraform exit.
+ * - `error` - a mode failed, a rule does not hold.
+ * - `warn`  - drift, commit warnings, a non-zero terraform exit, a rule selecting nothing, a stale rule exception.
  * - `info`  - mode boundaries, folders written, terraform commands and every line they print,
- *             mode results, SDK resource actions, author `log()` calls, and the mode's report in full.
+ *             mode results, SDK resource actions, author `log()` calls, the mode's report in full, a rule that holds.
  * - `debug` - diffs, transactions, serialization, hooks, terraform processes starting and exiting.
  *
  * The JSON a terraform process asked for JSON prints is data octo reads, and is never printed.
@@ -186,6 +187,39 @@ export class LoggingEventListener {
   }
 
   /**
+   * What each rule found. Rule results are worded here and never recorded in a journal, so nothing about rules
+   * reaches octo's state.
+   */
+  @OnEvent(RulesEvaluatedEvent)
+  onRulesEvaluated(event: RulesEvaluatedEvent): void {
+    for (const { name, reason, selected, staleExceptions, violations } of event.payload.results) {
+      const log = this.logger.log.withMetadata({ rule: name });
+      const uncovered = violations.filter((v) => v.exception === undefined);
+      const covered = violations.length - uncovered.length;
+
+      // A rule not holding, with each node it does not hold for.
+      if (uncovered.length > 0) {
+        log.error(`Rule "${name}" does not hold for ${uncovered.length} node(s): ${reason}`);
+        for (const { moduleId, node } of uncovered) {
+          log.error(`  "${node}" of module "${moduleId}"`);
+        }
+      } else if (selected === 0) {
+        log.warn(`Rule "${name}" selects nothing.`);
+      } else {
+        log.info(
+          `Rule "${name}" holds for ${selected - covered} node(s)` +
+            (covered > 0 ? `, and lets ${covered} through by exception.` : '.'),
+        );
+      }
+
+      // Each exception letting nothing through.
+      for (const exception of staleExceptions) {
+        log.warn(`Rule "${name}" holds for its exception "${exception.node}"; remove it.`);
+      }
+    }
+  }
+
+  /**
    * State was read or written.
    */
   @OnEvent(SerializationEvent)
@@ -288,6 +322,8 @@ export class LoggingEventListener {
    * Logs an event as {@link EventWordingUtility} words it, from the payload its journal entry holds.
    * An event no journal records logs nothing.
    *
+   * @param event The event to word.
+   * @param context How long the event's work took, where its payload does not say.
    * @param name The event's subject, where the event itself does not carry it.
    */
   private logWorded(event: Event<unknown>, context: WordingContext = {}, name: string = event.name ?? ''): void {

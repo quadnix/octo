@@ -7,6 +7,7 @@ import {
   ModeFinishedEvent,
   ModeStartedEvent,
   ModelTransactionTransactionEvent,
+  RulesEvaluatedEvent,
   RunActionModeCompletedEvent,
   TerraformCommandFinishedEvent,
   TerraformProcessExitedEvent,
@@ -131,6 +132,65 @@ describe('LoggingEventListener UT', () => {
 
     expect(printed()).toContain('MODULES THAT NO LONGER RENDER ANYTHING');
     expect(printed()).toContain('old-website-module');
+  });
+
+  describe('rules', () => {
+    let lines: string[];
+
+    beforeEach(() => {
+      lines = [];
+      const log =
+        (level: string) =>
+        (message: string): number =>
+          lines.push(`${level}: ${message}`);
+      jest
+        .spyOn(Logger.shared().log, 'withMetadata')
+        .mockImplementation(() => ({ error: log('error'), info: log('info'), warn: log('warn') }) as never);
+    });
+
+    it('should name each node a rule does not hold for, and each stale exception', async () => {
+      await eventService.emitAndWait(
+        new RulesEvaluatedEvent(undefined, {
+          results: [
+            {
+              name: 'databases-in-private-subnets',
+              reason: 'Databases are reached only from inside the VPC.',
+              selected: 2,
+              staleExceptions: [{ node: 'orders-db-module', reason: 'Orders was public once.' }],
+              violations: [{ moduleId: 'billing-db-module', node: 'service=billing-db' }],
+            },
+          ],
+        }),
+      );
+
+      expect(lines).toEqual([
+        'error: Rule "databases-in-private-subnets" does not hold for 1 node(s): Databases are reached only from inside the VPC.',
+        'error:   "service=billing-db" of module "billing-db-module"',
+        'warn: Rule "databases-in-private-subnets" holds for its exception "orders-db-module"; remove it.',
+      ]);
+    });
+
+    it('should say a rule selecting nothing selects nothing, and a rule holding holds', async () => {
+      await eventService.emitAndWait(
+        new RulesEvaluatedEvent(undefined, {
+          results: [
+            { name: 'gateways', reason: '', selected: 0, staleExceptions: [], violations: [] },
+            {
+              name: 'team-tag',
+              reason: '',
+              selected: 3,
+              staleExceptions: [],
+              violations: [{ exception: 'sg-module', moduleId: 'sg-module', node: 'sg' }],
+            },
+          ],
+        }),
+      );
+
+      expect(lines).toEqual([
+        'warn: Rule "gateways" selects nothing.',
+        'info: Rule "team-tag" holds for 2 node(s), and lets 1 through by exception.',
+      ]);
+    });
   });
 
   describe('run-action', () => {

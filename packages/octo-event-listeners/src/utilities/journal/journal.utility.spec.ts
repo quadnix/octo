@@ -24,6 +24,8 @@ describe('JournalUtility UT', () => {
         'TerraformProcessOutputEvent',
         // Carries the journal's own files.
         'StateFilesSavingEvent',
+        // Nothing about rules reaches octo's state.
+        'RulesEvaluatedEvent',
       ];
       const eventClassNames = Object.entries(octo)
         .filter(

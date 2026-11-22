@@ -56,6 +56,8 @@ import {
   ResourceDiffsTransactionEvent,
   ResourceError,
   ResourceTransactionTransactionEvent,
+  RuleError,
+  RuleViolationError,
   RunActionModeCompletedEvent,
   SchemaError,
   SchemaValidationError,
@@ -78,6 +80,14 @@ import {
  * The fields of each octo error class a journal leaves out, because the journal holds them elsewhere.
  */
 type OmittedErrorFields = {
+  /**
+   * Nothing about rules reaches octo's state; the message alone says a rule failed the command.
+   */
+  RuleError: 'rule';
+  /**
+   * Nothing about rules reaches octo's state; the message alone says how many nodes broke the rules.
+   */
+  RuleViolationError: 'rule' | 'violations';
   /**
    * What terraform printed is in the terraform log, under the process that ran `args`.
    */
@@ -177,6 +187,8 @@ export class JournalUtility {
     ResourceActionExceptionTransactionError,
     ResourceActionTimeoutTransactionError,
     ResourceError,
+    RuleError,
+    RuleViolationError,
     SchemaError,
     SchemaValidationError,
     TerraformCommandError,
@@ -235,6 +247,8 @@ export class JournalUtility {
    * The fields of each octo error class a journal leaves out.
    */
   private static readonly OMITTED_ERROR_FIELDS: { [K in keyof OmittedErrorFields]: OmittedErrorFields[K][] } = {
+    RuleError: ['rule'],
+    RuleViolationError: ['rule', 'violations'],
     TerraformCommandError: ['stderr', 'stdout'],
   };
 
