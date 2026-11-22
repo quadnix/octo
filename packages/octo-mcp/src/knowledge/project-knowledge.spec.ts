@@ -134,6 +134,20 @@ describe('ProjectKnowledge UT', () => {
       expect(map).not.toContain('State is remote');
     });
 
+    it("should index the project's rules, and map them after its state", async () => {
+      await writeFile(
+        join(projectDirectory, 'rules.yaml'),
+        'rules:\n  - name: one-region\n    reason: Data stays in the EU.\n    select: modules\n    assert: "true"\n',
+      );
+
+      const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(index.lookup('Rules')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
+        'rule:one-region Data stays in the EU.',
+      ]);
+      expect(index.map).toMatch(/## Previous state\n.*\n\n## Rules\nThe rules file holds 1 rule/);
+    });
+
     it('should say that only the archives this machine sealed are on disk, for remote state', async () => {
       await TestDefinitionUtility.write(projectDirectory, {
         appId: 'shop',

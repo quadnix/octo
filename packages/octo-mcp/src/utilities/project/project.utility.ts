@@ -27,7 +27,7 @@ export type ProjectStateProvider =
 
 /**
  * Reads what an agent needs to know about an octo project without running octo: its definition file,
- * its state provider, and the `@quadnix` packages it has installed.
+ * its state provider, its rules, and the `@quadnix` packages it has installed.
  */
 export class ProjectUtility {
   /**
@@ -68,6 +68,18 @@ export class ProjectUtility {
     }
 
     return [...packages.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * The rules of the project's rules file, as written, found and checked as the CLI finds and checks them:
+   * the file the definition's `rules` names, else `rules.yaml` beside it. `undefined` when the project has no
+   * definition file, or no rules file and its definition names none.
+   *
+   * @throws When the definition file or the rules file is not one the CLI reads, with the CLI's own message.
+   */
+  static readRules(projectDirectory: string): ReturnType<YamlDefinitionUtility['resolveRules']> {
+    const definitionFile = this.findDefinitionFile(projectDirectory);
+    return definitionFile ? new YamlDefinitionUtility(definitionFile).resolveRules() : undefined;
   }
 
   /**

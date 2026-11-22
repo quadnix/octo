@@ -11,7 +11,7 @@ const INPUT = {
     .optional()
     .describe(
       "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
-        'and the current and previous archives, and every archive on disk.',
+        'and the current and previous archives, every archive on disk, and the rules of its rules file.',
     ),
   words: z
     .string()

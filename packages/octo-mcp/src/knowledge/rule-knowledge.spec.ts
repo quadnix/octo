@@ -1,0 +1,72 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TestDefinitionUtility } from '../utilities/test-helpers/test-definition.utility.js';
+import { RuleKnowledge } from './rule-knowledge.js';
+
+const RULES = `rules:
+  - name: buckets-are-versioned
+    reason: A deleted object must be recoverable.
+    select: nodes.filter(n, n.kind == "storage")
+    assert: self.versioned
+    exceptions:
+      - node: storage=scratch
+        reason: Holds only build caches.
+`;
+
+describe('RuleKnowledge UT', () => {
+  let projectDirectory: string;
+
+  beforeEach(async () => {
+    projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-rule-knowledge-'));
+    await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
+  });
+
+  afterEach(async () => {
+    await rm(projectDirectory, { force: true, recursive: true });
+  });
+
+  describe('read()', () => {
+    it("should state a rules file the CLI refuses, with the CLI's failures", async () => {
+      await writeFile(join(projectDirectory, 'rules.yaml'), 'rules:\n  - name: no-reason\n');
+
+      const { chunks, map } = RuleKnowledge.read(projectDirectory);
+
+      expect(chunks).toEqual([]);
+      expect(map[1]).toMatch(/^The rules file cannot be read: Rules file ".*rules\.yaml" failed validation/);
+      expect(map.slice(2)).toContain("  [/rules/0] must have required property 'assert'");
+    });
+
+    it('should state a project with no rules file', () => {
+      expect(RuleKnowledge.read(projectDirectory)).toEqual({
+        chunks: [],
+        map: ['## Rules', 'The project has no rules file.'],
+      });
+    });
+
+    it('should give each rule a chunk at its name, summarized by its reason, holding it as written', async () => {
+      await writeFile(join(projectDirectory, 'rules.yaml'), RULES);
+
+      const { chunks, map } = RuleKnowledge.read(projectDirectory);
+
+      expect(chunks).toEqual([
+        {
+          address: 'rule:buckets-are-versioned',
+          collection: 'Rules',
+          content: expect.any(String),
+          names: ['buckets-are-versioned', 'storage=scratch'],
+          summary: 'A deleted object must be recoverable.',
+          title: 'buckets-are-versioned',
+        },
+      ]);
+      expect(JSON.parse(chunks[0].content)).toEqual({
+        assert: 'self.versioned',
+        exceptions: [{ node: 'storage=scratch', reason: 'Holds only build caches.' }],
+        name: 'buckets-are-versioned',
+        reason: 'A deleted object must be recoverable.',
+        select: 'nodes.filter(n, n.kind == "storage")',
+      });
+      expect(map).toEqual(['## Rules', 'The rules file holds 1 rule: `search` the collection Rules.']);
+    });
+  });
+});

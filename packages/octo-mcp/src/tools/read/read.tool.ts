@@ -14,7 +14,10 @@ const INPUT = {
         '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d", "archive:1767225600000-0a1b2c3d". ' +
         '"run:last" is the newest command.',
     ),
-  projectDirectory: z.string().optional().describe('The project a `run:`, `graph:` or `archive:` address belongs to.'),
+  projectDirectory: z
+    .string()
+    .optional()
+    .describe('The project a `run:`, `graph:`, `archive:` or `rule:` address belongs to.'),
 };
 
 const OUTPUT = {
@@ -43,13 +46,13 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly description =
     '`map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` ' +
-    "the modules and nodes of the project's current state, the run in progress, and the current and previous " +
-    'archives with their commands: read it first. Otherwise one whole entry by the address `search` gave: a page, ' +
-    'a declaration with its members, a changelog version, or, with `projectDirectory`, a command the project ran, ' +
-    "its Terraform output for one module, an archive, or a node of an archive's model graph; an older archive is " +
-    'read by its address. A docs-site link with `#anchor` reads its page. A command answers with every error it ' +
-    "recorded in full, Terraform's by module, and its validate report with every data loss, and lists the rest " +
-    'under it; `run:last` is the newest, so read it first after a command.';
+    "the modules and nodes of the project's current state, the run in progress, the current and previous " +
+    'archives with their commands, and its rules: read it first. Otherwise one whole entry by the address `search` ' +
+    'gave: a page, a declaration with its members, a changelog version, or, with `projectDirectory`, a command the ' +
+    "project ran, its Terraform output for one module, an archive, a node of an archive's model graph, or a rule " +
+    'as written; an older archive is read by its address. A docs-site link with `#anchor` reads its page. A ' +
+    "command answers with every error it recorded in full, Terraform's by module, and its validate report with " +
+    'every data loss, and lists the rest under it; `run:last` is the newest, so read it first after a command.';
 
   readonly inputSchema = INPUT;
 

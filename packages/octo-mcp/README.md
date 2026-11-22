@@ -35,7 +35,9 @@ machine sealed on disk the same way. An older archive is read only when an addre
 nothing is read but disk. A project chunk presents what octo recorded and nothing else: an event as
 `EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate report,
 each of its entries and each graph node as their recorded JSON. A command's summary is the type of the
-last event it recorded.
+last event it recorded. `RuleKnowledge` reads the project's rules file on the same calls, as the CLI
+finds and checks it, one chunk per rule as written; a rule carries no result, since the journal records
+none (`RulesEvaluatedEvent` is left out of it).
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
@@ -46,7 +48,7 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
 | Crosses into the server | How                                                                   |
 |-------------------------|-----------------------------------------------------------------------|
 | The docs                | `dist/docs/knowledge.json`, built with the package                    |
-| A project               | its definition file and state directory, read; the installed CLI, run |
+| A project               | its definition, rules file and state directory, read; the CLI, run    |
 | Octo's own packages     | the definition reader, the command names, the journal's file names    |
 | The backend             | the published SDKs: sign-in, the lock, sealed states                  |
 | The machine             | Terraform, Terragrunt and the AWS identity, read by `status`          |
@@ -55,10 +57,11 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
   writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one;
   nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
-- The definition file is read by `@quadnix/octo-build/definition` at the server's own version, the command
-  names `run_octo` offers come from `@quadnix/octo-build/commands`, the order of archives from
-  `@quadnix/octo`'s `LocalStateProvider`, and journal file names from `JournalEventListener`. A project
-  running another version of octo is read by the server's; `status` names the mismatch.
+- The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
+  version, the command names `run_octo` offers come from `@quadnix/octo-build/commands`, the order of
+  archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
+  `JournalEventListener`. A project running another version of octo is read by the server's; `status`
+  names the mismatch.
 - The server keeps no store of its own; facts about a project live in the project.
 
 ## Collections, then addresses
@@ -70,20 +73,22 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry
   per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
   divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
-  **Graphs** and **Archives**, which lists every archive in its state provider's order.
+  **Graphs**, **Archives**, which lists every archive in its state provider's order, and **Rules**, in
+  the rules file's order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
   divisions and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest
   archive's model graph, the run in progress, then the current and previous archives with their
-  commands. Of remote state it says that only the archives this machine sealed are on disk.
+  commands, then how many rules the rules file holds, or why it cannot be read. Of remote state it says
+  that only the archives this machine sealed are on disk.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
   Changelog, address order for an SDK collection), one line per entry: address, title, summary. With
   words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
   division or names.
 
 A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
-`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]` and
-`archive:<commitId>`, so the agent and a user name the same place.
+`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]`,
+`archive:<commitId>` and `rule:<name>`, so the agent and a user name the same place.
 
 ## Measuring
 

@@ -9,6 +9,7 @@ import { AnswerUtility } from '../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../utilities/journal/journal.utility.js';
 import { type ProjectStateProvider, ProjectUtility } from '../utilities/project/project.utility.js';
 import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
+import { RuleKnowledge } from './rule-knowledge.js';
 
 /**
  * One archive of a project's state, as its state provider lists it.
@@ -23,7 +24,8 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
 /**
  * What a project's state records, read by archive, cut into chunks to look up: the commands of the run in progress,
  * and of the current and previous archives, each command with its Terraform output by unit and each error on its
- * own, each archive's model graph by node; every archive the state provider lists; and the map an agent reads first.
+ * own, each archive's model graph by node; every archive the state provider lists; the project's rules; and the map
+ * an agent reads first.
  * An older archive is read only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
@@ -34,16 +36,18 @@ export class ProjectKnowledge {
   static readonly UNIT_LINE_PATTERN = /^(?:[A-Z]+\s+)?\[([\w.-]+)\]\s(.*)$/;
 
   /**
-   * The index of a project's state, with the archive `address` names read too, or `undefined` when the directory
-   * holds no definition file.
+   * The index of a project's state, with the archive `address` names read too, and of its rules, or `undefined` when
+   * the directory holds no definition file.
    */
   static async readIndex(projectDirectory: string, address?: string): Promise<KnowledgeIndex | undefined> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (!stateProvider) {
       return undefined;
     }
-    const { chunks, map } = await this.readState(stateProvider, address);
-    return new KnowledgeIndex(chunks, map);
+
+    const state = await this.readState(stateProvider, address);
+    const rules = RuleKnowledge.read(projectDirectory);
+    return new KnowledgeIndex([...state.chunks, ...rules.chunks], [state.map, '', ...rules.map].join('\n'));
   }
 
   /**
