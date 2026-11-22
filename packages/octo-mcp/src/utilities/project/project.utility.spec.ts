@@ -40,6 +40,27 @@ describe('ProjectUtility UT', () => {
     });
   });
 
+  describe('findPackagesDependingOn()', () => {
+    it('should find each package depending on a package, scoped or not, and none that does not', async () => {
+      for (const manifest of [
+        { name: '@acme/octo-queue', peerDependencies: { '@quadnix/octo': '~0.2.2' }, version: '1.0.0' },
+        { dependencies: { '@quadnix/octo': '~0.2.2' }, name: 'octo-cache', version: '2.0.0' },
+        { name: 'left-pad', version: '1.3.0' },
+      ]) {
+        const directory = join(projectDirectory, 'node_modules', manifest.name);
+        await mkdir(directory, { recursive: true });
+        await writeFile(join(directory, 'package.json'), JSON.stringify(manifest));
+      }
+
+      const packages = await ProjectUtility.findPackagesDependingOn(projectDirectory, '@quadnix/octo');
+
+      expect(packages.map(({ name, version }) => `${name}@${version}`)).toEqual([
+        '@acme/octo-queue@1.0.0',
+        'octo-cache@2.0.0',
+      ]);
+    });
+  });
+
   describe('readStateProvider()', () => {
     it('should refuse a definition file the CLI refuses, with its message', async () => {
       await writeFile(join(projectDirectory, 'octo.yaml'), 'settings: {}\n');

@@ -35,6 +35,7 @@ describe('OctoMcpServer UT', () => {
 
       expect(tools.map(({ name }) => name).sort()).toEqual([
         'finish_sign_in',
+        'index_modules',
         'read',
         'run_octo',
         'search',
@@ -55,7 +56,7 @@ describe('OctoMcpServer UT', () => {
           .sort();
 
       expect(hinted('destructiveHint')).toEqual(['run_octo', 'sign_out']);
-      expect(hinted('readOnlyHint')).toEqual(['read', 'search', 'show_graph', 'status']);
+      expect(hinted('readOnlyHint')).toEqual(['index_modules', 'read', 'search', 'show_graph', 'status']);
     });
 
     it('should answer a tool call with structured content its schema accepts', async () => {

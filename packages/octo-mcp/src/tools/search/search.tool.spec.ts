@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndex } from '../../knowledge/knowledge-index.js';
+import { ModuleKnowledge } from '../../knowledge/module-knowledge.js';
 import { SearchTool } from './search.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
@@ -27,6 +28,7 @@ describe('SearchTool UT', () => {
         title: 'AppLockError',
       },
     ]),
+    modules: new ModuleKnowledge(),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
     version: '0.2.2',
   });

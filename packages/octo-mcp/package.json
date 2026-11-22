@@ -78,6 +78,10 @@
       }
     }
   },
+  "peerDependencies": {
+    "typedoc": "~0.28.20",
+    "typescript": "~5.9.2"
+  },
   "publishConfig": {
     "access": "public"
   },

@@ -6,16 +6,16 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 
 ## The shape
 
-| Piece        | Holds                                                                                         | Never                                 |
-|--------------|-----------------------------------------------------------------------------------------------|---------------------------------------|
-| Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's guide, in every request | —                                     |
-| Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes as it runs         | —                                     |
-| Builders     | one per source, turning it into chunks with addresses, collections and divisions              | write a fact its source does not hold |
-| Index        | `KnowledgeIndex`: chunks by address and by collection, the map, exact-word lookup, in memory  | persist, rank                         |
-| Tools        | `status`, `read`, `search`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
+| Piece        | Holds                                                                                                          | Never                                 |
+|--------------|----------------------------------------------------------------------------------------------------------------|---------------------------------------|
+| Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's guide, in every request                  | —                                     |
+| Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries    | —                                     |
+| Builders     | one per source, turning it into chunks with addresses, collections and divisions                               | write a fact its source does not hold |
+| Index        | `KnowledgeIndex`: chunks by address and by collection, the map, exact-word lookup, in memory                   | persist, rank                         |
+| Tools        | `status`, `read`, `search`, `index_modules`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
 
-Nothing is mined from code: what the agent knows is what we wrote, in pages and in JSDoc, and what octo
-recorded.
+Nothing is mined from code: what the agent knows is what was written, in pages and in JSDoc, ours and a
+project's, and what octo recorded.
 
 **Builders.** At our build, `builder/write-mcp-docs.utility.ts` runs one reader per source under
 `builder/mcp-docs/` (pages, the changelog, the SDK reference with each error class's `@throws`) and
@@ -37,21 +37,30 @@ nothing is read but disk. A project chunk presents what octo recorded and nothin
 each of its entries and each graph node as their recorded JSON. A command's summary is the type of the
 last event it recorded. `RuleKnowledge` reads the project's rules file on the same calls, as the CLI
 finds and checks it, one chunk per rule as written; a rule carries no result, since the journal records
-none (`RulesEvaluatedEvent` is left out of it).
+none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledge` reads a project's code only when
+`index_modules` asks, with TypeDoc over one TypeScript program built from the project's `tsconfig.json`:
+the `src/index.ts` octo-build's `ProjectIndexUtility` names, and every installed package whose manifest
+depends on `@quadnix/octo`, whole, from the module TypeScript resolves for it, but octo's own packages,
+whose knowledge ships. Each source is converted on its own and chunked by `DeclarationReaderUtility`; a
+declaration without a `@group` goes into **Ungrouped**. The result is kept in memory for the server's
+life, with a fingerprint, the size and modification time of each file the program read outside
+`node_modules` and each library's version, which the project map compares on every call without running
+TypeDoc. TypeScript and TypeDoc are peer dependencies, imported only when indexing.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
-for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` and `sign_out` can destroy.
+for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only read; `run_octo` and
+`sign_out` can destroy.
 
 ## Boundaries
 
-| Crosses into the server | How                                                                   |
-|-------------------------|-----------------------------------------------------------------------|
-| The docs                | `dist/docs/knowledge.json`, built with the package                    |
-| A project               | its definition, rules file and state directory, read; the CLI, run    |
-| Octo's own packages     | the definition reader, the command names, the journal's file names    |
-| The backend             | the published SDKs: sign-in, the lock, sealed states                  |
-| The machine             | Terraform, Terragrunt and the AWS identity, read by `status`          |
+| Crosses into the server | How                                                                      |
+|-------------------------|--------------------------------------------------------------------------|
+| The docs                | `dist/docs/knowledge.json`, built with the package                       |
+| A project               | its definition, rules file, state directory and code, read; the CLI, run |
+| Octo's own packages     | the definition reader, command names, journal file names, index path     |
+| The backend             | the published SDKs: sign-in, the lock, sealed states                     |
+| The machine             | Terraform, Terragrunt and the AWS identity, read by `status`             |
 
 - `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
   writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one;
@@ -60,9 +69,10 @@ for the host: `status`, `read`, `search` and `show_graph` only read; `run_octo` 
 - The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
   version, the command names `run_octo` offers come from `@quadnix/octo-build/commands`, the order of
   archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
-  `JournalEventListener`. A project running another version of octo is read by the server's; `status`
-  names the mismatch.
-- The server keeps no store of its own; facts about a project live in the project.
+  `JournalEventListener`, and the project's `src/index.ts` from `@quadnix/octo-build/project-index`. A
+  project running another version of octo is read by the server's; `status` names the mismatch.
+- The server keeps no store on disk; facts about a project live in the project, and its indexed code in
+  the server's memory, never written into the project.
 
 ## Collections, then addresses
 
@@ -74,13 +84,15 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
   divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
   **Graphs**, **Archives**, which lists every archive in its state provider's order, and **Rules**, in
-  the rules file's order.
+  the rules file's order; its indexed code is in the collections its `@group` areas name, as ours is,
+  and **Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
   divisions and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest
   archive's model graph, the run in progress, then the current and previous archives with their
-  commands, then how many rules the rules file holds, or why it cannot be read. Of remote state it says
-  that only the archives this machine sealed are on disk.
+  commands, then how many rules the rules file holds, or why it cannot be read, then when the code was
+  indexed in the server's life, or that it is not yet, each source changed since, and its collections.
+  Of remote state it says that only the archives this machine sealed are on disk.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
   Changelog, address order for an SDK collection), one line per entry: address, title, summary. With
   words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
@@ -88,7 +100,8 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
 
 A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
 `/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]`,
-`archive:<commitId>` and `rule:<name>`, so the agent and a user name the same place.
+`archive:<commitId>`, `rule:<name>`, `project:<file in the project>#<Name>` and
+`package:<package name>#<Name>`, so the agent and a user name the same place.
 
 ## Measuring
 

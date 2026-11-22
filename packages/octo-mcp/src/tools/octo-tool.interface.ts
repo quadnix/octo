@@ -3,6 +3,7 @@ import type { CallToolResult, ToolAnnotations } from '@modelcontextprotocol/sdk/
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 import { z } from 'zod';
 import type { KnowledgeIndex } from '../knowledge/knowledge-index.js';
+import type { ModuleKnowledge } from '../knowledge/module-knowledge.js';
 
 /**
  * A bot session request this process asked for and has not claimed yet.
@@ -10,11 +11,12 @@ import type { KnowledgeIndex } from '../knowledge/knowledge-index.js';
 export type PendingSignIn = { claimSecret: string; environment: Environment; expiresAt: number; requestCode: string };
 
 /**
- * What every tool of one server shares: the server, the docs it ships, its version, and the sign-in
- * `sign_in` started for `finish_sign_in` to claim.
+ * What every tool of one server shares: the server, the docs it ships, the projects' code it indexed, its version,
+ * and the sign-in `sign_in` started for `finish_sign_in` to claim.
  */
 export type OctoToolContext = {
   knowledge: KnowledgeIndex;
+  modules: ModuleKnowledge;
   pendingSignIn?: PendingSignIn;
   server: McpServer;
   version: string;

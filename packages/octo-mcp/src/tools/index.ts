@@ -1,4 +1,5 @@
 export { FinishSignInTool } from './finish-sign-in/finish-sign-in.tool.js';
+export { IndexModulesTool } from './index-modules/index-modules.tool.js';
 export {
   type IOctoTool,
   type OctoToolContext,

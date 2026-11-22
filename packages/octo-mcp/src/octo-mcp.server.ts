@@ -1,8 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { KnowledgeIndex } from './knowledge/knowledge-index.js';
+import { ModuleKnowledge } from './knowledge/module-knowledge.js';
 import {
   FinishSignInTool,
   type IOctoTool,
+  IndexModulesTool,
   type OctoToolContext,
   ReadTool,
   RunOctoTool,
@@ -56,13 +58,14 @@ export class OctoMcpServer {
    */
   constructor(version: string, knowledge: KnowledgeIndex) {
     this.mcpServer = new McpServer({ name: 'octo', version }, { instructions: OctoMcpServer.INSTRUCTIONS });
-    const context: OctoToolContext = { knowledge, server: this.mcpServer, version };
+    const context: OctoToolContext = { knowledge, modules: new ModuleKnowledge(), server: this.mcpServer, version };
 
     // Register every tool.
     const tools: IOctoTool[] = [
       new StatusTool(context),
       new SearchTool(context),
       new ReadTool(context),
+      new IndexModulesTool(context),
       new RunOctoTool(context),
       new ShowGraphTool(),
       new SignInTool(context),

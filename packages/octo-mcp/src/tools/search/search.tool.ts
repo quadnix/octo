@@ -11,7 +11,8 @@ const INPUT = {
     .optional()
     .describe(
       "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
-        'and the current and previous archives, every archive on disk, and the rules of its rules file.',
+        'and the current and previous archives, every archive on disk, the rules of its rules file, and the modules ' +
+        'and libraries `index_modules` indexed.',
     ),
   words: z
     .string()
@@ -54,7 +55,9 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    * {@inheritDoc IOctoTool.handle}
    */
   async handle({ collection, projectDirectory, words }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
+    const knowledge = projectDirectory
+      ? await ProjectKnowledge.readIndex(projectDirectory, this.context.modules)
+      : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }

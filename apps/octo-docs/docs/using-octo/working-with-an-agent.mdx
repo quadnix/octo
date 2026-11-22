@@ -81,3 +81,8 @@ The agent can also start from an empty folder: it creates the project from a
 [template](/docs/reference/templates), and scaffolds modules of your own with the CLI's `create-*`
 commands. It looks a module's inputs up in the reference of the version it serves, rather than
 recalling them.
+
+The agent reads your own modules the same way, from their JSDoc, once it has indexed them: those
+`src/index.ts` exports, and every installed library that depends on `@quadnix/octo`. Indexing reads
+your code with TypeScript and TypeDoc, which npm installs with the server, and writes nothing into
+your project. The agent sees when a source file or a library changed since, and indexes again.

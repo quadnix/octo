@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { RemoteStateProvider } from '@quadnix/octo';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
 import { YamlDefinitionUtility } from '@quadnix/octo-build/definition';
@@ -26,8 +26,19 @@ export type ProjectStateProvider =
   | { type: 'TestStateProvider' };
 
 /**
+ * The fields of a package's `package.json` read here.
+ */
+type PackageManifest = {
+  bin?: { [name: string]: string };
+  dependencies?: { [name: string]: string };
+  name: string;
+  peerDependencies?: { [name: string]: string };
+  version: string;
+};
+
+/**
  * Reads what an agent needs to know about an octo project without running octo: its definition file,
- * its state provider, its rules, and the `@quadnix` packages it has installed.
+ * its state provider, its rules, and the packages it has installed.
  */
 export class ProjectUtility {
   /**
@@ -45,29 +56,22 @@ export class ProjectUtility {
   static async findInstalledPackages(
     projectDirectory: string,
   ): Promise<{ bin: { [name: string]: string }; directory: string; name: string; version: string }[]> {
-    const packages = new Map<string, Awaited<ReturnType<typeof ProjectUtility.findInstalledPackages>>[number]>();
+    const packages = await this.readInstalledManifests(projectDirectory, '@quadnix');
+    return packages.map(({ directory, manifest: { bin = {}, name, version } }) => ({ bin, directory, name, version }));
+  }
 
-    // Walk up from the project, so a package hoisted to a workspace root is found too.
-    let directory = resolve(projectDirectory);
-    while (true) {
-      const scopeDirectory = join(directory, 'node_modules', '@quadnix');
-      for (const entry of existsSync(scopeDirectory) ? await readdir(scopeDirectory) : []) {
-        const packageDirectory = join(scopeDirectory, entry);
-        const manifestPath = join(packageDirectory, 'package.json');
-        if (packages.has(`@quadnix/${entry}`) || !existsSync(manifestPath)) {
-          continue;
-        }
-        const { bin = {}, name, version } = JSON.parse(await readFile(manifestPath, 'utf8'));
-        packages.set(name, { bin, directory: packageDirectory, name, version });
-      }
-
-      if (dirname(directory) === directory) {
-        break;
-      }
-      directory = dirname(directory);
-    }
-
-    return [...packages.values()].sort((a, b) => a.name.localeCompare(b.name));
+  /**
+   * Every package the project resolves whose manifest depends on `packageName`, in `dependencies` or
+   * `peerDependencies`, by the nearest `node_modules` holding it, by name.
+   */
+  static async findPackagesDependingOn(
+    projectDirectory: string,
+    packageName: string,
+  ): Promise<{ directory: string; name: string; version: string }[]> {
+    const packages = await this.readInstalledManifests(projectDirectory);
+    return packages
+      .filter(({ manifest }) => !!(manifest.dependencies?.[packageName] ?? manifest.peerDependencies?.[packageName]))
+      .map(({ directory, manifest: { name, version } }) => ({ directory, name, version }));
   }
 
   /**
@@ -106,5 +110,65 @@ export class ProjectUtility {
       statePath: stateProvider.statePath,
       type: 'RemoteStateProvider',
     };
+  }
+
+  /**
+   * The folder of each package in a `node_modules`, or only of those in `scope`: `name` and `@scope/name`.
+   */
+  private static async listPackageDirectories(nodeModulesDirectory: string, scope?: string): Promise<string[]> {
+    const list = async (directory: string): Promise<string[]> =>
+      existsSync(directory)
+        ? (await readdir(directory)).filter((entry) => !entry.startsWith('.')).map((entry) => join(directory, entry))
+        : [];
+
+    if (scope) {
+      return list(join(nodeModulesDirectory, scope));
+    }
+    const entries = await list(nodeModulesDirectory);
+    const scoped = entries.filter((entry) => basename(entry).startsWith('@'));
+    return [
+      ...entries.filter((entry) => !scoped.includes(entry)),
+      ...(await Promise.all(scoped.map((entry) => list(entry)))).flat(),
+    ];
+  }
+
+  /**
+   * The manifest of every package the project resolves, or only of those in `scope`, by the nearest `node_modules`
+   * holding it, by name. A folder of `node_modules` whose name starts with `.` holds no package.
+   */
+  private static async readInstalledManifests(
+    projectDirectory: string,
+    scope?: string,
+  ): Promise<{ directory: string; manifest: PackageManifest }[]> {
+    const packages = new Map<string, { directory: string; manifest: PackageManifest }>();
+
+    // Walk up from the project, so a package hoisted to a workspace root is found too.
+    let directory = resolve(projectDirectory);
+    while (true) {
+      const nodeModulesDirectory = join(directory, 'node_modules');
+      const manifests = await Promise.all(
+        (await this.listPackageDirectories(nodeModulesDirectory, scope)).map(async (packageDirectory) => {
+          const manifestPath = join(packageDirectory, 'package.json');
+          return existsSync(manifestPath)
+            ? {
+                directory: packageDirectory,
+                manifest: JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest,
+              }
+            : undefined;
+        }),
+      );
+      for (const found of manifests.filter((entry) => !!entry)) {
+        if (!packages.has(found.manifest.name)) {
+          packages.set(found.manifest.name, found);
+        }
+      }
+
+      if (dirname(directory) === directory) {
+        break;
+      }
+      directory = dirname(directory);
+    }
+
+    return [...packages.values()].sort((a, b) => a.manifest.name.localeCompare(b.manifest.name));
   }
 }
