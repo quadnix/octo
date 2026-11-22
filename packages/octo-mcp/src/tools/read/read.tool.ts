@@ -32,10 +32,10 @@ const OUTPUT = {
  */
 export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   /**
-   * What reading a command always answers in full: each error Terraform printed for a module, and its validate
-   * report, which holds every data loss and every folder it could not plan.
+   * What reading a command always answers in full: its validate report, which holds every data loss and every folder
+   * it could not plan.
    */
-  static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#(.+-error-\d+|report)$/;
+  static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#report$/;
 
   readonly annotations = {
     destructiveHint: false,
@@ -49,11 +49,11 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     "the modules and nodes of the project's current state, the run in progress, the current and previous " +
     'archives with their commands, its rules, and when its code was indexed. Otherwise one whole ' +
     'entry by the address `search` gave: a page, a declaration with its members, a changelog version, or, with ' +
-    '`projectDirectory`, a command the project ran, its Terraform output for one module, an archive, a node of an ' +
+    '`projectDirectory`, a command the project ran, its Terraform log, an archive, a node of an ' +
     "archive's model graph, a rule as written, or a declaration of the project's code or of a library; an older " +
     'archive is read by its address. A docs-site link with `#anchor` reads its page. A command answers with every ' +
-    "error it recorded in full, Terraform's by module, and its validate report with every data loss, and lists the " +
-    'rest under it; `run:last` is the newest.';
+    'event it recorded and its validate report with every data loss, and lists the rest under it, its Terraform ' +
+    'log among them; `run:last` is the newest.';
 
   readonly inputSchema = INPUT;
 

@@ -12,6 +12,23 @@ const COMMAND_ID = '1767225610000-1b2c3d4e';
 
 const HEADER = { command: 'apply', commandId: COMMAND_ID, host: 'laptop', startedAt: 1767225610000, version: 1 };
 
+const STARTED = {
+  args: ['apply'],
+  binary: 'terragrunt',
+  dir: '.octo-tf',
+  process: 1,
+  sequence: 3,
+  time: 3,
+  type: 'started',
+};
+const EXITED = { exitCode: 1, process: 1, sequence: 5, time: 5, type: 'exited' };
+const TERRAFORM_TEXT =
+  'STDOUT [region-module] terraform: aws_vpc.vpc-shop: Refreshing state...\n' +
+  'STDOUT [receipts-module] terraform: aws_s3_bucket.bucket-shop-receipts: Creating...\n' +
+  'ERROR  [receipts-module] terraform: │ Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists\n' +
+  'ERROR  [receipts-module] terraform: │ \n' +
+  'ERROR  [receipts-module] terraform: ╵\n';
+
 describe('ProjectKnowledgeUtility UT', () => {
   const modules = new ModuleKnowledgeService();
   let projectDirectory: string;
@@ -44,19 +61,16 @@ describe('ProjectKnowledgeUtility UT', () => {
       JSON.stringify({
         ...HEADER,
         outputs: [
+          STARTED,
           {
             process: 1,
-            sequence: 3,
+            sequence: 4,
             stream: 'stdout',
-            text:
-              'STDOUT [region-module] terraform: aws_vpc.vpc-shop: Refreshing state...\n' +
-              'STDOUT [receipts-module] terraform: aws_s3_bucket.bucket-shop-receipts: Creating...\n' +
-              'ERROR  [receipts-module] terraform: │ Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists\n' +
-              'ERROR  [receipts-module] terraform: │ \n' +
-              'ERROR  [receipts-module] terraform: ╵\n',
-            time: 3,
+            text: TERRAFORM_TEXT,
+            time: 4,
             type: 'output',
           },
+          EXITED,
         ],
       }),
     );
@@ -220,21 +234,24 @@ describe('ProjectKnowledgeUtility UT', () => {
       );
     });
 
-    it('should find the error a module printed, in a chunk of its own', async () => {
+    it("should keep a command's Terraform log whole, as octo recorded it", async () => {
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
-      const hits = index.lookup('Runs', 'BucketAlreadyExists')!;
+      const { chunk } = index.read(`run:${COMMAND_ID}#terraform-log`);
 
-      expect(hits).toHaveLength(1);
-      expect(hits[0]).toMatchObject({
-        address: `run:${COMMAND_ID}#receipts-module-error-1`,
+      expect(chunk).toEqual({
+        address: `run:${COMMAND_ID}#terraform-log`,
         collection: 'Runs',
-        summary: 'Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists',
-        title: `apply ${COMMAND_ID} › receipts-module › Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists`,
+        content: [JSON.stringify(HEADER), JSON.stringify(STARTED), TERRAFORM_TEXT + JSON.stringify(EXITED), ''].join(
+          '\n',
+        ),
+        names: ['terragrunt', '.octo-tf'],
+        summary: JSON.stringify([EXITED]),
+        title: `apply ${COMMAND_ID} › Terraform log`,
       });
     });
 
-    it('should list a command with its Terraform output by module under it', async () => {
+    it('should list a command with its Terraform log under it', async () => {
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       const { children, chunk } = index.read(`run:${COMMAND_ID}`);
@@ -246,11 +263,7 @@ describe('ProjectKnowledgeUtility UT', () => {
           'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"},"nextStep":"Fix it, then apply."}',
         ].join('\n'),
       );
-      expect(children.map(({ address }) => address)).toEqual([
-        `run:${COMMAND_ID}#region-module`,
-        `run:${COMMAND_ID}#receipts-module`,
-        `run:${COMMAND_ID}#receipts-module-error-1`,
-      ]);
+      expect(children.map(({ address }) => address)).toEqual([`run:${COMMAND_ID}#terraform-log`]);
     });
 
     it('should find what a validate plans to destroy, and the data it loses', async () => {

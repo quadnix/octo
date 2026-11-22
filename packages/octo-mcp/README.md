@@ -34,7 +34,8 @@ archives `LocalStateProvider.listArchives` lists, newest first; a remote provide
 machine sealed on disk the same way. An older archive is read only when an address names it, and
 nothing is read but disk. A project chunk presents what octo recorded and nothing else: an event as
 `EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate report,
-each of its entries and each graph node as their recorded JSON. A command's summary is the type of the
+each of its entries and each graph node as their recorded JSON; a command's Terraform log whole, as each
+process wrote it, its starts and exits as their recorded JSON. A command's summary is the type of the
 last event it recorded. `RuleKnowledgeUtility` reads the project's rules file on the same calls, as the CLI
 finds and checks it, one chunk per rule as written; a rule carries no result, since the journal records
 none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledgeService` reads a project's code only when

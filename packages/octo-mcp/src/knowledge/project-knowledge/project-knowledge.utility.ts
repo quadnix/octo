@@ -25,18 +25,13 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
 
 /**
  * What a project's state records, read by archive, cut into chunks to look up: the commands of the run in progress,
- * and of the current and previous archives, each command with its Terraform output by unit and each error on its
- * own, each archive's model graph by node; every archive the state provider lists; the project's rules and indexed
+ * and of the current and previous archives, each command with its validate report and its Terraform log, each
+ * archive's model graph by node; every archive the state provider lists; the project's rules and indexed
  * code; and the map an agent reads first.
  * An older archive is read only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
 export class ProjectKnowledgeUtility {
-  /**
-   * A Terraform line's level and unit, as Terragrunt writes them: `STDOUT [image-module] terraform: …`.
-   */
-  static readonly UNIT_LINE_PATTERN = /^(?:[A-Z]+\s+)?\[([\w.-]+)\]\s(.*)$/;
-
   /**
    * The index of a project's state, with the archive `address` names read too, of its rules, and of its code as
    * `modules` last indexed it, or `undefined` when the directory holds no definition file.
@@ -158,61 +153,31 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * One command's Terraform output: one chunk per unit, and one per error a unit printed.
+   * One command's Terraform log as octo recorded it, whole: what each process wrote, as it wrote it, with each
+   * process's start and exit as its recorded JSON on a line of its own. Its summary is every exit, as recorded.
    */
-  private static chunkTerraformLog(terraformLog: TerraformLogFile): KnowledgeChunk[] {
-    // Sort every line under the unit Terragrunt names on it.
-    const text = terraformLog.outputs
-      .map((record) => (record.type === 'output' ? record.text : ''))
-      .join('')
-      .split('\n');
-    const units = new Map<string, string[]>();
-    for (const line of text.filter((textLine) => textLine.trim() !== '')) {
-      const match = line.match(this.UNIT_LINE_PATTERN);
-      const unit = match?.[1] ?? 'terragrunt';
-      units.set(unit, [...(units.get(unit) ?? []), match?.[2] ?? line]);
-    }
+  private static chunkTerraformLog(terraformLog: TerraformLogFile): KnowledgeChunk {
+    const { outputs, ...header } = terraformLog;
+    const exits = outputs.filter((record) => record.type === 'exited');
 
-    // Write each unit, then each error block in it.
-    const chunks: KnowledgeChunk[] = [];
-    const address = `run:${terraformLog.commandId}`;
-    for (const [unit, lines] of units) {
-      const content = lines.join('\n');
-      chunks.push({
-        address: `${address}#${unit}`,
-        collection: 'Runs',
-        content,
-        names: [unit, ...new Set(content.match(/\b(?:data\.)?aws_[a-z0-9_]+\.[\w-]+/g) ?? [])],
-        summary: `${lines.length} lines Terraform printed for ${unit}.`,
-        title: `${terraformLog.command} ${terraformLog.commandId} › ${unit}`,
-      });
-
-      let errorCount = 0;
-      for (let i = 0; i < lines.length; i++) {
-        if (!/Error:/.test(lines[i])) {
-          continue;
-        }
-        const end = lines.findIndex((line, j) => j > i && /╵|^\s*$/.test(line.replace(/^terraform:\s*/, '')));
-        const block = lines.slice(i, end === -1 ? Math.min(lines.length, i + 40) : end + 1);
-        errorCount += 1;
-        const heading = block[0].replace(/^.*Error:\s*/, '');
-        chunks.push({
-          address: `${address}#${unit}-error-${errorCount}`,
-          collection: 'Runs',
-          content: block.join('\n'),
-          names: [
-            unit,
-            ...new Set(
-              block.join('\n').match(/\b(?:data\.)?aws_[a-z0-9_]+\.[\w-]+|\b[A-Z][a-z]+(?:[A-Z][a-z]+)+\b/g) ?? [],
-            ),
-          ],
-          summary: `Error: ${heading}`,
-          title: `${terraformLog.command} ${terraformLog.commandId} › ${unit} › Error: ${heading}`,
-        });
-        i += block.length - 1;
+    // Write each record in the order it arrived.
+    let text = '';
+    for (const record of outputs) {
+      if (record.type === 'output') {
+        text += record.text;
+        continue;
       }
+      text += `${text === '' || text.endsWith('\n') ? '' : '\n'}${JSON.stringify(record)}\n`;
     }
-    return chunks;
+
+    return {
+      address: `run:${terraformLog.commandId}#terraform-log`,
+      collection: 'Runs',
+      content: `${JSON.stringify(header)}\n${text}`,
+      names: [...new Set(outputs.flatMap((record) => (record.type === 'started' ? [record.binary, record.dir] : [])))],
+      summary: JSON.stringify(exits),
+      title: `${terraformLog.command} ${terraformLog.commandId} › Terraform log`,
+    };
   }
 
   /**
@@ -337,7 +302,7 @@ export class ProjectKnowledgeUtility {
       .flatMap(({ journal, terraformLog }) => [
         this.chunkCommand(journal),
         ...this.chunkValidateReport(journal),
-        ...(terraformLog ? this.chunkTerraformLog(terraformLog) : []),
+        ...(terraformLog ? [this.chunkTerraformLog(terraformLog)] : []),
       ]);
   }
 
