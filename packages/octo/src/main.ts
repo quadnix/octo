@@ -136,7 +136,8 @@ export class Octo {
    * rather than refusing it. Call after {@link Octo.compose}.
    *
    * @param app The root model, from {@link Octo.getRootModel}.
-   * @throws {@link RuleError} When a rule's `select` fails.
+   * @throws {@link RuleError} When a rule's `select`, or its `assert` on a selected thing, fails or
+   * returns the wrong type.
    */
   async checkRules(app: App): Promise<RuleResult[]> {
     await ApplyTransaction.applyModelTransaction(app);
