@@ -82,9 +82,15 @@ export type RuleResult = {
   selected: number;
 
   /**
-   * Each exception that lets no violation through, which the rule's author can remove.
+   * Each exception on a selected thing the rule now holds for, which the rule's author can remove.
    */
   staleExceptions: { node: string; reason: string }[];
+
+  /**
+   * Each exception naming nothing `select` returned, such as a misspelled context or a module id where
+   * `select` returns nodes, which the rule's author must correct or remove.
+   */
+  unmatchedExceptions: { node: string; reason: string }[];
 
   /**
    * Each selected thing the rule does not hold for: by its module id or node context, the module that
@@ -248,9 +254,11 @@ export class RuleService {
       }
 
       // Judge each selected thing, letting through the ones an exception names as select returned them.
+      const selectedNodes = new Set<string>();
       const violations: RuleResult['violations'] = [];
       for (const value of selected) {
         const subject = graph.getSubject(value)!;
+        selectedNodes.add(subject.node);
 
         let holds: unknown;
         try {
@@ -282,7 +290,10 @@ export class RuleService {
         name: definition.name,
         reason: definition.reason,
         selected: selected.length,
-        staleExceptions: exceptions.filter((e) => !violations.some((v) => v.exception === e.node)),
+        staleExceptions: exceptions.filter(
+          (e) => selectedNodes.has(e.node) && !violations.some((v) => v.exception === e.node),
+        ),
+        unmatchedExceptions: exceptions.filter((e) => !selectedNodes.has(e.node)),
         violations,
       });
     }
