@@ -236,6 +236,55 @@ describe('Main UT', () => {
       expect((await testModes.getModelState()).models).toEqual({});
     });
 
+    it('should select and judge the nodes of a state this app extends', async () => {
+      await generateAndCommitFullGraph();
+      const parentStateProvider = await copyState(new TestStateProvider());
+      await bootChild(new TestStateProvider());
+      await testModes['octo'].extendState(parentStateProvider);
+      testModes['octo'].registerRules([{ ...vpcOnly, exceptions: [] }]);
+
+      const results = await testModes['octo'].checkRules(testModes['octo'].getRootModel());
+
+      expect(results).toEqual([
+        {
+          name: 'vpc-only',
+          reason: 'Only networks for now.',
+          selected: 3,
+          staleExceptions: [],
+          violations: [
+            { moduleId: 'region-module', node: '@octo/external-igw=igw-1' },
+            { moduleId: 'sg-module', node: '@octo/tf-sg=sg-1' },
+          ],
+        },
+      ]);
+    });
+
+    it('should select and judge the nodes of a store this app reads', async () => {
+      await generateAndCommitFullGraph();
+      const storeStateProvider = await copyState(new TestStateProvider());
+      await bootChild(new TestStateProvider());
+      await testModes['octo'].readStores([{ name: 'commons', stateProvider: storeStateProvider }]);
+      const {
+        app: [app],
+      } = await testModes['testModuleContainer'].createTestModels('child-app-module', { app: ['child-app'] });
+      testModes['octo'].registerRules([{ ...vpcOnly, exceptions: [] }]);
+
+      const results = await testModes['octo'].checkRules(app as App);
+
+      expect(results).toEqual([
+        {
+          name: 'vpc-only',
+          reason: 'Only networks for now.',
+          selected: 3,
+          staleExceptions: [],
+          violations: [
+            { moduleId: 'commons:region-module', node: '@octo/external-igw=igw-1' },
+            { moduleId: 'commons:sg-module', node: '@octo/tf-sg=sg-1' },
+          ],
+        },
+      ]);
+    });
+
     it('should name each module that ran, by its id and class', async () => {
       testModes['octo']['moduleContainer'].register(ImportedAppModule, { packageName: '@octo' });
       testModes['octo'].loadModule(ImportedAppModule, 'child-app', { name: 'child' });
