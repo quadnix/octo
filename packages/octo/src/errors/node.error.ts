@@ -63,6 +63,8 @@ export class NodeUnsynthError extends Error {
  * @throws When an anchor is added twice, or a child is added to a read-only node.
  *
  * @throws When a dependency loop is found, or one child is asked for where several exist.
+ *
+ * @throws When a kind is both a model's and an overlay's, which rules cannot tell apart.
  */
 export class NodeError extends Error {
   readonly node: string;
@@ -71,7 +73,7 @@ export class NodeError extends Error {
    * @param message The error message.
    * @param node The node the error is about.
    */
-  constructor(message: string, node: typeof AResource | UnknownNode) {
+  constructor(message: string, node: typeof ANode | typeof AResource | UnknownNode) {
     super(message);
 
     this.node = (node as unknown as typeof ANode).NODE_NAME || (node.constructor as typeof ANode).NODE_NAME;

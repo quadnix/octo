@@ -6,6 +6,7 @@ export * from './mode.event.js';
 export * from './mode-result.event.js';
 export * from './module.event.js';
 export * from './registration.event.js';
+export * from './rule.event.js';
 export * from './serialization.event.js';
 export * from './state.event.js';
 export * from './terraform.event.js';

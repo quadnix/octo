@@ -34,6 +34,7 @@ import { EventService } from './services/event/event.service.js';
 import { ImportReaderService, type ImportReaderServiceFactory } from './services/import/import-reader.service.js';
 import { ImportService } from './services/import/import.service.js';
 import { InputService } from './services/input/input.service.js';
+import { type RuleDefinition, type RuleResult, RuleService } from './services/rule/rule.service.js';
 import { SchemaTranslationService } from './services/schema-translation/schema-translation.service.js';
 import { ModelSerializationService } from './services/serialization/model/model-serialization.service.js';
 import { ResourceSerializationService } from './services/serialization/resource/resource-serialization.service.js';
@@ -86,6 +87,7 @@ export class Octo {
   private modelSerializationService: ModelSerializationService;
   private moduleContainer: ModuleContainer;
   private resourceSerializationService: ResourceSerializationService;
+  private ruleService: RuleService;
   private schemaTranslationService: SchemaTranslationService;
   private stateManagementService: StateManagementService;
   private terraformService: TerraformService;
@@ -126,6 +128,19 @@ export class Octo {
         );
       }
     }
+  }
+
+  /**
+   * To check the app's rules against the graph as it is composed now, writing nothing: a drafted rule
+   * reports every node it does not hold for. Unlike {@link Octo.generate}, it returns what it found
+   * rather than refusing it. Call after {@link Octo.compose}.
+   *
+   * @param app The root model, from {@link Octo.getRootModel}.
+   * @throws {@link RuleError} When a rule's `select` fails.
+   */
+  async checkRules(app: App): Promise<RuleResult[]> {
+    await ApplyTransaction.applyModelTransaction(app);
+    return this.ruleService.evaluate();
   }
 
   /**
@@ -321,6 +336,10 @@ export class Octo {
 
       // Build the transaction unless a single-process driver already built it and passed it in.
       const resolvedTransaction = transaction ?? (await ApplyTransaction.applyModelTransaction(app));
+
+      // Refuse a graph breaking a rule before anything is written.
+      this.ruleService.assertResults(await this.ruleService.evaluate());
+
       const previousFolderList = [...previousFolders.values()];
       const resourceDiffs = await GenerateMode.generate({
         ...options,
@@ -400,6 +419,7 @@ export class Octo {
       this.modelSerializationService,
       this.moduleContainer,
       this.resourceSerializationService,
+      this.ruleService,
       this.schemaTranslationService,
       this.stateManagementService,
       this.terraformService,
@@ -410,6 +430,7 @@ export class Octo {
       container.get(ModelSerializationService),
       container.get(ModuleContainer),
       container.get(ResourceSerializationService),
+      container.get(RuleService),
       container.get(SchemaTranslationService),
       container.get<StateManagementService, typeof StateManagementServiceFactory>(StateManagementService, {
         args: [stateProvider],
@@ -526,6 +547,19 @@ export class Octo {
     ...args: Parameters<ImportReaderService['registerPackageVersions']>
   ): ReturnType<ImportReaderService['registerPackageVersions']> {
     this.importReaderService.registerPackageVersions(...args);
+  }
+
+  /**
+   * To register the app's rules, which {@link Octo.generate} checks the graph against before writing
+   * anything. Each rule is type checked against every node class registered when the first rules
+   * are, so register them after loading every module.
+   *
+   * @param rules The rules, as a rules file holds them.
+   * @throws {@link RuleError} When a rule is not shaped as one, shares a name with another, or has an
+   * expression that does not type check.
+   */
+  registerRules(rules: RuleDefinition[]): void {
+    this.ruleService.register(rules);
   }
 
   /**

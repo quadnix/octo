@@ -109,6 +109,15 @@ export class ResourceSerializationService {
   }
 
   /**
+   * Every class registered, by its `<package>/<class name>`.
+   *
+   * @internal
+   */
+  getClasses(): { [className: string]: unknown } {
+    return { ...this.classMapping };
+  }
+
+  /**
    * @internal
    */
   @EventSource(ResourceRegistrationEvent)

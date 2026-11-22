@@ -135,6 +135,44 @@ export class InputService {
   }
 
   /**
+   * Every module id a module, model, overlay or resource was registered under.
+   *
+   * @internal
+   */
+  getModuleIds(): string[] {
+    const keys = [
+      ...Object.keys(this.models),
+      ...Object.keys(this.modules),
+      ...Object.keys(this.overlays),
+      ...Object.keys(this.resources),
+    ];
+    return [...new Set(keys.map((key) => key.split('.')[0]))];
+  }
+
+  /**
+   * The models a module registered, each once.
+   *
+   * @internal
+   */
+  getModuleModels(moduleId: string): UnknownModel[] {
+    const models = Object.entries(this.models)
+      .filter(([key]) => key.startsWith(`${moduleId}.model.`))
+      .map(([, model]) => model);
+    return [...new Set(models)];
+  }
+
+  /**
+   * The overlays a module registered.
+   *
+   * @internal
+   */
+  getModuleOverlays(moduleId: string): UnknownOverlay[] {
+    return Object.entries(this.overlays)
+      .filter(([key]) => key.startsWith(`${moduleId}.overlay.`))
+      .map(([, context]) => this.overlayDataRepository.getByContext(context)!);
+  }
+
+  /**
    * The resources a module's actions created. A resource belongs to its creator: only that module's
    * actions find it here and only its tags apply, though another module may change it through the
    * resource's own methods.

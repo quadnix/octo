@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'path';
 import { jest } from '@jest/globals';
 import { type UnknownResource, stub } from './app.type.js';
 import { Resource } from './decorators/resource.decorator.js';
-import { CommitModeCompletedEvent, ImportedStateChangedEvent } from './events/index.js';
+import { RuleViolationError } from './errors/index.js';
+import { CommitModeCompletedEvent, ImportedStateChangedEvent, RulesEvaluatedEvent } from './events/index.js';
 import { Container } from './functions/container/container.js';
 import { Schema } from './functions/schema/schema.js';
 import { Account } from './models/account/account.model.js';
@@ -83,6 +84,14 @@ class ImportedAccountModule extends AModule<ImportedAccountModuleSchema, Account
     return account;
   }
 }
+
+const vpcOnly = {
+  assert: "self.resourceId.startsWith('vpc')",
+  exceptions: [{ node: 'sg-module', reason: 'The security group moves in Q3.' }],
+  name: 'vpc-only',
+  reason: 'Only networks for now.',
+  select: 'resources',
+};
 
 describe('Main UT', () => {
   let testModes: TestModes;
@@ -199,6 +208,58 @@ describe('Main UT', () => {
       await registerAccount(async () => undefined);
 
       await expect(testModes['octo'].assertCredentials(15 * 60_000)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('checkRules()', () => {
+    it('should return what each rule found, writing nothing', async () => {
+      const { app } = await testModes.createResourceGraph();
+      testModes['octo'].registerRules([vpcOnly]);
+      const emitSpy = jest.spyOn(await Container.getInstance().get(EventService), 'emit');
+
+      const results = await testModes['octo'].checkRules(app);
+
+      expect(results).toEqual([
+        {
+          name: 'vpc-only',
+          reason: 'Only networks for now.',
+          selected: 3,
+          staleExceptions: [],
+          violations: [
+            { moduleId: 'region-module', node: '@octo/external-igw=igw-1' },
+            { exception: 'sg-module', moduleId: 'sg-module', node: '@octo/tf-sg=sg-1' },
+          ],
+        },
+      ]);
+      expect(emitSpy).toHaveBeenCalledWith(expect.any(RulesEvaluatedEvent));
+      expect(await readdir(testModes.outputDir)).toEqual([]);
+      expect((await testModes.getModelState()).models).toEqual({});
+    });
+
+    it('should name each module that ran, by its id and class', async () => {
+      testModes['octo']['moduleContainer'].register(ImportedAppModule, { packageName: '@octo' });
+      testModes['octo'].loadModule(ImportedAppModule, 'child-app', { name: 'child' });
+      await testModes['octo'].compose();
+      testModes['octo'].registerRules([
+        {
+          assert: "self.class == '@octo/ImportedAppModule' && self.moduleId.endsWith('-module')",
+          name: 'module-suffix',
+          reason: 'A module id says it is one.',
+          select: 'modules',
+        },
+      ]);
+
+      const results = await testModes['octo'].checkRules(testModes['octo'].getRootModel());
+
+      expect(results).toEqual([
+        {
+          name: 'module-suffix',
+          reason: 'A module id says it is one.',
+          selected: 1,
+          staleExceptions: [],
+          violations: [{ moduleId: 'child-app', node: 'child-app' }],
+        },
+      ]);
     });
   });
 
@@ -463,6 +524,15 @@ describe('Main UT', () => {
   });
 
   describe('generate()', () => {
+    it('should refuse a graph breaking a rule before writing anything', async () => {
+      const { app } = await testModes.createResourceGraph();
+      testModes['octo'].registerRules([{ ...vpcOnly, exceptions: [] }]);
+
+      await expect(testModes.generate(app, { outputDir: testModes.outputDir })).rejects.toThrow(RuleViolationError);
+      expect(await readdir(testModes.outputDir)).toEqual([]);
+      expect((await testModes.getModelState()).models).toEqual({});
+    });
+
     it('should persist models.json with each model attributed to its module', async () => {
       const { app } = await testModes.createResourceGraph();
       await testModes.generate(app, { outputDir: testModes.outputDir });

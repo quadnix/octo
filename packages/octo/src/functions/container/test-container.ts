@@ -8,6 +8,7 @@ import {
 import { EventService } from '../../services/event/event.service.js';
 import { ImportService, type ImportServiceFactory } from '../../services/import/import.service.js';
 import { InputService, type InputServiceFactory } from '../../services/input/input.service.js';
+import { RuleService, type RuleServiceFactory } from '../../services/rule/rule.service.js';
 import { ModelSerializationService } from '../../services/serialization/model/model-serialization.service.js';
 import { ResourceSerializationService } from '../../services/serialization/resource/resource-serialization.service.js';
 import { TerraformService, type TerraformServiceFactory } from '../../services/terraform/terraform.service.js';
@@ -144,6 +145,8 @@ export class TestContainer {
     const terraformService = await container.get<TerraformService, typeof TerraformServiceFactory>(TerraformService, {
       args: [{}, true],
     });
+
+    await container.get<RuleService, typeof RuleServiceFactory>(RuleService, { args: [true] });
 
     if (force) {
       const eventService = await container.get(EventService);
