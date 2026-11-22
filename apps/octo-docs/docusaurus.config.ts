@@ -187,7 +187,6 @@ const config: Config = {
           position: 'right',
         },
         {
-          className: 'navbar-app-button',
           href: 'https://octo.quadnix.com/ui/',
           label: 'Sign in',
           position: 'right',

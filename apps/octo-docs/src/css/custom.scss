@@ -17,6 +17,9 @@
   --ifm-color-primary-light: #33925d;
   --ifm-color-primary-lighter: #359962;
   --ifm-color-primary-lightest: #3cad6e;
+  --octo-sidebar-active: rgba(238, 63, 55, 0.08);
+  --octo-sidebar-background: #fafbfc;
+  --octo-sidebar-border: #eaecf0;
 }
 
 /* For readability concerns, you should choose a lighter palette in dark mode. */
@@ -30,6 +33,9 @@
   --ifm-color-primary-lighter: #32d8b4;
   --ifm-color-primary-lightest: #4fddbf;
   --ifm-hero-text-color: var(--ifm-color-gray-800);
+  --octo-sidebar-active: rgba(238, 63, 55, 0.14);
+  --octo-sidebar-background: #161618;
+  --octo-sidebar-border: #2c2d31;
 }
 
 code {
@@ -49,16 +55,48 @@ h4 {
   font-size: 110% !important;
 }
 
-/* Sidebar menu */
-.menu__link {
-  line-height: 1;
+/* Sidebar: tinted rail, sections as small capitals, pages hung from a guide line */
+.theme-doc-sidebar-container {
+  background-color: var(--octo-sidebar-background);
 }
-.menu__list-item {
-  .menu__list {
-    .menu__link {
-      font-size: 85%;
-    }
-  }
+
+.theme-doc-sidebar-menu {
+  font-size: 0.9rem;
+  padding: 1rem 0.75rem;
+}
+
+.menu__link {
+  border-radius: 6px;
+  line-height: 1.35;
+  padding: 0.35rem 0.6rem;
+}
+
+.theme-doc-sidebar-item-category-level-1 {
+  margin-top: 1.25rem;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  color: var(--ifm-heading-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible:hover {
+  background: none;
+}
+
+.menu__list .menu__list {
+  border-left: 1px solid var(--octo-sidebar-border);
+  margin-left: 0.6rem;
+  margin-top: 0.25rem;
+  padding-left: 0.4rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  background-color: var(--octo-sidebar-active);
+  font-weight: 600;
 }
 
 .theme-edit-this-page {
@@ -104,24 +142,4 @@ body.octo-landing .navbar .clean-btn {
 
 body.octo-landing .navbar__link:hover {
   color: var(--landing-accent);
-}
-
-/* The navbar's link into the Octo app, drawn as a button so it reads as the way in. */
-.navbar-app-button {
-  border: 1px solid var(--ifm-color-primary);
-  border-radius: 6px;
-  color: var(--ifm-color-primary);
-  font-weight: 600;
-  margin-left: 0.5rem;
-  padding: 0.25rem 0.9rem;
-
-  &:hover {
-    background-color: var(--ifm-color-primary);
-    color: #fff;
-    text-decoration: none;
-  }
-
-  svg {
-    display: none;
-  }
 }
