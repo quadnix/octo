@@ -8,7 +8,7 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 
 | Piece        | Holds                                                                                                          | Never                                 |
 |--------------|----------------------------------------------------------------------------------------------------------------|---------------------------------------|
-| Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's guide, in every request                  | —                                     |
+| Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's workflow, in every request               | state a fact a source holds           |
 | Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries    | —                                     |
 | Builders     | one per source, turning it into chunks with addresses, collections and divisions                               | write a fact its source does not hold |
 | Index        | `KnowledgeIndex`: chunks by address and by collection, the map, exact-word lookup, in memory                   | persist, rank                         |
@@ -96,7 +96,8 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
   Changelog, address order for an SDK collection), one line per entry: address, title, summary. With
   words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
-  division or names.
+  division or names. A lookup that keeps none answers so, and the instructions say what the agent does
+  then, per collection: build the module, or take the command, flag or input as missing.
 
 A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
 `/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]`,

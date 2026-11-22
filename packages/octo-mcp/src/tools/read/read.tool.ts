@@ -47,13 +47,13 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly description =
     '`map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` ' +
     "the modules and nodes of the project's current state, the run in progress, the current and previous " +
-    'archives with their commands, its rules, and when its code was indexed: read it first. Otherwise one whole ' +
+    'archives with their commands, its rules, and when its code was indexed. Otherwise one whole ' +
     'entry by the address `search` gave: a page, a declaration with its members, a changelog version, or, with ' +
     '`projectDirectory`, a command the project ran, its Terraform output for one module, an archive, a node of an ' +
     "archive's model graph, a rule as written, or a declaration of the project's code or of a library; an older " +
     'archive is read by its address. A docs-site link with `#anchor` reads its page. A command answers with every ' +
     "error it recorded in full, Terraform's by module, and its validate report with every data loss, and lists the " +
-    'rest under it; `run:last` is the newest, so read it first after a command.';
+    'rest under it; `run:last` is the newest.';
 
   readonly inputSchema = INPUT;
 

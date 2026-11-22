@@ -20,31 +20,31 @@ import {
  */
 export class OctoMcpServer {
   static readonly INSTRUCTIONS = [
-    'Octo turns the intent in octo.yaml into Terraform and applies it. Work with it this way.',
     '1. Start with `status` for the project.',
-    '2. Answer about octo only from its docs, never from memory: `read` `map` once, then `search` the collections ' +
-      'the task needs and read the entries that answer it. ' +
-      'On an upgrade, read the changelog of every version in between and follow its steps.',
+    '2. Answer about octo only from its knowledge, never from memory. `read` `map` once, and with ' +
+      '`projectDirectory` for the project. Turn what the user asked into a collection and exact words, `search` ' +
+      'it, and `read` whole entries. On none: no module → follow the Building Modules guides and make one; no CLI ' +
+      'command, flag or input by that name → it does not exist; never invent one.',
     "3. Design before you build. Learn the app's needs from its code; ask the user only what code cannot say: " +
-      'where their users are, the load, the budget, where data must stay, which environments. For each need, ' +
-      "read the candidate modules' Limit, Cost, Replaces, Downtime and Loses data. Propose one architecture, " +
-      'not a menu: each model and its module, why, a monthly cost with the traffic it assumes, and which later ' +
-      "change would replace a resource or lose data. Prefer a shape that fits where the app is heading, and octo's " +
-      'modules over your own.',
-    '4. Before writing a module into octo.yaml, or code for one, read its `…ModuleSchema` inputs in the SDK ' +
-      'reference. Never guess an input. To start from nothing, read the installation page, make sure ' +
-      '`status` finds Terraform, Terragrunt and AWS credentials, then call `run_octo` with `create-app` in ' +
-      'the directory the project goes into. To write a module of your own, read the building-modules pages, ' +
-      'scaffold it with `run_octo` and its `create-*` commands, then fill it in.',
-    '5. A run is `generate`, `validate`, `lock`, `apply`, then `commit`. Run each with `run_octo`, which runs ' +
-      'the installed CLI signed in. Change infrastructure only through octo.yaml and the CLI; never edit the ' +
-      'state directory or the Terraform octo generates.',
-    '6. Before `apply`, `read` `run:last` with `projectDirectory`. Never add `--allowDestroy` on your own: show ' +
-      "the user each DELETE and REPLACE, its cause, what it loses, and whether the limit is the cloud's or " +
-      "octo's, and ask.",
-    '7. After a failure, `read` `run:last` first; `search` the docs only when an error and its next step do not ' +
-      'say what to do.',
-    '8. Every call to Octo costs the organization credits: call `status` once per question, never in a loop.',
+      'where their users are, the load, the budget, where data must stay, which environments. Read each candidate ' +
+      'module whole. Propose one architecture, not a menu: each model and its module, why, a monthly cost with the ' +
+      'traffic it assumes, and which later change would replace a resource or lose data. Prefer a shape that fits ' +
+      "where the app is heading, and octo's modules over your own.",
+    '4. Before writing a module into octo.yaml, or code using one, read its `…ModuleSchema`. Never guess an input. ' +
+      'From nothing: follow the installation guide, check with `status`, then `run_octo` `create-app`. To write a ' +
+      'module, follow the Building Modules guides and scaffold it with the `create-*` commands; after writing or ' +
+      'changing one, update its JSDoc per Documenting a Module, then call `index_modules`, as whenever the project ' +
+      'map says code is not indexed or changed.',
+    '5. Change infrastructure only through octo.yaml and the lifecycle, run with `run_octo`; never edit the state ' +
+      'directory or the Terraform octo generates. After writing or changing a rule, follow Writing Rules and run ' +
+      '`check-rules`. On an upgrade, read the changelog of every version in between and follow its steps.',
+    '6. After `validate` and before `apply`, `read` its report (`run:last`). Never add `--allowDestroy` on your ' +
+      "own: show the user each DELETE and REPLACE, its cause, what it loses, and whether the limit is the cloud's " +
+      "or octo's, and ask.",
+    '7. After a failure, `read` `run:last`. An error states what happened; to learn what to do, look it up in ' +
+      'Errors and the Guides; with no entry, read the whole run and the guides teaching its command.',
+    '8. Read an archive older than the two the project map shows only when the task or the user needs it.',
+    '9. Calls to Octo cost the organization credits: `status` once per question, never in a loop.',
   ].join('\n');
 
   /**

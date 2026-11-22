@@ -1134,11 +1134,21 @@
   {
     "answers": [
       [
+        "/docs/building-modules/documenting-a-module",
         "/docs/building-modules/create-a-module"
       ]
     ],
     "id": "spec-say-what-my-module-costs-and-what-a-chan",
     "request": "say what my module costs and what a change replaces"
+  },
+  {
+    "answers": [
+      [
+        "/docs/building-modules/documenting-a-module"
+      ]
+    ],
+    "id": "spec-document-my-module-so-an-agent-finds-it",
+    "request": "document my module so an agent finds it"
   },
   {
     "answers": [
