@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { ProjectKnowledge } from './project-knowledge.js';
 
 const COMMIT_ID = '1767225600000-0a1b2c3d';
+const PREVIOUS_COMMIT_ID = '1767139200000-0a1b2c3d';
+const OLDER_COMMIT_ID = '1767052800000-0a1b2c3d';
 const COMMAND_ID = '1767225610000-1b2c3d4e';
 
 const HEADER = { command: 'apply', commandId: COMMAND_ID, host: 'laptop', startedAt: 1767225610000, version: 1 };
@@ -109,25 +111,82 @@ describe('ProjectKnowledge UT', () => {
       expect(await ProjectKnowledge.readIndex(join(projectDirectory, '.octo'))).toBeUndefined();
     });
 
-    it('should map each module of the newest commit with its nodes, then the commits and commands', async () => {
+    it("should map the current state's modules with their nodes, the run in progress, and the archives", async () => {
       const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
 
       expect(map).toContain(
-        '- region-module (AwsSingleAzRegionModule)\n' +
+        `## Modules, as of archive ${COMMIT_ID}\n` +
+          '- region-module (AwsSingleAzRegionModule)\n' +
           `  - graph:${COMMIT_ID}#region=eu-west-1,account=123456789012,app=shop — region`,
       );
-      expect(map).toContain(`- graph:${COMMIT_ID} — Committed: 1 models from 1 modules.`);
-      expect(map).toContain(`- run:${COMMAND_ID} — apply ${COMMAND_ID} (failed): Error: Terraform exited with 1!`);
-      expect(map).toContain('commit 1767225620000-2c3d4e5f (sealed the run)');
+      expect(map).toContain('## Run in progress\nNo command has run since the last archive.');
+      expect(map).toContain(
+        `## Current state: archive ${COMMIT_ID} (2026-01-01T00:00:00.000Z)\n` +
+          `- graph:${COMMIT_ID} — Committed: 1 models from 1 modules.\n` +
+          `- run:${COMMAND_ID} — apply ${COMMAND_ID} (failed): Error: Terraform exited with 1!`,
+      );
+      expect(map).toContain('## Previous state\nNo previous archive is on disk.');
+      expect(map).not.toContain('State is remote');
     });
 
-    it('should map no modules from a run released without a commit, and say so of its graph', async () => {
-      await rm(join(projectDirectory, '.octo', 'archives', COMMIT_ID, 'journal.1767225620000-2c3d4e5f.commit.json'));
+    it('should say that only the archives this machine sealed are on disk, for remote state', async () => {
+      await writeFile(
+        join(projectDirectory, 'octo.yaml'),
+        'settings:\n  stateProvider:\n    type: RemoteStateProvider\n    statePath: .octo\n    appId: shop\n' +
+          '    organizationId: an-organization\n    sessionId: a-session\n',
+      );
+
+      const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(map).toContain('State is remote: only the archives this machine sealed are on disk');
+    });
+
+    it('should say no archive is on disk when none is', async () => {
+      await rm(join(projectDirectory, '.octo', 'archives'), { force: true, recursive: true });
+      await writeFile(
+        join(projectDirectory, '.octo', `journal.${COMMAND_ID}.apply.json`),
+        JSON.stringify({ ...HEADER, entries: [] }),
+      );
+
+      const { map } = (await ProjectKnowledge.readIndex(projectDirectory))!;
+
+      expect(map).not.toContain('## Modules');
+      expect(map).toContain(`## Run in progress\n- run:${COMMAND_ID} — apply ${COMMAND_ID}`);
+      expect(map).toContain('## Current state\nNo archive is on disk.');
+    });
+
+    it('should list every archive newest first, and read an older one only when an address names it', async () => {
+      const archives = join(projectDirectory, '.octo', 'archives');
+      for (const [commitId, commandId] of [
+        [PREVIOUS_COMMIT_ID, '1767139210000-1b2c3d4e'],
+        [OLDER_COMMIT_ID, '1767052810000-1b2c3d4e'],
+      ]) {
+        await mkdir(join(archives, commitId));
+        await writeFile(
+          join(archives, commitId, `journal.${commandId}.generate.json`),
+          JSON.stringify({ ...HEADER, command: 'generate', commandId, entries: [] }),
+        );
+      }
+      await mkdir(join(archives, '066c2e88-d592-4f32-97ad-eb30c77f88af'));
 
       const index = (await ProjectKnowledge.readIndex(projectDirectory))!;
+      const older = (await ProjectKnowledge.readIndex(projectDirectory, 'run:1767052810000-1b2c3d4e'))!;
 
-      expect(index.map).toContain('Nothing is committed yet.');
-      expect(index.map).toContain(`- graph:${COMMIT_ID} — Released without a commit: 1 models from 1 modules.`);
+      expect(index.lookup('Archives')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
+        `archive:${COMMIT_ID} 2026-01-01T00:00:00.000Z`,
+        `archive:${PREVIOUS_COMMIT_ID} 2025-12-31T00:00:00.000Z`,
+        `archive:${OLDER_COMMIT_ID} 2025-12-30T00:00:00.000Z`,
+      ]);
+      expect(index.map).toContain(
+        `## Previous state: archive ${PREVIOUS_COMMIT_ID} (2025-12-31T00:00:00.000Z)\n` +
+          `Archive ${PREVIOUS_COMMIT_ID} holds no model graph.\n` +
+          '- run:1767139210000-1b2c3d4e — generate 1767139210000-1b2c3d4e',
+      );
+      expect(index.read('run:1767052810000-1b2c3d4e').chunk).toBeUndefined();
+      expect(older.read('run:1767052810000-1b2c3d4e').chunk).toBeDefined();
+      expect(older.read(`archive:${OLDER_COMMIT_ID}`).chunk!.content).toContain(
+        '- run:1767052810000-1b2c3d4e — generate 1767052810000-1b2c3d4e',
+      );
     });
 
     it('should find the error a module printed, in a chunk of its own', async () => {

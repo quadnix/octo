@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { LocalStateProvider } from '@quadnix/octo';
 import type { JournalFile } from '@quadnix/octo-event-listeners/types';
 
 /**
@@ -26,24 +27,22 @@ export class JournalUtility {
   static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
 
   /**
-   * The newest command's summary, or `undefined` when the state directory holds no journal.
+   * The newest command's summary, or `undefined` when the state directory holds no journal: the newest of the run in
+   * progress, else of the newest archive its state provider lists.
    */
   static async readLastCommand(stateDirectory: string): Promise<CommandSummary | undefined> {
-    // Find the newest journal, in the directory or in any archive of it.
-    const directories = [stateDirectory];
-    const archivesDirectory = join(stateDirectory, 'archives');
-    if (existsSync(archivesDirectory)) {
-      for (const archive of await readdir(archivesDirectory)) {
-        directories.push(join(archivesDirectory, archive));
-      }
-    }
+    // Find the newest journal of the run in progress, else of the newest archive.
+    const [newestArchive] = await new LocalStateProvider(stateDirectory).listArchives();
     let newest: { commandId: string; directory: string; file: string } | undefined;
-    for (const directory of directories.filter((path) => existsSync(path))) {
-      for (const file of await readdir(directory)) {
+    for (const directory of [stateDirectory, newestArchive?.directoryPath].filter((path): path is string => !!path)) {
+      for (const file of existsSync(directory) ? await readdir(directory) : []) {
         const commandId = file.match(this.JOURNAL_FILE_PATTERN)?.[1];
         if (commandId && (!newest || commandId > newest.commandId)) {
           newest = { commandId, directory, file };
         }
+      }
+      if (newest) {
+        break;
       }
     }
     if (!newest) {

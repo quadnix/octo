@@ -11,9 +11,10 @@ const INPUT = {
     .string()
     .describe(
       '"map", an address `search` gave, or a docs-site link a page holds: "/docs/techniques/schema", ' +
-        '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d". "run:last" is the newest command.',
+        '"/sdk/octo/class/AppLockError", "run:1767225600000-0a1b2c3d", "archive:1767225600000-0a1b2c3d". ' +
+        '"run:last" is the newest command.',
     ),
-  projectDirectory: z.string().optional().describe('The project a `run:` or `graph:` address belongs to.'),
+  projectDirectory: z.string().optional().describe('The project a `run:`, `graph:` or `archive:` address belongs to.'),
 };
 
 const OUTPUT = {
@@ -42,10 +43,11 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly description =
     '`map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` ' +
-    'every module of the project with its intent and its newest commits and commands: read it first. Otherwise one ' +
-    'whole entry by the address `search` gave: a page, a declaration with its members, a changelog version, or, ' +
-    'with `projectDirectory`, a command the project ran, its Terraform output for one module, or a node of a ' +
-    "commit's model graph. A docs-site link with `#anchor` reads its page. A command answers with every error it " +
+    "the modules and nodes of the project's current state, the run in progress, and the current and previous " +
+    'archives with their commands: read it first. Otherwise one whole entry by the address `search` gave: a page, ' +
+    'a declaration with its members, a changelog version, or, with `projectDirectory`, a command the project ran, ' +
+    "its Terraform output for one module, an archive, or a node of an archive's model graph; an older archive is " +
+    'read by its address. A docs-site link with `#anchor` reads its page. A command answers with every error it ' +
     "recorded in full, Terraform's by module, and its validate report with every data loss, and lists the rest " +
     'under it; `run:last` is the newest, so read it first after a command.';
 
@@ -64,7 +66,9 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    * {@inheritDoc IOctoTool.handle}
    */
   async handle({ address, projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const knowledge = projectDirectory ? await ProjectKnowledge.readIndex(projectDirectory) : this.context.knowledge;
+    const knowledge = projectDirectory
+      ? await ProjectKnowledge.readIndex(projectDirectory, address)
+      : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }

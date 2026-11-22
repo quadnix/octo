@@ -26,9 +26,12 @@ the docs site's `build/mcp-source.json` gives each page's address, title and des
 and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
 gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
 without a `@group`, a module without a description, and two chunks at one address. At runtime,
-`ProjectKnowledge` reads a project's state directory (the journal, the Terraform log, each run's model
-graph, the validate report) on every `read` or `search` naming a `projectDirectory`, so its answer is
-never stale.
+`ProjectKnowledge` reads a project's state by archive, one archive being one whole change of state, on
+every `read` or `search` naming a `projectDirectory`, so its answer is never stale. It reads the commands
+at the top of the state directory (the run in progress), and the newest and the one before of the
+archives `LocalStateProvider.listArchives` lists, newest first; a remote provider keeps the archives this
+machine sealed on disk the same way. An older archive is read only when an address names it, and
+nothing is read but disk.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
@@ -57,21 +60,21 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
 - **Collections** come from what is written. The docs folder `default` is **Guides**, divided by
   sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry
   per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
-  divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs** and
-  **Graphs**.
+  divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
+  **Graphs** and **Archives**, which lists every archive in its state provider's order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
   divisions and entry counts, under one line saying how to look them up.
-- **The project map** (`read` `map` with `projectDirectory`) is each module of the newest committed graph
-  with its nodes, then the newest runs and commands. A run released without a commit, and a validate's
-  counts, are said so on its line.
+- **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest
+  archive's model graph, the run in progress, then the current and previous archives with their
+  commands. Of remote state it says that only the archives this machine sealed are on disk.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
   Changelog, address order for an SDK collection), one line per entry: address, title, summary. With
   words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
   division or names.
 
 A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
-`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]` and `graph:<commitId>[#<context>]`,
-so the agent and a user name the same place.
+`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]` and
+`archive:<commitId>`, so the agent and a user name the same place.
 
 ## Measuring
 

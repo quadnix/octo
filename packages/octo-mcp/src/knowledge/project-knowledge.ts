@@ -1,24 +1,31 @@
 import { existsSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import type { JournalFile, RecordedError, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
 import { AnswerUtility } from '../utilities/answer/answer.utility.js';
-import { ProjectUtility } from '../utilities/project/project.utility.js';
+import { type ProjectStateProvider, ProjectUtility } from '../utilities/project/project.utility.js';
 import { type KnowledgeChunk, KnowledgeIndex } from './knowledge-index.js';
 
 /**
- * What a project's state records, cut into chunks to search: each command of its journal, the Terraform output of
- * each command by unit with each error on its own, and the model graph of each commit by node; and the map an agent
- * reads first.
+ * One archive of a project's state, as its state provider lists it.
+ */
+type Archive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[number];
+
+/**
+ * What an archive holds that was read: the chunks of its commands and its graph, and the graph itself.
+ */
+type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
+
+/**
+ * What a project's state records, read by archive, cut into chunks to look up: the commands of the run in progress,
+ * and of the current and previous archives, each command with its Terraform output by unit and each error on its
+ * own, each archive's model graph by node; every archive the state provider lists; and the map an agent reads first.
+ * An older archive is read only when an address names it.
  */
 export class ProjectKnowledge {
   static readonly JOURNAL_FILE_PATTERN = /^journal\.(\d+-[0-9a-f]{8})\.([a-z-]+)\.json$/;
-
-  /**
-   * How many of the newest commits and commands the map lists; older ones are still read and searched.
-   */
-  static readonly MAP_LIMIT = 10;
 
   /**
    * A Terraform line's level and unit, as Terragrunt writes them: `STDOUT [image-module] terraform: …`.
@@ -26,101 +33,55 @@ export class ProjectKnowledge {
   static readonly UNIT_LINE_PATTERN = /^(?:[A-Z]+\s+)?\[([\w.-]+)\]\s(.*)$/;
 
   /**
-   * Every chunk the state directory and its archives hold.
+   * The index of a project's state, with the archive `address` names read too, or `undefined` when the directory
+   * holds no definition file.
    */
-  static async readChunks(stateDirectory: string): Promise<KnowledgeChunk[]> {
-    const chunks: KnowledgeChunk[] = [];
-
-    // Read the commands, wherever their journal sits.
-    const directories = [stateDirectory];
-    const archivesDirectory = join(stateDirectory, 'archives');
-    const commitIds = existsSync(archivesDirectory) ? (await readdir(archivesDirectory)).sort() : [];
-    directories.push(...commitIds.map((commitId) => join(archivesDirectory, commitId)));
-    for (const directory of directories.filter((path) => existsSync(path))) {
-      for (const file of (await readdir(directory)).filter((name) => this.JOURNAL_FILE_PATTERN.test(name))) {
-        const journal = JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile;
-        chunks.push(this.chunkCommand(journal), ...this.chunkValidateReport(journal));
-
-        const terraformLogPath = join(directory, file.replace(/\.json$/, '.terraform.json'));
-        if (existsSync(terraformLogPath)) {
-          const terraformLog = JSON.parse(await readFile(terraformLogPath, 'utf8')) as TerraformLogFile;
-          chunks.push(...this.chunkTerraformLog(terraformLog));
-        }
-      }
-    }
-
-    // Read the model graph of each run, and whether it was committed or released without a commit.
-    for (const commitId of commitIds) {
-      const modelsPath = join(archivesDirectory, commitId, 'models.json');
-      if (existsSync(modelsPath)) {
-        const { data } = JSON.parse(await readFile(modelsPath, 'utf8')) as { data: ModelSerializedOutput };
-        chunks.push(...this.chunkModelGraph(commitId, data, await this.isCommitted(join(archivesDirectory, commitId))));
-      }
-    }
-
-    return chunks;
-  }
-
-  /**
-   * The index of a project's state, or `undefined` when the directory holds no definition file.
-   */
-  static async readIndex(projectDirectory: string): Promise<KnowledgeIndex | undefined> {
+  static async readIndex(projectDirectory: string, address?: string): Promise<KnowledgeIndex | undefined> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (!stateProvider) {
       return undefined;
     }
-    const chunks = await this.readChunks(stateProvider.statePath);
-    return new KnowledgeIndex(chunks, await this.readMap(stateProvider.statePath, chunks));
+    const { chunks, map } = await this.readState(stateProvider, address);
+    return new KnowledgeIndex(chunks, map);
   }
 
   /**
-   * The project's map: each module of the newest commit with its nodes, then the newest commits and commands, each
-   * by its address.
+   * The chunks and the map of a project's state: the run in progress at the top of the state directory, the
+   * current and previous archives, and the archive `address` names. Every archive is listed in `Archives`, newest
+   * first, in the order its state provider gives.
    */
-  static async readMap(stateDirectory: string, chunks: KnowledgeChunk[]): Promise<string> {
-    const map = [
-      "# The project's state",
-      'Each module of the newest commit with its nodes, then the newest runs and commands. `read` an address ' +
-        'with this projectDirectory; `run:last` is the newest command.',
-    ];
+  static async readState(
+    stateProvider: ProjectStateProvider,
+    address?: string,
+  ): Promise<{ chunks: KnowledgeChunk[]; map: string }> {
+    // List the archives, and pick those to read.
+    const archives = await new LocalStateProvider(stateProvider.statePath).listArchives();
+    const [current, previous] = archives;
+    const named = await this.findNamedArchive(archives.slice(2), address);
 
-    // List the modules of the newest commit, each with the nodes it built.
-    const archivesDirectory = join(stateDirectory, 'archives');
-    const commitIds = existsSync(archivesDirectory) ? (await readdir(archivesDirectory)).sort().reverse() : [];
-    let latestCommitId: string | undefined;
-    for (const commitId of commitIds) {
-      const archiveDirectory = join(archivesDirectory, commitId);
-      if (existsSync(join(archiveDirectory, 'models.json')) && (await this.isCommitted(archiveDirectory))) {
-        latestCommitId = commitId;
-        break;
-      }
+    // Read the run in progress, then each archive picked.
+    const inProgress = await this.readCommands(stateProvider.statePath);
+    const read = new Map<string, ReadArchive>();
+    for (const archive of [current, previous, named].filter((entry): entry is Archive => !!entry)) {
+      read.set(archive.commitId, await this.readArchive(archive));
     }
-    if (latestCommitId) {
-      const { data } = JSON.parse(await readFile(join(archivesDirectory, latestCommitId, 'models.json'), 'utf8')) as {
-        data: ModelSerializedOutput;
+
+    // List every archive, each read one with what it holds.
+    const archiveChunks = archives.map((archive): KnowledgeChunk => {
+      const summary = AnswerUtility.formatInstant(archive.takenAt);
+      const held = read.get(archive.commitId);
+      return {
+        address: `archive:${archive.commitId}`,
+        collection: 'Archives',
+        content: held ? this.listArchive(archive, held.chunks).join('\n') : summary,
+        names: [archive.commitId],
+        summary,
+        title: archive.commitId,
       };
-      map.push('', `## Modules, as of commit ${latestCommitId}`);
-      for (const [moduleId, { className }] of Object.entries(data.modules)) {
-        map.push(`- ${moduleId} (${className.split('/').pop()})`);
-        for (const [context, { nodeName }] of Object.entries(data.models).filter(([, m]) => m.moduleId === moduleId)) {
-          map.push(`  - graph:${latestCommitId}#${context} — ${nodeName}`);
-        }
-      }
-    } else {
-      map.push('', 'Nothing is committed yet.');
-    }
+    });
 
-    // List the newest commits and commands, newest first.
-    const newest = (collection: KnowledgeChunk['collection']): KnowledgeChunk[] =>
-      chunks
-        .filter((chunk) => chunk.collection === collection && !chunk.address.includes('#'))
-        .sort((a, b) => b.address.localeCompare(a.address))
-        .slice(0, this.MAP_LIMIT);
-    map.push('', '## Runs, newest first');
-    map.push(...newest('Graphs').map(({ address, summary }) => `- ${address} — ${summary}`));
-    map.push('', '## Commands, newest first');
-    map.push(...newest('Runs').map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`));
-    return map.join('\n');
+    const chunks = [...inProgress, ...[...read.values()].flatMap((held) => held.chunks), ...archiveChunks];
+    return { chunks, map: this.writeMap(stateProvider, { current, inProgress, previous }, read) };
   }
 
   /**
@@ -365,6 +326,28 @@ export class ProjectKnowledge {
   }
 
   /**
+   * The archive among `archives` an address names: `archive:<commitId>`, `graph:<commitId>`, or `run:<commandId>`
+   * of a command whose journal it holds.
+   */
+  private static async findNamedArchive(archives: Archive[], address = ''): Promise<Archive | undefined> {
+    const [kind, id] = address.split('#')[0].split(/:(.*)/);
+    if (kind === 'archive' || kind === 'graph') {
+      return archives.find(({ commitId }) => commitId === id);
+    }
+    if (kind !== 'run') {
+      return undefined;
+    }
+
+    for (const archive of archives) {
+      const files = await readdir(archive.directoryPath);
+      if (files.some((file) => file.match(this.JOURNAL_FILE_PATTERN)?.[1] === id)) {
+        return archive;
+      }
+    }
+    return undefined;
+  }
+
+  /**
    * Whether a run's archive holds a commit that completed, rather than a run released without one.
    */
   private static async isCommitted(archiveDirectory: string): Promise<boolean> {
@@ -375,5 +358,122 @@ export class ProjectKnowledge {
       }
     }
     return false;
+  }
+
+  /**
+   * An archive's lines in the map: its model graph and its commands, in the order they ran.
+   */
+  private static listArchive(archive: Archive, chunks: KnowledgeChunk[]): string[] {
+    const graph = chunks.find(({ address }) => address === `graph:${archive.commitId}`);
+    return [
+      graph ? `- ${graph.address} — ${graph.summary}` : `Archive ${archive.commitId} holds no model graph.`,
+      ...this.listCommands(chunks),
+    ];
+  }
+
+  /**
+   * The map's line of each command among `chunks`, in the order they ran.
+   */
+  private static listCommands(chunks: KnowledgeChunk[]): string[] {
+    return chunks
+      .filter(({ address, collection }) => collection === 'Runs' && !address.includes('#'))
+      .map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`);
+  }
+
+  /**
+   * What an archive holds: the chunks of its commands, and of its model graph when it holds a `models.json`.
+   */
+  private static async readArchive(archive: Archive): Promise<ReadArchive> {
+    const chunks = await this.readCommands(archive.directoryPath);
+    const modelsPath = join(archive.directoryPath, 'models.json');
+    if (!existsSync(modelsPath)) {
+      return { chunks };
+    }
+
+    const { data } = JSON.parse(await readFile(modelsPath, 'utf8')) as { data: ModelSerializedOutput };
+    const committed = await this.isCommitted(archive.directoryPath);
+    return { chunks: [...this.chunkModelGraph(archive.commitId, data, committed), ...chunks], graph: data };
+  }
+
+  /**
+   * Every chunk of the commands whose journal sits in `directory`, in the order they started.
+   */
+  private static async readCommands(directory: string): Promise<KnowledgeChunk[]> {
+    if (!existsSync(directory)) {
+      return [];
+    }
+
+    const journals: { file: string; journal: JournalFile }[] = [];
+    for (const file of (await readdir(directory)).filter((name) => this.JOURNAL_FILE_PATTERN.test(name))) {
+      journals.push({ file, journal: JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile });
+    }
+
+    const chunks: KnowledgeChunk[] = [];
+    for (const { file, journal } of journals.sort((a, b) => a.journal.startedAt - b.journal.startedAt)) {
+      chunks.push(this.chunkCommand(journal), ...this.chunkValidateReport(journal));
+
+      const terraformLogPath = join(directory, file.replace(/\.json$/, '.terraform.json'));
+      if (existsSync(terraformLogPath)) {
+        const terraformLog = JSON.parse(await readFile(terraformLogPath, 'utf8')) as TerraformLogFile;
+        chunks.push(...this.chunkTerraformLog(terraformLog));
+      }
+    }
+    return chunks;
+  }
+
+  /**
+   * The project's map: the current state's modules with their nodes, the run in progress, then the current and
+   * previous archives with their commands, each by its address.
+   */
+  private static writeMap(
+    stateProvider: ProjectStateProvider,
+    { current, inProgress, previous }: { current?: Archive; inProgress: KnowledgeChunk[]; previous?: Archive },
+    read: Map<string, ReadArchive>,
+  ): string {
+    const map = [
+      "# The project's state",
+      '`read` an address with this projectDirectory; `run:last` is the newest command. `search` the collection ' +
+        'Archives for every archive on disk, newest first, and `read` an older one by its address.',
+    ];
+    if (stateProvider.type === 'RemoteStateProvider') {
+      map.push('State is remote: only the archives this machine sealed are on disk; the backend holds them all.');
+    }
+
+    // List the current state's modules, each with the nodes it built.
+    if (current) {
+      const { graph } = read.get(current.commitId)!;
+      map.push('', `## Modules, as of archive ${current.commitId}`);
+      if (!graph) {
+        map.push(`Archive ${current.commitId} holds no model graph.`);
+      }
+      for (const [moduleId, { className }] of Object.entries(graph?.modules ?? {})) {
+        map.push(`- ${moduleId} (${className.split('/').pop()})`);
+        for (const [context, { nodeName }] of Object.entries(graph!.models).filter(
+          ([, m]) => m.moduleId === moduleId,
+        )) {
+          map.push(`  - graph:${current.commitId}#${context} — ${nodeName}`);
+        }
+      }
+    }
+
+    // List the commands run since the last archive.
+    map.push('', '## Run in progress');
+    map.push(
+      ...(inProgress.length > 0 ? this.listCommands(inProgress) : ['No command has run since the last archive.']),
+    );
+
+    // List what the current and previous archives hold.
+    for (const [heading, archive, absent] of [
+      ['Current state', current, 'No archive is on disk.'],
+      ['Previous state', previous, 'No previous archive is on disk.'],
+    ] as const) {
+      if (!archive) {
+        map.push('', `## ${heading}`, absent);
+        continue;
+      }
+      map.push('', `## ${heading}: archive ${archive.commitId} (${AnswerUtility.formatInstant(archive.takenAt)})`);
+      map.push(...this.listArchive(archive, read.get(archive.commitId)!.chunks));
+    }
+    return map.join('\n');
   }
 }

@@ -9,7 +9,10 @@ const INPUT = {
   projectDirectory: z
     .string()
     .optional()
-    .describe("Look up this project's collections, its runs and committed model graphs, instead of octo's docs."),
+    .describe(
+      "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
+        'and the current and previous archives, and every archive on disk.',
+    ),
   words: z
     .string()
     .optional()

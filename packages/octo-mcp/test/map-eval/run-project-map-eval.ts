@@ -10,9 +10,11 @@ import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import { KnowledgeIndex } from '../../src/knowledge/knowledge-index.js';
 import { ProjectKnowledge } from '../../src/knowledge/project-knowledge.js';
+import { ProjectUtility } from '../../src/utilities/project/project.utility.js';
 import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
 import { MapEval, type MapEvalNeed, type MapEvalScore } from './map-eval.js';
 
@@ -60,7 +62,7 @@ try {
 
 // Name the addresses the needs point at by token, now that the history exists.
 const statePath = join(workDirectory, '.octo', 'state');
-const tokens = resolveTokens(statePath);
+const tokens = await resolveTokens(statePath);
 const needs = (JSON.parse(readFileSync(join(PROJECT_DIRECTORY, 'needs.json'), 'utf8')) as MapEvalNeed[]).map(
   (need) => ({
     ...need,
@@ -71,9 +73,8 @@ const needs = (JSON.parse(readFileSync(join(PROJECT_DIRECTORY, 'needs.json'), 'u
 );
 
 // Ask the agent, with the project's map or with search alone.
-const chunks = await ProjectKnowledge.readChunks(statePath);
-const map = values.noMap ? '' : await ProjectKnowledge.readMap(statePath, chunks);
-const mapEval = new MapEval(new KnowledgeIndex(chunks, map), { model: values.model });
+const { chunks, map } = await ProjectKnowledge.readState((await ProjectUtility.readStateProvider(workDirectory))!);
+const mapEval = new MapEval(new KnowledgeIndex(chunks, values.noMap ? '' : map), { model: values.model });
 const requests = Object.fromEntries(
   needs.flatMap((need) => [
     [need.id, need.request],
@@ -111,26 +112,17 @@ console.log(`Missed: ${score.misses.map((id) => `${id} ${JSON.stringify(picks[id
 console.log(`Project: ${workDirectory}`);
 
 /**
- * Each token a need may name: `@latest` and `@first` committed runs, `@module:<id>` a module's first node in the newest
- * commit, `@last` the newest command and `@last-<command>` the newest of that command.
+ * Each token a need may name: `@latest` and `@first` the newest and the oldest archives its state provider lists,
+ * `@module:<id>` a module's first node in the newest archive, `@last` the newest command and `@last-<command>` the
+ * newest of that command.
  */
-function resolveTokens(path: string): Map<string, string> {
+async function resolveTokens(path: string): Promise<Map<string, string>> {
   const tokens = new Map<string, string>();
   const archives = join(path, 'archives');
-  const commitIds = readdirSync(archives)
-    .filter(
-      (commitId) =>
-        existsSync(join(archives, commitId, 'models.json')) &&
-        readdirSync(join(archives, commitId)).some(
-          (file) =>
-            file.endsWith('.commit.json') &&
-            readFileSync(join(archives, commitId, file), 'utf8').includes('"CommitModeCompletedEvent"'),
-        ),
-    )
-    .sort();
-  tokens.set('@first', commitIds[0]);
-  tokens.set('@latest', commitIds[commitIds.length - 1]);
-  const { data } = JSON.parse(readFileSync(join(archives, commitIds[commitIds.length - 1], 'models.json'), 'utf8')) as {
+  const listed = await new LocalStateProvider(path).listArchives();
+  tokens.set('@first', listed[listed.length - 1].commitId);
+  tokens.set('@latest', listed[0].commitId);
+  const { data } = JSON.parse(readFileSync(join(listed[0].directoryPath, 'models.json'), 'utf8')) as {
     data: ModelSerializedOutput;
   };
   for (const [context, { moduleId }] of Object.entries(data.models).reverse()) {

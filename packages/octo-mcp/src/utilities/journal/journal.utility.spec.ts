@@ -28,32 +28,38 @@ describe('JournalUtility UT', () => {
       await expect(JournalUtility.readLastCommand(stateDirectory)).resolves.toBeUndefined();
     });
 
-    it('should read the newest command across the directory and its archives', async () => {
+    it('should read the newest command of the newest archive when no command ran since', async () => {
+      for (const [commitId, commandId] of [
+        ['1794446972975-67b7efa9', '1794446985624-bafbed9a'],
+        ['1794440000000-0a1b2c3d', '1794440000001-0a1b2c3d'],
+      ]) {
+        await mkdir(join(stateDirectory, 'archives', commitId), { recursive: true });
+        await writeFile(
+          join(stateDirectory, 'archives', commitId, `journal.${commandId}.apply.json`),
+          JSON.stringify({ ...header(commandId, 'apply'), entries: [] }),
+        );
+      }
+
+      const summary = await JournalUtility.readLastCommand(stateDirectory);
+
+      expect(summary).toMatchObject({ command: 'apply', commandId: '1794446985624-bafbed9a' });
+    });
+
+    it('should read the newest command of the run in progress before any archive', async () => {
       const archive = join(stateDirectory, 'archives', '1794446972975-67b7efa9');
       await mkdir(archive, { recursive: true });
       await writeFile(
         join(archive, 'journal.1794446985624-bafbed9a.apply.json'),
-        JSON.stringify({
-          ...header('1794446985624-bafbed9a', 'apply'),
-          entries: [
-            {
-              name: '',
-              payload: { command: 'apply', durationInMs: 1 },
-              sequence: 1,
-              time: 1,
-              type: 'CommandFinishedEvent',
-            },
-          ],
-        }),
+        JSON.stringify({ ...header('1794446985624-bafbed9a', 'apply'), entries: [] }),
       );
       await writeFile(
-        join(stateDirectory, 'journal.1794446900000-0a1b2c3d.generate.json'),
-        JSON.stringify({ ...header('1794446900000-0a1b2c3d', 'generate'), entries: [] }),
+        join(stateDirectory, 'journal.1794447000000-0a1b2c3d.generate.json'),
+        JSON.stringify({ ...header('1794447000000-0a1b2c3d', 'generate'), entries: [] }),
       );
 
       const summary = await JournalUtility.readLastCommand(stateDirectory);
 
-      expect(summary).toMatchObject({ command: 'apply', commandId: '1794446985624-bafbed9a', outcome: 'succeeded' });
+      expect(summary).toMatchObject({ command: 'generate', commandId: '1794447000000-0a1b2c3d' });
     });
 
     it('should read the error a command failed with, its next step, and its Terraform log', async () => {
