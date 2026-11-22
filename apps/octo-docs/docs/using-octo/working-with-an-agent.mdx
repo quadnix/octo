@@ -68,8 +68,8 @@ the agent shows it to you and waits for your answer before it passes `--allowDes
 can put a question to you itself asks you there.
 
 Everything else follows the [lifecycle](/docs/getting-started/the-lifecycle): the agent changes
-infrastructure only through `octo.yaml` and the CLI, and reads the journal when a command fails. It
-can also open the graph of your app's newest state in the Octo web app.
+infrastructure only through `octo.yaml` and the CLI. It can also open the graph of your app's
+newest state in the Octo web app.
 
 Asked to put an app on AWS, the agent designs before it builds. It reads what the app needs from its
 code, asks you only what the code cannot say, such as where your users are and how much the bill
@@ -80,9 +80,17 @@ states about its limits and costs, in the reference of the version it serves.
 The agent can also start from an empty folder: it creates the project from a
 [template](/docs/reference/templates), and scaffolds modules of your own with the CLI's `create-*`
 commands. It looks a module's inputs up in the reference of the version it serves, rather than
-recalling them.
+recalling them, and treats a module, command, flag or input it cannot find there as missing: it
+never invents one, and offers to build a module nobody has written yet.
 
 The agent reads your own modules the same way, from their JSDoc, once it has indexed them: those
 `src/index.ts` exports, and every installed library that depends on `@quadnix/octo`. Indexing reads
 your code with TypeScript and TypeDoc, which npm installs with the server, and writes nothing into
 your project. The agent sees when a source file or a library changed since, and indexes again.
+After writing or changing a module, it writes the module's JSDoc as
+[Documenting a Module](/docs/building-modules/documenting-a-module) describes, then indexes again.
+After writing or changing a rule, it runs `octo check-rules` before relying on it.
+
+When a command fails, the agent reads its journal, then looks the error up in the reference and the
+guides. Of your app's history it reads the current and previous state, and an older one only when
+the task needs it or you ask.

@@ -123,26 +123,7 @@ from the first release.
 ## Documenting it
 
 Octo's own API documentation is generated from JSDoc, and the same works for a published library.
-The comments that pay for themselves are on the module class and the input schema, because those are
-what a consumer reads before deciding to use your module:
-
-```typescript
-/**
- * `ShopQueueServiceModule` provides an SQS-backed implementation of the `Service` model.
- *
- * @example
- * ```ts
- * octo.loadModule(ShopQueueServiceModule, 'orders-queue-module', {
- *   queueName: 'shop-orders',
- *   region: myRegion,
- * });
- * ```
-
-*
-* @see {@link ShopQueueServiceModuleSchema} for the input schema.
-  */
-
-```
-
-One example that actually runs is worth more than a paragraph describing the inputs, which the
-schema already does.
+The comments that pay for themselves are on the module class and its input schema, because those are
+what a consumer reads before deciding to use your module, and an agent in a project that installs
+your library reads your modules from them.
+[Documenting a Module](/docs/building-modules/documenting-a-module) writes them.

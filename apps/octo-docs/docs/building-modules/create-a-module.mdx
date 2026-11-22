@@ -154,47 +154,9 @@ standing.
 
 Somebody choosing a queue module for their definition file wants to know what it will cost, how far
 it goes, and which later edit destroys the queue and the messages in it. None of that is in the
-schema, and the person who knows it is whoever wrote the resource's `diffProperties`. The module
-states it once, in the JSDoc on its class:
-
-```typescript title="src/modules/service/shop-queue-service/shop-queue-service.module.ts"
-/**
- * `ShopQueueServiceModule` gives the shop one SQS queue for order events.
- *
- * @cost SQS bills each request: the first million a month are free, then about $0.40 per million.
- * An idle queue costs nothing.
- *
- * @downtime None for a change made in place. A replacement deletes the queue, and sending to it
- * fails until the new one exists.
- *
- * @limit A message is kept at most 14 days: SQS refuses a `messageRetentionSeconds` above 1209600.
- *
- * @losesData Deleting the module, or a change that replaces the queue, loses every message still
- * in it.
- *
- * @replaces Changing `queueName` or `region` replaces the queue. `messageRetentionSeconds` changes
- * in place.
- */
-@Module<ShopQueueServiceModule>('@shop', ShopQueueServiceModuleSchema)
-export class ShopQueueServiceModule extends AModule<ShopQueueServiceModuleSchema, ShopQueueService> {
-  // onInit and registerMetadata, as above.
-}
-```
-
-Each tag holds one fact in plain sentences, and a fact that does not apply says so rather than
-going missing: a module that creates nothing writes `@cost Nothing: it creates no resources.`
-
-`@replaces` is the one to get right, because it separates an edit somebody can make at any time
-from one that loses what the resource held. Read it off the `diffProperties` of every resource the
-module creates, and add every input the resource ID is built from, since a new ID is a replacement
-too. That is why `queueName` is on the list above although `diffProperties` never compares it.
-The first paragraph says what the module gives whoever loads it, never which model it implements: it
-is the line an agent choosing among modules reads first.
-
-The facts sit beside the class, so anybody reading the library, and any agent writing a definition
-file from it, finds them before loading the module. Octo's own modules state the same five on their
-API pages, such as
-[AwsS3StorageServiceModule](/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule).
+schema. The module states it in the JSDoc on its class, which
+[Documenting a Module](/docs/building-modules/documenting-a-module#the-docblock) writes for this
+queue, along with the first paragraph and group that list it among other modules.
 
 ## Using it
 

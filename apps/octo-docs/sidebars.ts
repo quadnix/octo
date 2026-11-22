@@ -205,6 +205,11 @@ const sidebars: SidebarsConfig = {
           type: 'doc',
         },
         {
+          id: 'building-modules/documenting-a-module',
+          label: 'Documenting a Module',
+          type: 'doc',
+        },
+        {
           id: 'building-modules/publishing-a-library',
           label: 'Publishing a Library',
           type: 'doc',

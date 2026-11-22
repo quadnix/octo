@@ -42,11 +42,12 @@ rules:
     assert: self.moduleId.endsWith('-module')
 ```
 
-Each rule has four parts. `name` is how results refer to it. `reason` is why the rule exists, and
-Octo repeats it in every result, so whoever breaks the rule reads why it matters. `select` chooses
-what the rule is about, and `assert` says what must be true of each thing `select` chose. Both are
-written in [CEL](https://cel.dev), a small expression language with no loops and no side effects,
-so a rule can only read the graph, never change it.
+Each rule has four parts, and Octo refuses a rule missing any of them. `name` is how results refer
+to it, so no two rules share one. `reason` is why the rule exists, and Octo repeats it in every
+result, so whoever breaks the rule reads why it matters. `select` chooses what the rule is about,
+and `assert` says what must be true of each thing `select` chose. Both are written in
+[CEL](https://cel.dev), a small expression language with no loops and no side effects, so a rule
+can only read the graph, never change it.
 
 Octo keeps nothing about rules in its state. The file is the rules: commit it with `octo.yaml`, and
 review a change to it as you would any other change to the infrastructure.
