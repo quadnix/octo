@@ -6,8 +6,19 @@ import { Schema } from '../../functions/schema/schema.js';
  * @group Models/Account
  */
 export enum AccountType {
+  /**
+   * Amazon Web Services.
+   */
   AWS = 'aws',
+
+  /**
+   * Microsoft Azure.
+   */
   Azure = 'azure',
+
+  /**
+   * Google Cloud.
+   */
   GCP = 'gcp',
 }
 

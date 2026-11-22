@@ -21,7 +21,7 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  * @param packageName - The name of the package under which the overlay is registered.
  * Selecting a unique package name helps avoid collisions between same overlay class names across different libraries.
  * You will reuse the same package name throughout your library for different Octo components you create.
- * @param overlayName - A string that uniquely represents the name of the overlay.
+ * @param overlayName - The overlay's name, unique in its package.
  * @param schema - The schema of the overlay.
  * @param options - Optional settings of the overlay.
  *   - options.createsNothing - The overlay creates no resources; other nodes only read from it. It declares

@@ -8,6 +8,9 @@ import type { Constructable } from '../app.type.js';
  * @throws Never itself; the classes extending it are.
  */
 export class ContainerError extends Error {
+  /**
+   * The name of the class the container was asked about.
+   */
   readonly type: string;
 
   /**

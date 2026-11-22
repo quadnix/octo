@@ -274,7 +274,14 @@ export type ClassOptionalProperties<T> = {
  * @group Types
  */
 export type DiffValueTypePropertyUpdate = {
+  /**
+   * The property that changed.
+   */
   key: string;
+
+  /**
+   * Its new value.
+   */
   value: unknown;
 };
 
@@ -284,8 +291,19 @@ export type DiffValueTypePropertyUpdate = {
  * @group Types
  */
 export type DiffValueTypeTagUpdate = {
+  /**
+   * The tags added, with their values.
+   */
   add: { [key: string]: string };
+
+  /**
+   * The keys of the tags removed.
+   */
   delete: string[];
+
+  /**
+   * The tags whose value changed, with their new values.
+   */
   update: { [key: string]: string };
 };
 
@@ -351,14 +369,33 @@ export type ModelName = keyof BaseModelSchemas;
  * @group Types
  */
 export type ModelSerializedOutput = {
+  /**
+   * Every anchor, with its class and the node it sits on.
+   */
   anchors: (AnchorSerializedOutput & { className: string; location: { context: string; type: `${NodeType}` } })[];
+
+  /**
+   * Every edge between two models or overlays.
+   */
   dependencies: IDependency[];
+
+  /**
+   * Every model, by its context.
+   */
   models: {
     [context: string]: {
       [N in ModelName]: { className: string; model: BaseModelSchemas[N]; moduleId: string; nodeName: N };
     }[ModelName];
   };
+
+  /**
+   * Every module that ran, by its id: its class and the inputs it was given.
+   */
   modules: { [moduleId: string]: { className: string; inputs: { [key: string]: unknown } } };
+
+  /**
+   * Every overlay.
+   */
   overlays: {
     className: string;
     context: string;
@@ -394,8 +431,19 @@ export type ResourceSerializedSchema = {
  * @group Types
  */
 export type ResourceSerializedOutput = {
+  /**
+   * Copies of the resources of other apps this app's resources stand on.
+   */
   copiedResources?: ResourceSerializedOutput['resources'];
+
+  /**
+   * Every edge between two resources.
+   */
   dependencies: IDependency[];
+
+  /**
+   * Every resource, by its context.
+   */
   resources: {
     [context: string]: {
       className: string;
@@ -416,12 +464,14 @@ export type ResourceSerializedOutput = {
  */
 export type TerraformFolderOutput = {
   hasExternalResources: boolean;
+
   /**
    * Set when a resource of the folder emits a `time_*` block, so an emptied folder still declares the
    * time provider its state needs to destroy it.
    */
   hasTimeResources?: true;
   moduleId: string;
+
   /**
    * The resources whose terraform state moves into this folder from another before terraform runs,
    * each with the addresses and output names it moves from and to.
@@ -453,6 +503,7 @@ export type TerraformResourceOutput = {
    * Absent when none does.
    */
   dataAddresses?: string[];
+
   /**
    * Set when the resource is an external resource, which terraform holds only as the `null_resource`
    * standing in for it.
@@ -461,6 +512,7 @@ export type TerraformResourceOutput = {
   moduleId: string;
   resourceContext: string;
   resourceId: string;
+
   /**
    * A digest of what terraform's state held for each of `terraformAddresses` at this commit, so the
    * next commit reports only the addresses its apply changed.
@@ -499,10 +551,29 @@ export type AnchorSchema<T> = T extends AAnchor<infer S, any> ? S : never;
  * @group Types
  */
 export type EnhancedModuleSchema<T extends UnknownModule> = {
+  /**
+   * The inputs the module was loaded with, references resolved.
+   */
   inputs: { [K in keyof ModuleSchemaInputs<T>]: ModuleSchema<T>[K] };
+
+  /**
+   * What the module's {@link AModule.registerMetadata} returned.
+   */
   metadata: Awaited<ReturnType<T['registerMetadata']>>;
+
+  /**
+   * The models the module produced, by their key.
+   */
   models: Record<string, UnknownModel>;
+
+  /**
+   * The overlays the module produced, by their key.
+   */
   overlays: Record<string, UnknownOverlay>;
+
+  /**
+   * The resources the module's actions produced so far, by their key.
+   */
   resources: Record<string, UnknownResource>;
 };
 

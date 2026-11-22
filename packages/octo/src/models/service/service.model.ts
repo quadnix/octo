@@ -33,6 +33,9 @@ export class Service extends AModel<ServiceSchema, Service> {
    */
   readonly label: string;
 
+  /**
+   * The service's id, unique among the services of each of its parents, e.g. `receipts-bucket`.
+   */
   readonly serviceId: string;
 
   /**

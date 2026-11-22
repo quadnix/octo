@@ -17,6 +17,9 @@
  * @throws When a rule's `assert` returns no bool on a selected thing.
  */
 export class RuleError extends Error {
+  /**
+   * The rule's name, or its position in the rules file when it has no name.
+   */
   readonly rule: string;
 
   /**
@@ -40,6 +43,10 @@ export class RuleError extends Error {
  * @throws When a selected node does not satisfy a rule's `assert`, and no exception of the rule names it.
  */
 export class RuleViolationError extends RuleError {
+  /**
+   * Each node a rule does not hold for: the rule's name and reason, the node's context or module id,
+   * and the module that built it.
+   */
   readonly violations: { moduleId: string; node: string; reason: string; rule: string }[];
 
   /**

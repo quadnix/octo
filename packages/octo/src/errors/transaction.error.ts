@@ -40,10 +40,30 @@ export class TransactionError extends Error {
  * @throws When state moved since it was last read, or holds a run that was never archived.
  */
 export class AppLockError extends TransactionError {
+  /**
+   * The lock held now, when one is: its id, the commit it was taken on, who took it and when (epoch
+   * milliseconds).
+   */
   readonly holder?: { commitId?: string; context?: string; lockId: string; takenAt?: number };
+
+  /**
+   * For `state-moved`, the newest commit in state, which the run never read.
+   */
   readonly newestCommitId?: string;
+
+  /**
+   * Why the lock was refused.
+   */
   readonly reason: 'held' | 'not-held' | 'state-moved' | 'unfinished';
+
+  /**
+   * For `state-moved`, the commit the run last read.
+   */
   readonly refreshedCommitId?: string;
+
+  /**
+   * For `unfinished`, the journal files of the run that was never archived.
+   */
   readonly stateFileNames?: string[];
 
   /**
@@ -80,7 +100,14 @@ export class AppLockError extends TransactionError {
  * @throws When a run changes resources a previous run left unsettled.
  */
 export class DiffsOnDirtyResourcesTransactionError extends TransactionError {
+  /**
+   * The diffs the run wanted to apply.
+   */
   readonly diffs: ReturnType<Diff['toJSON']>[];
+
+  /**
+   * The resources a previous run left unsettled.
+   */
   readonly dirtyResources: ResourceSerializedSchema[];
 
   /**
@@ -106,8 +133,19 @@ export class DiffsOnDirtyResourcesTransactionError extends TransactionError {
  * @throws When an action asks for an input its module never received.
  */
 export class InputNotFoundTransactionError extends TransactionError {
+  /**
+   * The name of the action that asked for the input.
+   */
   readonly action: string;
+
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
+
+  /**
+   * The key of the missing input.
+   */
   readonly key: string;
 
   /**
@@ -135,7 +173,14 @@ export class InputNotFoundTransactionError extends TransactionError {
  * @throws When a model action fails, such as when a resource it reads is not found.
  */
 export class ModelActionExceptionTransactionError extends TransactionError {
+  /**
+   * The name of the action class.
+   */
   readonly actionClassName: string;
+
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -161,6 +206,9 @@ export class ModelActionExceptionTransactionError extends TransactionError {
  * @throws When no registered action accepts a diff.
  */
 export class NoMatchingActionFoundTransactionError extends TransactionError {
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -184,7 +232,14 @@ export class NoMatchingActionFoundTransactionError extends TransactionError {
  * @throws When an overlay action fails, such as when a resource it reads is not found.
  */
 export class OverlayActionExceptionTransactionError extends TransactionError {
+  /**
+   * The name of the action class.
+   */
   readonly actionClassName: string;
+
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -210,7 +265,14 @@ export class OverlayActionExceptionTransactionError extends TransactionError {
  * @throws When a resource action fails.
  */
 export class ResourceActionExceptionTransactionError extends TransactionError {
+  /**
+   * The name of the action class.
+   */
   readonly actionClassName: string;
+
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -241,7 +303,14 @@ export class ResourceActionExceptionTransactionError extends TransactionError {
  * @throws When a resource action outruns its timeout.
  */
 export class ResourceActionTimeoutTransactionError extends TransactionError {
+  /**
+   * The name of the action class.
+   */
   readonly actionClassName: string;
+
+  /**
+   * The diff being handled.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -267,6 +336,9 @@ export class ResourceActionTimeoutTransactionError extends TransactionError {
  * @throws When a value fails a validation constraint.
  */
 export class ValidationTransactionError extends TransactionError {
+  /**
+   * The validation's result: each constraint that failed, with the value it failed on.
+   */
   readonly errors: ReturnType<typeof ValidationUtility.validate>;
 
   /**

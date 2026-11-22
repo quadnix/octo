@@ -203,6 +203,10 @@ export interface TerraformModuleScope {
    */
   getRef<T extends UnknownResource>(resource: T, key: keyof ResourceSchema<T>['response'] & string): HclExpression;
 
+  /**
+   * The same reference, for a resource found through a schema match, such as one of another module's
+   * resources.
+   */
   getRef<S extends BaseResourceSchema>(resource: MatchingResource<S>, key: keyof S['response'] & string): HclExpression;
 
   /**

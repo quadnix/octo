@@ -17,17 +17,56 @@ import type { Diff, DiffAction } from './diff.js';
  * @group Functions/Diff
  */
 export class DiffMetadata {
+  /**
+   * The diff's action: `add`, `delete`, `replace` or `update`.
+   */
   readonly action: DiffAction;
+
+  /**
+   * The actions that apply the diff, in the order they run.
+   */
   readonly actions: IUnknownModelAction[] | IUnknownResourceAction[];
+
+  /**
+   * Whether the actions have run.
+   */
   applied: boolean;
 
+  /**
+   * The level the diff applies at: the diffs of one level run together, after every lower level. `-1`
+   * until the transaction orders it.
+   */
   applyOrder: number;
+
+  /**
+   * The diff itself.
+   */
   readonly diff: Diff;
+
+  /**
+   * The field of the node that changed.
+   */
   readonly field: string;
+
+  /**
+   * What the actions receive: the module's inputs and metadata, and the models, overlays and resources
+   * they asked for.
+   */
   readonly inputs: ActionInputs = { inputs: {}, metadata: {}, models: {}, overlays: {}, resources: {} };
+
+  /**
+   * The node that changed.
+   */
   readonly node: UnknownNode;
 
+  /**
+   * The resources the actions produced, by resource id.
+   */
   readonly outputs: ActionOutputs = {};
+
+  /**
+   * The changed value: for most diffs the node or the value of `field`.
+   */
   readonly value: unknown;
 
   /**

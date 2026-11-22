@@ -21,10 +21,19 @@ import { ImageSchema } from './image.schema.js';
  */
 @Model<Image>('@octo', 'image', ImageSchema)
 export class Image extends AModel<ImageSchema, Image> {
+  /**
+   * The group the image belongs to, e.g. `shop`.
+   */
   readonly imageFamily: string;
 
+  /**
+   * The image's id, `<imageFamily>/<imageName>`, unique in its account.
+   */
   readonly imageId: string;
 
+  /**
+   * The image's name within its family, e.g. `checkout`.
+   */
   readonly imageName: string;
 
   /**

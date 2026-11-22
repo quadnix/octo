@@ -516,8 +516,17 @@ export abstract class ANode<S, T> implements INode<S, T> {
     }
   }
 
+  /**
+   * Returns the node's context, the string that names it uniquely in the graph: its own key, then its
+   * parent's context, e.g. `region=aws-eu-west-1a,account=123456789012,app=shop`. Octo calls it once and
+   * keeps the result.
+   */
   abstract setContext(): string | undefined;
 
+  /**
+   * Returns the node's schema: the value of every field its schema declares, as it is now. Octo writes
+   * it into state and matches it against the schemas modules ask for.
+   */
   abstract synth(): S;
 
   /**

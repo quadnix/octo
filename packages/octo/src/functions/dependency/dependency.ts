@@ -31,7 +31,14 @@ class DependencyBehavior {
  * @group Functions/Dependency
  */
 export enum DependencyRelationship {
+  /**
+   * `to` is the child of `from`.
+   */
   CHILD = 'child',
+
+  /**
+   * `to` is the parent of `from`.
+   */
   PARENT = 'parent',
 }
 
@@ -42,9 +49,25 @@ export enum DependencyRelationship {
  * @group Functions/Dependency
  */
 export interface IDependency {
+  /**
+   * The ordering rules between the two nodes' diffs.
+   */
   behaviors: { forAction: `${DiffAction}`; onAction: `${DiffAction}`; onField: string; toField: string }[];
+
+  /**
+   * The context of the node the dependency starts at.
+   */
   from: string;
+
+  /**
+   * Whether `to` is the parent or the child of `from`, and the field on each that holds the
+   * relationship; absent for a plain relationship.
+   */
   relationship?: { onField: string; toField: string; type: `${DependencyRelationship}` };
+
+  /**
+   * The context of the node the dependency points to.
+   */
   to: string;
 }
 

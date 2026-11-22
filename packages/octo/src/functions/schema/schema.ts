@@ -57,13 +57,12 @@ export function getSchemaKeys<S>(schemaClass: Constructable<S>): string[] {
 }
 
 /**
- * The Schema function is used to set type and value for a property in a schema class or on a class property.
- * It also accepts a default value.
+ * Declares a property of a schema class, with its type and, optionally, its default:
+ * `subnetName = Schema<string>()`, or `logRetentionInDays? = Schema<number>(30)` for an optional one.
  *
  * @group Functions/Schema
  *
- * @param defaultValue The default value for the property.
- * The default value is automatically assigned when the original value is `undefined`.
+ * @param defaultValue The value the property takes when it is given as `undefined` or left out.
  *
  * @see Techniques for [Schema](/docs/techniques/schema).
  */

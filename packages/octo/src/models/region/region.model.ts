@@ -24,6 +24,9 @@ import { RegionSchema } from './region.schema.js';
  */
 @Model<Region>('@octo', 'region', RegionSchema)
 export class Region extends AModel<RegionSchema, Region> {
+  /**
+   * The region's id in octo, unique in its account, e.g. `eu-west-1`.
+   */
   readonly regionId: string;
 
   /**

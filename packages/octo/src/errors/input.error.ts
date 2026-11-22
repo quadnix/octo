@@ -33,6 +33,9 @@ export class InputError extends Error {
  * @throws When the module or resource an input is registered against is not found.
  */
 export class InputRegistrationError extends InputError {
+  /**
+   * The key that could not be registered, such as `app-module.model.app`.
+   */
   readonly inputKey: string;
 
   /**
@@ -65,6 +68,9 @@ export class InputRegistrationError extends InputError {
  * @throws When a tag has no value, or a value that is not a string.
  */
 export class InputResolutionError extends InputError {
+  /**
+   * The key that could not be resolved, such as `app-module.model.app`.
+   */
   readonly inputKey: string;
 
   /**

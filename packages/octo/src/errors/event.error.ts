@@ -6,6 +6,9 @@
  * @throws When an event class without a registrar of its own is given to `@EventSource`.
  */
 export class EventError extends Error {
+  /**
+   * The name of the event class.
+   */
   readonly eventClassName: string;
 
   /**

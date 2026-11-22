@@ -19,6 +19,9 @@ import { DeploymentSchema } from './deployment.schema.js';
  */
 @Model<Deployment>('@octo', 'deployment', DeploymentSchema)
 export class Deployment extends AModel<DeploymentSchema, Deployment> {
+  /**
+   * The tag naming this version of the server's code, unique among the server's deployments, e.g. `v1`.
+   */
   readonly deploymentTag: string;
 
   /**

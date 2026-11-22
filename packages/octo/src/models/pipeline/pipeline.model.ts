@@ -23,8 +23,14 @@ import { PipelineSchema } from './pipeline.schema.js';
  */
 @Model<Pipeline>('@octo', 'pipeline', PipelineSchema)
 export class Pipeline extends AModel<PipelineSchema, Pipeline> {
+  /**
+   * The pipeline's instructions, in the order they run.
+   */
   readonly instructionSet: string[] = [];
 
+  /**
+   * The pipeline's name, unique in the app.
+   */
   readonly pipelineName: string;
 
   /**

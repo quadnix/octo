@@ -21,6 +21,9 @@ import { ServerSchema } from './server.schema.js';
  */
 @Model<Server>('@octo', 'server', ServerSchema)
 export class Server extends AModel<ServerSchema, Server> {
+  /**
+   * The server's name, unique in the app, e.g. `checkout`.
+   */
   readonly serverKey: string;
 
   /**

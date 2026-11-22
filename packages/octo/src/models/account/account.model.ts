@@ -27,8 +27,14 @@ import { AccountSchema, AccountType } from './account.schema.js';
  */
 @Model<Account>('@octo', 'account', AccountSchema)
 export class Account extends AModel<AccountSchema, Account> {
+  /**
+   * The account's id at its provider, e.g. `123456789012` on AWS.
+   */
   readonly accountId: string;
 
+  /**
+   * The provider the account belongs to.
+   */
   readonly accountType: AccountType;
 
   /**

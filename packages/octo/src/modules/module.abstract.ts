@@ -28,8 +28,14 @@ import type { IModule } from './module.interface.js';
  * @see Definition of [Modules](/docs/fundamentals/modules).
  */
 export abstract class AModule<S, T extends UnknownModel> implements IModule<S, T> {
+  /**
+   * The package the module is registered under, set by {@link Module}.
+   */
   static readonly MODULE_PACKAGE: string;
 
+  /**
+   * The schema of the module's inputs, set by {@link Module}.
+   */
   static readonly MODULE_SCHEMA: ModuleSchema<AModule<any, any>>;
 
   /**

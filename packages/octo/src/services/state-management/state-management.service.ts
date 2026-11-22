@@ -52,7 +52,14 @@ export type ResourceStateUserData = {
  * @group Services/State Management
  */
 export type ModelStateFile = {
+  /**
+   * The model graph.
+   */
   data: ModelSerializedOutput;
+  /**
+   * What octo records beside the graph: the state's version, the package versions that wrote it, and
+   * the terraform folders it generated.
+   */
   userData: ModelStateUserData;
 };
 
@@ -63,7 +70,14 @@ export type ModelStateFile = {
  * @group Services/State Management
  */
 export type ResourceStateFile = {
+  /**
+   * The resource graph.
+   */
   data: ResourceSerializedOutput;
+  /**
+   * What octo records beside the graph: the state's version, and the terraform folders and blocks it
+   * generated.
+   */
   userData: ResourceStateUserData;
 };
 
@@ -87,8 +101,17 @@ export type ImportStateFile = {
  * @group Services/State Management
  */
 export type ExternalResourceStateFile = {
+  /**
+   * The inputs the action was given.
+   */
   inputs: { [key: string]: unknown };
+  /**
+   * The properties the resource was asked to have.
+   */
   properties: { [key: string]: unknown };
+  /**
+   * What the action returned, which becomes the resource's response.
+   */
   response: { [key: string]: string };
 };
 

@@ -6,6 +6,9 @@
  * @throws Never itself; the classes extending it are.
  */
 export class DecoratorError extends Error {
+  /**
+   * The name of the decorated class.
+   */
   readonly className: string;
 
   /**
@@ -31,6 +34,9 @@ export class DecoratorError extends Error {
  * @throws When an overlay or resource name is invalid.
  */
 export class DecoratorInputError extends DecoratorError {
+  /**
+   * The name the decorator was given.
+   */
   readonly input: string;
 
   /**

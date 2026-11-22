@@ -9,8 +9,8 @@ import { Server } from '../server/server.model.js';
 import { AppSchema } from './app.schema.js';
 
 /**
- * An App model is the parent of all other models.
- * It represents the main app for whom the infrastructure is being created.
+ * The app: the root of the model graph, which every other model hangs from. One definition file builds
+ * one app, named after what it holds, e.g. `shop`.
  *
  * @example
  * ```ts
@@ -23,6 +23,9 @@ import { AppSchema } from './app.schema.js';
  */
 @Model<App>('@octo', 'app', AppSchema, { createsNothing: true })
 export class App extends AModel<AppSchema, App> {
+  /**
+   * The app's name, e.g. `shop`, which starts the context of every node in the graph.
+   */
   readonly name: string;
 
   /**

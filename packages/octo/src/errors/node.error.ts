@@ -15,6 +15,9 @@ import type { AResource } from '../resources/resource.abstract.js';
  * @throws When a dependency behavior it does not have is asked for.
  */
 export class DependencyError extends Error {
+  /**
+   * The dependency, as it was when it refused.
+   */
   readonly dependency: IDependency;
 
   /**
@@ -40,6 +43,9 @@ export class DependencyError extends Error {
  * @throws When an overlay's anchor, or a resource a link names, is in no state read.
  */
 export class NodeUnsynthError extends Error {
+  /**
+   * What could not be deserialized, such as a node's context.
+   */
   readonly subject: string;
 
   /**
@@ -67,6 +73,9 @@ export class NodeUnsynthError extends Error {
  * @throws When a kind is both a model's and an overlay's, which rules cannot tell apart.
  */
 export class NodeError extends Error {
+  /**
+   * The context of the node.
+   */
   readonly node: string;
 
   /**
@@ -132,6 +141,9 @@ export class ModelError extends NodeError {
  * @throws When an account's credentials end, or would end before a command finishes.
  */
 export class AccountCredentialsError extends ModelError {
+  /**
+   * The id of the account whose credentials failed.
+   */
   readonly accountId: string;
 
   /**
@@ -200,6 +212,9 @@ export class ResourceError extends NodeError {
  * @throws When a diff names a field or action the resource cannot apply back.
  */
 export class DiffInverseResourceError extends ResourceError {
+  /**
+   * The diff that could not be applied back.
+   */
   readonly diff: ReturnType<Diff['toJSON']>;
 
   /**
@@ -224,6 +239,9 @@ export class DiffInverseResourceError extends ResourceError {
  * @throws When a resource is removed while resources that depend on it remain.
  */
 export class RemoveResourceError extends ResourceError {
+  /**
+   * The ids of the resources that still depend on the removed one.
+   */
   readonly childrenResources: string[];
 
   /**

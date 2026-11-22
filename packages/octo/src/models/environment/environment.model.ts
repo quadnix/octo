@@ -19,8 +19,14 @@ import { EnvironmentSchema } from './environment.schema.js';
  */
 @Model<Environment>('@octo', 'environment', EnvironmentSchema)
 export class Environment extends AModel<EnvironmentSchema, Environment> {
+  /**
+   * The environment's name, unique in its region, e.g. `qa`.
+   */
   readonly environmentName: string;
 
+  /**
+   * The variables every execution in the environment runs with.
+   */
   readonly environmentVariables: Map<string, string> = new Map();
 
   /**

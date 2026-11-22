@@ -8,6 +8,9 @@
  * @throws When a property of a schema cannot be resolved.
  */
 export class SchemaError extends Error {
+  /**
+   * The name of the schema class, or of the class whose schema was looked for.
+   */
   readonly schemaClassName: string;
 
   /**

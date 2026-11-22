@@ -22,8 +22,14 @@ import { SubnetSchema, SubnetType } from './subnet.schema.js';
  */
 @Model<Subnet>('@octo', 'subnet', SubnetSchema)
 export class Subnet extends AModel<SubnetSchema, Subnet> {
+  /**
+   * The subnet's id, `<regionId>-<subnetName>`, unique in its account.
+   */
   readonly subnetId: string;
 
+  /**
+   * The subnet's name, unique in its region, e.g. `private`.
+   */
   readonly subnetName: string;
 
   /**

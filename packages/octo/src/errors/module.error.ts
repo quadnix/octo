@@ -10,6 +10,9 @@
  * @throws When an imported class was generated on another version of its package.
  */
 export class ModuleError extends Error {
+  /**
+   * The name of the module class that refused its inputs.
+   */
   readonly module: string;
 
   /**

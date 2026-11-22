@@ -23,6 +23,9 @@ import { FilesystemSchema } from './filesystem.schema.js';
  */
 @Model<Filesystem>('@octo', 'filesystem', FilesystemSchema)
 export class Filesystem extends AModel<FilesystemSchema, Filesystem> {
+  /**
+   * The filesystem's name, unique in its region.
+   */
   readonly filesystemName: string;
 
   /**

@@ -25,9 +25,24 @@ export class TerraformError extends Error {
  * @throws When a terraform or terragrunt command exits non-zero.
  */
 export class TerraformCommandError extends TerraformError {
+  /**
+   * The arguments the command ran with.
+   */
   readonly args: string[];
+
+  /**
+   * The command's exit code.
+   */
   readonly exitCode: number;
+
+  /**
+   * What the command wrote to stderr.
+   */
   readonly stderr: string;
+
+  /**
+   * What the command wrote to stdout.
+   */
   readonly stdout: string;
 
   /**
@@ -58,6 +73,9 @@ export class TerraformCommandError extends TerraformError {
  * @throws When terraform's state or outputs are JSON in a shape octo does not read.
  */
 export class TerraformFormatError extends TerraformError {
+  /**
+   * The module folder whose terraform output could not be read.
+   */
   readonly moduleDir: string;
 
   /**

@@ -28,6 +28,9 @@ import { ExecutionSchema } from './execution.schema.js';
  */
 @Model<Execution>('@octo', 'execution', ExecutionSchema)
 export class Execution extends AModel<ExecutionSchema, Execution> {
+  /**
+   * The variables this execution runs with, on top of its environment's.
+   */
   readonly environmentVariables: Map<string, string> = new Map();
 
   /**
