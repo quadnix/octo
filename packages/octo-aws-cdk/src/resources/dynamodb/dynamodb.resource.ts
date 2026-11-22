@@ -14,11 +14,17 @@ import {
   DynamoDBSecondaryIndexSchema,
 } from './index.schema.js';
 
+/**
+ * @internal
+ */
 export type GlobalSecondaryIndexDiffs = {
   action: 'add' | 'delete';
   properties: DynamoDBSecondaryIndexSchema;
 };
 
+/**
+ * @internal
+ */
 export type DynamoDBDiff = {
   billingMode: boolean;
   GlobalSecondaryIndexDiffs: GlobalSecondaryIndexDiffs[];

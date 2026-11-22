@@ -10,11 +10,17 @@ import {
 import type { DynamoDBSchema } from '../dynamodb/index.schema.js';
 import { DynamoDBGlobalSchema } from './index.schema.js';
 
+/**
+ * @internal
+ */
 export type ReplicaDiff = {
   action: 'add' | 'delete';
   properties: { awsAccountId: string; awsRegionId: string };
 };
 
+/**
+ * @internal
+ */
 export type DynamoDBGlobalDiff = {
   replicaDiffs: ReplicaDiff[];
   tagUpdates: { awsAccountId: string; awsRegionId: string; tags: { [key: string]: string } }[];
