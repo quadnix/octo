@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'fs';
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
 
 /**
  * Keeps `src/index.ts` - the file an app's definition points at with
@@ -11,6 +11,8 @@ import { join, resolve } from 'path';
  * *side-effect* import is not a type error, and a construct that is simply never imported is not an
  * error at all. The failure surfaces much later, as a module that cannot be found or an action that
  * never fires.
+ *
+ * @internal
  */
 export class ProjectIndexUtility {
   private static readonly HEADER = [
@@ -39,16 +41,23 @@ export class ProjectIndexUtility {
   }
 
   /**
+   * The absolute path of the index the `create-*` commands keep for the project at `projectRootDir`:
+   * `src/index.ts`. The file may not exist.
+   */
+  static indexPathOf(projectRootDir: string): string {
+    return join(resolve(projectRootDir, 'src'), 'index.ts');
+  }
+
+  /**
    * @returns Whether the file was changed - false when the entry was already there, or when there is
    * no `src` directory to own an index (a construct generated into something that is not an app).
    */
   private static addEntry(projectRootDir: string, entry: string): boolean {
-    const sourceDir = resolve(join(projectRootDir, 'src'));
-    if (!existsSync(sourceDir)) {
+    const indexPath = ProjectIndexUtility.indexPathOf(projectRootDir);
+    if (!existsSync(dirname(indexPath))) {
       return false;
     }
 
-    const indexPath = join(sourceDir, 'index.ts');
     const contents = existsSync(indexPath) ? readFileSync(indexPath, 'utf-8') : ProjectIndexUtility.HEADER;
     if (contents.includes(entry)) {
       return false;

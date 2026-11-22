@@ -17,6 +17,10 @@ describe('ProjectIndexUtility UT', () => {
     rmSync(projectRootDir, { force: true, recursive: true });
   });
 
+  it('should name src/index.ts as the index of the app', () => {
+    expect(ProjectIndexUtility.indexPathOf(projectRootDir)).toBe(join(projectRootDir, 'src', 'index.ts'));
+  });
+
   it('should create the index when the app has none yet', () => {
     expect(ProjectIndexUtility.addImport(projectRootDir, './resources/my-thing/index.js')).toBe(true);
 

@@ -23,7 +23,8 @@
   "exports": {
     ".": "./dist/index.js",
     "./commands": "./dist/commands/index.js",
-    "./definition": "./dist/utilities/definition/yaml/yaml-definition.utility.js"
+    "./definition": "./dist/utilities/definition/yaml/yaml-definition.utility.js",
+    "./project-index": "./dist/utilities/project-index/project-index.utility.js"
   },
   "files": [
     "dist",
