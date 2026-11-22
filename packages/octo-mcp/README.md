@@ -67,7 +67,7 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
   nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
-  version, the command names `run_octo` offers come from `@quadnix/octo-build/commands`, the order of
+  version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the order of
   archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
   `JournalEventListener`, and the project's `src/index.ts` from `@quadnix/octo-build/project-index`. A
   project running another version of octo is read by the server's; `status` names the mismatch.

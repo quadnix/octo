@@ -2,21 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import {
-  applyCommand,
-  commitCommand,
-  createAnchorCommand,
-  createAppCommand,
-  createExternalResourceCommand,
-  createModelCommand,
-  createModuleCommand,
-  createOverlayCommand,
-  createTerraformResourceCommand,
-  generateCommand,
-  lockCommand,
-  unlockCommand,
-  validateCommand,
-} from '@quadnix/octo-build/commands';
+import { CommandNameUtility } from '@quadnix/octo-build/command-names';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
@@ -33,27 +19,27 @@ import {
 /**
  * The commands of a run, which read the state provider and sign in to it.
  */
-const LIFECYCLE_COMMANDS = [
-  generateCommand,
-  validateCommand,
-  lockCommand,
-  applyCommand,
-  commitCommand,
-  unlockCommand,
-].map(({ command }) => command);
+const LIFECYCLE_COMMANDS: string[] = [
+  CommandNameUtility.NAMES.generateCommand,
+  CommandNameUtility.NAMES.validateCommand,
+  CommandNameUtility.NAMES.lockCommand,
+  CommandNameUtility.NAMES.applyCommand,
+  CommandNameUtility.NAMES.commitCommand,
+  CommandNameUtility.NAMES.unlockCommand,
+];
 
 /**
  * The commands scaffolding code into the project, and `create-app`, which creates one.
  */
-const SCAFFOLD_COMMANDS = [
-  createAnchorCommand,
-  createExternalResourceCommand,
-  createModelCommand,
-  createModuleCommand,
-  createOverlayCommand,
-  createTerraformResourceCommand,
-  createAppCommand,
-].map(({ command }) => command);
+const SCAFFOLD_COMMANDS: string[] = [
+  CommandNameUtility.NAMES.createAnchorCommand,
+  CommandNameUtility.NAMES.createExternalResourceCommand,
+  CommandNameUtility.NAMES.createModelCommand,
+  CommandNameUtility.NAMES.createModuleCommand,
+  CommandNameUtility.NAMES.createOverlayCommand,
+  CommandNameUtility.NAMES.createTerraformResourceCommand,
+  CommandNameUtility.NAMES.createAppCommand,
+];
 
 const INPUT = {
   arguments: z.array(z.string()).default([]).describe('The flags after the command, such as ["--allowDestroy"].'),
@@ -115,7 +101,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     let program: [string, string[]];
     let statePath: string | undefined;
 
-    if (input.command === createAppCommand.command) {
+    if (input.command === CommandNameUtility.NAMES.createAppCommand) {
       // Create the project with the CLI of this server's version.
       program = ['npx', ['--yes', `@quadnix/octo-build@${this.context.version}`, input.command, ...input.arguments]];
     } else {
