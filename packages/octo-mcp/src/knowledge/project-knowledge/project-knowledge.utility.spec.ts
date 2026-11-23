@@ -161,7 +161,9 @@ describe('ProjectKnowledgeUtility UT', () => {
       expect(index.lookup('Rules')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
         'rule:one-region Data stays in the EU.',
       ]);
-      expect(index.map).toMatch(/## Previous state\n.*\n\n## Rules\nThe rules file holds 1 rule/);
+      expect(index.map).toMatch(
+        /## Previous state\n.*\n\n## Rules\nRules are written in .*\nThe rules file holds 1 rule/,
+      );
     });
 
     it('should say that only the archives this machine sealed are on disk, for remote state', async () => {

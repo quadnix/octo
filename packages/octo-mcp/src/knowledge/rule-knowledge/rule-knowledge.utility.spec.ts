@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { RuleKnowledgeUtility } from './rule-knowledge.utility.js';
 
+const FORMAT =
+  "Rules are written in octo's rules format, with `select` and `assert` in CEL; its guide is Writing Rules, " +
+  '`/docs/using-octo/writing-rules`.';
+
 const RULES = `rules:
   - name: buckets-are-versioned
     reason: A deleted object must be recoverable.
@@ -33,14 +37,15 @@ describe('RuleKnowledgeUtility UT', () => {
       const { chunks, map } = RuleKnowledgeUtility.read(projectDirectory);
 
       expect(chunks).toEqual([]);
-      expect(map[1]).toMatch(/^The rules file cannot be read: Rules file ".*rules\.yaml" failed validation/);
-      expect(map.slice(2)).toContain("  [/rules/0] must have required property 'assert'");
+      expect(map.slice(0, 2)).toEqual(['## Rules', FORMAT]);
+      expect(map[2]).toMatch(/^The rules file cannot be read: Rules file ".*rules\.yaml" failed validation/);
+      expect(map.slice(3)).toContain("  [/rules/0] must have required property 'assert'");
     });
 
     it('should state a project with no rules file', () => {
       expect(RuleKnowledgeUtility.read(projectDirectory)).toEqual({
         chunks: [],
-        map: ['## Rules', 'The project has no rules file.'],
+        map: ['## Rules', FORMAT, 'The project has no rules file.'],
       });
     });
 
@@ -66,7 +71,7 @@ describe('RuleKnowledgeUtility UT', () => {
         reason: 'A deleted object must be recoverable.',
         select: 'nodes.filter(n, n.kind == "storage")',
       });
-      expect(map).toEqual(['## Rules', 'The rules file holds 1 rule: `search` the collection Rules.']);
+      expect(map).toEqual(['## Rules', FORMAT, 'The rules file holds 1 rule: `search` the collection Rules.']);
     });
   });
 });

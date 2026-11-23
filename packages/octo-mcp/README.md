@@ -94,8 +94,9 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   divisions, in its entries' order, and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest
   archive's model graph, the run in progress, then the current and previous archives with their
-  commands, then how many rules the rules file holds, or why it cannot be read, then when the code was
-  indexed in the server's life, or that it is not yet, each source changed since, and its collections.
+  commands, then the guide to the rules format and how many rules the rules file holds, or why it cannot
+  be read, then when the code was indexed in the server's life, or that it is not yet, each source
+  changed since, and its collections.
   Of remote state it says that only the archives this machine sealed are on disk.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
   Changelog, division then address order for an SDK collection), one line per entry: address, title, summary. With

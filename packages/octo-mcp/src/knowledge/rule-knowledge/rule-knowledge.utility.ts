@@ -8,11 +8,15 @@ import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js'
  */
 export class RuleKnowledgeUtility {
   /**
-   * The chunks of the project's rules, and the map's section on them. A rules file the CLI cannot read is stated in
-   * the map with the CLI's own message, and gives no chunk.
+   * The chunks of the project's rules, and the map's section on them, which names the guide to the rules format. A
+   * rules file the CLI cannot read is stated in the map with the CLI's own message, and gives no chunk.
    */
   static read(projectDirectory: string): { chunks: KnowledgeChunk[]; map: string[] } {
-    const map = ['## Rules'];
+    const map = [
+      '## Rules',
+      "Rules are written in octo's rules format, with `select` and `assert` in CEL; its guide is Writing Rules, " +
+        '`/docs/using-octo/writing-rules`.',
+    ];
 
     // Read the rules, stating a rules file the CLI refuses.
     let rules: ReturnType<typeof ProjectUtility.readRules>;
