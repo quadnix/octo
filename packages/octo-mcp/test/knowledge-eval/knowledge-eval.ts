@@ -175,6 +175,34 @@ export class KnowledgeEval {
   }
 
   /**
+   * Recorded transcripts as if their searches were made against the docs as they are now, with no model: each
+   * recorded search is looked up again, and the addresses it finds now count as read, together with the addresses
+   * the session read. A wording is then met when every answer group has an address among them. This is an upper
+   * bound on what the session would read, since a search finding an address does not read it; use it to check a docs
+   * fix between paid runs.
+   */
+  async replay(transcripts: KnowledgeEvalTranscript[]): Promise<KnowledgeEvalTranscript[]> {
+    const project = await this.readProject();
+    return transcripts.map((transcript) => {
+      const calls: KnowledgeEvalCall[] = [];
+      for (const call of transcript.calls) {
+        if (call.tool === 'read') {
+          calls.push(call);
+          continue;
+        }
+        const found = (call.projectDirectory ? project : this.docs)
+          .lookup(call.collection, call.words)
+          ?.map(({ address }) => address);
+        calls.push({ ...call, found });
+        for (const address of found ?? []) {
+          calls.push({ address, projectDirectory: call.projectDirectory, read: address, tool: 'read' });
+        }
+      }
+      return { ...transcript, calls };
+    });
+  }
+
+  /**
    * The transcripts scored against the request set as it is now: a wording is met when it read an address of every
    * answer group. A transcript of a wording the set no longer holds is left out; a wording with no transcript is
    * listed as not asked.

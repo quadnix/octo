@@ -142,7 +142,9 @@ entry in the built `knowledge.json` or the recorded project, or a collection of 
 `knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
 found, to `test/knowledge-eval/results/<time>.json`, which is ignored; a run stops at the first session the API
 refuses (a usage limit), keeping what it asked, and `--baseline` refuses a score with a request not asked; `--transcripts <file>` scores one again
-against the request set as it is now, with no model; `--only <id,id>` asks and scores only those requests. `baseline.json` holds the target, met at 0.95, and the last
+against the request set as it is now, with no model; `--replay <file>` does the same after looking each recorded
+search up again in the docs as they are now, counting what a search finds as read: an upper bound, free, for checking
+a docs fix between paid runs; `--only <id,id>` asks and scores only those requests. `baseline.json` holds the target, met at 0.95, and the last
 measured score: the share met, overall and per collection, the reads answering nothing, the model, when it was asked
 and its cost; it is `null`, not yet measured. `--baseline` writes a run's score there.
 

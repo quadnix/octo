@@ -6,7 +6,8 @@
  * `baseline.json`, then per collection, then every miss with its searches and reads.
  *
  * Usage: pnpm run knowledge-eval [--model claude-sonnet-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
- * [--only id,id] [--transcripts results/<time>.json] [--baseline]. `--only` asks and scores only the requests at those
+ * [--only id,id] [--transcripts results/<time>.json] [--replay <file>] [--baseline]. `--replay` scores a file's
+ * recorded searches again against the docs as they are now, with no model (see `KnowledgeEval.replay`). `--only` asks and scores only the requests at those
  * ids, both wordings; `--baseline` writes this score as the last measured, and is refused with `--only`. Every run
  * without `--transcripts` costs usage.
  */
@@ -57,6 +58,7 @@ const { values } = parseArgs({
     maxBudgetDollars: { default: '0.5', type: 'string' },
     model: { default: 'claude-sonnet-5-5', type: 'string' },
     only: { type: 'string' },
+    replay: { type: 'string' },
     transcripts: { type: 'string' },
   },
 });
@@ -80,6 +82,9 @@ const unknown = only?.filter((id) => !ids.includes(id)) ?? [];
 if (unknown.length > 0) {
   throw new Error(`No request is at "${unknown.join(',')}"!`);
 }
+if (values.replay && values.baseline) {
+  throw new Error('A baseline is measured by asking, not by --replay!');
+}
 if (only && values.baseline) {
   throw new Error('A baseline is measured on every request, not with --only!');
 }
@@ -93,7 +98,10 @@ const asked: KnowledgeEvalRequestSet = only
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
 let results: Results;
-if (values.transcripts) {
+if (values.replay) {
+  results = JSON.parse(readFileSync(resolve(values.replay), 'utf8')) as Results;
+  results.transcripts = await knowledgeEval.replay(results.transcripts);
+} else if (values.transcripts) {
   results = JSON.parse(readFileSync(resolve(values.transcripts), 'utf8')) as Results;
 } else {
   const { map: projectMap } = (await ProjectKnowledgeUtility.readIndex(
