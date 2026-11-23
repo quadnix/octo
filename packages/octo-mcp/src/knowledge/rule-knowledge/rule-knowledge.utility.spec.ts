@@ -57,7 +57,7 @@ describe('RuleKnowledgeUtility UT', () => {
       expect(chunks).toEqual([
         {
           address: 'rule:buckets-are-versioned',
-          collection: 'Rules',
+          collection: 'Project Rules',
           content: expect.any(String),
           names: ['buckets-are-versioned', 'storage=scratch'],
           summary: 'A deleted object must be recoverable.',
@@ -71,7 +71,7 @@ describe('RuleKnowledgeUtility UT', () => {
         reason: 'A deleted object must be recoverable.',
         select: 'nodes.filter(n, n.kind == "storage")',
       });
-      expect(map).toEqual(['## Rules', FORMAT, 'The rules file holds 1 rule: `search` the collection Rules.']);
+      expect(map).toEqual(['## Rules', FORMAT, 'The rules file holds 1 rule: `search` the collection Project Rules.']);
     });
   });
 });

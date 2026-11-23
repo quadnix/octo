@@ -87,9 +87,9 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry
   per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
   divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
-  **Graphs**, **Archives**, which lists every archive in its state provider's order, and **Rules**, in
-  the rules file's order; its indexed code is in the collections its `@group` areas name, as ours is,
-  and **Ungrouped**, in address order.
+  **Graphs**, **Archives**, which lists every archive in its state provider's order, and
+  **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code is
+  in the collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
   divisions, in its entries' order, and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest

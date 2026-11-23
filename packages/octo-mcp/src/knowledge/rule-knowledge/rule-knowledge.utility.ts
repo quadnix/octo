@@ -2,9 +2,9 @@ import { ProjectUtility } from '../../utilities/project/project.utility.js';
 import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
 /**
- * A project's rules, read from its rules file as the CLI reads it: one chunk per rule in the collection `Rules`, at
- * `rule:<name>`, titled by its name, summarized by its reason, and holding the rule as written; and the map's lines
- * on them. A rule carries no result: octo's journal records none.
+ * A project's rules, read from its rules file as the CLI reads it: one chunk per rule in the collection
+ * `Project Rules`, at `rule:<name>`, titled by its name, summarized by its reason, and holding the rule as written;
+ * and the map's lines on them. A rule carries no result: octo's journal records none.
  */
 export class RuleKnowledgeUtility {
   /**
@@ -36,7 +36,7 @@ export class RuleKnowledgeUtility {
     const chunks = rules.map(
       (rule): KnowledgeChunk => ({
         address: `rule:${rule.name}`,
-        collection: 'Rules',
+        collection: 'Project Rules',
         content: JSON.stringify(rule, null, 2),
         names: [rule.name, ...(rule.exceptions ?? []).map(({ node }) => node)],
         summary: rule.reason,
@@ -45,7 +45,7 @@ export class RuleKnowledgeUtility {
     );
     map.push(
       `The rules file holds ${chunks.length} ${chunks.length === 1 ? 'rule' : 'rules'}: \`search\` the collection ` +
-        'Rules.',
+        'Project Rules.',
     );
     return { chunks, map };
   }

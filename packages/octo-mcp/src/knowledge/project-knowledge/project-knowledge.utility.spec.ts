@@ -158,7 +158,7 @@ describe('ProjectKnowledgeUtility UT', () => {
 
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
-      expect(index.lookup('Rules')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
+      expect(index.lookup('Project Rules')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
         'rule:one-region Data stays in the EU.',
       ]);
       expect(index.map).toMatch(
