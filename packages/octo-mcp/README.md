@@ -142,7 +142,8 @@ entry in the built `knowledge.json` or the recorded project, or a collection of 
 `knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
 found, to `test/knowledge-eval/results/<time>.json`, which is ignored; `--transcripts <file>` scores one again
 against the request set as it is now, with no model; `--only <id,id>` asks and scores only those requests. `baseline.json` holds the target, met at 0.95, and the last
-measured score; it is `null`, not yet measured. `--baseline` writes a run's score there.
+measured score: the share met, overall and per collection, the reads answering nothing, the model, when it was asked
+and its cost; it is `null`, not yet measured. `--baseline` writes a run's score there.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
 name, and every page by its full title. It must score 100%; it lists each

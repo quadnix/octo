@@ -29,12 +29,26 @@ import {
 const BASELINE_PATH = join(KnowledgeEval.EVAL_DIRECTORY, 'baseline.json');
 
 /**
- * `baseline.json`: the target, and the last measured score, `null` until one is measured.
+ * `baseline.json`: the target, and the last measured score, `null` until one is measured: the shares met, the reads
+ * answering nothing (in all, and the wordings making any), the model, when the run asked it in Unix milliseconds,
+ * and what it cost.
  */
 type Baseline = {
-  measured: (Pick<KnowledgeEvalScore, 'collections' | 'met' | 'requests'> & { model: string }) | null;
+  measured:
+    | (Pick<KnowledgeEvalScore, 'collections' | 'met' | 'requests'> & {
+        askedAt: number;
+        costDollars: number;
+        extraReads: { reads: number; requests: number };
+        model: string;
+      })
+    | null;
   target: { met: number };
 };
+
+/**
+ * One run's `results/<time>.json`: the model asked, when, in Unix milliseconds, and every transcript.
+ */
+type Results = { askedAt: number; model: string; transcripts: KnowledgeEvalTranscript[] };
 
 const { values } = parseArgs({
   options: {
@@ -78,15 +92,9 @@ const asked: KnowledgeEvalRequestSet = only
   : requestSet;
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
-let model = values.model;
-let transcripts: KnowledgeEvalTranscript[];
+let results: Results;
 if (values.transcripts) {
-  const results = JSON.parse(readFileSync(resolve(values.transcripts), 'utf8')) as {
-    model: string;
-    transcripts: KnowledgeEvalTranscript[];
-  };
-  model = results.model;
-  transcripts = results.transcripts;
+  results = JSON.parse(readFileSync(resolve(values.transcripts), 'utf8')) as Results;
 } else {
   const { map: projectMap } = (await ProjectKnowledgeUtility.readIndex(
     KnowledgeEval.PROJECT_DIRECTORY,
@@ -99,14 +107,14 @@ if (values.transcripts) {
   ).version;
   const agent = new KnowledgeEvalAgent(docs, {
     maxBudgetDollars: Number(values.maxBudgetDollars),
-    model,
+    model: values.model,
     projectMap,
     version,
   });
 
   // Work through the wordings a few sessions at a time.
   const queue = [...KnowledgeEval.wordings(asked)];
-  transcripts = [];
+  const transcripts: KnowledgeEvalTranscript[] = [];
   await Promise.all(
     Array.from({ length: Number(values.concurrency) }, async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
@@ -119,16 +127,28 @@ if (values.transcripts) {
 
   const resultsDirectory = join(KnowledgeEval.EVAL_DIRECTORY, 'results');
   mkdirSync(resultsDirectory, { recursive: true });
-  const resultsPath = join(resultsDirectory, `${Date.now()}.json`);
-  writeFileSync(resultsPath, JSON.stringify({ model, transcripts }, null, 2) + '\n');
+  results = { askedAt: Date.now(), model: values.model, transcripts };
+  const resultsPath = join(resultsDirectory, `${results.askedAt}.json`);
+  writeFileSync(resultsPath, JSON.stringify(results, null, 2) + '\n');
   console.log(`Transcripts: ${resultsPath}`);
 }
 
 // Score, and keep it as the last measured when asked.
-const score = await knowledgeEval.score(asked, transcripts);
+const score = await knowledgeEval.score(asked, results.transcripts);
 const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Baseline;
 if (values.baseline) {
-  const measured = { collections: score.collections, met: score.met, model, requests: score.requests };
+  const measured = {
+    askedAt: results.askedAt,
+    collections: score.collections,
+    costDollars: Number(results.transcripts.reduce((total, { costDollars }) => total + costDollars, 0).toFixed(2)),
+    extraReads: {
+      reads: score.results.reduce((total, { extraReads }) => total + extraReads.length, 0),
+      requests: score.results.filter(({ extraReads }) => extraReads.length > 0).length,
+    },
+    met: score.met,
+    model: results.model,
+    requests: score.requests,
+  };
   writeFileSync(BASELINE_PATH, JSON.stringify({ ...baseline, measured }, null, 2) + '\n');
 }
 
