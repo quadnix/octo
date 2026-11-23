@@ -1,5 +1,113 @@
 {
-  "measured": null,
+  "measured": {
+    "askedAt": 1795419694914,
+    "collections": {
+      "docs": {
+        "Anchors": {
+          "met": 1,
+          "requests": 2
+        },
+        "Architectures": {
+          "met": 0.455,
+          "requests": 11
+        },
+        "Changelog": {
+          "met": 1,
+          "requests": 5
+        },
+        "CLI": {
+          "met": 1,
+          "requests": 15
+        },
+        "Decorators": {
+          "met": 1,
+          "requests": 2
+        },
+        "Errors": {
+          "met": 1,
+          "requests": 6
+        },
+        "Event Listeners": {
+          "met": 1,
+          "requests": 3
+        },
+        "Events": {
+          "met": 0.5,
+          "requests": 2
+        },
+        "Functions": {
+          "met": 0.667,
+          "requests": 3
+        },
+        "Guides": {
+          "met": 0.809,
+          "requests": 178
+        },
+        "Main": {
+          "met": 1,
+          "requests": 2
+        },
+        "Models": {
+          "met": 1,
+          "requests": 2
+        },
+        "Modules": {
+          "met": 0.75,
+          "requests": 64
+        },
+        "Overlays": {
+          "met": 1,
+          "requests": 2
+        },
+        "Resources": {
+          "met": 0.667,
+          "requests": 3
+        },
+        "Rules": {
+          "met": 0,
+          "requests": 1
+        },
+        "Services": {
+          "met": 0.667,
+          "requests": 3
+        },
+        "Types": {
+          "met": 0.5,
+          "requests": 2
+        },
+        "Utilities": {
+          "met": 1,
+          "requests": 2
+        }
+      },
+      "project": {
+        "Archives": {
+          "met": 1,
+          "requests": 2
+        },
+        "Graphs": {
+          "met": 0.625,
+          "requests": 8
+        },
+        "Project Rules": {
+          "met": 1,
+          "requests": 2
+        },
+        "Runs": {
+          "met": 0.8,
+          "requests": 5
+        }
+      }
+    },
+    "costDollars": 1.09,
+    "extraReads": {
+      "reads": 368,
+      "requests": 192
+    },
+    "met": 0.793,
+    "model": "claude-haiku-5-5",
+    "requests": 294
+  },
   "target": {
     "met": 0.95
   }
