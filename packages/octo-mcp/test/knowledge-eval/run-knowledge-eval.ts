@@ -1,15 +1,15 @@
 /**
- * Measures target 2: for every wording of every request in `requests.json`, an agent looks up and reads octo's docs
- * and the recorded project, and is scored on reading an entry of every answer group. Checks the request set first,
- * and asks no model when it is unfit. Each run's transcripts land in `results/<time>.json`; `--transcripts` scores
- * such a file again, against the request set as it is now, with no model. Prints the share met against
- * `baseline.json`, then per collection, then every miss with its searches and reads.
+ * Measures target 2: for every request in `requests.json`, in our words, an agent looks up and reads octo's docs and the
+ * recorded project, and is scored on reading an entry of every answer group; `--reworded` asks each rewording too.
+ * Checks the request set first, and asks no model when it is unfit. Each run's transcripts land in
+ * `results/<time>.json`; `--transcripts` scores such a file again, against the request set as it is now, with no model,
+ * and `--replay` does so after looking each recorded search up again in the docs as they are now. Prints the share met
+ * against `baseline.json`, then per collection, then every miss with its searches and reads.
  *
- * Usage: pnpm run knowledge-eval [--model claude-sonnet-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
- * [--only id,id] [--transcripts results/<time>.json] [--replay <file>] [--baseline]. `--replay` scores a file's
- * recorded searches again against the docs as they are now, with no model (see `KnowledgeEval.replay`). `--only` asks and scores only the requests at those
- * ids, both wordings; `--baseline` writes this score as the last measured, and is refused with `--only`. Every run
- * without `--transcripts` costs usage.
+ * Usage: pnpm run knowledge-eval [--model claude-haiku-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
+ * [--only id,id] [--reworded] [--transcripts <file>] [--replay <file>] [--baseline]. `--only` asks and scores only the
+ * requests at those ids; `--baseline` writes this score as the last measured, and is refused with `--only` and
+ * `--replay`. Every run without `--transcripts` or `--replay` costs usage.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -56,9 +56,10 @@ const { values } = parseArgs({
     baseline: { default: false, type: 'boolean' },
     concurrency: { default: '4', type: 'string' },
     maxBudgetDollars: { default: '0.5', type: 'string' },
-    model: { default: 'claude-sonnet-5-5', type: 'string' },
+    model: { default: 'claude-haiku-5-5', type: 'string' },
     only: { type: 'string' },
     replay: { type: 'string' },
+    reworded: { default: false, type: 'boolean' },
     transcripts: { type: 'string' },
   },
 });
@@ -88,13 +89,21 @@ if (values.replay && values.baseline) {
 if (only && values.baseline) {
   throw new Error('A baseline is measured on every request, not with --only!');
 }
-const asked: KnowledgeEvalRequestSet = only
+const chosen: KnowledgeEvalRequestSet = only
   ? {
       collections: requestSet.collections.filter(({ id }) => only.includes(id)),
       guides: requestSet.guides.filter(({ id }) => only.includes(id)),
       users: requestSet.users.filter(({ id }) => only.includes(id)),
     }
   : requestSet;
+
+// Ask each request in our words only, unless `--reworded` asks the rewording too.
+const asked: KnowledgeEvalRequestSet = Object.fromEntries(
+  Object.entries(chosen).map(([list, requests]) => [
+    list,
+    requests.map(({ reworded, ...request }) => (values.reworded ? { ...request, reworded } : request)),
+  ]),
+) as KnowledgeEvalRequestSet;
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
 let results: Results;

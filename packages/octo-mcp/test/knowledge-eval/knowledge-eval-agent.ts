@@ -8,10 +8,16 @@ import { KnowledgeEvalServer } from './knowledge-eval-server.js';
 import { KnowledgeEval, type KnowledgeEvalTranscript } from './knowledge-eval.js';
 
 /**
- * Asks a real agent one request: `claude -p` on the user's own sign-in, with no tool but octo-mcp's `search` and
+ * Asks a real agent one request: `claude -p` on the user's own sign-in, with only the instructions the server and the prompt hold, with no tool but octo-mcp's `search` and
  * `read`, served from this process, and both maps in its prompt. It is the eval's only paid part.
  */
 export class KnowledgeEvalAgent {
+  /**
+   * The session's whole system prompt, in place of Claude Code's own, which holds nothing the eval needs and costs
+   * most of a session.
+   */
+  static readonly SYSTEM_PROMPT = 'You are an AI agent helping a user with octo.';
+
   /**
    * The longest one request may take before its session is stopped.
    */
@@ -85,6 +91,8 @@ export class KnowledgeEvalAgent {
       'project',
       '--tools',
       '',
+      '--system-prompt',
+      KnowledgeEvalAgent.SYSTEM_PROMPT,
       '--output-format',
       'stream-json',
       '--verbose',

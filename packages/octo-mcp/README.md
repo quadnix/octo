@@ -114,17 +114,18 @@ name the same place.
 
 ## Measuring
 
-Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`) with the server's
+Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`, on Haiku, with a one-line system prompt in place of Claude
+Code's own, about $0.004 a request) with the server's
 instructions, both maps in its prompt, and no tool but `search` and `read`, served by the real tools from the
 eval's own process, chooses a collection and words, looks up, and reads entries. The model is the only paid part;
 scoring is deterministic. A request is **met** when the agent read an address of every answer group; each result
 also keeps the lookups it made (collection, words), its reads, and the reads that answer nothing. The score is the
-share met across every request and its rewording, and the same share per collection an answer is in. A miss is a
+share met across every request, in our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per collection an answer is in. A miss is a
 description to correct or a request to add; never a keyword.
 
 | Eval                      | Requests                                                       | Baseline                            |
 |---------------------------|----------------------------------------------------------------|-------------------------------------|
-| `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words and reworded | `test/knowledge-eval/baseline.json` |
+| `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words; `--reworded` adds the rewordings | `test/knowledge-eval/baseline.json` |
 | `pnpm run journeys`       | eight tasks a real agent does end to end                       | `test/journeys/baseline.json`       |
 | `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name               | `test/search-eval/baseline.json`    |
 
