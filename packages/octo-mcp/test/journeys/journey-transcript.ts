@@ -17,6 +17,7 @@ export type JourneyUsage = {
 type StreamLine =
   | { message: { content: { input?: { [key: string]: unknown }; name?: string; type: string }[] }; type: 'assistant' }
   | {
+      api_error_status?: number;
       duration_ms: number;
       is_error: boolean;
       modelUsage?: {
@@ -71,6 +72,11 @@ export class JourneyTranscript {
     },
   ];
 
+  /**
+   * What the API answered when it refused the session, such as a usage limit reached, or `undefined` when it did not.
+   */
+  readonly apiError?: string;
+
   readonly durationMs: number;
 
   readonly finalText: string;
@@ -105,6 +111,7 @@ export class JourneyTranscript {
       }
     }
 
+    this.apiError = result?.api_error_status ? (result.result ?? String(result.api_error_status)) : undefined;
     this.durationMs = result?.duration_ms ?? 0;
     this.finalText = result?.result ?? '';
     this.finished = result?.subtype === 'success' && !result.is_error;

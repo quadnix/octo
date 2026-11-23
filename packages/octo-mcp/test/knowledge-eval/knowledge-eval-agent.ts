@@ -27,7 +27,8 @@ export class KnowledgeEvalAgent {
   ) {}
 
   /**
-   * The transcript of the agent finding and reading what answers `request`, the wording at `id`.
+   * The transcript of the agent finding and reading what answers `request`, the wording at `id`. Throws when the API
+   * refuses the session, since a refused session says nothing of the knowledge.
    */
   async ask(id: string, request: string): Promise<KnowledgeEvalTranscript> {
     const server = new KnowledgeEvalServer(this.docs, this.options.version);
@@ -35,6 +36,9 @@ export class KnowledgeEvalAgent {
     const workDirectory = mkdtempSync(join(tmpdir(), 'octo-knowledge-eval-'));
     try {
       const transcript = new JourneyTranscript(await this.runSession(workDirectory, url, this.prompt(request)));
+      if (transcript.apiError) {
+        throw new Error(`The API refused "${id}": ${transcript.apiError}!`);
+      }
       return {
         calls: server.calls,
         costDollars: transcript.usage.costDollars,

@@ -112,15 +112,21 @@ if (values.transcripts) {
     version,
   });
 
-  // Work through the wordings a few sessions at a time.
+  // Work through the wordings a few sessions at a time, stopping at the first session the API refuses.
   const queue = [...KnowledgeEval.wordings(asked)];
   const transcripts: KnowledgeEvalTranscript[] = [];
   await Promise.all(
     Array.from({ length: Number(values.concurrency) }, async () => {
       for (let next = queue.shift(); next; next = queue.shift()) {
         const [id, { request }] = next;
-        transcripts.push(await agent.ask(id, request));
-        console.error(`${transcripts.length} asked: ${id}`);
+        try {
+          transcripts.push(await agent.ask(id, request));
+          console.error(`${transcripts.length} asked: ${id}`);
+        } catch (error) {
+          console.error((error as Error).message);
+          queue.length = 0;
+          process.exitCode = 1;
+        }
       }
     }),
   );
@@ -136,6 +142,9 @@ if (values.transcripts) {
 // Score, and keep it as the last measured when asked.
 const score = await knowledgeEval.score(asked, results.transcripts);
 const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Baseline;
+if (values.baseline && score.notAsked.length > 0) {
+  throw new Error('A baseline is measured on every request, and some were not asked!');
+}
 if (values.baseline) {
   const measured = {
     askedAt: results.askedAt,
