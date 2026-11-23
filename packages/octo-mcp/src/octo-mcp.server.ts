@@ -20,7 +20,11 @@ import {
  */
 export class OctoMcpServer {
   static readonly INSTRUCTIONS = [
-    '1. Start with `status` for the project.',
+    '1. Start with `status` for the project. Keep every @quadnix package, octo-mcp included, at one version. ' +
+      "Project behind the server → upgrade its @quadnix packages to the server's version with its package " +
+      'manager, `read` the whole changelog (`/docs/reference/changelog`) and follow the steps of every version ' +
+      "between. Server behind → upgrade octo-mcp in the project to the project's version and ask the user to " +
+      'restart this MCP server for the newer docs. Then verify with `status` and `generate`.',
     '2. Answer about octo only from its knowledge, never from memory. `read` `map` once, and with ' +
       '`projectDirectory` for the project. Turn what the user asked into a collection and exact words, `search` ' +
       'it, and `read` whole entries. On none: no module → follow the Building Modules guides and make one; no CLI ' +
@@ -37,7 +41,7 @@ export class OctoMcpServer {
       'map says code is not indexed or changed.',
     '5. Change infrastructure only through octo.yaml and the lifecycle, run with `run_octo`; never edit the state ' +
       'directory or the Terraform octo generates. After writing or changing a rule, follow Writing Rules and run ' +
-      '`check-rules`. On an upgrade, read the changelog of every version in between and follow its steps.',
+      '`check-rules`.',
     '6. Right after `validate`, before `lock`, `read` its report (`run:last`). Never add `--allowDestroy` on ' +
       'your own: show the user each DELETE and REPLACE, its cause, what it loses, and whether the limit is the ' +
       "cloud's or octo's, and ask.",

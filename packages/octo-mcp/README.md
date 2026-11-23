@@ -74,7 +74,10 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
   version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the order of
   archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
   `JournalEventListener`, and the project's `src/index.ts` from `@quadnix/octo-build/project-index`. A
-  project running another version of octo is read by the server's; `status` names the mismatch.
+  project running another version of octo is read by the server's.
+- Every `@quadnix` package, this one included, is released at one version, and the server's version is
+  its docs' version. `status` names each `@quadnix` package the project's `package.json` depends on that
+  is installed older or newer than the server; the instructions bring them to one version.
 - The server keeps no store on disk; facts about a project live in the project, and its indexed code in
   the server's memory, never written into the project.
 

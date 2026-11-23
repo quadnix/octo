@@ -39,6 +39,10 @@ describe('StatusTool UT', () => {
       join(cliDirectory, 'package.json'),
       JSON.stringify({ name: '@quadnix/octo-build', version: '0.2.2' }),
     );
+    await writeFile(
+      join(projectDirectory, 'package.json'),
+      JSON.stringify({ dependencies: { '@quadnix/octo-build': '~0.2.2' }, name: 'shop', version: '0.0.1' }),
+    );
   });
 
   afterEach(async () => {
@@ -75,11 +79,38 @@ describe('StatusTool UT', () => {
       }
     });
 
-    it('should name a project running another version than the docs describe', async () => {
-      const result = await createTool('0.2.3').handle({ projectDirectory });
+    it('should name each package the project depends on that is older than the server', async () => {
+      const result = await createTool('0.2.10').handle({ projectDirectory });
 
-      expect(textOf(result)).toContain('The docs describe octo 0.2.3, but the project runs octo 0.2.2.');
+      expect(textOf(result)).toContain(
+        'This server and its docs are at 0.2.10.\nOlder than the server in the project: @quadnix/octo-build@0.2.2.',
+      );
+      expect(textOf(result)).not.toContain('Newer than the server');
       expect(result.structuredContent).toMatchObject({ versionMismatch: true });
+    });
+
+    it('should name each package the project depends on that is newer than the server', async () => {
+      const result = await createTool('0.2.1').handle({ projectDirectory });
+
+      expect(textOf(result)).toContain(
+        'This server and its docs are at 0.2.1.\nNewer than the server in the project: @quadnix/octo-build@0.2.2.',
+      );
+      expect(textOf(result)).not.toContain('Older than the server');
+    });
+
+    it('should not compare a package the project does not depend on', async () => {
+      const sdkDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-backend-account-service-sdk');
+      await mkdir(sdkDirectory, { recursive: true });
+      await writeFile(
+        join(sdkDirectory, 'package.json'),
+        JSON.stringify({ name: '@quadnix/octo-backend-account-service-sdk', version: '0.0.2' }),
+      );
+
+      const result = await createTool('0.2.2').handle({ projectDirectory });
+
+      expect(textOf(result)).toContain('@quadnix/octo-backend-account-service-sdk@0.0.2');
+      expect(textOf(result)).not.toContain('This server and its docs are at');
+      expect(result.structuredContent).toMatchObject({ versionMismatch: false });
     });
   });
 });

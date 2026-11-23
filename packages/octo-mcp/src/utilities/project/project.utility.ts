@@ -31,14 +31,16 @@ export type ProjectStateProvider =
 type PackageManifest = {
   bin?: { [name: string]: string };
   dependencies?: { [name: string]: string };
+  devDependencies?: { [name: string]: string };
   name: string;
+  optionalDependencies?: { [name: string]: string };
   peerDependencies?: { [name: string]: string };
   version: string;
 };
 
 /**
  * Reads what an agent needs to know about an octo project without running octo: its definition file,
- * its state provider, its rules, and the packages it has installed.
+ * its state provider, its rules, the packages it depends on, and the packages it has installed.
  */
 export class ProjectUtility {
   /**
@@ -72,6 +74,26 @@ export class ProjectUtility {
     return packages
       .filter(({ manifest }) => !!(manifest.dependencies?.[packageName] ?? manifest.peerDependencies?.[packageName]))
       .map(({ directory, manifest: { name, version } }) => ({ directory, name, version }));
+  }
+
+  /**
+   * The name of every package the project's own `package.json` depends on, in any of its dependency fields; none
+   * when the project has no `package.json`.
+   */
+  static async readDependencyNames(projectDirectory: string): Promise<string[]> {
+    const manifestPath = join(projectDirectory, 'package.json');
+    if (!existsSync(manifestPath)) {
+      return [];
+    }
+
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest;
+    const fields = [
+      manifest.dependencies,
+      manifest.devDependencies,
+      manifest.optionalDependencies,
+      manifest.peerDependencies,
+    ];
+    return [...new Set(fields.flatMap((field) => Object.keys(field ?? {})))].sort();
   }
 
   /**

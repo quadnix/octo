@@ -37,7 +37,12 @@ const OUTPUT = {
     .describe('Absent when the project has no octo.yaml.'),
   terraformVersion: z.string(),
   terragruntVersion: z.string(),
-  versionMismatch: z.boolean().describe("Whether the project's octo differs from the version the docs describe."),
+  versionMismatch: z
+    .boolean()
+    .describe(
+      'Whether a @quadnix package the project depends on is installed at another version than the server, whose ' +
+        'version is its docs.',
+    ),
 };
 
 /**
@@ -85,14 +90,27 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
         ? `Installed: ${packages.map((installed) => `${installed.name}@${installed.version}`).join(', ')}.`
         : "No @quadnix package is installed. Install the project's dependencies first.",
     );
-    const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
-    const versionMismatch = !!cli && cli.version !== this.context.version;
+
+    // Name each package the project depends on at another version than the server, older or newer.
+    const dependencyNames = await ProjectUtility.readDependencyNames(projectDirectory);
+    const [older, newer] = [-1, 1].map((direction) =>
+      packages
+        .filter(({ name }) => dependencyNames.includes(name))
+        .filter(
+          ({ version }) =>
+            Math.sign(version.localeCompare(this.context.version, 'en', { numeric: true })) === direction,
+        )
+        .map(({ name, version }) => `${name}@${version}`),
+    );
+    const versionMismatch = older.length + newer.length > 0;
     if (versionMismatch) {
-      lines.push(
-        `The docs describe octo ${this.context.version}, but the project runs octo ${cli.version}. Ask the user ` +
-          `either to install @quadnix/octo-mcp@${cli.version} in the project, or to upgrade every @quadnix ` +
-          `package to ${this.context.version} following the changelog, then restart this server.`,
-      );
+      lines.push(`This server and its docs are at ${this.context.version}.`);
+    }
+    if (older.length > 0) {
+      lines.push(`Older than the server in the project: ${older.join(', ')}.`);
+    }
+    if (newer.length > 0) {
+      lines.push(`Newer than the server in the project: ${newer.join(', ')}.`);
     }
     const terraformVersion = await this.readBinaryVersion('terraform', '-version');
     const terragruntVersion = await this.readBinaryVersion('terragrunt', '--version');

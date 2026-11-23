@@ -61,6 +61,31 @@ describe('ProjectUtility UT', () => {
     });
   });
 
+  describe('readDependencyNames()', () => {
+    it('should answer none for a project with no package.json', async () => {
+      expect(await ProjectUtility.readDependencyNames(projectDirectory)).toEqual([]);
+    });
+
+    it('should name every package the project depends on, in any dependency field, once', async () => {
+      await writeFile(
+        join(projectDirectory, 'package.json'),
+        JSON.stringify({
+          dependencies: { '@quadnix/octo': '~0.2.4' },
+          devDependencies: { '@quadnix/octo-mcp': '~0.2.4', typescript: '~5.9.2' },
+          name: 'shop',
+          peerDependencies: { '@quadnix/octo': '~0.2.4' },
+          version: '0.0.1',
+        }),
+      );
+
+      expect(await ProjectUtility.readDependencyNames(projectDirectory)).toEqual([
+        '@quadnix/octo',
+        '@quadnix/octo-mcp',
+        'typescript',
+      ]);
+    });
+  });
+
   describe('readStateProvider()', () => {
     it('should refuse a definition file the CLI refuses, with its message', async () => {
       await writeFile(join(projectDirectory, 'octo.yaml'), 'settings: {}\n');
