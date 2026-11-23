@@ -6,7 +6,8 @@
  * `baseline.json`, then per collection, then every miss with its searches and reads.
  *
  * Usage: pnpm run knowledge-eval [--model claude-sonnet-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
- * [--transcripts results/<time>.json] [--baseline]. `--baseline` writes this score as the last measured. Every run
+ * [--only id,id] [--transcripts results/<time>.json] [--baseline]. `--only` asks and scores only the requests at those
+ * ids, both wordings; `--baseline` writes this score as the last measured, and is refused with `--only`. Every run
  * without `--transcripts` costs usage.
  */
 
@@ -18,7 +19,12 @@ import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/mod
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { KnowledgeEvalAgent } from './knowledge-eval-agent.js';
-import { KnowledgeEval, type KnowledgeEvalScore, type KnowledgeEvalTranscript } from './knowledge-eval.js';
+import {
+  KnowledgeEval,
+  type KnowledgeEvalRequestSet,
+  type KnowledgeEvalScore,
+  type KnowledgeEvalTranscript,
+} from './knowledge-eval.js';
 
 const BASELINE_PATH = join(KnowledgeEval.EVAL_DIRECTORY, 'baseline.json');
 
@@ -36,6 +42,7 @@ const { values } = parseArgs({
     concurrency: { default: '4', type: 'string' },
     maxBudgetDollars: { default: '0.5', type: 'string' },
     model: { default: 'claude-sonnet-5-5', type: 'string' },
+    only: { type: 'string' },
     transcripts: { type: 'string' },
   },
 });
@@ -49,6 +56,26 @@ if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
+
+// Keep only the requests `--only` names, refusing an id the set does not hold and a baseline of part of the set.
+const only = values.only?.split(',');
+const ids = Object.values(requestSet)
+  .flat()
+  .map(({ id }) => id);
+const unknown = only?.filter((id) => !ids.includes(id)) ?? [];
+if (unknown.length > 0) {
+  throw new Error(`No request is at "${unknown.join(',')}"!`);
+}
+if (only && values.baseline) {
+  throw new Error('A baseline is measured on every request, not with --only!');
+}
+const asked: KnowledgeEvalRequestSet = only
+  ? {
+      collections: requestSet.collections.filter(({ id }) => only.includes(id)),
+      guides: requestSet.guides.filter(({ id }) => only.includes(id)),
+      users: requestSet.users.filter(({ id }) => only.includes(id)),
+    }
+  : requestSet;
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
 let model = values.model;
@@ -78,7 +105,7 @@ if (values.transcripts) {
   });
 
   // Work through the wordings a few sessions at a time.
-  const queue = [...KnowledgeEval.wordings(requestSet)];
+  const queue = [...KnowledgeEval.wordings(asked)];
   transcripts = [];
   await Promise.all(
     Array.from({ length: Number(values.concurrency) }, async () => {
@@ -98,7 +125,7 @@ if (values.transcripts) {
 }
 
 // Score, and keep it as the last measured when asked.
-const score = await knowledgeEval.score(requestSet, transcripts);
+const score = await knowledgeEval.score(asked, transcripts);
 const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Baseline;
 if (values.baseline) {
   const measured = { collections: score.collections, met: score.met, model, requests: score.requests };

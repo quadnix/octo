@@ -141,7 +141,7 @@ changes, and re-point the project addresses in `requests.json`.
 entry in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;
 `knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
 found, to `test/knowledge-eval/results/<time>.json`, which is ignored; `--transcripts <file>` scores one again
-against the request set as it is now, with no model. `baseline.json` holds the target, met at 0.95, and the last
+against the request set as it is now, with no model; `--only <id,id>` asks and scores only those requests. `baseline.json` holds the target, met at 0.95, and the last
 measured score; it is `null`, not yet measured. `--baseline` writes a run's score there.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
