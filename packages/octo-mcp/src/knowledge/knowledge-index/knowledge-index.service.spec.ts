@@ -106,7 +106,7 @@ describe('KnowledgeIndexService UT', () => {
 
   describe('read()', () => {
     const index = new KnowledgeIndexService([
-      chunk('/docs/reference/changelog#024', { collection: 'Changelog', title: '0.2.4' }),
+      chunk('run:1-a#terraform-log', { collection: 'Runs', title: 'Terraform log' }),
       chunk('/docs/techniques/schema', { title: 'Schema' }),
       chunk('/docs/techniques/schema-translation', { title: 'Another page' }),
     ]);
@@ -116,14 +116,12 @@ describe('KnowledgeIndexService UT', () => {
     });
 
     it('should answer the chunks under an address, and not a page sharing its prefix', () => {
-      expect(index.read('/docs/reference/changelog').children.map(({ address }) => address)).toEqual([
-        '/docs/reference/changelog#024',
-      ]);
+      expect(index.read('run:1-a').children.map(({ address }) => address)).toEqual(['run:1-a#terraform-log']);
       expect(index.read('/docs/techniques/schema').children).toEqual([]);
     });
 
     it('should answer a chunk at its address', () => {
-      expect(index.read('/docs/reference/changelog#024').chunk?.title).toBe('0.2.4');
+      expect(index.read('run:1-a#terraform-log').chunk?.title).toBe('Terraform log');
     });
   });
 });

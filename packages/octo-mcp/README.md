@@ -18,16 +18,16 @@ Nothing is mined from code: what the agent knows is what was written, in pages a
 project's, and what octo recorded.
 
 **Builders.** At our build, `builder/write-mcp-docs.utility.ts` runs one reader per source under
-`builder/mcp-docs/` (pages, the changelog, the SDK reference with each error class's `@throws`) and
-writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it into its index once,
-at start. A chunk is one whole thing: a page, a changelog version, or a declaration with its members.
-The SDK reference's declarations are chunked by `src/knowledge`'s `DeclarationReaderUtility`, the one
-reader of a TypeDoc project. A build-time builder reads what the tool rendering its source loaded,
-never the source's own metadata: the docs site's `build/mcp-source.json` gives each page's address,
-title and description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address, and the built changelog page
-gives each version's anchor. It refuses a page in no sidebar or without a description, a declaration
-without a `@group` or a summary, a changelog version not opening with a sentence on its release, and two
-chunks at one address. The published package ships the docs of its release commit: the release job
+`builder/mcp-docs/` (pages, the changelog among them, and the SDK reference with each error class's
+`@throws`) and writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it into
+its index once, at start. A chunk is one whole thing: a page, or a declaration with its members. The
+changelog is one page, read whole, since an upgrade may span any number of versions. The SDK
+reference's declarations are chunked by `src/knowledge`'s `DeclarationReaderUtility`, the one reader of
+a TypeDoc project. A build-time builder reads what the tool rendering its source loaded, never the
+source's own metadata: the docs site's `build/mcp-source.json` gives each page's address, title and
+description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address. It
+refuses a page in no sidebar or without a description, a docs collection of no page, a declaration
+without a `@group` or a summary, and two chunks at one address. The published package ships the docs of its release commit: the release job
 builds the site, then this package from that build (`README.md` G); a local build reads whatever site
 build is on disk. At runtime,
 `ProjectKnowledgeUtility` reads a project's state by archive, one archive being one whole change of state, on
@@ -84,8 +84,8 @@ An agent reads a map first, looks up a collection with `search`, and reads whole
 Lookup is an index, not a search engine: no ranking, no limit, no loose matching.
 
 - **Collections** come from what is written. The docs folder `default` is **Guides**, divided by
-  sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry
-  per version. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
+  sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry,
+  undivided. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
   divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
   **Graphs**, **Archives**, which lists every archive in its state provider's order, and
   **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code is
@@ -98,16 +98,16 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   be read, then when the code was indexed in the server's life, or that it is not yet, each source
   changed since, and its collections.
   Of remote state it says that only the archives this machine sealed are on disk.
-- **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, page order for
-  Changelog, division then address order for an SDK collection), one line per entry: address, title, summary. With
-  words, it keeps the entries holding every word as a whole token, in any case, in their title, summary,
+- **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, division then
+  address order for an SDK collection), one line per entry: address, title, summary. With words, it
+  keeps the entries holding every word as a whole token, in any case, in their title, summary,
   division or names. A lookup that keeps none answers so, and the instructions say what the agent does
   then, per collection: build the module, or take the command, flag or input as missing.
 
-A chunk's address is its docs-site path (`/docs/…`, `/docs/reference/changelog#…`,
-`/sdk/<package>/class/X`), or, of a project, `run:<commandId>[#…]`, `graph:<commitId>[#<context>]`,
-`archive:<commitId>`, `rule:<name>`, `project:<file in the project>#<Name>` and
-`package:<package name>#<Name>`, so the agent and a user name the same place.
+A chunk's address is its docs-site path (`/docs/…`, `/sdk/<package>/class/X`), or, of a project,
+`run:<commandId>[#…]`, `graph:<commitId>[#<context>]`, `archive:<commitId>`, `rule:<name>`,
+`project:<file in the project>#<Name>` and `package:<package name>#<Name>`, so the agent and a user
+name the same place.
 
 ## Measuring
 
@@ -142,7 +142,7 @@ against the request set as it is now, with no model. `baseline.json` holds the t
 measured score; it is `null`, not yet measured. `--baseline` writes a run's score there.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
-name, every page by its full title, and every changelog version by its version. It must score 100%; it lists each
+name, and every page by its full title. It must score 100%; it lists each
 miss and fails on one. A miss is a docs fact to fix, never a special case. `pnpm run test` runs the same check every
 time, in `test/search-eval/search-eval.spec.ts`, against the built `knowledge.json`; `pnpm run search-eval` prints
 its score by group.

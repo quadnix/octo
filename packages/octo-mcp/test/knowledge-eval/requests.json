@@ -445,7 +445,7 @@
     {
       "answers": [
         [
-          "/docs/reference/changelog#024"
+          "/docs/reference/changelog"
         ]
       ],
       "id": "upgrade-how",
@@ -455,7 +455,7 @@
     {
       "answers": [
         [
-          "/docs/reference/changelog#024"
+          "/docs/reference/changelog"
         ]
       ],
       "id": "upgrade-what",
@@ -1304,7 +1304,7 @@
     {
       "answers": [
         [
-          "/docs/reference/changelog#024"
+          "/docs/reference/changelog"
         ]
       ],
       "id": "spec-what-changed-in-this-release",
@@ -2095,7 +2095,7 @@
     {
       "answers": [
         [
-          "/docs/reference/changelog#024"
+          "/docs/reference/changelog"
         ]
       ],
       "id": "h2-upgrade-steps",
@@ -2439,7 +2439,7 @@
     {
       "answers": [
         [
-          "/docs/reference/changelog#024"
+          "/docs/reference/changelog"
         ]
       ],
       "id": "changelog-version",

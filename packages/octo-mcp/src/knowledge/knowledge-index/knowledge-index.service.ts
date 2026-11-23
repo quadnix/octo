@@ -85,7 +85,7 @@ export class KnowledgeIndexService {
   }
 
   /**
-   * The chunk at `address`, and the chunks under it at `address#…`: a page's changelog entries, a command's output.
+   * The chunk at `address`, and the chunks under it at `address#…`, such as a command's output.
    */
   read(address: string): { children: KnowledgeChunk[]; chunk?: KnowledgeChunk } {
     const prefix = address.includes('#') ? undefined : `${address}#`;

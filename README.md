@@ -151,8 +151,7 @@ The symlinks let Nx and Jest resolve packages. Run lint and tests from inside th
 1. Merge to `main` with PR titles per `.github/jobs/validate-pr-title.job.sh`. The commit type sets
    the bump: `chore` releases nothing.
 2. Run `pnpm run check:changelog`, which names the next version, and write its entry in
-   `apps/octo-docs/docs/reference/changelog.mdx` from the commits since the last tag, opening with
-   the release in one sentence; octo-mcp's build refuses an entry without one.
+   `apps/octo-docs/docs/reference/changelog.mdx` from the commits since the last tag.
 3. Run the **Manual Release** workflow on `main`. On the commit it releases, it builds every package
    but `octo-mcp`, then the docs site, then `octo-mcp` from that site build, so the published
    `octo-mcp` ships that commit's docs; a failed site build, or an `octo-mcp` build that finds no

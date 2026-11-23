@@ -3,14 +3,14 @@ import type { KnowledgeFile } from '../../src/knowledge/knowledge-index/knowledg
 
 /**
  * One lookup by an entry's own name, and the address that must come back: a declaration by its name, a page by its
- * full title, a changelog version by its version.
+ * full title.
  */
 export type SearchEvalQuery = { address: string; collection: string; group: SearchEvalGroup; words: string };
 
 /**
- * What an entry is: an SDK declaration, a docs page, or a changelog version.
+ * What an entry is: an SDK declaration, or a docs page.
  */
-export type SearchEvalGroup = 'declaration' | 'page' | 'version';
+export type SearchEvalGroup = 'declaration' | 'page';
 
 /**
  * How lookup did on one group: how many entries it looked up, and the share that came back.
@@ -38,7 +38,7 @@ export class SearchEval {
     return this.knowledgeFile.chunks.map(({ address, collection, title }) => ({
       address,
       collection,
-      group: address.startsWith('/sdk/') ? 'declaration' : collection === 'Changelog' ? 'version' : 'page',
+      group: address.startsWith('/sdk/') ? 'declaration' : 'page',
       words: title,
     }));
   }

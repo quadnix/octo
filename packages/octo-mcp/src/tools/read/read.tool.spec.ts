@@ -26,7 +26,7 @@ describe('ReadTool UT', () => {
   const tool = new ReadTool({
     knowledge: new KnowledgeIndexService([
       chunk('/docs/techniques/schema', 'Schema', 'Two modules must agree.\n\n## Declaring one\n\nA class.'),
-      chunk('/docs/reference/changelog#024', '0.2.4', '## 0.2.4\n\nNode 20.', 'Changelog'),
+      chunk('/sdk/octo-build#generateCommand', 'generate', 'Writes the Terraform.', 'CLI'),
     ]),
     modules: new ModuleKnowledgeService(),
     server: new McpServer({ name: 'octo', version: '0.2.2' }),
@@ -49,7 +49,7 @@ describe('ReadTool UT', () => {
     it('should answer the map of the docs', async () => {
       const result = await tool.handle({ address: 'map' });
 
-      expect(textOf(result)).toContain('- Guides, 1 entry\n- Changelog, 1 entry');
+      expect(textOf(result)).toContain('- Guides, 1 entry\n- CLI, 1 entry');
     });
 
     it('should refuse the newest command of a project that ran none', async () => {
@@ -123,16 +123,16 @@ describe('ReadTool UT', () => {
     });
 
     it('should list the entries under an address', async () => {
-      const result = await tool.handle({ address: '/docs/reference/changelog' });
+      const result = await tool.handle({ address: '/sdk/octo-build' });
 
-      expect(textOf(result)).toContain('Under it:\n\n- /docs/reference/changelog#024 — 0.2.4');
+      expect(textOf(result)).toContain('Under it:\n\n- /sdk/octo-build#generateCommand — generate');
     });
 
     it('should read an entry at a heading, and a full docs-site link to any other heading as its page', async () => {
-      const entry = await tool.handle({ address: '/docs/reference/changelog#024' });
+      const entry = await tool.handle({ address: '/sdk/octo-build#generateCommand' });
       const page = await tool.handle({ address: 'https://octo.quadnix.com/docs/techniques/schema#declaring-one' });
 
-      expect(textOf(entry)).toContain('Node 20.');
+      expect(textOf(entry)).toContain('Writes the Terraform.');
       expect(page.isError).toBeUndefined();
       expect(textOf(page)).toContain('(/docs/techniques/schema)');
     });
