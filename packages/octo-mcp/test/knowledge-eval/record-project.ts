@@ -12,7 +12,7 @@ import { cpSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync 
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
+import { RecordProjectUtility } from './record-project.utility.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const HISTORY_DIRECTORY = join(EVAL_DIRECTORY, 'history');
@@ -27,14 +27,14 @@ const stages: [string, string[][], boolean][] = [
 ];
 
 // Play the history.
-const workDirectory = JourneyDirectoryUtility.createWorkDirectory('knowledge-eval', HISTORY_DIRECTORY, true);
-await JourneyDirectoryUtility.startLocalstack();
+const workDirectory = RecordProjectUtility.createWorkDirectory(HISTORY_DIRECTORY);
+await RecordProjectUtility.startLocalstack();
 try {
   let lockId = '';
   for (const [definition, commands, succeeds] of stages) {
     cpSync(join(workDirectory, definition), join(workDirectory, 'octo.yaml'));
     for (const args of commands) {
-      const { exitCode, output } = await JourneyDirectoryUtility.runOcto(workDirectory, [
+      const { exitCode, output } = await RecordProjectUtility.runOcto(workDirectory, [
         ...args,
         ...(args[0] === 'unlock' ? ['--lockId', lockId] : []),
       ]);
@@ -48,7 +48,7 @@ try {
     }
   }
 } finally {
-  JourneyDirectoryUtility.stopLocalstack();
+  RecordProjectUtility.stopLocalstack();
 }
 
 // Keep the project as the history left it.
