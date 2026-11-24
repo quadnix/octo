@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyTranscriptHelper } from './journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 import { JOURNEYS } from './journeys.js';
 
@@ -87,9 +87,7 @@ describe('Journeys UT', () => {
         [
           JSON.stringify({
             message: {
-              content: [
-                { id: 't1', input: { command: 'generate' }, name: 'mcp__octo__run_octo', type: 'tool_use' },
-              ],
+              content: [{ id: 't1', input: { command: 'generate' }, name: 'mcp__octo__run_octo', type: 'tool_use' }],
             },
             type: 'assistant',
           }),

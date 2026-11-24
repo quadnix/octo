@@ -5,6 +5,12 @@ import { spawn } from 'node:child_process';
  */
 export class ProcessUtility {
   /**
+   * The session's whole system prompt, in place of Claude Code's own, which holds nothing the sessions need and costs
+   * most of a session.
+   */
+  static readonly SYSTEM_PROMPT = 'You are an AI agent helping a user with octo.';
+
+  /**
    * The arguments of one headless `claude -p` session on the user's own sign-in, with only `mcpServers` as MCP servers
    * and only `tools` as built-in tools, answering `prompt` as `systemPrompt` frames it, as `stream-json` lines.
    */

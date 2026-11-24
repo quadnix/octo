@@ -21,11 +21,7 @@ import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/p
 import { PoolUtility } from '../pool/pool.utility.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { KnowledgeEvalAgentHelper } from './knowledge-eval-agent.helper.js';
-import {
-  KnowledgeEvalHelper,
-  type KnowledgeEvalScore,
-  type KnowledgeEvalTranscript,
-} from './knowledge-eval.helper.js';
+import { KnowledgeEvalHelper, type KnowledgeEvalScore, type KnowledgeEvalTranscript } from './knowledge-eval.helper.js';
 
 const BASELINE_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'baseline.json');
 
@@ -117,18 +113,22 @@ if (values.replay) {
   });
 
   // Work through the wordings a few sessions at a time, stopping at the first session the API refuses.
-  const queue = [...KnowledgeEvalHelper.wordings(asked)];
   const transcripts: KnowledgeEvalTranscript[] = [];
-  await PoolUtility.run(queue, Number(values.concurrency), async ([id, { request }]) => {
-    try {
-      transcripts.push(await agent.ask(id, request));
-      console.error(`${transcripts.length} asked: ${id}`);
-    } catch (error) {
-      console.error((error as Error).message);
-      queue.length = 0;
-      process.exitCode = 1;
-    }
-  });
+  await PoolUtility.run(
+    [...KnowledgeEvalHelper.wordings(asked)],
+    Number(values.concurrency),
+    async ([id, { request }]) => {
+      try {
+        transcripts.push(await agent.ask(id, request));
+        console.error(`${transcripts.length} asked: ${id}`);
+        return true;
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return false;
+      }
+    },
+  );
 
   const resultsDirectory = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'results');
   mkdirSync(resultsDirectory, { recursive: true });

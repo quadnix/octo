@@ -1,10 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KnowledgeEvalAgentHelper } from '../knowledge-eval/knowledge-eval-agent.helper.js';
+import { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import { ProcessUtility } from '../process/process.utility.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyTranscriptHelper } from './journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 
 /**
@@ -72,7 +71,7 @@ export class JourneyRunnerHelper {
       mcpServers: { octo: { args: [server], command: process.execPath } },
       model: this.options.model,
       prompt: request,
-      systemPrompt: KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
+      systemPrompt: ProcessUtility.SYSTEM_PROMPT,
       tools: 'Bash,Edit,Glob,Grep,Read,Write',
     });
     const { stdout } = await ProcessUtility.run('claude', args, {

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import { JourneyTranscriptHelper } from '../journeys/journey-transcript.helper.js';
+import { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import { ProcessUtility } from '../process/process.utility.js';
 import { KnowledgeEvalServerHelper } from './knowledge-eval-server.helper.js';
 import { KnowledgeEvalHelper, type KnowledgeEvalTranscript } from './knowledge-eval.helper.js';
@@ -13,12 +13,6 @@ import { KnowledgeEvalHelper, type KnowledgeEvalTranscript } from './knowledge-e
  * It is the eval's only paid part.
  */
 export class KnowledgeEvalAgentHelper {
-  /**
-   * The session's whole system prompt, in place of Claude Code's own, which holds nothing the eval needs and costs
-   * most of a session.
-   */
-  static readonly SYSTEM_PROMPT = 'You are an AI agent helping a user with octo.';
-
   /**
    * The longest one request may take before its session is stopped.
    */
@@ -64,7 +58,7 @@ export class KnowledgeEvalAgentHelper {
    */
   private prompt(request: string): string {
     return [
-      `You are an AI agent helping a user with octo. Their project is in ${KnowledgeEvalHelper.PROJECT_DIRECTORY}.`,
+      `${ProcessUtility.SYSTEM_PROMPT} Their project is in ${KnowledgeEvalHelper.PROJECT_DIRECTORY}.`,
       'Only the octo tools `search` and `read` are available here. Find and read the entries that answer the',
       "user's request below, then stop: do not carry the request out.",
       '',
@@ -87,7 +81,7 @@ export class KnowledgeEvalAgentHelper {
       mcpServers: { octo: { type: 'http', url } },
       model: this.options.model,
       prompt,
-      systemPrompt: KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
+      systemPrompt: ProcessUtility.SYSTEM_PROMPT,
       tools: '',
     });
     const { stdout } = await ProcessUtility.run('claude', args, {

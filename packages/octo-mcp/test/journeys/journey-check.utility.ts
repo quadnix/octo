@@ -1,4 +1,4 @@
-import type { JourneyTranscriptHelper } from './journey-transcript.helper.js';
+import type { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 
 /**

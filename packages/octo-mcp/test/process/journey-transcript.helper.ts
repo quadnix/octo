@@ -66,7 +66,11 @@ export class JourneyTranscriptHelper {
       const parsed = JSON.parse(line) as StreamLine;
       if (parsed.type === 'assistant' && 'message' in parsed) {
         for (const block of parsed.message.content.filter((content) => content.type === 'tool_use')) {
-          this.toolCalls.push({ id: block.id, input: block.input ?? {}, name: block.name!.replace(/^mcp__octo__/, '') });
+          this.toolCalls.push({
+            id: block.id,
+            input: block.input ?? {},
+            name: block.name!.replace(/^mcp__octo__/, ''),
+          });
         }
       } else if (parsed.type === 'user' && 'message' in parsed && Array.isArray(parsed.message.content)) {
         for (const block of parsed.message.content.filter((content) => content.type === 'tool_result')) {

@@ -85,6 +85,23 @@ export class KnowledgeEvalHelper {
   constructor(private readonly docs: KnowledgeIndexService) {}
 
   /**
+   * The collections `addresses` are in, by the knowledge they are in, as `locations` places them.
+   */
+  static collectionsOf(
+    addresses: Iterable<string>,
+    locations: Map<string, KnowledgeEvalLocation | undefined>,
+  ): { [knowledge in KnowledgeEvalLocation['knowledge']]: Set<string> } {
+    const collections = { docs: new Set<string>(), project: new Set<string>() };
+    for (const address of addresses) {
+      const location = locations.get(address);
+      if (location) {
+        collections[location.knowledge].add(location.collection);
+      }
+    }
+    return collections;
+  }
+
+  /**
    * Every request `requests.json` holds. The file lists them by where they came from: at least one per collection of
    * the docs and of the project, one per task a guide teaches, and the requests real users asked.
    */
@@ -129,12 +146,7 @@ export class KnowledgeEvalHelper {
     }
 
     // Refuse a collection no request is answered in.
-    const answered = { docs: new Set<string>(), project: new Set<string>() };
-    for (const location of locations.values()) {
-      if (location) {
-        answered[location.knowledge].add(location.collection);
-      }
-    }
+    const answered = KnowledgeEvalHelper.collectionsOf(locations.keys(), locations);
     const project = await this.readProject();
     for (const [knowledge, index] of [
       ['docs', this.docs],
@@ -201,65 +213,67 @@ export class KnowledgeEvalHelper {
    * answer group. A transcript of a wording the set no longer holds is left out; a wording with no transcript is
    * listed as not asked.
    */
-  async score(
-    requests: KnowledgeEvalRequest[],
-    transcripts: KnowledgeEvalTranscript[],
-  ): Promise<KnowledgeEvalScore> {
+  async score(requests: KnowledgeEvalRequest[], transcripts: KnowledgeEvalTranscript[]): Promise<KnowledgeEvalScore> {
     const wordings = KnowledgeEvalHelper.wordings(requests);
     const byId = new Map(transcripts.map((transcript) => [transcript.id, transcript]));
     const locations = await this.locate([...wordings.values()].flatMap(({ answers }) => answers.flat()));
-    const score: KnowledgeEvalScore = {
-      collections: { docs: {}, project: {} },
-      met: 0,
-      notAsked: [...wordings.keys()].filter((id) => !byId.has(id)),
-      requests: 0,
-      results: [],
-    };
 
     // Score each wording a transcript holds.
+    const results: KnowledgeEvalResult[] = [];
+    const collections: KnowledgeEvalScore['collections'] = { docs: {}, project: {} };
     for (const [id, { answers }] of wordings) {
       const transcript = byId.get(id);
       if (!transcript) {
         continue;
       }
       const result = this.scoreTranscript(transcript, answers);
-      score.results.push(result);
-
-      // Count it in every collection its answers are in.
-      const touched = { docs: new Set<string>(), project: new Set<string>() };
-      for (const location of answers.flat().map((address) => locations.get(address))) {
-        if (location) {
-          touched[location.knowledge].add(location.collection);
-        }
-      }
-      for (const knowledge of ['docs', 'project'] as const) {
-        for (const collection of touched[knowledge]) {
-          const share = (score.collections[knowledge][collection] ??= { met: 0, requests: 0 });
-          share.met += result.met ? 1 : 0;
-          share.requests++;
-        }
-      }
+      results.push(result);
+      this.countInCollections(collections, KnowledgeEvalHelper.collectionsOf(answers.flat(), locations), result.met);
     }
 
     // Turn counts into shares.
-    for (const shares of Object.values(score.collections)) {
+    for (const shares of Object.values(collections)) {
       for (const share of Object.values(shares)) {
         share.met = Number((share.met / share.requests).toFixed(3));
       }
     }
-    score.requests = score.results.length;
-    score.met =
-      score.requests === 0 ? 0 : Number((score.results.filter(({ met }) => met).length / score.requests).toFixed(3));
-    return score;
+    return {
+      collections,
+      met: results.length === 0 ? 0 : Number((results.filter(({ met }) => met).length / results.length).toFixed(3)),
+      notAsked: [...wordings.keys()].filter((id) => !byId.has(id)),
+      requests: results.length,
+      results,
+    };
+  }
+
+  /**
+   * Counts one scored wording in each of the `touched` collections of `collections`, as met or not.
+   */
+  private countInCollections(
+    collections: KnowledgeEvalScore['collections'],
+    touched: ReturnType<typeof KnowledgeEvalHelper.collectionsOf>,
+    met: boolean,
+  ): void {
+    for (const knowledge of ['docs', 'project'] as const) {
+      for (const collection of touched[knowledge]) {
+        const share = (collections[knowledge][collection] ??= { met: 0, requests: 0 });
+        share.met += met ? 1 : 0;
+        share.requests++;
+      }
+    }
   }
 
   /**
    * The project's knowledge as the server reads it, with the archive `address` names, before its code is indexed.
    */
   private async readProject(address?: string): Promise<KnowledgeIndexService> {
-    return (await ProjectKnowledgeUtility.readIndex(KnowledgeEvalHelper.PROJECT_DIRECTORY, new ModuleKnowledgeService(), {
-      address,
-    }))!;
+    return (await ProjectKnowledgeUtility.readIndex(
+      KnowledgeEvalHelper.PROJECT_DIRECTORY,
+      new ModuleKnowledgeService(),
+      {
+        address,
+      },
+    ))!;
   }
 
   /**
