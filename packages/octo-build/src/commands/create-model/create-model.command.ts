@@ -29,8 +29,8 @@ export type CreateModelCommandArguments = {
   path: string;
 
   /**
-   * The base model the model extends: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
-   * `service` or `subnet`. Required; alias `-t`.
+   * The base model the model extends: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`,
+   * `image`, `pipeline`, `region`, `server`, `service` or `subnet`. Required; alias `-t`.
    */
   type: string;
 };

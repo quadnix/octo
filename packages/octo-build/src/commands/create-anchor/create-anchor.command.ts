@@ -34,9 +34,8 @@ export type CreateAnchorCommandArguments = {
   path: string;
 
   /**
-   * The type of model the anchor attaches to: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
-   * `service` or `subnet`, or
-   * `overlay`. Required; alias `-t`.
+   * The type of model the anchor attaches to: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`,
+   * `image`, `pipeline`, `region`, `server`, `service` or `subnet`, or `overlay`. Required; alias `-t`.
    */
   type: string;
 };

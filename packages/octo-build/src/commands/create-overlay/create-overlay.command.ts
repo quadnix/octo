@@ -34,8 +34,8 @@ export type CreateOverlayCommandArguments = {
   path: string;
 
   /**
-   * The type of model the overlay is for: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`, `image`, `pipeline`, `region`, `server`,
-   * `service` or `subnet`. Required; alias `-t`.
+   * The type of model the overlay is for: `account`, `app`, `deployment`, `environment`, `execution`, `filesystem`,
+   * `image`, `pipeline`, `region`, `server`, `service` or `subnet`. Required; alias `-t`.
    */
   type: string;
 };
