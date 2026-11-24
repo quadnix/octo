@@ -1,7 +1,7 @@
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
-import { KnowledgeEval, type KnowledgeEvalRequestSet } from './knowledge-eval.js';
+import { KnowledgeEvalHelper, type KnowledgeEvalRequestSet } from './knowledge-eval.helper.js';
 
 const CHUNKS: KnowledgeChunk[] = [
   {
@@ -34,10 +34,10 @@ const requestSetOf = (answers: string[][]): KnowledgeEvalRequestSet => ({
   users: [],
 });
 
-describe('KnowledgeEval UT', () => {
+describe('KnowledgeEvalHelper UT', () => {
   describe('check()', () => {
     it('should refuse an answer that holds no entry, a repeated id, and a collection no request is answered in', async () => {
-      const knowledgeEval = new KnowledgeEval(new KnowledgeIndexService(CHUNKS));
+      const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
       const requestSet = requestSetOf([['/docs/techniques/hooks'], ['/docs/techniques/missing']]);
       requestSet.users.push(requestSet.collections[0]);
 
@@ -51,15 +51,15 @@ describe('KnowledgeEval UT', () => {
     });
 
     it('should accept requests.json, against the docs the build ships and the recorded project', async () => {
-      const knowledgeEval = new KnowledgeEval(new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks));
+      const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks));
 
-      expect(await knowledgeEval.check(KnowledgeEval.readRequests())).toEqual([]);
+      expect(await knowledgeEval.check(KnowledgeEvalHelper.readRequests())).toEqual([]);
     });
   });
 
   describe('score()', () => {
     it('should list a wording no transcript holds as not asked', async () => {
-      const knowledgeEval = new KnowledgeEval(new KnowledgeIndexService(CHUNKS));
+      const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
 
       const score = await knowledgeEval.score(requestSetOf([['/docs/techniques/hooks']]), []);
 
@@ -73,7 +73,7 @@ describe('KnowledgeEval UT', () => {
     });
 
     it('should meet a wording that read an address of every answer group, and list the reads answering nothing', async () => {
-      const knowledgeEval = new KnowledgeEval(new KnowledgeIndexService(CHUNKS));
+      const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
       const requestSet = requestSetOf([['/docs/techniques/hooks'], ['/sdk/octo/class/AppLockError']]);
 
       const score = await knowledgeEval.score(requestSet, [

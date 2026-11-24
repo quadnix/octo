@@ -10,7 +10,7 @@
  * description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address. The site is
  * built first (`README.md` E).
  *
- * Usage: node --loader ts-node/esm builder/write-mcp-docs.utility.ts <octo-mcp directory>
+ * Usage: node --loader ts-node/esm builder/write-mcp-docs.ts <octo-mcp directory>
  */
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

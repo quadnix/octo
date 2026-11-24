@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
-import { SearchEval, type SearchEvalScore } from './search-eval.js';
+import { SearchEvalHelper, type SearchEvalScore } from './search-eval.helper.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const BASELINE_PATH = join(EVAL_DIRECTORY, 'baseline.json');
@@ -21,7 +21,7 @@ const { values } = parseArgs({ options: { baseline: { default: false, type: 'boo
 
 // Look every entry up by its own name.
 const knowledgeFile = ShippedKnowledgeUtility.read();
-const searchEval = new SearchEval(new KnowledgeIndexService(knowledgeFile.chunks), knowledgeFile);
+const searchEval = new SearchEvalHelper(new KnowledgeIndexService(knowledgeFile.chunks), knowledgeFile);
 const { groups, misses } = searchEval.score(searchEval.queries());
 
 // Report against the baseline, then every miss.

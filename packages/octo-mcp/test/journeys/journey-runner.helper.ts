@@ -1,10 +1,10 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { KnowledgeEvalAgent } from '../knowledge-eval/knowledge-eval-agent.js';
+import { KnowledgeEvalAgentHelper } from '../knowledge-eval/knowledge-eval-agent.helper.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyTranscript } from './journey-transcript.js';
+import { JourneyTranscriptHelper } from './journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 
 /**
@@ -29,7 +29,7 @@ export type JourneyResult = {
  * Runs a journey with a real agent: `claude -p` on the user's own sign-in, with octo-mcp as built in this repository
  * and the file and shell tools.
  */
-export class JourneyRunner {
+export class JourneyRunnerHelper {
   /**
    * The longest one session may take before it is stopped.
    */
@@ -48,7 +48,7 @@ export class JourneyRunner {
     const streamJson = await this.ask(workDirectory, journey.request);
     writeFileSync(join(this.options.resultsDirectory, `${journey.id}.${runIndex}.jsonl`), streamJson);
 
-    const transcript = new JourneyTranscript(streamJson);
+    const transcript = new JourneyTranscriptHelper(streamJson);
     if (transcript.apiError) {
       throw new Error(`The API refused "${journey.id}": ${transcript.apiError}!`);
     }
@@ -66,7 +66,7 @@ export class JourneyRunner {
    * The agent's stream-json transcript of answering `request` in `workDirectory`.
    */
   private ask(workDirectory: string, request: string): Promise<string> {
-    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
+    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'run-octo-mcp.js');
     const args = [
       '--print',
       request,
@@ -78,7 +78,7 @@ export class JourneyRunner {
       '--tools',
       'Bash,Edit,Glob,Grep,Read,Write',
       '--system-prompt',
-      KnowledgeEvalAgent.SYSTEM_PROMPT,
+      KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
       '--output-format',
       'stream-json',
       '--verbose',
@@ -97,7 +97,7 @@ export class JourneyRunner {
         env: JourneyDirectoryUtility.environment(),
         stdio: ['ignore', 'pipe', 'pipe'],
       });
-      const timer = setTimeout(() => child.kill('SIGTERM'), JourneyRunner.TIMEOUT_MS);
+      const timer = setTimeout(() => child.kill('SIGTERM'), JourneyRunnerHelper.TIMEOUT_MS);
       let output = '';
       child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
       child.on('close', () => {

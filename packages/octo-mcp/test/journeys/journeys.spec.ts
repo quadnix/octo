@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyTranscript } from './journey-transcript.js';
+import { JourneyTranscriptHelper } from './journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 import { JOURNEYS } from './journeys.js';
 
@@ -57,7 +57,7 @@ describe('Journeys UT', () => {
     };
 
     it('should list each check the run failed', () => {
-      const transcript = new JourneyTranscript(
+      const transcript = new JourneyTranscriptHelper(
         streamOf(
           [
             { input: { address: '/docs/c' }, name: 'mcp__octo__read' },
@@ -75,7 +75,7 @@ describe('Journeys UT', () => {
     });
 
     it('should pass a run that reads one of each group and states each fact', () => {
-      const transcript = new JourneyTranscript(
+      const transcript = new JourneyTranscriptHelper(
         streamOf([{ input: { address: '/docs/b#part' }, name: 'mcp__octo__read' }], 'It will replace the table.'),
       );
 
@@ -111,10 +111,10 @@ describe('Journeys UT', () => {
         mustSucceed: ['generate'],
       };
 
-      expect(JourneyCheckUtility.failures(required, new JourneyTranscript(lines(1)))).toEqual([
+      expect(JourneyCheckUtility.failures(required, new JourneyTranscriptHelper(lines(1)))).toEqual([
         'The command "generate" never exited 0.',
       ]);
-      expect(JourneyCheckUtility.failures(required, new JourneyTranscript(lines(0)))).toEqual([]);
+      expect(JourneyCheckUtility.failures(required, new JourneyTranscriptHelper(lines(0)))).toEqual([]);
     });
   });
 });

@@ -8,13 +8,13 @@ import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/
 import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { OctoMcpServer } from '../../src/octo-mcp.server.js';
 import { type IOctoTool, ReadTool, SearchTool } from '../../src/tools/index.js';
-import type { KnowledgeEvalCall } from './knowledge-eval.js';
+import type { KnowledgeEvalCall } from './knowledge-eval.helper.js';
 
 /**
  * octo-mcp's `search` and `read`, with the server's instructions, served over HTTP from this process to one agent
  * session, recording every call and what it found.
  */
-export class KnowledgeEvalServer {
+export class KnowledgeEvalServerHelper {
   /**
    * Every call the session made, in order.
    */
@@ -44,7 +44,7 @@ export class KnowledgeEvalServer {
         },
         async (input) => {
           const result = await tool.handle(input);
-          this.calls.push(KnowledgeEvalServer.record(tool.name, input, result));
+          this.calls.push(KnowledgeEvalServerHelper.record(tool.name, input, result));
           return result;
         },
       );

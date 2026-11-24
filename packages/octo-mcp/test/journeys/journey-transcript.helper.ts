@@ -39,7 +39,7 @@ type StreamLine =
 /**
  * A headless agent session, read from the `stream-json` lines `claude -p` prints.
  */
-export class JourneyTranscript {
+export class JourneyTranscriptHelper {
   /**
    * What the API answered when it refused the session, such as a usage limit reached, or `undefined` when it did not.
    */

@@ -21,7 +21,7 @@ export type SearchEvalScore = { entries: number; found: number };
  * The own-name check: every entry the build ships must come back when its collection is looked up by its own name.
  * It runs offline, with no model, and must score 100%.
  */
-export class SearchEval {
+export class SearchEvalHelper {
   /**
    * @param knowledge The index of the shipped docs.
    * @param knowledgeFile The same docs, as the build wrote them.

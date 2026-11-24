@@ -3,16 +3,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import { JourneyTranscript } from '../journeys/journey-transcript.js';
-import { KnowledgeEvalServer } from './knowledge-eval-server.js';
-import { KnowledgeEval, type KnowledgeEvalTranscript } from './knowledge-eval.js';
+import { JourneyTranscriptHelper } from '../journeys/journey-transcript.helper.js';
+import { KnowledgeEvalServerHelper } from './knowledge-eval-server.helper.js';
+import { KnowledgeEvalHelper, type KnowledgeEvalTranscript } from './knowledge-eval.helper.js';
 
 /**
  * Asks a real agent one request: `claude -p` on the user's own sign-in, with only the instructions the server and the
  * prompt hold, with no tool but octo-mcp's `search` and `read`, served from this process, and both maps in its prompt.
  * It is the eval's only paid part.
  */
-export class KnowledgeEvalAgent {
+export class KnowledgeEvalAgentHelper {
   /**
    * The session's whole system prompt, in place of Claude Code's own, which holds nothing the eval needs and costs
    * most of a session.
@@ -38,11 +38,11 @@ export class KnowledgeEvalAgent {
    * refuses the session, since a refused session says nothing of the knowledge.
    */
   async ask(id: string, request: string): Promise<KnowledgeEvalTranscript> {
-    const server = new KnowledgeEvalServer(this.docs, this.options.version);
+    const server = new KnowledgeEvalServerHelper(this.docs, this.options.version);
     const url = await server.start();
     const workDirectory = mkdtempSync(join(tmpdir(), 'octo-knowledge-eval-'));
     try {
-      const transcript = new JourneyTranscript(await this.runSession(workDirectory, url, this.prompt(request)));
+      const transcript = new JourneyTranscriptHelper(await this.runSession(workDirectory, url, this.prompt(request)));
       if (transcript.apiError) {
         throw new Error(`The API refused "${id}": ${transcript.apiError}!`);
       }
@@ -64,13 +64,13 @@ export class KnowledgeEvalAgent {
    */
   private prompt(request: string): string {
     return [
-      `You are an AI agent helping a user with octo. Their project is in ${KnowledgeEval.PROJECT_DIRECTORY}.`,
+      `You are an AI agent helping a user with octo. Their project is in ${KnowledgeEvalHelper.PROJECT_DIRECTORY}.`,
       'Only the octo tools `search` and `read` are available here. Find and read the entries that answer the',
       "user's request below, then stop: do not carry the request out.",
       '',
       this.docs.map,
       '',
-      `With projectDirectory ${KnowledgeEval.PROJECT_DIRECTORY}:`,
+      `With projectDirectory ${KnowledgeEvalHelper.PROJECT_DIRECTORY}:`,
       this.options.projectMap,
       '',
       'REQUEST',
@@ -93,7 +93,7 @@ export class KnowledgeEvalAgent {
       '--tools',
       '',
       '--system-prompt',
-      KnowledgeEvalAgent.SYSTEM_PROMPT,
+      KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
       '--output-format',
       'stream-json',
       '--verbose',
@@ -108,7 +108,7 @@ export class KnowledgeEvalAgent {
     ];
     return new Promise((resolveSession) => {
       const child = spawn('claude', args, { cwd: workDirectory, stdio: ['ignore', 'pipe', 'inherit'] });
-      const timer = setTimeout(() => child.kill('SIGTERM'), KnowledgeEvalAgent.TIMEOUT_MS);
+      const timer = setTimeout(() => child.kill('SIGTERM'), KnowledgeEvalAgentHelper.TIMEOUT_MS);
       let output = '';
       child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
       child.on('close', () => {

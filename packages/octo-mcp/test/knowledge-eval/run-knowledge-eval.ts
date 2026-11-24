@@ -19,15 +19,15 @@ import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowl
 import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
-import { KnowledgeEvalAgent } from './knowledge-eval-agent.js';
+import { KnowledgeEvalAgentHelper } from './knowledge-eval-agent.helper.js';
 import {
-  KnowledgeEval,
+  KnowledgeEvalHelper,
   type KnowledgeEvalRequestSet,
   type KnowledgeEvalScore,
   type KnowledgeEvalTranscript,
-} from './knowledge-eval.js';
+} from './knowledge-eval.helper.js';
 
-const BASELINE_PATH = join(KnowledgeEval.EVAL_DIRECTORY, 'baseline.json');
+const BASELINE_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'baseline.json');
 
 /**
  * `baseline.json`: the target, and the last measured score, `null` until one is measured: the shares met, the reads
@@ -66,8 +66,8 @@ const { values } = parseArgs({
 
 // Refuse a request set unfit to measure with.
 const docs = new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks);
-const knowledgeEval = new KnowledgeEval(docs);
-const requestSet = KnowledgeEval.readRequests();
+const knowledgeEval = new KnowledgeEvalHelper(docs);
+const requestSet = KnowledgeEvalHelper.readRequests();
 const problems = await knowledgeEval.check(requestSet);
 if (problems.length > 0) {
   console.error(problems.join('\n'));
@@ -114,15 +114,15 @@ if (values.replay) {
   results = JSON.parse(readFileSync(resolve(values.transcripts), 'utf8')) as Results;
 } else {
   const { map: projectMap } = (await ProjectKnowledgeUtility.readIndex(
-    KnowledgeEval.PROJECT_DIRECTORY,
+    KnowledgeEvalHelper.PROJECT_DIRECTORY,
     new ModuleKnowledgeService(),
   ))!;
   const version = (
-    JSON.parse(readFileSync(join(KnowledgeEval.EVAL_DIRECTORY, '..', '..', 'package.json'), 'utf8')) as {
+    JSON.parse(readFileSync(join(KnowledgeEvalHelper.EVAL_DIRECTORY, '..', '..', 'package.json'), 'utf8')) as {
       version: string;
     }
   ).version;
-  const agent = new KnowledgeEvalAgent(docs, {
+  const agent = new KnowledgeEvalAgentHelper(docs, {
     maxBudgetDollars: Number(values.maxBudgetDollars),
     model: values.model,
     projectMap,
@@ -130,7 +130,7 @@ if (values.replay) {
   });
 
   // Work through the wordings a few sessions at a time, stopping at the first session the API refuses.
-  const queue = [...KnowledgeEval.wordings(asked)];
+  const queue = [...KnowledgeEvalHelper.wordings(asked)];
   const transcripts: KnowledgeEvalTranscript[] = [];
   await Promise.all(
     Array.from({ length: Number(values.concurrency) }, async () => {
@@ -148,7 +148,7 @@ if (values.replay) {
     }),
   );
 
-  const resultsDirectory = join(KnowledgeEval.EVAL_DIRECTORY, 'results');
+  const resultsDirectory = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'results');
   mkdirSync(resultsDirectory, { recursive: true });
   results = { askedAt: Date.now(), model: values.model, transcripts };
   const resultsPath = join(resultsDirectory, `${results.askedAt}.json`);

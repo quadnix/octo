@@ -1,4 +1,4 @@
-import type { JourneyResult } from './journey-runner.js';
+import type { JourneyResult } from './journey-runner.helper.js';
 
 /**
  * What `baseline.json` keeps: each journey's pass count, and what the run cost.
@@ -12,7 +12,7 @@ export type JourneyBaseline = {
 /**
  * The journeys' results, as the baseline keeps them and as a human reads them.
  */
-export class JourneyReport {
+export class JourneyReportUtility {
   /**
    * The baseline of a run: the passes of each journey and the total cost.
    */

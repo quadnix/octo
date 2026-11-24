@@ -12,8 +12,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyReport } from './journey-report.js';
-import { type JourneyResult, JourneyRunner } from './journey-runner.js';
+import { JourneyReportUtility } from './journey-report.utility.js';
+import { type JourneyResult, JourneyRunnerHelper } from './journey-runner.helper.js';
 import { JOURNEYS } from './journeys.js';
 
 const CONCURRENCY = 5;
@@ -36,7 +36,7 @@ if (journeys.length === 0) {
 
 const resultsDirectory = join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'results', String(Date.now()));
 mkdirSync(resultsDirectory, { recursive: true });
-const runner = new JourneyRunner({
+const runner = new JourneyRunnerHelper({
   maxBudgetDollars: Number(values.maxBudgetDollars),
   model: values.model,
   resultsDirectory,
@@ -73,8 +73,8 @@ writeFileSync(join(resultsDirectory, 'results.json'), JSON.stringify(results, nu
 if (values.baseline) {
   writeFileSync(
     join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'baseline.json'),
-    JSON.stringify(JourneyReport.baseline(values.model, results), null, 2) + '\n',
+    JSON.stringify(JourneyReportUtility.baseline(values.model, results), null, 2) + '\n',
   );
 }
-console.log(JourneyReport.render(results));
+console.log(JourneyReportUtility.render(results));
 console.log(`\nTranscripts: ${resultsDirectory}`);

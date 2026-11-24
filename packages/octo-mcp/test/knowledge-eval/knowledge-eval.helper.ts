@@ -79,15 +79,15 @@ export type KnowledgeEvalShare = { met: number; requests: number };
  * The knowledge eval: for each request, an agent with the server's instructions, both maps and its `search` and
  * `read` looks up and reads entries; what it read is scored against the request's answers, with no model.
  */
-export class KnowledgeEval {
+export class KnowledgeEvalHelper {
   static readonly EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 
   /**
    * The project every request is asked in: a LocalStack history `record-project.ts` recorded.
    */
-  static readonly PROJECT_DIRECTORY = join(KnowledgeEval.EVAL_DIRECTORY, 'project');
+  static readonly PROJECT_DIRECTORY = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'project');
 
-  static readonly REQUESTS_PATH = join(KnowledgeEval.EVAL_DIRECTORY, 'requests.json');
+  static readonly REQUESTS_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'requests.json');
 
   /**
    * @param docs The docs octo-mcp ships.
@@ -211,7 +211,7 @@ export class KnowledgeEval {
     requestSet: KnowledgeEvalRequestSet,
     transcripts: KnowledgeEvalTranscript[],
   ): Promise<KnowledgeEvalScore> {
-    const wordings = KnowledgeEval.wordings(requestSet);
+    const wordings = KnowledgeEvalHelper.wordings(requestSet);
     const byId = new Map(transcripts.map((transcript) => [transcript.id, transcript]));
     const locations = await this.locate([...wordings.values()].flatMap(({ answers }) => answers.flat()));
     const score: KnowledgeEvalScore = {
@@ -262,7 +262,7 @@ export class KnowledgeEval {
    * The project's knowledge as the server reads it, with the archive `address` names, before its code is indexed.
    */
   private async readProject(address?: string): Promise<KnowledgeIndexService> {
-    return (await ProjectKnowledgeUtility.readIndex(KnowledgeEval.PROJECT_DIRECTORY, new ModuleKnowledgeService(), {
+    return (await ProjectKnowledgeUtility.readIndex(KnowledgeEvalHelper.PROJECT_DIRECTORY, new ModuleKnowledgeService(), {
       address,
     }))!;
   }

@@ -1,6 +1,6 @@
 {
   "bin": {
-    "octo-mcp": "./dist/index.js"
+    "octo-mcp": "./dist/run-octo-mcp.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "~1.32.2",
@@ -88,8 +88,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/index.js && node --loader ts-node/esm builder/write-mcp-docs.utility.ts .",
-    "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && chmod +x ./dist/run-octo-mcp.js && node --loader ts-node/esm builder/write-mcp-docs.ts .",
+    "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/run-octo-mcp.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",

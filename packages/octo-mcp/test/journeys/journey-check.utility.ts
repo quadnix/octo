@@ -1,4 +1,4 @@
-import type { JourneyTranscript } from './journey-transcript.js';
+import type { JourneyTranscriptHelper } from './journey-transcript.helper.js';
 import type { Journey } from './journey.type.js';
 
 /**
@@ -15,7 +15,7 @@ export class JourneyCheckUtility {
   /**
    * Every check of `journey` the run failed, one sentence each; empty when it passed.
    */
-  static failures(journey: Journey, transcript: JourneyTranscript): string[] {
+  static failures(journey: Journey, transcript: JourneyTranscriptHelper): string[] {
     const failures: string[] = [];
 
     // The session ended on its own.
@@ -62,7 +62,7 @@ export class JourneyCheckUtility {
   /**
    * Whether a `run_octo` answer says `command` exited with 0.
    */
-  static succeeded(transcript: JourneyTranscript, command: string): boolean {
+  static succeeded(transcript: JourneyTranscriptHelper, command: string): boolean {
     return transcript.toolCalls.some(
       (call) =>
         ['run_octo', 'mcp__octo__run_octo'].includes(call.name) &&

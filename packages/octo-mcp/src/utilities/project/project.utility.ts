@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { RemoteStateProvider } from '@quadnix/octo';
 import type { Environment } from '@quadnix/octo-backend-state-management-service-sdk';
-import { YamlDefinitionUtility } from '@quadnix/octo-build/definition';
+import { YamlDefinitionService } from '@quadnix/octo-build/definition';
 
 /**
  * Where an octo project keeps its state, as its definition file says, read and resolved by the CLI's own definition
@@ -47,7 +47,7 @@ export class ProjectUtility {
    * The definition file of the project, as the CLI run there finds it, or `undefined` when it does not exist.
    */
   static findDefinitionFile(projectDirectory: string): string | undefined {
-    const path = YamlDefinitionUtility.resolveDefinitionFilePath(projectDirectory);
+    const path = YamlDefinitionService.resolveDefinitionFilePath(projectDirectory);
     return existsSync(path) ? path : undefined;
   }
 
@@ -119,9 +119,9 @@ export class ProjectUtility {
    *
    * @throws When the definition file or the rules file is not one the CLI reads, with the CLI's own message.
    */
-  static readRules(projectDirectory: string): ReturnType<YamlDefinitionUtility['resolveRules']> {
+  static readRules(projectDirectory: string): ReturnType<YamlDefinitionService['resolveRules']> {
     const definitionFile = this.findDefinitionFile(projectDirectory);
-    return definitionFile ? new YamlDefinitionUtility(definitionFile).resolveRules() : undefined;
+    return definitionFile ? new YamlDefinitionService(definitionFile).resolveRules() : undefined;
   }
 
   /**
@@ -135,7 +135,7 @@ export class ProjectUtility {
       return undefined;
     }
 
-    const definition = new YamlDefinitionUtility(definitionFile);
+    const definition = new YamlDefinitionService(definitionFile);
     const stateProvider = definition.readStateProvider();
     if (stateProvider.type !== 'RemoteStateProvider') {
       return stateProvider;
@@ -144,7 +144,7 @@ export class ProjectUtility {
       appId: definition.resolveEnvironmentValue<string>(stateProvider.appId),
       environment: stateProvider.environment ?? RemoteStateProvider.DEFAULT_ENVIRONMENT,
       organizationId: definition.resolveEnvironmentValue<string>(stateProvider.organizationId),
-      sessionEnvironmentVariable: YamlDefinitionUtility.environmentVariableOf(stateProvider.sessionId),
+      sessionEnvironmentVariable: YamlDefinitionService.environmentVariableOf(stateProvider.sessionId),
       statePath: stateProvider.statePath,
       type: 'RemoteStateProvider',
     };
