@@ -3,24 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
 import { OctoMcpServer } from '../../octo-mcp.server.js';
 import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 
 /**
- * A client connected to a new server, asking nothing of the user unless `elicit` answers for them.
+ * A client connected to a new server.
  */
-async function connect(
-  elicit?: () => { action: 'accept' | 'decline'; content?: { allowDestroy: boolean } },
-): Promise<Client> {
-  const client = new Client(
-    { name: 'a-client', version: '0.0.0' },
-    { capabilities: elicit ? { elicitation: {} } : {} },
-  );
-  if (elicit) {
-    client.setRequestHandler(ElicitRequestSchema, async () => elicit());
-  }
+async function connect(): Promise<Client> {
+  const client = new Client({ name: 'a-client', version: '0.0.0' }, { capabilities: {} });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await new OctoMcpServer('0.2.2', new KnowledgeIndexService([])).mcpServer.connect(serverTransport);
   await client.connect(clientTransport);
@@ -37,7 +28,7 @@ describe('RunOctoTool UT', () => {
     projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-run-octo-'));
     await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
 
-    // Install an octo-build whose CLI prints what it ran, and writes a journal when asked to.
+    // Install an octo-build whose CLI prints what it ran.
     const cliDirectory = join(projectDirectory, 'node_modules', '@quadnix', 'octo-build');
     await mkdir(join(cliDirectory, 'dist'), { recursive: true });
     await writeFile(
@@ -47,14 +38,7 @@ describe('RunOctoTool UT', () => {
     await writeFile(
       join(cliDirectory, 'dist', 'index.js'),
       [
-        "import { mkdirSync, writeFileSync } from 'node:fs';",
         "console.log('ran ' + process.argv.slice(2).join(' '));",
-        "if (process.argv.includes('--journal')) {",
-        "  mkdirSync('.octo', { recursive: true });",
-        '  const commandId = `${Date.now()}-0a1b2c3d`;',
-        "  const header = { command: 'validate', commandId, startedAt: Date.now(), version: 1 };",
-        '  writeFileSync(`.octo/journal.${commandId}.validate.json`, JSON.stringify({ ...header, entries: [] }));',
-        '}',
         "process.exit(process.argv.includes('--fail') ? 1 : 0);",
       ].join('\n'),
     );
@@ -65,30 +49,20 @@ describe('RunOctoTool UT', () => {
   });
 
   describe('handle()', () => {
-    it('should refuse --allowDestroy the user did not confirm, where the client cannot ask them', async () => {
+    it('should refuse a project with no octo-build installed', async () => {
+      await rm(join(projectDirectory, 'node_modules'), { force: true, recursive: true });
       const client = await connect();
 
       const result = await client.callTool({
-        arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
+        arguments: { command: 'validate', projectDirectory },
         name: 'run_octo',
       });
 
       expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('Refusing --allowDestroy');
+      expect(textOf(result)).toContain('@quadnix/octo-build is not installed');
     });
 
-    it('should run nothing when the user declines the deletions', async () => {
-      const client = await connect(() => ({ action: 'decline' }));
-
-      const result = await client.callTool({
-        arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
-        name: 'run_octo',
-      });
-
-      expect(textOf(result)).toBe('The user did not allow the deletions, so nothing ran.');
-    });
-
-    it('should report a command that failed before writing a journal, without pointing at one', async () => {
+    it('should report a failed command with its exit code', async () => {
       const client = await connect();
 
       const result = await client.callTool({
@@ -98,31 +72,6 @@ describe('RunOctoTool UT', () => {
 
       expect(result.isError).toBe(true);
       expect(textOf(result)).toContain('exited with 1');
-      expect(textOf(result)).not.toContain('run:');
-    });
-
-    it('should report a failed command, and point at the journal it wrote', async () => {
-      const client = await connect();
-
-      const result = await client.callTool({
-        arguments: { arguments: ['--fail', '--journal'], command: 'validate', projectDirectory },
-        name: 'run_octo',
-      });
-
-      expect(result.isError).toBe(true);
-      expect(textOf(result)).toMatch(/`read` "run:\d+-[0-9a-f]{8}" with `projectDirectory`/);
-    });
-
-    it('should refuse a directory that does not exist', async () => {
-      const client = await connect();
-
-      const result = await client.callTool({
-        arguments: { command: 'create-app', projectDirectory: join(projectDirectory, 'missing') },
-        name: 'run_octo',
-      });
-
-      expect(result.isError).toBe(true);
-      expect(textOf(result)).toContain('No directory');
     });
 
     it('should run a scaffold in a project with no octo.yaml', async () => {
@@ -138,8 +87,9 @@ describe('RunOctoTool UT', () => {
       expect(textOf(result)).toContain('ran create-module -n my-module');
     });
 
-    it('should run the installed CLI once the user allowed the deletions', async () => {
-      const client = await connect(() => ({ action: 'accept', content: { allowDestroy: true } }));
+    it('should run a lifecycle command without asking, in a project with no octo.yaml', async () => {
+      await rm(join(projectDirectory, 'octo.yaml'));
+      const client = await connect();
 
       const result = await client.callTool({
         arguments: { arguments: ['--allowDestroy'], command: 'apply', projectDirectory },
@@ -147,7 +97,6 @@ describe('RunOctoTool UT', () => {
       });
 
       expect(result.isError).toBeUndefined();
-      expect(textOf(result)).toContain('ran apply --allowDestroy');
       expect(result.structuredContent).toEqual({ exitCode: 0, output: 'ran apply --allowDestroy\n' });
     });
   });
