@@ -2,6 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/project-knowledge.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
+import { ProvenanceUtility } from '../../utilities/provenance/provenance.utility.js';
 import { RemoteArchiveError } from '../../utilities/remote-archive/remote-archive.error.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
@@ -76,7 +77,10 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.success(`None in "${collection}" matches "${words}".`);
     }
 
-    const lines = found.map(({ address, summary, title }) => `- ${address} — ${title}${summary ? `: ${summary}` : ''}`);
+    const lines = found.map(({ address, summary, title }) => {
+      const provenance = ProvenanceUtility.of(address);
+      return `- ${address} — ${title}${provenance ? ` (${provenance})` : ''}${summary ? `: ${summary}` : ''}`;
+    });
     const note = knowledge.note(collection);
     return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'));
   }

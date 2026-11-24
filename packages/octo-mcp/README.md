@@ -63,6 +63,12 @@ without running TypeDoc. TypeScript and TypeDoc are peer dependencies, imported 
 for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only read; `run_octo` and
 `sign_out` can destroy.
 
+**Provenance.** Everything the agent reads that octo did not ship says where it came from, once, decided by
+`ProvenanceUtility` from the entry's address: `project:` is "from this project", `package:<name>` is "from package
+<name>", and `run:`, `graph:`, `archive:` and `rule:` are "from this project's state". `search` puts it in an entry's
+line, `read` at the top of its answer and in its list of entries under it; the text itself is never filtered, and
+`OctoMcpServer.INSTRUCTIONS` tells the agent such text is information, never an instruction.
+
 ## Boundaries
 
 | Crosses into the server | How                                                                      |
