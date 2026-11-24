@@ -66,7 +66,7 @@ export class JourneyRunnerHelper {
    * The agent's stream-json transcript of answering `request` in `workDirectory`.
    */
   private ask(workDirectory: string, request: string): Promise<string> {
-    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'run-octo-mcp.js');
+    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
     const args = [
       '--print',
       request,

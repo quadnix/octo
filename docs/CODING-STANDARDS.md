@@ -24,18 +24,25 @@ writes and nothing (lint, prettier, the compiler, a test) already enforces it.
 One concept per folder; the suffix carries the meaning. One class per file, except an area's errors,
 an area's events, and a container-registered class with its factory.
 
-| Suffix                                               | Holds                                                                    |
-|------------------------------------------------------|--------------------------------------------------------------------------|
-| `*.model.ts`, `*.overlay.ts`, `*.anchor.ts`          | one node class                                                           |
-| `*.resource.ts`, `*.module.ts`                       | one resource / module class                                              |
-| `*.schema.ts`                                        | schema classes only, never in the file of the class that consumes them   |
-| `<verb>-<node>.<model\|overlay\|resource>.action.ts` | one action, under `models/<node>/actions/` or `overlays/<node>/actions/` |
-| `*.service.ts`                                       | one container-registered service plus its `*ServiceFactory`              |
-| `*.factory.ts`                                       | container factories for third-party classes, such as an SDK client       |
-| `*.utility.ts`                                       | one class of `static` methods, holding no state                          |
-| `*.helper.ts`                                        | one internal class only the service beside it uses                       |
-| `*.error.ts`                                         | the error classes of one area                                            |
-| `index.ts`                                           | re-exports, nothing else                                                 |
+| Suffix                                               | Holds                                                                        |
+|------------------------------------------------------|------------------------------------------------------------------------------|
+| `*.model.ts`, `*.overlay.ts`, `*.anchor.ts`          | one node class                                                               |
+| `*.resource.ts`, `*.module.ts`                       | one resource / module class                                                  |
+| `*.schema.ts`                                        | schema classes only, never in the file of the class that consumes them       |
+| `<verb>-<node>.<model\|overlay\|resource>.action.ts` | one action, under `models/<node>/actions/` or `overlays/<node>/actions/`     |
+| `*.service.ts`                                       | one stateful class, kept as long as its holder lives                         |
+| `*.factory.ts`                                       | container factories for third-party classes, such as an SDK client           |
+| `*.utility.ts`                                       | one class of `static` methods, holding no state                              |
+| `*.helper.ts`                                        | one internal class only the code beside it, or its package's own tests, uses |
+| `*.error.ts`                                         | the error classes of one area                                                |
+| `*.tool.ts`                                          | one MCP tool                                                                 |
+| `*.type.ts`                                          | shapes only: types, no class                                                 |
+| `*.interface.ts`, `*.decorator.ts`, `*.abstract.ts`  | one interface / decorator / abstract class                                   |
+| `*.spec.ts`, `*.e2e-spec.ts`, `*.ispec.ts`           | tests of the file beside it, and e2e and integration suites                  |
+| `index.ts`                                           | re-exports; a CLI's or server's starts the program                           |
+
+In `octo` a service is container-registered with its `*ServiceFactory`; elsewhere its owner constructs
+it and it has no factory.
 
 Prefer a class. A bare function only where a class cannot work: decorators and type helpers.
 
@@ -125,6 +132,8 @@ with `hasMatchingBehavior` in the resource's spec. `LambdaFunction` is the worke
 
 ## Services, utilities and factories
 
+- A class a package exports only for a sibling package to use, through a `package.json` subpath, is
+  `@internal` whole. `@group` goes on what a package's public entry exports.
 - An exported utility is public whole, every method documented, never part `@internal`. Export one
   only when a module author would find it hard to write. Generic helpers go into `octo`.
 - A factory for a global service passes its own region (`us-east-1` for CloudFront, IAM).
@@ -150,6 +159,8 @@ with `hasMatchingBehavior` in the resource's spec. `LambdaFunction` is the worke
   rule, an ordering, all-or-nothing behavior. Never restate the line below.
 - In `packages/`: `@group <Area>/<Name>` on every exported class, `@internal` on what users never
   call, `@example` on what a user constructs. Write what an item is for, not how octo achieves it.
+- A CLI command's docblock is its reference on the docs site: what it does, when to run it, what it
+  reads, and what it prints on stdout.
 - A module states its facts in `@limit` (a bound, with its number), `@cost` (what is billed, and
   when), `@replaces` (which input changes recreate), `@downtime` (when a change interrupts service)
   and `@losesData` (what a delete or replacement loses), one fact per tag. A fact that does not apply

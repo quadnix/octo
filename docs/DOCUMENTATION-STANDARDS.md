@@ -20,7 +20,7 @@ change only when that output would come out different, by re-capturing it.
 
 | Changed in `packages/`                                                                                                            | Owner page                                    | Also quotes it                                                                                                                                     |
 |-----------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| A key in `octo.yaml` (`octo-v1.schema.json`, `yaml-definition.utility.ts`)                                                        | `using-octo/the-definition-file`              | `getting-started/shop-stack`, `getting-started/static-website`, the `techniques/` page owning it                                                   |
+| A key in `octo.yaml` (`octo-v1.schema.json`, `yaml-definition.service.ts`)                                                        | `using-octo/the-definition-file`              | `getting-started/shop-stack`, `getting-started/static-website`, the `techniques/` page owning it                                                   |
 | A CLI command, its flags, or what it prints (`octo-build/src/commands`)                                                           | the command's JSDoc (`/sdk/octo-build`)       | `getting-started/the-lifecycle`, `getting-started/installation`, `using-octo/destroying-infrastructure`, `techniques/github-actions-pipeline`      |
 | An `octo-aws-cdk` module, its name, or its inputs                                                                                 | the module's JSDoc                            | `getting-started/shop-stack`, every `architectures/` page using it                                                                                 |
 | A template in `octo-templates`                                                                                                    | `reference/templates`                         | `getting-started/static-website`                                                                                                                   |
@@ -42,6 +42,8 @@ change only when that output would come out different, by re-capturing it.
 | What `create-app` writes into a new project                                                                                       | `getting-started/project-structure`           | `getting-started/static-website`                                                                                                                   |
 | A user-facing error message                                                                                                       | `using-octo/troubleshooting`                  | —                                                                                                                                                  |
 | What a run stopped before its commit leaves, or how one is finished                                                               | `using-octo/recovering-a-failed-run`          | `/sdk/octo-build`, `using-octo/troubleshooting`, `techniques/github-actions-pipeline`                                                              |
+| octo-mcp: a tool, the instructions, sign-in, or what the agent reads (`packages/octo-mcp/src`)                                    | `using-octo/working-with-an-agent`            | `getting-started/installation`                                                                                                                     |
+| A module's JSDoc tags or the index rules (`@group`, the first paragraph, `@limit`, `@cost`)                                       | `building-modules/documenting-a-module`       | `building-modules/create-a-module`                                                                                                                 |
 | A first of its kind in `octo-aws-cdk`, e.g. its first external resource                                                           | `fundamentals/resources`                      | whatever grep finds asserting the old set                                                                                                          |
 
 `introduction.mdx` and `why-octo.mdx` change only when the argument does. When a change fits no row,
@@ -172,7 +174,7 @@ queried at the level people think in.
 - Banned: "load-bearing", "under the hood", "leverage", "seamless", "it's worth noting", "simply",
   "just", "the whole point".
 - Vary sentence length; avoid three-item lists in every paragraph and repeated "not X, but Y".
-- Wrap prose at 100 columns.
+- Wrap prose at 120 columns.
 - On a page, the docs are a documentation site, never "the book".
 
 ## Structure
