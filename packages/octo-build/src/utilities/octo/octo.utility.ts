@@ -11,7 +11,7 @@ import {
   StateManagementService,
 } from '@quadnix/octo';
 import chalk from 'chalk';
-import { YamlDefinitionUtility } from '../definition/yaml/yaml-definition.utility.js';
+import { YamlDefinitionService } from '../definition/yaml/yaml-definition.service.js';
 
 /**
  * Boots octo the way every lifecycle command does, from the definition file `OCTO_DEFINITION_FILE_PATH`
@@ -37,7 +37,7 @@ export class OctoUtility {
     octo: Octo;
     stateCheckInIntervalInMs: number | undefined;
   }> {
-    const definition = new YamlDefinitionUtility(OctoUtility.resolveDefinitionFilePath());
+    const definition = new YamlDefinitionService(OctoUtility.resolveDefinitionFilePath());
 
     const extendedStateProviders = definition.resolveExtends();
     const hooks = await definition.resolveHooks();
@@ -113,7 +113,7 @@ export class OctoUtility {
    * terminal only through the listeners.
    */
   static async bootStateProvider(): Promise<{ stateCheckInIntervalInMs: number | undefined }> {
-    const definition = new YamlDefinitionUtility(OctoUtility.resolveDefinitionFilePath());
+    const definition = new YamlDefinitionService(OctoUtility.resolveDefinitionFilePath());
     const stateProvider = definition.resolveStateProvider();
 
     await Container.getInstance().get<StateManagementService, any>(StateManagementService, {
@@ -151,7 +151,7 @@ export class OctoUtility {
    *   actually invoked from.
    */
   static prepareCallbackEnvironment(): void {
-    process.env.OCTO_DEFINITION_FILE_PATH = YamlDefinitionUtility.resolveDefinitionFilePath(process.cwd());
+    process.env.OCTO_DEFINITION_FILE_PATH = YamlDefinitionService.resolveDefinitionFilePath(process.cwd());
 
     const binDirectories = [resolve(process.cwd(), 'node_modules', '.bin'), dirname(process.argv[1] ?? '')].filter(
       (directory) => directory && existsSync(directory),
@@ -169,7 +169,7 @@ export class OctoUtility {
    * @throws If a required rules file is missing, is not YAML, or fails its schema.
    */
   static registerRules(octo: Octo, { required = false }: { required?: boolean } = {}): boolean {
-    const rules = new YamlDefinitionUtility(OctoUtility.resolveDefinitionFilePath()).resolveRules({ required });
+    const rules = new YamlDefinitionService(OctoUtility.resolveDefinitionFilePath()).resolveRules({ required });
     if (rules === undefined) {
       return false;
     }
@@ -258,7 +258,7 @@ export class OctoUtility {
    * @throws If the file does not exist.
    */
   private static resolveDefinitionFilePath(): string {
-    const definitionFilePath = YamlDefinitionUtility.resolveDefinitionFilePath(process.cwd());
+    const definitionFilePath = YamlDefinitionService.resolveDefinitionFilePath(process.cwd());
     if (!existsSync(definitionFilePath)) {
       throw new Error(
         `Octo definition file not found at "${definitionFilePath}"! Set OCTO_DEFINITION_FILE_PATH to its path.`,

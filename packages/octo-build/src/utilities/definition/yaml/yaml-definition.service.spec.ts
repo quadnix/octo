@@ -3,21 +3,21 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { jest } from '@jest/globals';
-import { YamlDefinitionUtility } from './yaml-definition.utility.js';
+import { YamlDefinitionService } from './yaml-definition.service.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string): string => join(__dirname, '..', '..', '..', '..', 'test', 'resources', name);
 
-describe('YamlDefinitionUtility UT', () => {
+describe('YamlDefinitionService UT', () => {
   describe('environmentVariableOf()', () => {
     it('should name no variable for a value that is not wholly one reference', () => {
-      expect(YamlDefinitionUtility.environmentVariableOf('a-session')).toBeUndefined();
-      expect(YamlDefinitionUtility.environmentVariableOf('arn:${env.KEY}')).toBeUndefined();
-      expect(YamlDefinitionUtility.environmentVariableOf(42)).toBeUndefined();
+      expect(YamlDefinitionService.environmentVariableOf('a-session')).toBeUndefined();
+      expect(YamlDefinitionService.environmentVariableOf('arn:${env.KEY}')).toBeUndefined();
+      expect(YamlDefinitionService.environmentVariableOf(42)).toBeUndefined();
     });
 
     it('should name the variable overriding the key a value references', () => {
-      expect(YamlDefinitionUtility.environmentVariableOf('${env.OCTO_SESSION}')).toBe('OCTO_ENV_OCTO_SESSION');
+      expect(YamlDefinitionService.environmentVariableOf('${env.OCTO_SESSION}')).toBe('OCTO_ENV_OCTO_SESSION');
     });
   });
 
@@ -27,19 +27,19 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should resolve octo.yaml in the directory', () => {
-      expect(YamlDefinitionUtility.resolveDefinitionFilePath('/project')).toBe('/project/octo.yaml');
+      expect(YamlDefinitionService.resolveDefinitionFilePath('/project')).toBe('/project/octo.yaml');
     });
 
     it('should resolve the file OCTO_DEFINITION_FILE_PATH names against the directory', () => {
       process.env.OCTO_DEFINITION_FILE_PATH = 'infrastructure/octo.yml';
 
-      expect(YamlDefinitionUtility.resolveDefinitionFilePath('/project')).toBe('/project/infrastructure/octo.yml');
+      expect(YamlDefinitionService.resolveDefinitionFilePath('/project')).toBe('/project/infrastructure/octo.yml');
     });
   });
 
   describe('readStateProvider()', () => {
     it('should read the state provider as written, with its state path beside the definition file', () => {
-      const definition = new YamlDefinitionUtility(fixture('remote-state-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('remote-state-definition.yml'));
 
       expect(definition.readStateProvider()).toEqual({
         appId: 'an-app',
@@ -68,14 +68,14 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should resolve a boolean from its yaml default', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       expect(definition.resolveEnvironmentValue('${env.OCTO_TEST_BOOLEAN_TRUE}')).toBe(true);
       expect(definition.resolveEnvironmentValue('${env.OCTO_TEST_BOOLEAN_FALSE}')).toBe(false);
     });
 
     it('should resolve a shell-supplied "false" to false, not to true', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       process.env.OCTO_ENV_OCTO_TEST_BOOLEAN_TRUE = 'false';
       process.env.OCTO_ENV_OCTO_TEST_BOOLEAN_FALSE = 'TRUE';
@@ -85,7 +85,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should reject a value that is not a boolean', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       process.env.OCTO_ENV_OCTO_TEST_BOOLEAN_TRUE = 'yes';
 
@@ -95,7 +95,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should not let a variable named like the key override it', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       process.env.OCTO_TEST_STRING = 'from the shell';
 
@@ -103,7 +103,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should let the key prefixed with OCTO_ENV_ override it', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       process.env.OCTO_ENV_OCTO_TEST_STRING = 'from the shell';
 
@@ -111,14 +111,14 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should resolve numbers and strings', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       expect(definition.resolveEnvironmentValue('${env.OCTO_TEST_NUMBER}')).toBe(42);
       expect(definition.resolveEnvironmentValue('${env.OCTO_TEST_STRING}')).toBe('hello');
     });
 
     it('should render a reference inside a longer string', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       expect(
         definition.resolveEnvironmentValue('arn:${env.OCTO_TEST_STRING}:${env.OCTO_TEST_NUMBER}:${{app.model.app}}'),
@@ -126,7 +126,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should resolve a reference nested in an array of objects', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       expect(
         definition.resolveEnvironmentValue([
@@ -137,7 +137,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should resolve one node reached twice, which a YAML anchor produces', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
       const shared = { imageTag: '${env.OCTO_TEST_STRING}' };
 
       expect(definition.resolveEnvironmentValue({ first: shared, second: shared })).toEqual({
@@ -147,7 +147,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should report a value that contains itself', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
       const cyclic: Record<string, unknown> = { imageTag: '${env.OCTO_TEST_STRING}' };
       cyclic.self = cyclic;
 
@@ -157,7 +157,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should leave a value carrying no reference alone', () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       expect(definition.resolveEnvironmentValue({ a: [1, 'two', null], b: { c: true } })).toEqual({
         a: [1, 'two', null],
@@ -166,7 +166,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should report a missing key when the definition declares no "env" block', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
 
       expect(() => definition.resolveEnvironmentValue('${env.DOES_NOT_EXIST}')).toThrow(
         'Key "DOES_NOT_EXIST" not found under "env"!',
@@ -176,7 +176,7 @@ describe('YamlDefinitionUtility UT', () => {
 
   describe('resolveExtends()', () => {
     it('should extend no state when the definition names none', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
 
       expect(definition.resolveExtends()).toEqual([]);
     });
@@ -190,7 +190,7 @@ describe('YamlDefinitionUtility UT', () => {
         `${definition}\nextends:\n  - type: LocalStateProvider\n    statePath: ../commons/.octo\n`,
       );
 
-      const [stateProvider] = new YamlDefinitionUtility(definitionFilePath).resolveExtends();
+      const [stateProvider] = new YamlDefinitionService(definitionFilePath).resolveExtends();
       expect(stateProvider['localStateDirectoryPath']).toBe(join(dirname(definitionDirectory), 'commons', '.octo'));
     });
   });
@@ -204,7 +204,7 @@ describe('YamlDefinitionUtility UT', () => {
 
     it('should resolve a bare specifier from the project root', async () => {
       jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
-      const definition = new YamlDefinitionUtility(fixture('bare-import-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('bare-import-definition.yml'));
 
       const imports = await definition.resolveImports();
 
@@ -218,7 +218,7 @@ describe('YamlDefinitionUtility UT', () => {
     // exercises the anchoring.
 
     it('should report the specifier as written when it cannot be found', async () => {
-      const definition = new YamlDefinitionUtility(fixture('missing-import-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('missing-import-definition.yml'));
 
       await expect(definition.resolveImports()).rejects.toThrow('Failed to import path "@quadnix/does-not-exist"');
     });
@@ -243,12 +243,12 @@ describe('YamlDefinitionUtility UT', () => {
         definition.replace("    - type: 'LoggingEventListener'", "    - type: 'JournalEventListener'"),
       );
 
-      const listeners = await new YamlDefinitionUtility(definitionFilePath).resolveListeners();
+      const listeners = await new YamlDefinitionService(definitionFilePath).resolveListeners();
       expect(listeners.map(({ type }) => type.name)).toEqual(['JournalEventListener']);
     });
 
     it('should default colorize to whether stderr is a terminal', async () => {
-      const definition = new YamlDefinitionUtility(fixture('env-kinds-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('env-kinds-definition.yml'));
 
       process.stderr.isTTY = false;
       const whenRedirected = await definition.resolveListeners();
@@ -269,7 +269,7 @@ describe('YamlDefinitionUtility UT', () => {
 
     it('should refuse an import reference inside a longer string', async () => {
       jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
-      const definition = new YamlDefinitionUtility(fixture('import-reference-in-string-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('import-reference-in-string-definition.yml'));
 
       await expect(definition.resolveModules(await definition.resolveImports())).rejects.toThrow(
         'Reference "./${import ./import-reference/upload.js#skipSourceMaps}" must be the whole value!',
@@ -278,7 +278,7 @@ describe('YamlDefinitionUtility UT', () => {
 
     it('should refuse an import reference naming a missing export', async () => {
       jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
-      const definition = new YamlDefinitionUtility(fixture('import-reference-missing-export-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('import-reference-missing-export-definition.yml'));
 
       await expect(definition.resolveModules(await definition.resolveImports())).rejects.toThrow(
         'Unable to find export "doesNotExist"',
@@ -287,7 +287,7 @@ describe('YamlDefinitionUtility UT', () => {
 
     it('should resolve an import reference to the export it names, at any depth', async () => {
       jest.spyOn(process, 'cwd').mockReturnValue(projectRoot);
-      const definition = new YamlDefinitionUtility(fixture('import-reference-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('import-reference-definition.yml'));
 
       const [{ moduleInputs }] = await definition.resolveModules(await definition.resolveImports());
       const filter = moduleInputs.filter as (filePath: string) => boolean;
@@ -312,7 +312,7 @@ describe('YamlDefinitionUtility UT', () => {
         definition.replace('checkInIntervalInSeconds: 30', `checkInIntervalInSeconds: ${seconds}`),
       );
 
-      expect(() => new YamlDefinitionUtility(definitionFilePath)).toThrow(
+      expect(() => new YamlDefinitionService(definitionFilePath)).toThrow(
         expect.objectContaining({
           failures: expect.arrayContaining([`  [/settings/stateProvider/checkInIntervalInSeconds] ${failure}`]),
         }),
@@ -320,13 +320,13 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should return nothing when the definition sets no interval', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
 
       expect(definition.resolveStateCheckInIntervalInMs()).toBeUndefined();
     });
 
     it('should return the interval in milliseconds', () => {
-      const definition = new YamlDefinitionUtility(fixture('remote-state-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('remote-state-definition.yml'));
 
       expect(definition.resolveStateCheckInIntervalInMs()).toBe(30 * 1000);
     });
@@ -336,7 +336,7 @@ describe('YamlDefinitionUtility UT', () => {
     it('should resolve the version of octo and of every package a module is imported from', async () => {
       const octoPackage = JSON.parse(await readFile(join(__dirname, '../../../../../octo/package.json'), 'utf-8'));
 
-      const versions = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml')).resolvePackageVersions();
+      const versions = new YamlDefinitionService(fixture('terraform-minimal-definition.yml')).resolvePackageVersions();
 
       expect(versions).toEqual({ '@quadnix/octo': octoPackage.version });
     });
@@ -367,7 +367,7 @@ describe('YamlDefinitionUtility UT', () => {
     it('should throw error when a required rules file is missing', async () => {
       const { definitionDirectory, definitionFilePath } = await writeDefinition();
 
-      expect(() => new YamlDefinitionUtility(definitionFilePath).resolveRules({ required: true })).toThrow(
+      expect(() => new YamlDefinitionService(definitionFilePath).resolveRules({ required: true })).toThrow(
         `Rules file not found at "${join(definitionDirectory, 'rules.yaml')}"!`,
       );
     });
@@ -375,7 +375,7 @@ describe('YamlDefinitionUtility UT', () => {
     it('should throw error when the rules file the definition names is missing', async () => {
       const { definitionDirectory, definitionFilePath } = await writeDefinition('policies/rules.yaml');
 
-      expect(() => new YamlDefinitionUtility(definitionFilePath).resolveRules()).toThrow(
+      expect(() => new YamlDefinitionService(definitionFilePath).resolveRules()).toThrow(
         `Rules file not found at "${join(definitionDirectory, 'policies', 'rules.yaml')}"!`,
       );
     });
@@ -386,7 +386,7 @@ describe('YamlDefinitionUtility UT', () => {
 
       let error: unknown;
       try {
-        new YamlDefinitionUtility(definitionFilePath).resolveRules();
+        new YamlDefinitionService(definitionFilePath).resolveRules();
       } catch (e) {
         error = e;
       }
@@ -404,14 +404,14 @@ describe('YamlDefinitionUtility UT', () => {
     it('should return nothing when there is no rules file', async () => {
       const { definitionFilePath } = await writeDefinition();
 
-      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toBeUndefined();
+      expect(new YamlDefinitionService(definitionFilePath).resolveRules()).toBeUndefined();
     });
 
     it('should read rules.yaml beside the definition file', async () => {
       const { definitionDirectory, definitionFilePath } = await writeDefinition();
       await writeFile(join(definitionDirectory, 'rules.yaml'), teamTag);
 
-      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toEqual([
+      expect(new YamlDefinitionService(definitionFilePath).resolveRules()).toEqual([
         { assert: "'team' in self.tags", name: 'team-tag', reason: 'Every bill names a team.', select: 'resources' },
       ]);
     });
@@ -421,7 +421,7 @@ describe('YamlDefinitionUtility UT', () => {
       await mkdir(join(definitionDirectory, 'policies'));
       await writeFile(join(definitionDirectory, 'policies', 'shop.yaml'), teamTag);
 
-      expect(new YamlDefinitionUtility(definitionFilePath).resolveRules()).toEqual([
+      expect(new YamlDefinitionService(definitionFilePath).resolveRules()).toEqual([
         { assert: "'team' in self.tags", name: 'team-tag', reason: 'Every bill names a team.', select: 'resources' },
       ]);
     });
@@ -429,7 +429,7 @@ describe('YamlDefinitionUtility UT', () => {
 
   describe('resolveStores()', () => {
     it('should read no store when the definition names none', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
 
       expect(definition.resolveStores()).toEqual([]);
     });
@@ -443,7 +443,7 @@ describe('YamlDefinitionUtility UT', () => {
         `${definition}\nstores:\n  - name: commons\n    stateProvider:\n      type: LocalStateProvider\n      statePath: ../commons/.octo\n`,
       );
 
-      const [{ name, stateProvider }] = new YamlDefinitionUtility(definitionFilePath).resolveStores();
+      const [{ name, stateProvider }] = new YamlDefinitionService(definitionFilePath).resolveStores();
       expect(name).toBe('commons');
       expect(stateProvider['localStateDirectoryPath']).toBe(join(dirname(definitionDirectory), 'commons', '.octo'));
     });
@@ -451,13 +451,13 @@ describe('YamlDefinitionUtility UT', () => {
 
   describe('resolveTags()', () => {
     it('should return nothing when the definition declares no "tags" block', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
 
       expect(definition.resolveTags()).toEqual([]);
     });
 
     it('should parse every scope, and render an env-resolved value as a string', () => {
-      const definition = new YamlDefinitionUtility(fixture('tags-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('tags-definition.yml'));
 
       expect(definition.resolveTags()).toEqual([
         // An absent scope is the global scope, same as an empty one.
@@ -470,7 +470,7 @@ describe('YamlDefinitionUtility UT', () => {
 
   describe('resolveTerraformOptions()', () => {
     it('should parse the terraform section, defaulting and env-resolving providers', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-definition.yml'));
       const terraform = definition.resolveTerraformOptions();
 
       expect(terraform.requiredVersion).toBe('1.6.0');
@@ -502,7 +502,7 @@ describe('YamlDefinitionUtility UT', () => {
     });
 
     it('should parse a minimal terraform block with empty providers and requiredProviders', () => {
-      const definition = new YamlDefinitionUtility(fixture('terraform-minimal-definition.yml'));
+      const definition = new YamlDefinitionService(fixture('terraform-minimal-definition.yml'));
       const terraform = definition.resolveTerraformOptions();
 
       expect(terraform.requiredVersion).toBe('1.6.0');

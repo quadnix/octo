@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 
+/**
+ * Runs the `octo` command line, registering every command with yargs. It is the `octo` binary a project runs.
+ */
+
 import * as process from 'process';
 import chalk from 'chalk';
 import yargs from 'yargs/yargs';

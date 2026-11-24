@@ -85,7 +85,7 @@ interface IYamlDefinition {
  *
  * @internal
  */
-export class YamlDefinitionUtility {
+export class YamlDefinitionService {
   /**
    * The definition file a command reads when `OCTO_DEFINITION_FILE_PATH` names none.
    */
@@ -143,7 +143,7 @@ export class YamlDefinitionUtility {
 
   /**
    * The absolute path of the definition file a command run in `directory` reads:
-   * `OCTO_DEFINITION_FILE_PATH`, else {@link YamlDefinitionUtility.DEFAULT_DEFINITION_FILE_PATH},
+   * `OCTO_DEFINITION_FILE_PATH`, else {@link YamlDefinitionService.DEFAULT_DEFINITION_FILE_PATH},
    * against `directory`. The file may not exist.
    */
   static resolveDefinitionFilePath(directory: string): string {
@@ -170,7 +170,7 @@ export class YamlDefinitionUtility {
   /**
    * The state provider the definition declares, as written, with its `statePath` anchored to the
    * definition file. Its `${env.KEY}` references are left as written; resolve a field with
-   * {@link YamlDefinitionUtility.resolveEnvironmentValue}.
+   * {@link YamlDefinitionService.resolveEnvironmentValue}.
    */
   readStateProvider(): IYamlDefinition['settings']['stateProvider'] {
     const stateProvider = this.definition.settings.stateProvider;
@@ -211,7 +211,7 @@ export class YamlDefinitionUtility {
     preModelActionHooks?: { action: any; handle: any }[];
     preResourceActionHooks?: { action: any; handle: any }[];
   }> {
-    const hooks: Awaited<ReturnType<YamlDefinitionUtility['resolveHooks']>> = {
+    const hooks: Awaited<ReturnType<YamlDefinitionService['resolveHooks']>> = {
       postCommitHooks: [],
       postModelActionHooks: [],
       postResourceActionHooks: [],
@@ -243,7 +243,7 @@ export class YamlDefinitionUtility {
    * Imports every module class the definition's `imports` block names.
    */
   async resolveImports(): Promise<{ className: Constructable<any> }[]> {
-    const imports: Awaited<ReturnType<YamlDefinitionUtility['resolveImports']>> = [];
+    const imports: Awaited<ReturnType<YamlDefinitionService['resolveImports']>> = [];
 
     if (!this.definition.imports?.length) {
       return imports;
@@ -269,7 +269,7 @@ export class YamlDefinitionUtility {
       type: Constructable<JournalEventListener | LoggingEventListener>;
     }[]
   > {
-    const listeners: Awaited<ReturnType<YamlDefinitionUtility['resolveListeners']>> = [];
+    const listeners: Awaited<ReturnType<YamlDefinitionService['resolveListeners']>> = [];
 
     if (!this.definition.settings?.listeners?.length) {
       return listeners;
@@ -302,14 +302,14 @@ export class YamlDefinitionUtility {
    * Pairs each `modules` entry with its imported class, and resolves its inputs: `${env.KEY}`
    * references first, then `${import <path>#<export>}` references.
    */
-  async resolveModules(imports: Awaited<ReturnType<YamlDefinitionUtility['resolveImports']>>): Promise<
+  async resolveModules(imports: Awaited<ReturnType<YamlDefinitionService['resolveImports']>>): Promise<
     {
       moduleClass: Constructable<any>;
       moduleId: string;
       moduleInputs: Record<string, unknown>;
     }[]
   > {
-    const modules: Awaited<ReturnType<YamlDefinitionUtility['resolveModules']>> = [];
+    const modules: Awaited<ReturnType<YamlDefinitionService['resolveModules']>> = [];
 
     if (!this.definition.modules?.length) {
       return modules;
@@ -399,7 +399,7 @@ export class YamlDefinitionUtility {
     } catch (error) {
       throw new Error(`Unable to parse rules file "${rulesFilePath}": ${error?.message}`);
     }
-    YamlDefinitionUtility.validate(document, 'rules-v1.schema.json', `Rules file "${rulesFilePath}"`);
+    YamlDefinitionService.validate(document, 'rules-v1.schema.json', `Rules file "${rulesFilePath}"`);
 
     return (document as { rules: Parameters<Octo['registerRules']>[0] }).rules;
   }
@@ -447,7 +447,7 @@ export class YamlDefinitionUtility {
    * every resource of the run.
    */
   resolveTags(): Parameters<Octo['registerTags']>[0] {
-    const tags: ReturnType<YamlDefinitionUtility['resolveTags']> = [];
+    const tags: ReturnType<YamlDefinitionService['resolveTags']> = [];
 
     if (!this.definition.tags?.length) {
       return tags;
@@ -564,7 +564,7 @@ export class YamlDefinitionUtility {
     }
 
     const resolvedValue =
-      process.env[`${YamlDefinitionUtility.ENVIRONMENT_VARIABLE_PREFIX}${key}`] || environmentKey.value;
+      process.env[`${YamlDefinitionService.ENVIRONMENT_VARIABLE_PREFIX}${key}`] || environmentKey.value;
 
     const { kind } = environmentKey;
     switch (kind) {
@@ -602,7 +602,7 @@ export class YamlDefinitionUtility {
       return value as T;
     }
 
-    const wholeReference = value.match(YamlDefinitionUtility.WHOLE_ENVIRONMENT_REFERENCE_PATTERN);
+    const wholeReference = value.match(YamlDefinitionService.WHOLE_ENVIRONMENT_REFERENCE_PATTERN);
     if (wholeReference) {
       return this.readEnvironmentKey(wholeReference[1]) as T;
     }
@@ -701,6 +701,6 @@ export class YamlDefinitionUtility {
       throw new Error(`Could not find schema for version "${this.definition.version}"!`);
     }
 
-    YamlDefinitionUtility.validate(this.definition, 'octo-v1.schema.json', 'Definition file');
+    YamlDefinitionService.validate(this.definition, 'octo-v1.schema.json', 'Definition file');
   }
 }
