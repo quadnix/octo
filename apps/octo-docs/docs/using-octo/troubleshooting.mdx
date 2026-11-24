@@ -156,17 +156,49 @@ concluding something is wrong.
 
 ## Before Terraform runs
 
-**`Account "123456789012" credentials end in 6 minutes, before this command could finish!`**
+**`Account "123456789012" credentials have ended! Sign in again.`**
 
 `validate`, `apply` and `commit` check the credentials of every account the app reaches before
-Terraform starts, including the accounts of apps it extends or stores. For an SSO profile, the end
-is the sign-in's, which comes long before the role credentials it hands out. An apply needs 15
-minutes left; validate and commit need 5. An apply that outlasts the sign-in fails the folders
-still running, so nothing has started when this fires. Sign in again and rerun the command:
+Terraform starts, including the accounts of apps it extends or stores. They refuse credentials that
+have ended; nothing has started when this fires. Octo cannot renew them, so renew them yourself and
+rerun the command. What to run depends on how the account signs in:
 
-```bash
-aws sso login --profile <profile>
+- **Access keys** (`aws_access_key_id` in `~/.aws/credentials`): long-lived keys do not end, so a
+  key that was rotated or deactivated is the cause. Put the current pair in the profile. Keys
+  from `aws sts get-session-token` or a pasted `AWS_SESSION_TOKEN` end after their own duration;
+  request a new set.
+- **SSO** (`sso_session` or `sso_start_url` in the profile): sign in again with
+  `aws sso login --profile <profile>`, or `aws sso login --sso-session <name>` for the form below.
+- **An assumed role** (`role_arn` with a `source_profile`): the role's credentials end after the
+  role's session duration (an hour unless set), and the AWS SDK re-assumes them from the source
+  profile on its own. Renew the source profile's credentials, by whichever of the two kinds above it
+  is, and rerun.
+
+**Making an SSO session last longer.** Two durations end an SSO session, and each is set in IAM
+Identity Center:
+
+- The permission set's **Session duration**, up to 12 hours, bounds the role credentials the sign-in
+  hands out.
+- The IAM Identity Center **authentication session duration** bounds the sign-in itself, and with
+  it how long the role credentials can be refreshed.
+
+Write the profile in the AWS CLI v2 `[sso-session]` form of `~/.aws/config`, so the AWS SDK
+refreshes the role credentials by itself while the sign-in lasts:
+
+```ini
+[sso-session my-company]
+sso_start_url = https://my-company.awsapps.com/start
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[profile production]
+sso_session = my-company
+sso_account_id = 123456789012
+sso_role_name = Deployer
+region = us-east-1
 ```
+
+Then sign in once with `aws sso login --sso-session my-company`.
 
 **`Account "123456789012" has no working credentials!`**
 
