@@ -1,6 +1,6 @@
 {
   "bin": {
-    "octo": "./dist/run-octo.js"
+    "octo": "./dist/index.js"
   },
   "dependencies": {
     "@quadnix/octo": "~0.2.2",
@@ -21,6 +21,7 @@
     "node": ">=18.18.0"
   },
   "exports": {
+    ".": "./dist/index.js",
     "./command-names": "./dist/utilities/command-name/command-name.utility.js",
     "./commands": "./dist/commands/index.js",
     "./definition": "./dist/utilities/definition/yaml/yaml-definition.service.js",
@@ -58,6 +59,7 @@
       ]
     }
   },
+  "main": "./dist/index.js",
   "name": "@quadnix/octo-build",
   "nx": {
     "tags": [
@@ -68,8 +70,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && pnpm run copy-assets && chmod +x ./dist/run-octo.js",
-    "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/run-octo.js",
+    "build": "rimraf dist && tsc -p tsconfig.build.json && pnpm run copy-assets && chmod +x ./dist/index.js",
+    "check:circular-dependency": "dpdm --no-tree --exit-code circular:1 --no-warning ./dist/index.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
     "copy-assets": "copyfiles -u 1 \"src/**/*.{ejs,json}\" dist/",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -84,5 +86,6 @@
     "test:watch": "jest --watch"
   },
   "type": "module",
+  "types": "./dist/index.d.ts",
   "version": "0.2.3"
 }
