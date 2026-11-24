@@ -5,6 +5,7 @@ import { CommandNameUtility } from '@quadnix/octo-build/command-names';
 import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
+import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
 import {
   type IOctoTool,
@@ -49,17 +50,16 @@ const INPUT = {
 
 const OUTPUT = {
   exitCode: z.number().nullable().describe('Null when the command could not start.'),
-  output: z.string().describe('The end of what the command printed.'),
+  stdout: z.string().describe('Everything the command printed to stdout.'),
 };
 
 /**
  * `run_octo`: runs one command of the project's own CLI: a lifecycle command signed in to Octo, or a `create-*`
- * scaffold. `create-app` runs the CLI of this server's version, since no project exists
+ * scaffold. It answers with the exit code and stdout whole, and names the files holding everything the command
+ * recorded. `create-app` runs the CLI of this server's version, since no project exists
  * yet.
  */
 export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
-  static readonly OUTPUT_CHARACTER_LIMIT = 12_000;
-
   readonly annotations = {
     destructiveHint: true,
     idempotentHint: false,
@@ -68,7 +68,8 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   };
 
   readonly description =
-    'Runs one command of the octo CLI, and answers with its exit code and output: a lifecycle command in the ' +
+    'Runs one command of the octo CLI, and answers with its exit code and stdout, ' +
+    'naming the files holding the rest: a lifecycle command in the ' +
     'project, signed in to Octo; a `create-*` command scaffolding code in the project; or `create-app`, creating a ' +
     'new project in the directory given.';
 
@@ -90,6 +91,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const directory = resolve(input.projectDirectory);
     const environment = { ...process.env };
     let program: [string, string[]];
+    let statePath: string | undefined;
 
     if (input.command === CommandNameUtility.NAMES.createAppCommand) {
       // Create the project with the CLI of this server's version.
@@ -107,6 +109,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       const stateProvider = LIFECYCLE_COMMANDS.includes(input.command)
         ? await ProjectUtility.readStateProvider(directory)
         : undefined;
+      statePath = stateProvider && stateProvider.type !== 'TestStateProvider' ? stateProvider.statePath : undefined;
       if (stateProvider?.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentVariable) {
         const credential = await CredentialUtility.read(stateProvider.environment);
         if (credential) {
@@ -115,24 +118,34 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       }
     }
 
-    // Run the command, keeping the end of what it printed.
+    // Run the command, keeping stdout whole.
+    const startedAt = Date.now();
     const output: ToolOutput<typeof OUTPUT> = await new Promise((resolveRun) => {
       const child = spawn(program[0], program[1], {
         cwd: directory,
         env: environment,
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ['ignore', 'pipe', 'ignore'],
       });
-      let printed = '';
-      const keep = (chunk: Buffer): void => {
-        printed = (printed + chunk.toString()).slice(-RunOctoTool.OUTPUT_CHARACTER_LIMIT);
-      };
-      child.stdout.on('data', keep);
-      child.stderr.on('data', keep);
-      child.on('error', (error) => resolveRun({ exitCode: null, output: error.message }));
-      child.on('close', (code) => resolveRun({ exitCode: code, output: printed }));
+      let stdout = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString();
+      });
+      child.on('error', (error) => resolveRun({ exitCode: null, stdout: error.message }));
+      child.on('close', (code) => resolveRun({ exitCode: code, stdout }));
     });
 
-    const text = `octo ${[input.command, ...input.arguments].join(' ')} exited with ${output.exitCode}.\n\n${output.output}`;
+    // Name where everything the command recorded is.
+    const lastCommand = statePath ? await JournalUtility.readLastCommand(statePath) : undefined;
+    const files =
+      statePath && lastCommand && lastCommand.startedAt >= startedAt
+        ? await JournalUtility.findCommandFiles(statePath, lastCommand)
+        : [];
+    const notice =
+      files.length > 0
+        ? `\n\nThe full output is in ${files.join(', ')} on disk; \`read\` "run:last" for the errors a failure recorded.`
+        : '';
+
+    const text = `octo ${[input.command, ...input.arguments].join(' ')} exited with ${output.exitCode}.\n\n${output.stdout}${notice}`;
     return output.exitCode === 0 ? AnswerUtility.success(text, output) : AnswerUtility.failure(text);
   }
 }

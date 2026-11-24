@@ -2525,8 +2525,7 @@
     {
       "answers": [
         [
-          "run:1795380700790-8f770f91",
-          "run:1795380700790-8f770f91#terraform-log"
+          "run:1795380700790-8f770f91"
         ]
       ],
       "id": "project-last-apply",
@@ -2575,16 +2574,6 @@
       "id": "project-first-archive",
       "request": "what did the app look like before the reports bucket",
       "reworded": "show the earliest recorded state"
-    },
-    {
-      "answers": [
-        [
-          "run:1795380718387-9d5366f6#terraform-log"
-        ]
-      ],
-      "id": "project-validate-terraform-log",
-      "request": "show the terraform output of the last validate",
-      "reworded": "what did terraform print when I last validated"
     },
     {
       "answers": [

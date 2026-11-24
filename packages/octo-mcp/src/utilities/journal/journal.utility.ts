@@ -3,12 +3,32 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LocalStateProvider } from '@quadnix/octo';
 import { JournalEventListener } from '@quadnix/octo-event-listeners/journal';
-import type { JournalFile, JournalHeader, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
+import type { JournalFile, JournalHeader } from '@quadnix/octo-event-listeners/types';
 
 /**
  * Reads the journal a project's commands leave in its state directory and its archives.
  */
 export class JournalUtility {
+  /**
+   * The journal and the Terraform log of `command` that exist on disk, as paths: in `stateDirectory`, else in its
+   * newest archive.
+   */
+  static async findCommandFiles(
+    stateDirectory: string,
+    command: Pick<JournalHeader, 'command' | 'commandId'>,
+  ): Promise<string[]> {
+    const [newestArchive] = await new LocalStateProvider(stateDirectory).listArchives();
+    for (const directory of [stateDirectory, newestArchive?.directoryPath].filter((path): path is string => !!path)) {
+      const files = (['journal', 'terraform log'] as const)
+        .map((file) => join(directory, JournalEventListener.fileNameOf(command, file)))
+        .filter((path) => existsSync(path));
+      if (files.length > 0) {
+        return files;
+      }
+    }
+    return [];
+  }
+
   /**
    * Whether `directory` holds the journal of the command `commandId`, by its files' names alone.
    */
@@ -18,26 +38,18 @@ export class JournalUtility {
   }
 
   /**
-   * Every journal in `directory`, each with its terraform log when it has one.
+   * Every journal in `directory`.
    */
-  static async readJournals(directory: string): Promise<{ journal: JournalFile; terraformLog?: TerraformLogFile }[]> {
+  static async readJournals(directory: string): Promise<JournalFile[]> {
     if (!existsSync(directory)) {
       return [];
     }
 
-    const files = await readdir(directory);
-    const journals: { journal: JournalFile; terraformLog?: TerraformLogFile }[] = [];
-    for (const file of files) {
-      const command = JournalEventListener.readJournalFileName(file);
-      if (!command) {
-        continue;
+    const journals: JournalFile[] = [];
+    for (const file of await readdir(directory)) {
+      if (JournalEventListener.readJournalFileName(file)) {
+        journals.push(JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile);
       }
-      const journal = JSON.parse(await readFile(join(directory, file), 'utf8')) as JournalFile;
-      const terraformLogFile = JournalEventListener.fileNameOf(command, 'terraform log');
-      const terraformLog = files.includes(terraformLogFile)
-        ? (JSON.parse(await readFile(join(directory, terraformLogFile), 'utf8')) as TerraformLogFile)
-        : undefined;
-      journals.push({ journal, terraformLog });
     }
     return journals;
   }
@@ -49,9 +61,9 @@ export class JournalUtility {
   static async readLastCommand(stateDirectory: string): Promise<JournalHeader | undefined> {
     const [newestArchive] = await new LocalStateProvider(stateDirectory).listArchives();
     for (const directory of [stateDirectory, newestArchive?.directoryPath].filter((path): path is string => !!path)) {
-      const [newest] = (await this.readJournals(directory)).sort((a, b) => b.journal.startedAt - a.journal.startedAt);
+      const [newest] = (await this.readJournals(directory)).sort((a, b) => b.startedAt - a.startedAt);
       if (newest) {
-        const { entries: _entries, ...header } = newest.journal;
+        const { entries: _entries, ...header } = newest;
         return header;
       }
     }

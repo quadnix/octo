@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { LocalStateProvider } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
-import type { JournalEntry, JournalFile, TerraformLogFile } from '@quadnix/octo-event-listeners/types';
+import type { JournalEntry, JournalFile } from '@quadnix/octo-event-listeners/types';
 import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
@@ -153,34 +153,6 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * One command's Terraform log as octo recorded it, whole: what each process wrote, as it wrote it, with each
-   * process's start and exit as its recorded JSON on a line of its own. Its summary is every exit, as recorded.
-   */
-  private static chunkTerraformLog(terraformLog: TerraformLogFile): KnowledgeChunk {
-    const { outputs, ...header } = terraformLog;
-    const exits = outputs.filter((record) => record.type === 'exited');
-
-    // Write each record in the order it arrived.
-    let text = '';
-    for (const record of outputs) {
-      if (record.type === 'output') {
-        text += record.text;
-        continue;
-      }
-      text += `${text === '' || text.endsWith('\n') ? '' : '\n'}${JSON.stringify(record)}\n`;
-    }
-
-    return {
-      address: `run:${terraformLog.commandId}#terraform-log`,
-      collection: 'Runs',
-      content: `${JSON.stringify(header)}\n${text}`,
-      names: [...new Set(outputs.flatMap((record) => (record.type === 'started' ? [record.binary, record.dir] : [])))],
-      summary: JSON.stringify(exits),
-      title: `${terraformLog.command} ${terraformLog.commandId} › Terraform log`,
-    };
-  }
-
-  /**
    * A validate's report: the report as recorded, then a chunk per change it plans, per data loss, per drift, and per
    * folder it could not plan, each as recorded.
    */
@@ -298,12 +270,8 @@ export class ProjectKnowledgeUtility {
   private static async readCommands(directory: string): Promise<KnowledgeChunk[]> {
     const journals = await JournalUtility.readJournals(directory);
     return journals
-      .sort((a, b) => a.journal.startedAt - b.journal.startedAt)
-      .flatMap(({ journal, terraformLog }) => [
-        this.chunkCommand(journal),
-        ...this.chunkValidateReport(journal),
-        ...(terraformLog ? [this.chunkTerraformLog(terraformLog)] : []),
-      ]);
+      .sort((a, b) => a.startedAt - b.startedAt)
+      .flatMap((journal) => [this.chunkCommand(journal), ...this.chunkValidateReport(journal)]);
   }
 
   /**

@@ -59,7 +59,7 @@ describe('ReadTool UT', () => {
       expect(textOf(result)).toContain('No octo command has run in');
     });
 
-    it('should answer the newest command with every event it recorded, and list its Terraform log', async () => {
+    it('should answer the newest command with every event it recorded', async () => {
       // An apply that failed on one module's bucket.
       const header = { command: 'apply', commandId: COMMAND_ID, host: 'laptop', startedAt: 1767225610000, version: 1 };
       await writeFile(
@@ -77,33 +77,11 @@ describe('ReadTool UT', () => {
           ],
         }),
       );
-      await writeFile(
-        join(projectDirectory, '.octo', `journal.${COMMAND_ID}.apply.terraform.json`),
-        JSON.stringify({
-          ...header,
-          outputs: [
-            {
-              process: 1,
-              sequence: 2,
-              stream: 'stdout',
-              text:
-                'ERROR  [receipts-module] terraform: │ Error: creating S3 Bucket (shop-receipts): BucketAlreadyExists\n' +
-                'ERROR  [receipts-module] terraform: ╵\n',
-              time: 2,
-              type: 'output',
-            },
-          ],
-        }),
-      );
-
       const result = await tool.handle({ address: 'run:last', projectDirectory });
 
       expect(textOf(result)).toContain(`(run:${COMMAND_ID})`);
       expect(textOf(result)).toContain(
         'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"}}',
-      );
-      expect(textOf(result)).toContain(
-        `Under it:\n\n- run:${COMMAND_ID}#terraform-log — apply ${COMMAND_ID} › Terraform log`,
       );
     });
 

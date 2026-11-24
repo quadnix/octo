@@ -236,24 +236,7 @@ describe('ProjectKnowledgeUtility UT', () => {
       );
     });
 
-    it("should keep a command's Terraform log whole, as octo recorded it", async () => {
-      const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
-
-      const { chunk } = index.read(`run:${COMMAND_ID}#terraform-log`);
-
-      expect(chunk).toEqual({
-        address: `run:${COMMAND_ID}#terraform-log`,
-        collection: 'Runs',
-        content: [JSON.stringify(HEADER), JSON.stringify(STARTED), TERRAFORM_TEXT + JSON.stringify(EXITED), ''].join(
-          '\n',
-        ),
-        names: ['terragrunt', '.octo-tf'],
-        summary: JSON.stringify([EXITED]),
-        title: `apply ${COMMAND_ID} › Terraform log`,
-      });
-    });
-
-    it('should list a command with its Terraform log under it', async () => {
+    it('should list a command with no Terraform log under it, although octo recorded one', async () => {
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
 
       const { children, chunk } = index.read(`run:${COMMAND_ID}`);
@@ -266,7 +249,7 @@ describe('ProjectKnowledgeUtility UT', () => {
             '"nextStep":"Fix it, then apply."}',
         ].join('\n'),
       );
-      expect(children.map(({ address }) => address)).toEqual([`run:${COMMAND_ID}#terraform-log`]);
+      expect(children).toEqual([]);
     });
 
     it('should find what a validate plans to destroy, and the data it loses', async () => {

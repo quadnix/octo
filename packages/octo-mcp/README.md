@@ -37,9 +37,8 @@ and the one before of the archives `LocalStateProvider.listArchives` lists, newe
 provider keeps the archives this machine sealed on disk the same way. An older archive is read only
 when an address names it, and nothing is read but disk. A project chunk presents what octo recorded
 and nothing else: an event as `EventWordingUtility` words it for the terminal, else as its recorded
-type and JSON; a validate report, each of its entries and each graph node as their recorded JSON; a
-command's Terraform log whole, as each process wrote it, its starts and exits as their recorded
-JSON. A command's summary is the type of the last event it recorded. `RuleKnowledgeUtility` reads
+type and JSON; a validate report, each of its entries and each graph node as their recorded JSON. A
+command's Terraform log is not indexed: `run_octo` names its file. A command's summary is the type of the last event it recorded. `RuleKnowledgeUtility` reads
 the project's rules file on the same calls, as the CLI finds and checks it, one chunk per rule as
 written; a rule carries no result, since the journal records none (`RulesEvaluatedEvent` is left out
 of it). `ModuleKnowledgeService` reads a project's code only when `index_modules` asks, with TypeDoc
@@ -67,6 +66,8 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
 | The backend             | the published SDKs: sign-in, the lock, sealed states                     |
 | The machine             | Terraform, Terragrunt and the AWS identity, read by `status`             |
 
+- `run_octo` answers with the exit code and stdout whole, never stderr; it names the command's journal and
+  Terraform log files, which it finds by the journal file names.
 - `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
   writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one;
   nothing else.

@@ -38,7 +38,16 @@ describe('RunOctoTool UT', () => {
     await writeFile(
       join(cliDirectory, 'dist', 'index.js'),
       [
+        "import { mkdirSync, writeFileSync } from 'node:fs';",
         "console.log('ran ' + process.argv.slice(2).join(' '));",
+        "if (process.argv.includes('--chatty')) {",
+        "  for (let line = 1; line <= 150; line++) console.error('log line ' + line);",
+        "  mkdirSync('.octo', { recursive: true });",
+        '  const commandId = `${Date.now()}-0a1b2c3d`;',
+        "  const header = { command: 'validate', commandId, startedAt: Date.now(), version: 1 };",
+        '  writeFileSync(`.octo/journal.${commandId}.validate.json`, JSON.stringify({ ...header, entries: [] }));',
+        '  writeFileSync(`.octo/journal.${commandId}.validate.terraform.json`, JSON.stringify({ ...header, outputs: [] }));',
+        '}',
         "process.exit(process.argv.includes('--fail') ? 1 : 0);",
       ].join('\n'),
     );
@@ -74,6 +83,21 @@ describe('RunOctoTool UT', () => {
       expect(textOf(result)).toContain('exited with 1');
     });
 
+    it('should answer stdout only, and name the files holding the full output', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { arguments: ['--chatty'], command: 'validate', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.structuredContent).toEqual({ exitCode: 0, stdout: 'ran validate --chatty\n' });
+      expect(textOf(result)).not.toContain('log line');
+      expect(textOf(result)).toMatch(
+        /The full output is in .*journal\.\d+-0a1b2c3d\.validate\.json, .*validate\.terraform\.json on disk; `read` "run:last"/,
+      );
+    });
+
     it('should run a scaffold in a project with no octo.yaml', async () => {
       await rm(join(projectDirectory, 'octo.yaml'));
       const client = await connect();
@@ -97,7 +121,7 @@ describe('RunOctoTool UT', () => {
       });
 
       expect(result.isError).toBeUndefined();
-      expect(result.structuredContent).toEqual({ exitCode: 0, output: 'ran apply --allowDestroy\n' });
+      expect(result.structuredContent).toEqual({ exitCode: 0, stdout: 'ran apply --allowDestroy\n' });
     });
   });
 });
