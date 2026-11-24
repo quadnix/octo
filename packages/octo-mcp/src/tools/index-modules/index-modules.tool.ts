@@ -41,7 +41,7 @@ export class IndexModulesTool implements IOctoTool<typeof INPUT> {
     const lines = [
       `Read: ${read.join(', ') || 'nothing'}.`,
       ...unread.map((line) => `Not read: ${line}.`),
-      ...collections.map(({ entries, name }) => `- ${name}, ${entries} ${entries === 1 ? 'entry' : 'entries'}`),
+      ...collections.map(({ entries, name }) => `- ${name}, ${AnswerUtility.count(entries, 'entry', 'entries')}`),
     ];
     return AnswerUtility.success(lines.join('\n'));
   }

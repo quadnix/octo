@@ -25,15 +25,21 @@ const ROOT_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), '..', '.
 const SITE_DIRECTORY = join(ROOT_DIRECTORY, 'apps', 'octo-docs');
 const SOURCE_PATH = join(SITE_DIRECTORY, 'build', 'mcp-source.json');
 
+const CHANGELOG_ID = 'reference/changelog';
+
 /**
  * The site's docs folders a user reads, by the id of the docs plugin serving each, with the collection each is and
  * the pages left out of it: Guides leaves out the contributor pages and the changelog, which is a collection of its
  * own, one page, undivided.
  */
-const FOLDERS = [
-  { collection: 'Guides', exclude: /^(contributions\/|reference\/changelog$)/, id: 'default' },
-  { collection: 'Architectures', exclude: /^$/, id: 'architectures' },
-  { collection: 'Changelog', exclude: /^(?!reference\/changelog$)/, id: 'default', undivided: true },
+const FOLDERS: { collection: string; id: string; include: (id: string) => boolean; undivided?: boolean }[] = [
+  {
+    collection: 'Guides',
+    id: 'default',
+    include: (id: string) => !id.startsWith('contributions/') && id !== CHANGELOG_ID,
+  },
+  { collection: 'Architectures', id: 'architectures', include: () => true },
+  { collection: 'Changelog', id: 'default', include: (id: string) => id === CHANGELOG_ID, undivided: true },
 ];
 
 const packageDirectory = resolve(process.argv[2] ?? '.');
@@ -52,12 +58,12 @@ const folderOf = (id: string): McpSourceFile['folders'][number] => {
   }
   return folder;
 };
-for (const { collection, exclude, id, undivided } of FOLDERS) {
-  const pages = PageReaderUtility.read(SITE_DIRECTORY, folderOf(id), { collection, exclude });
+for (const { collection, id, include, undivided } of FOLDERS) {
+  const pages = PageReaderUtility.read(SITE_DIRECTORY, folderOf(id), { collection, include, undivided });
   if (pages.length === 0) {
     throw new Error(`The collection "${collection}" holds no page!`);
   }
-  chunks.push(...(undivided ? pages.map(({ division: _division, ...page }) => page) : pages));
+  chunks.push(...pages);
 }
 
 // Read the SDK reference.

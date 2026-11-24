@@ -5,6 +5,13 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
  */
 export class AnswerUtility {
   /**
+   * A count with its noun, such as `1 entry` or `2 entries`.
+   */
+  static count(count: number, singular: string, plural: string): string {
+    return `${count} ${count === 1 ? singular : plural}`;
+  }
+
+  /**
    * A refusal or a failure.
    */
   static failure(text: string): CallToolResult {

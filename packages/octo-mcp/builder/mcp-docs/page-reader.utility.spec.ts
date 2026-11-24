@@ -30,17 +30,17 @@ describe('PageReaderUtility UT', () => {
     it('should refuse a page in no sidebar', () => {
       const folder = { id: 'default', pages: [page('a'), page('b')], sidebars: { docs: [{ id: 'a', type: 'doc' }] } };
 
-      expect(() => PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', exclude: /^$/ })).toThrow(
-        'These pages are in no sidebar!\n  b.mdx',
-      );
+      expect(() =>
+        PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', include: () => true }),
+      ).toThrow('These pages are in no sidebar!\n  b.mdx');
     });
 
     it('should refuse a page without a description', () => {
       const folder = { id: 'default', pages: [page('a', '')], sidebars: { docs: [{ id: 'a', type: 'doc' }] } };
 
-      expect(() => PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', exclude: /^$/ })).toThrow(
-        'Page "a.mdx" has no description!',
-      );
+      expect(() =>
+        PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', include: () => true }),
+      ).toThrow('Page "a.mdx" has no description!');
     });
 
     it('should refuse a category holding a category', () => {
@@ -49,9 +49,9 @@ describe('PageReaderUtility UT', () => {
       };
       const folder = { id: 'default', pages: [], sidebars };
 
-      expect(() => PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', exclude: /^$/ })).toThrow(
-        'Category "Outer" holds a category; a collection divides into pages only!',
-      );
+      expect(() =>
+        PageReaderUtility.read(siteDirectory, folder, { collection: 'Guides', include: () => true }),
+      ).toThrow('Category "Outer" holds a category; a collection divides into pages only!');
     });
 
     it('should read each page whole in sidebar order, divided by its category, but those excluded', () => {
@@ -75,7 +75,7 @@ describe('PageReaderUtility UT', () => {
 
       const chunks = PageReaderUtility.read(siteDirectory, folder, {
         collection: 'Guides',
-        exclude: /^contributions\//,
+        include: (id) => !id.startsWith('contributions/'),
       });
 
       expect(chunks).toEqual([

@@ -5,6 +5,7 @@ import { LocalStateProvider, MODEL_STATE_FILE_NAME } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import type { JournalEntry, JournalFile } from '@quadnix/octo-event-listeners/types';
 import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
+import { AddressUtility } from '../../utilities/address/address.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { type ProjectStateProvider, ProjectUtility } from '../../utilities/project/project.utility.js';
@@ -23,6 +24,11 @@ type LocalArchive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[numb
  * One archive of a project's state: on disk, which includes a sealed remote state pulled into the archives folder.
  */
 type Archive = Pick<LocalArchive, 'commitId' | 'directoryPath'>;
+
+/**
+ * The journal entry recording a validate's report.
+ */
+type ValidateCompletedEntry = Extract<JournalEntry, { type: 'ValidateModeCompletedEvent' }>;
 
 /**
  * What a project's index is read for: the address being read, or the collection being looked up.
@@ -92,20 +98,25 @@ export class ProjectKnowledgeUtility {
       };
     }
 
-    // List the archives, and pick those to read.
-    const localStateProvider = new LocalStateProvider(stateProvider.statePath);
-    let archives = await localStateProvider.listArchives();
-    const named = await this.findNamedArchive(stateProvider, archives, address);
-    if (named && !archives.some(({ commitId }) => commitId === named.commitId)) {
-      archives = await localStateProvider.listArchives();
+    // Download the commit the address names when remote state is missing it, then list the archives.
+    const { id, kind } = AddressUtility.parse(address ?? '');
+    const namesCommit = kind === 'archive' || kind === 'graph';
+    if (namesCommit && id && stateProvider.type === 'RemoteStateProvider') {
+      await RemoteArchiveUtility.download(stateProvider, id);
     }
-    const [current, previous] = archives;
+    const archives = await new LocalStateProvider(stateProvider.statePath).listArchives();
 
-    // Read the run in progress, then each archive picked.
+    // Read the run in progress, then the current and previous archives and the one the address names.
+    const [current, previous] = archives;
+    const named = namesCommit
+      ? archives.find(({ commitId }) => commitId === id)
+      : kind === 'run'
+        ? await this.findByCommand(archives, id)
+        : undefined;
     const inProgress = await this.readCommands(stateProvider.statePath);
     const read = new Map<string, ReadArchive>();
-    for (const archive of [current, previous, named].filter((entry): entry is Archive => !!entry)) {
-      if (!read.has(archive.commitId)) {
+    for (const archive of [current, previous, named]) {
+      if (archive && !read.has(archive.commitId)) {
         read.set(archive.commitId, await this.readArchive(archive));
       }
     }
@@ -118,7 +129,30 @@ export class ProjectKnowledgeUtility {
     const listed =
       remote?.listed ??
       archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) }));
-    const archiveChunks = listed.map(({ commitId, summary }): KnowledgeChunk => {
+    const chunks = [
+      ...inProgress,
+      ...[...read.values()].flatMap((held) => held.chunks),
+      ...this.chunkArchives(listed, read),
+    ];
+    return {
+      chunks,
+      map: this.writeMap(stateProvider, { current, inProgress, previous }, read),
+      notes: remote?.hasOlder
+        ? {
+            Archives: 'Older sealed states exist beyond these; `read` one by its commit id as `archive:<commitId>`.',
+          }
+        : {},
+    };
+  }
+
+  /**
+   * The archives of the state, each as the entry listing it: its model graph and its commands when it was read.
+   */
+  private static chunkArchives(
+    listed: { commitId: string; summary: string }[],
+    read: Map<string, ReadArchive>,
+  ): KnowledgeChunk[] {
+    return listed.map(({ commitId, summary }) => {
       const held = read.get(commitId);
       return {
         address: `archive:${commitId}`,
@@ -129,17 +163,6 @@ export class ProjectKnowledgeUtility {
         title: commitId,
       };
     });
-
-    const chunks = [...inProgress, ...[...read.values()].flatMap((held) => held.chunks), ...archiveChunks];
-    return {
-      chunks,
-      map: this.writeMap(stateProvider, { current, inProgress, previous }, read),
-      notes: remote?.hasOlder
-        ? {
-            Archives: 'Older sealed states exist beyond these; `read` one by its commit id as `archive:<commitId>`.',
-          }
-        : {},
-    };
   }
 
   /**
@@ -201,24 +224,31 @@ export class ProjectKnowledgeUtility {
    * folder it could not plan, each as recorded.
    */
   private static chunkValidateReport(journal: JournalFile): KnowledgeChunk[] {
-    const entry = journal.entries.find((e) => e.type === 'ValidateModeCompletedEvent');
-    if (entry?.type !== 'ValidateModeCompletedEvent') {
+    const entry = journal.entries.find(
+      (candidate): candidate is ValidateCompletedEntry => candidate.type === 'ValidateModeCompletedEvent',
+    );
+    if (!entry) {
       return [];
     }
     const { report } = entry.payload;
-    const address = `run:${journal.commandId}`;
-    const titlePrefix = `${journal.command} ${journal.commandId}`;
     const chunk = (suffix: string, title: string, recorded: object, names: (string | undefined)[]): KnowledgeChunk => ({
-      address: `${address}#${suffix}`,
+      address: `run:${journal.commandId}#${suffix}`,
       collection: 'Runs',
       content: JSON.stringify(recorded, null, 2),
       names: [...new Set(names.filter((name): name is string => !!name))],
       summary: JSON.stringify(recorded),
-      title: `${titlePrefix} › ${title}`,
+      title: `${journal.command} ${journal.commandId} › ${title}`,
     });
+    const chunkEach = <T extends object>(
+      suffix: string,
+      key: string,
+      recorded: T[],
+      namesOf: (item: T) => (string | undefined)[],
+    ): KnowledgeChunk[] => recorded.map((item, i) => chunk(`${suffix}-${i + 1}`, `${key}[${i}]`, item, namesOf(item)));
 
-    // Keep the report whole, summarized as the terminal words it.
-    const chunks: KnowledgeChunk[] = [
+    // Keep the report whole, summarized as the terminal words it, then give each change, data loss, drift and failure
+    // a chunk of its own.
+    return [
       {
         ...chunk(
           'report',
@@ -228,61 +258,23 @@ export class ProjectKnowledgeUtility {
         ),
         summary: EventWordingUtility.word(entry)![0].text,
       },
+      ...chunkEach('change', 'intentChanges', report.intentChanges, ({ moduleId, resourceId, terraformChanges }) => [
+        moduleId,
+        resourceId,
+        ...terraformChanges.map(({ address }) => address),
+      ]),
+      ...chunkEach('data-loss', 'dataLoss', report.dataLoss, (loss) => [loss.moduleId, loss.resourceId, loss.address]),
+      ...chunkEach('drift', 'drift', report.drift, (drift) => [drift.moduleId, drift.address]),
+      ...chunkEach('failure', 'failures', report.failures, (failure) => [failure.moduleId]),
     ];
-
-    // Give each change, data loss, drift and failure a chunk of its own.
-    report.intentChanges.forEach((change, i) => {
-      const { moduleId, resourceId, terraformChanges } = change;
-      chunks.push(
-        chunk(`change-${i + 1}`, `intentChanges[${i}]`, change, [
-          moduleId,
-          resourceId,
-          ...terraformChanges.map(({ address: terraformAddress }) => terraformAddress),
-        ]),
-      );
-    });
-    report.dataLoss.forEach((loss, i) => {
-      chunks.push(chunk(`data-loss-${i + 1}`, `dataLoss[${i}]`, loss, [loss.moduleId, loss.resourceId, loss.address]));
-    });
-    report.drift.forEach((drift, i) => {
-      chunks.push(chunk(`drift-${i + 1}`, `drift[${i}]`, drift, [drift.moduleId, drift.address]));
-    });
-    report.failures.forEach((failure, i) => {
-      chunks.push(chunk(`failure-${i + 1}`, `failures[${i}]`, failure, [failure.moduleId]));
-    });
-    return chunks;
   }
 
   /**
-   * The archive an address names: `archive:<commitId>`, `graph:<commitId>`, or `run:<commandId>` of a command whose
-   * journal it holds. It is looked for among `archives`; a commit id found in none is downloaded into the archives
-   * folder on remote state.
-   *
-   * @throws {@link RemoteArchiveError} When the commit must be downloaded and cannot be.
+   * The archive holding the journal of the command `commandId`.
    */
-  private static async findNamedArchive(
-    stateProvider: Exclude<ProjectStateProvider, { type: 'TestStateProvider' }>,
-    archives: Archive[],
-    address = '',
-  ): Promise<Archive | undefined> {
-    const [kind, id] = address.split('#')[0].split(/:(.*)/);
-    if (kind !== 'archive' && kind !== 'graph' && kind !== 'run') {
-      return undefined;
-    }
-
-    // Find a commit by its id, downloading it from remote state when no archive holds it.
-    if (kind === 'archive' || kind === 'graph') {
-      const found = archives.find(({ commitId }) => commitId === id);
-      if (found || !id || stateProvider.type !== 'RemoteStateProvider') {
-        return found;
-      }
-      const directoryPath = await RemoteArchiveUtility.download(stateProvider, id);
-      return directoryPath ? { commitId: id, directoryPath } : undefined;
-    }
-
-    // Find a command by the archive holding its journal.
+  private static async findByCommand(archives: Archive[], commandId: string): Promise<Archive | undefined> {
     for (const archive of archives) {
-      if (await JournalUtility.holdsCommand(archive.directoryPath, id)) {
+      if (await JournalUtility.holdsCommand(archive.directoryPath, commandId)) {
         return archive;
       }
     }
@@ -305,8 +297,35 @@ export class ProjectKnowledgeUtility {
    */
   private static listCommands(chunks: KnowledgeChunk[]): string[] {
     return chunks
-      .filter(({ address, collection }) => collection === 'Runs' && !address.includes('#'))
+      .filter(
+        ({ address, collection }) => collection === 'Runs' && AddressUtility.parse(address).fragment === undefined,
+      )
       .map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`);
+  }
+
+  /**
+   * The map's section on the modules of the archive `commitId`, each with the nodes it built.
+   */
+  private static listModules(commitId: string, graph: ModelSerializedOutput | undefined): string[] {
+    const lines = [`## Modules, as of archive ${commitId}`];
+    if (!graph) {
+      return [...lines, `Archive ${commitId} holds no model graph.`];
+    }
+
+    // Group the nodes by the module that built them.
+    const contextsByModule = new Map<string, [string, string][]>();
+    for (const [context, { moduleId, nodeName }] of Object.entries(graph.models)) {
+      contextsByModule.set(moduleId, [...(contextsByModule.get(moduleId) ?? []), [context, nodeName]]);
+    }
+    for (const [moduleId, { className }] of Object.entries(graph.modules)) {
+      lines.push(
+        `- ${moduleId} (${className})`,
+        ...(contextsByModule.get(moduleId) ?? []).map(
+          ([context, nodeName]) => `  - graph:${commitId}#${context} — ${nodeName}`,
+        ),
+      );
+    }
+    return lines;
   }
 
   /**
@@ -321,8 +340,9 @@ export class ProjectKnowledgeUtility {
     archives: LocalArchive[],
   ): Promise<{ hasOlder: boolean; listed: { commitId: string; summary: string }[] }> {
     const { hasOlder, states: sealed } = await RemoteArchiveUtility.listSealed(stateProvider);
-    const where = (commitId: string): string =>
-      archives.some((archive) => archive.commitId === commitId) ? 'on disk' : 'on the backend';
+    const onDisk = new Set(archives.map(({ commitId }) => commitId));
+    const sealedIds = new Set(sealed.map(({ commitId }) => commitId));
+    const where = (commitId: string): string => (onDisk.has(commitId) ? 'on disk' : 'on the backend');
 
     return {
       hasOlder,
@@ -333,10 +353,28 @@ export class ProjectKnowledgeUtility {
             sealedAt === undefined ? where(commitId) : `${AnswerUtility.formatInstant(sealedAt)}, ${where(commitId)}`,
         })),
         ...archives
-          .filter((archive) => !sealed.some(({ commitId }) => commitId === archive.commitId))
+          .filter(({ commitId }) => !sealedIds.has(commitId))
           .map(({ commitId, takenAt }) => ({ commitId, summary: `${AnswerUtility.formatInstant(takenAt)}, on disk` })),
       ],
     };
+  }
+
+  /**
+   * The map's section on the current or previous archive under `heading`, or `absent` when there is none.
+   */
+  private static listStateArchive(
+    heading: string,
+    archive: LocalArchive | undefined,
+    absent: string,
+    read: Map<string, ReadArchive>,
+  ): string[] {
+    if (!archive) {
+      return [`## ${heading}`, absent];
+    }
+    return [
+      `## ${heading}: archive ${archive.commitId} (${AnswerUtility.formatInstant(archive.takenAt)})`,
+      ...this.listArchive(archive, read.get(archive.commitId)!.chunks),
+    ];
   }
 
   /**
@@ -404,41 +442,16 @@ export class ProjectKnowledgeUtility {
       );
     }
 
-    // List the current state's modules, each with the nodes it built.
-    if (current) {
-      const { graph } = read.get(current.commitId)!;
-      map.push('', `## Modules, as of archive ${current.commitId}`);
-      if (!graph) {
-        map.push(`Archive ${current.commitId} holds no model graph.`);
-      }
-      for (const [moduleId, { className }] of Object.entries(graph?.modules ?? {})) {
-        map.push(`- ${moduleId} (${className})`);
-        for (const [context, { nodeName }] of Object.entries(graph!.models).filter(
-          ([, m]) => m.moduleId === moduleId,
-        )) {
-          map.push(`  - graph:${current.commitId}#${context} — ${nodeName}`);
-        }
-      }
-    }
-
-    // List the commands run since the last archive.
-    map.push('', '## Run in progress');
-    map.push(
+    return [
+      ...map,
+      ...(current ? ['', ...this.listModules(current.commitId, read.get(current.commitId)?.graph)] : []),
+      '',
+      '## Run in progress',
       ...(inProgress.length > 0 ? this.listCommands(inProgress) : ['No command has run since the last archive.']),
-    );
-
-    // List what the current and previous archives hold.
-    for (const [heading, archive, absent] of [
-      ['Current state', current, 'No archive is on disk.'],
-      ['Previous state', previous, 'No previous archive is on disk.'],
-    ] as const) {
-      if (!archive) {
-        map.push('', `## ${heading}`, absent);
-        continue;
-      }
-      map.push('', `## ${heading}: archive ${archive.commitId} (${AnswerUtility.formatInstant(archive.takenAt)})`);
-      map.push(...this.listArchive(archive, read.get(archive.commitId)!.chunks));
-    }
-    return map.join('\n');
+      '',
+      ...this.listStateArchive('Current state', current, 'No archive is on disk.', read),
+      '',
+      ...this.listStateArchive('Previous state', previous, 'No previous archive is on disk.', read),
+    ].join('\n');
   }
 }

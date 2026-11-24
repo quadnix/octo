@@ -2,9 +2,12 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { ProjectIndexUtility } from '@quadnix/octo-build/project-index';
+import type TypeScript from 'typescript';
+import type { CompilerOptions, SourceFile } from 'typescript';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
-import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
+import { KnowledgeIndexService } from '../knowledge-index/knowledge-index.service.js';
+import type { KnowledgeChunk, KnowledgeCollection } from '../knowledge-index/knowledge-index.type.js';
 
 /**
  * What the size and modification time of each file an indexing read, and each library's version, were when it ran:
@@ -21,7 +24,7 @@ export type IndexedModules = {
   /**
    * Each collection the chunks are in, in their order, with how many entries it holds.
    */
-  collections: { entries: number; name: string }[];
+  collections: KnowledgeCollection[];
   fingerprint: Fingerprint;
   indexedAt: number;
   /**
@@ -86,7 +89,9 @@ export class ModuleKnowledgeService {
 
     // List each collection with its entry count.
     map.push(
-      ...indexed.collections.map(({ entries, name }) => `- ${name}, ${entries} ${entries === 1 ? 'entry' : 'entries'}`),
+      ...indexed.collections.map(
+        ({ entries, name }) => `- ${name}, ${AnswerUtility.count(entries, 'entry', 'entries')}`,
+      ),
     );
     return { chunks: indexed.chunks, map };
   }
@@ -102,23 +107,9 @@ export class ModuleKnowledgeService {
     const { Application, OptionDefaults } = await import('typedoc');
     const { DeclarationReaderUtility } = await import('../declaration-reader/declaration-reader.utility.js');
 
-    // Read the compiler options the project's tsconfig.json gives, as TypeScript finds it.
-    const indexPath = ProjectIndexUtility.indexPathOf(projectDirectory);
-    const configPath = ts.findConfigFile(projectDirectory, ts.sys.fileExists);
-    const options = configPath
-      ? ts.getParsedCommandLineOfConfigFile(
-          configPath,
-          {},
-          {
-            ...ts.sys,
-            onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-              throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-            },
-          },
-        )!.options
-      : {};
-
     // Pick the sources: the project's index, and each library's module as TypeScript resolves it.
+    const indexPath = ProjectIndexUtility.indexPathOf(projectDirectory);
+    const options = this.readCompilerOptions(ts, projectDirectory);
     const unread: string[] = [];
     const sources: { addressOf: (name: string, file: string) => string; file?: string; source: string }[] = [];
     if (existsSync(indexPath)) {
@@ -144,16 +135,17 @@ export class ModuleKnowledgeService {
       options: { ...options, noEmit: true },
       rootNames: sources.flatMap(({ file }) => (file ? [file] : [])),
     });
-    const entries = sources.flatMap(({ addressOf, file, source }) => {
+    const entries: { addressOf: (name: string, file: string) => string; file: string; sourceFile: SourceFile }[] = [];
+    const read: string[] = [];
+    for (const { addressOf, file, source } of sources) {
       const sourceFile = file ? program.getSourceFile(file) : undefined;
-      return sourceFile ? [{ addressOf, file: file!, source, sourceFile }] : [];
-    });
-    const read = entries.map(({ source }) => source);
-    unread.push(
-      ...sources
-        .filter(({ source }) => !read.includes(source))
-        .map(({ source }) => `${source} has no types TypeScript reads`),
-    );
+      if (!file || !sourceFile) {
+        unread.push(`${source} has no types TypeScript reads`);
+        continue;
+      }
+      entries.push({ addressOf, file, sourceFile });
+      read.push(source);
+    }
 
     // Convert each source on its own, and chunk its declarations.
     const app = await Application.bootstrap(
@@ -186,20 +178,9 @@ export class ModuleKnowledgeService {
         .map(({ fileName }) => resolve(fileName))
         .filter((fileName) => !fileName.split(sep).includes('node_modules')),
     ];
-    const fingerprint: Fingerprint = {
-      files: Object.fromEntries(
-        await Promise.all([...new Set(files)].map(async (path) => [path, await this.stamp(path)])),
-      ),
-      libraries: Object.fromEntries(libraries.map(({ name, version }) => [name, version])),
-    };
+    const fingerprint = await this.takeFingerprint(files, libraries);
 
-    // Count each collection's entries.
-    const counts = new Map<string, number>();
-    for (const { collection } of chunks) {
-      counts.set(collection, (counts.get(collection) ?? 0) + 1);
-    }
-    const collections = [...counts].map(([name, entries]) => ({ entries, name }));
-
+    const { collections } = new KnowledgeIndexService(chunks);
     const indexed: IndexedModules = { chunks, collections, fingerprint, indexedAt: Date.now(), read, unread };
     this.indexes.set(resolve(projectDirectory), indexed);
     return indexed;
@@ -237,6 +218,28 @@ export class ModuleKnowledgeService {
   }
 
   /**
+   * The compiler options the project's `tsconfig.json` gives, as TypeScript finds it; none without one.
+   *
+   * @throws When the `tsconfig.json` is not one TypeScript reads, with TypeScript's message.
+   */
+  private readCompilerOptions(ts: typeof TypeScript, projectDirectory: string): CompilerOptions {
+    const configPath = ts.findConfigFile(projectDirectory, ts.sys.fileExists);
+    if (!configPath) {
+      return {};
+    }
+    return ts.getParsedCommandLineOfConfigFile(
+      configPath,
+      {},
+      {
+        ...ts.sys,
+        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+          throw new Error(ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+        },
+      },
+    )!.options;
+  }
+
+  /**
    * A file's size and modification time, as `<size>:<modification time>`, or `absent`.
    */
   private async stamp(path: string): Promise<string> {
@@ -246,5 +249,17 @@ export class ModuleKnowledgeService {
     } catch {
       return 'absent';
     }
+  }
+
+  /**
+   * Each of `files` as it is now, and each of `libraries` by its version.
+   */
+  private async takeFingerprint(files: string[], libraries: { name: string; version: string }[]): Promise<Fingerprint> {
+    return {
+      files: Object.fromEntries(
+        await Promise.all([...new Set(files)].map(async (path) => [path, await this.stamp(path)])),
+      ),
+      libraries: Object.fromEntries(libraries.map(({ name, version }) => [name, version])),
+    };
   }
 }

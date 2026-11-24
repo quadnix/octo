@@ -1,5 +1,13 @@
 import { readFileSync } from 'node:fs';
+import { AddressUtility } from '../../utilities/address/address.utility.js';
+import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import type { KnowledgeChunk, KnowledgeCollection, KnowledgeFile } from './knowledge-index.type.js';
+
+/**
+ * A token: letters and digits, with an inner `.`, `-` or `_` kept inside it, so `0.2.4` and `aws_s3_bucket` are one
+ * token each.
+ */
+const TOKEN_PATTERN = /[\p{L}\p{N}]+(?:[._-][\p{L}\p{N}]+)*/gu;
 
 /**
  * The docs `@quadnix/octo-mcp` ships, or a project's state, to list by collection, filter by exact words, and read by
@@ -35,7 +43,9 @@ export class KnowledgeIndexService {
     // Index each chunk by address, by collection, and by the tokens a lookup matches.
     for (const chunk of chunks) {
       this.chunks.set(chunk.address, chunk);
-      this.chunksByCollection.set(chunk.collection, [...(this.chunksByCollection.get(chunk.collection) ?? []), chunk]);
+      const entries = this.chunksByCollection.get(chunk.collection) ?? [];
+      this.chunksByCollection.set(chunk.collection, entries);
+      entries.push(chunk);
       const fields = [chunk.title, chunk.summary, chunk.division ?? '', ...chunk.names];
       this.tokensByAddress.set(
         chunk.address,
@@ -46,8 +56,10 @@ export class KnowledgeIndexService {
     // Count each collection's entries, by division.
     for (const [name, entries] of this.chunksByCollection) {
       const divisions = new Map<string, number>();
-      for (const { division } of entries.filter(({ division }) => division)) {
-        divisions.set(division!, (divisions.get(division!) ?? 0) + 1);
+      for (const { division } of entries) {
+        if (division) {
+          divisions.set(division, (divisions.get(division) ?? 0) + 1);
+        }
       }
       this.collections.push({
         divisions: [...divisions].map(([division, count]) => ({ entries: count, name: division })),
@@ -72,7 +84,7 @@ export class KnowledgeIndexService {
    * `_`, so `0.2.4`, `Zero-Cost` and `aws_s3_bucket` are one token each.
    */
   static tokenize(text: string): string[] {
-    return text.toLowerCase().match(/[\p{L}\p{N}]+(?:[._-][\p{L}\p{N}]+)*/gu) ?? [];
+    return text.toLowerCase().match(TOKEN_PATTERN) ?? [];
   }
 
   /**
@@ -100,8 +112,11 @@ export class KnowledgeIndexService {
    * The chunk at `address`, and the chunks under it at `address#…`, such as a command's output.
    */
   read(address: string): { children: KnowledgeChunk[]; chunk?: KnowledgeChunk } {
-    const prefix = address.includes('#') ? undefined : `${address}#`;
-    const children = prefix ? [...this.chunks.values()].filter((chunk) => chunk.address.startsWith(prefix)) : [];
+    const prefix = `${address}#`;
+    const children =
+      AddressUtility.parse(address).fragment === undefined
+        ? [...this.chunks.values()].filter((chunk) => chunk.address.startsWith(prefix))
+        : [];
     return { children, chunk: this.chunks.get(address) };
   }
 
@@ -111,7 +126,7 @@ export class KnowledgeIndexService {
   private writeMap(): string {
     const lines = this.collections.map(({ divisions, entries, name }) => {
       const divided = divisions.map((division) => `${division.name} ${division.entries}`).join(', ');
-      return `- ${name}, ${entries} ${entries === 1 ? 'entry' : 'entries'}${divided ? `: ${divided}` : ''}`;
+      return `- ${name}, ${AnswerUtility.count(entries, 'entry', 'entries')}${divided ? `: ${divided}` : ''}`;
     });
     return [
       "# Octo's knowledge",

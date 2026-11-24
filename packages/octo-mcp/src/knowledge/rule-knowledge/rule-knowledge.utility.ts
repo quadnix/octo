@@ -1,3 +1,4 @@
+import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
 import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 
@@ -44,7 +45,7 @@ export class RuleKnowledgeUtility {
       }),
     );
     map.push(
-      `The rules file holds ${chunks.length} ${chunks.length === 1 ? 'rule' : 'rules'}: \`search\` the collection ` +
+      `The rules file holds ${AnswerUtility.count(chunks.length, 'rule', 'rules')}: \`search\` the collection ` +
         'Project Rules.',
     );
     return { chunks, map };

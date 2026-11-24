@@ -18,14 +18,18 @@ export type SidebarItem = {
  */
 export class PageReaderUtility {
   /**
-   * The pages of one docs folder as the site loaded them, but those whose id `exclude` matches, each one chunk in
-   * `collection`, in sidebar order, divided by its sidebar category. It refuses a page in no sidebar, a page without
-   * a description, and a category holding anything but pages.
+   * The pages of one docs folder as the site loaded them, those whose id `include` accepts, each one chunk in
+   * `collection`, in sidebar order, divided by its sidebar category unless `undivided`. It refuses a page in no
+   * sidebar, a page without a description, and a category holding anything but pages.
    */
   static read(
     siteDirectory: string,
     folder: McpSourceFile['folders'][number],
-    { collection, exclude }: { collection: string; exclude: RegExp },
+    {
+      collection,
+      include,
+      undivided = false,
+    }: { collection: string; include: (id: string) => boolean; undivided?: boolean },
   ): KnowledgeChunk[] {
     // Place each page the sidebars list in its category.
     const placed: { division?: string; id: string }[] = [];
@@ -46,17 +50,18 @@ export class PageReaderUtility {
     }
 
     // Refuse a page in no sidebar.
-    const pages = folder.pages.filter(({ id }) => !exclude.test(id));
-    const unplaced = pages.filter(({ id }) => !placed.some((place) => place.id === id));
+    const pages = new Map(folder.pages.filter(({ id }) => include(id)).map((page) => [page.id, page]));
+    const placedIds = new Set(placed.map(({ id }) => id));
+    const unplaced = [...pages.values()].filter(({ id }) => !placedIds.has(id));
     if (unplaced.length > 0) {
       throw new Error(`These pages are in no sidebar!\n${unplaced.map(({ source }) => `  ${source}`).join('\n')}`);
     }
 
     // Read each page in sidebar order.
     return placed
-      .filter(({ id }) => !exclude.test(id))
+      .filter(({ id }) => include(id))
       .map(({ division, id }) => {
-        const page = pages.find((candidate) => candidate.id === id);
+        const page = pages.get(id);
         if (!page) {
           throw new Error(`Sidebar names "${folder.id}/${id}", which has no page!`);
         }
@@ -67,7 +72,7 @@ export class PageReaderUtility {
           address: page.permalink.replace(/\/$/, ''),
           collection,
           content: this.readBody(readFileSync(join(siteDirectory, page.source), 'utf8')),
-          ...(division ? { division } : {}),
+          ...(division && !undivided ? { division } : {}),
           names: [],
           summary: page.description,
           title: page.title,

@@ -1,6 +1,7 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/project-knowledge.utility.js';
+import { AddressUtility } from '../../utilities/address/address.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
@@ -96,8 +97,9 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
     }
 
     // Read a docs-site link to a heading as its page, unless an entry lives at the heading.
-    if (!knowledge.read(resolvedAddress).chunk && knowledge.read(resolvedAddress.split('#')[0]).chunk) {
-      resolvedAddress = resolvedAddress.split('#')[0];
+    const { base } = AddressUtility.parse(resolvedAddress);
+    if (!knowledge.read(resolvedAddress).chunk && knowledge.read(base).chunk) {
+      resolvedAddress = base;
     }
 
     const { children, chunk } = knowledge.read(resolvedAddress);

@@ -47,30 +47,30 @@ export class DeclarationReaderUtility {
 
     // Place it by its group.
     const [collection, ...division] = groupTag ? this.renderParts(groupTag.content).split('/') : [ungroupedCollection!];
-    const isSchema = declaration.kind === ReflectionKind.Class && declaration.name.endsWith('Schema');
     const members = (declaration.children ?? []).filter((member) => !member.inheritedFrom);
 
-    // Name it, with how it is declared; an object literal of members alone by its name.
+    // Name it, with how it is declared; a type alias or variable holding members by its name alone.
     const kind = ReflectionKind.singularString(declaration.kind).toLowerCase();
     const extended = declaration.extendedTypes?.map((type) => type.toString()).join(', ');
-    const declaredType = this.isObjectOfMembers(declaration.type) ? '' : `: ${declaration.type!.toString()}`;
-    const header =
-      declaration.kind === ReflectionKind.TypeAlias || declaration.kind === ReflectionKind.Variable
+    const declaredType = this.isObjectOfMembers(declaration.type) ? '' : `: ${declaration.type}`;
+    const header = declaration.signatures
+      ? this.renderDeclaration(declaration, `${kind} `)
+      : declaration.kind === ReflectionKind.TypeAlias || declaration.kind === ReflectionKind.Variable
         ? [`${kind} ${declaration.name}${declaredType}`]
-        : declaration.signatures
-          ? declaration.signatures.map((signature) => `${kind} ${this.renderSignature(declaration.name, signature)}`)
-          : [`${kind} ${declaration.name}${extended ? ` extends ${extended}` : ''}`];
+        : [`${kind} ${declaration.name}${extended ? ` extends ${extended}` : ''}`];
 
     // List its members, one line each.
     const memberLines = members.flatMap((member) => {
       const summary = this.summarize(this.commentOf(member));
-      return this.renderMember(member).map((line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`);
+      return this.renderDeclaration(member, member.flags.isStatic ? 'static ' : '').map(
+        (line) => `- \`${line}\`${summary ? ` — ${summary}` : ''}`,
+      );
     });
 
     const content = [
       `\`\`\`ts\n${header.join('\n')}\n\`\`\``,
       this.renderComment(comment),
-      memberLines.length > 0 ? `${isSchema ? 'Inputs' : 'Members'}:\n\n${memberLines.join('\n')}` : '',
+      memberLines.length > 0 ? `Members:\n\n${memberLines.join('\n')}` : '',
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -136,19 +136,18 @@ export class DeclarationReaderUtility {
   }
 
   /**
-   * A member's declaration as one line of TypeScript, with the default its initializer gives.
+   * A declaration as TypeScript, one line per signature, each after `prefix`, with the default its initializer gives.
    */
-  private static renderMember(member: DeclarationReflection): string[] {
-    const prefix = member.flags.isStatic ? 'static ' : '';
-    if (member.signatures) {
-      return member.signatures.map((signature) => `${prefix}${this.renderSignature(member.name, signature)}`);
+  private static renderDeclaration(declaration: DeclarationReflection, prefix: string): string[] {
+    if (declaration.signatures) {
+      return declaration.signatures.map((signature) => `${prefix}${this.renderSignature(declaration.name, signature)}`);
     }
-    if (member.getSignature) {
-      return [`${prefix}get ${member.name}: ${member.getSignature.type?.toString() ?? 'unknown'}`];
+    if (declaration.getSignature) {
+      return [`${prefix}get ${declaration.name}: ${declaration.getSignature.type}`];
     }
-    const optional = member.flags.isOptional ? '?' : '';
-    const value = member.defaultValue;
-    return [`${prefix}${member.name}${optional}: ${member.type?.toString() ?? 'unknown'}${value ? ` = ${value}` : ''}`];
+    const optional = declaration.flags.isOptional ? '?' : '';
+    const value = declaration.defaultValue;
+    return [`${prefix}${declaration.name}${optional}: ${declaration.type}${value ? ` = ${value}` : ''}`];
   }
 
   /**
@@ -168,9 +167,9 @@ export class DeclarationReaderUtility {
     const parameters = (signature.parameters ?? []).map(
       (parameter) =>
         `${parameter.flags.isRest ? '...' : ''}${parameter.name}${parameter.flags.isOptional ? '?' : ''}: ` +
-        `${parameter.type?.toString() ?? 'unknown'}`,
+        `${parameter.type}`,
     );
-    return `${name}(${parameters.join(', ')}): ${signature.type?.toString() ?? 'void'}`;
+    return `${name}(${parameters.join(', ')}): ${signature.type}`;
   }
 
   /**
