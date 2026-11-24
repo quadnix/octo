@@ -13,7 +13,7 @@ type TerraformPlanResult = {
   plans: Parameters<TerraformUtility['findPlannedDestroys']>[0];
 };
 
-const mockedAssertCredentials = jest.fn<(minimumRemainingInMs: number) => Promise<void>>();
+const mockedAssertCredentials = jest.fn<() => Promise<void>>();
 const mockedBootOcto = jest.fn<
   () => Promise<{
     app: unknown;
@@ -140,8 +140,8 @@ describe('applyCommand UT', () => {
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });
 
-  it("refuses to apply when an account's credentials end within fifteen minutes", async () => {
-    mockedAssertCredentials.mockRejectedValue(new Error('Account "123456789012" credentials end in 5 minutes!'));
+  it("refuses to apply when an account's credentials have ended", async () => {
+    mockedAssertCredentials.mockRejectedValue(new Error('Account "123456789012" credentials have ended!'));
 
     await applyCommand.handler(argv);
 

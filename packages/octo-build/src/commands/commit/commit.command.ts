@@ -50,7 +50,7 @@ export type CommitCommandArguments = {
  * `octo commit`, step 4 of a run and the end of it: it records what the apply produced, the IDs, ARNs and endpoints
  * only the cloud could know, into Octo's state, and releases the app lock. Run it after every `apply`; a skipped
  * commit leaves Octo believing none of it exists. It reads the definition file, `octo.yaml` or the file
- * `OCTO_DEFINITION_FILE_PATH` names, and needs credentials that last 5 more minutes.
+ * `OCTO_DEFINITION_FILE_PATH` names, and needs credentials that have not ended.
  *
  * It plans every folder, the same plan `validate` runs, then reads every folder's Terraform outputs. It records all
  * or nothing: a folder whose plan still holds changes, which would record a change that never reached the cloud, or
@@ -114,7 +114,7 @@ export const commitCommand = {
       OctoUtility.prepareCallbackEnvironment();
 
       const { app, octo } = await OctoUtility.bootOcto();
-      await octo.assertCredentials(5 * 60_000);
+      await octo.assertCredentials();
 
       const terraformUtility = await Container.getInstance().get<TerraformUtility, any>(TerraformUtility, {
         args: [{ terraformBinary, terragruntBinary, timeoutInMs }, true],

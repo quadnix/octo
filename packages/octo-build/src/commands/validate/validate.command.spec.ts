@@ -30,7 +30,7 @@ const mockedBootOcto = jest.fn<
   () => Promise<{
     app: unknown;
     octo: {
-      assertCredentials: jest.Mock<(minimumRemainingInMs: number) => Promise<void>>;
+      assertCredentials: jest.Mock<() => Promise<void>>;
       validate: jest.Mock<(...args: unknown[]) => Promise<ValidateReport>>;
     };
   }>
@@ -64,7 +64,7 @@ describe('validateCommand UT', () => {
   const resolvedDir = resolve(process.cwd(), terragruntDir);
   const argv = { _: [], $0: 'octo', terragruntDir } as unknown as ArgumentsCamelCase<{ terragruntDir: string }>;
 
-  let assertCredentialsMock: jest.Mock<(minimumRemainingInMs: number) => Promise<void>>;
+  let assertCredentialsMock: jest.Mock<() => Promise<void>>;
   let octoValidateMock: jest.Mock<(...args: unknown[]) => Promise<ValidateReport>>;
   let terraformUtilityMock: { plan: jest.Mock<() => Promise<TerraformPlanResult>> };
   let processExitSpy: jest.SpiedFunction<typeof process.exit>;
@@ -73,7 +73,7 @@ describe('validateCommand UT', () => {
 
   beforeEach(async () => {
     octoValidateMock = jest.fn<(...args: unknown[]) => Promise<ValidateReport>>().mockResolvedValue(emptyReport());
-    assertCredentialsMock = jest.fn<(minimumRemainingInMs: number) => Promise<void>>().mockResolvedValue(undefined);
+    assertCredentialsMock = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
     mockedBootOcto.mockResolvedValue({
       app: {},
       octo: { assertCredentials: assertCredentialsMock, validate: octoValidateMock },
@@ -99,12 +99,12 @@ describe('validateCommand UT', () => {
     await TestContainer.reset();
   });
 
-  it("refuses to validate when an account's credentials end within five minutes", async () => {
+  it("refuses to validate when an account's credentials have ended", async () => {
     assertCredentialsMock.mockRejectedValue(new Error('Account "123456789012" credentials have ended!'));
 
     await validateCommand.handler(argv);
 
-    expect(assertCredentialsMock).toHaveBeenCalledWith(5 * 60_000);
+    expect(assertCredentialsMock).toHaveBeenCalled();
     expect(terraformUtilityMock.plan).not.toHaveBeenCalled();
     expect(processExitSpy).toHaveBeenCalledWith(1);
   });

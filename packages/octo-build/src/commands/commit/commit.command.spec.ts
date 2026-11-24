@@ -12,7 +12,7 @@ const mockedBootOcto = jest.fn<
   () => Promise<{
     app: unknown;
     octo: {
-      assertCredentials: jest.Mock<(minimumRemainingInMs: number) => Promise<void>>;
+      assertCredentials: jest.Mock<() => Promise<void>>;
       commit: jest.Mock<(...args: unknown[]) => Promise<CommitResult>>;
     };
   }>
@@ -50,7 +50,7 @@ describe('commitCommand UT', () => {
     terragruntDir: string;
   }>;
 
-  let assertCredentialsMock: jest.Mock<(minimumRemainingInMs: number) => Promise<void>>;
+  let assertCredentialsMock: jest.Mock<() => Promise<void>>;
   let octoCommitMock: jest.Mock<(...args: unknown[]) => Promise<CommitResult>>;
   let terraformUtilityMock: {
     deleteDestroyedFolders: jest.Mock<(dir: string, moduleIds: string[]) => Promise<string[]>>;
@@ -69,7 +69,7 @@ describe('commitCommand UT', () => {
     octoCommitMock = jest
       .fn<(...args: unknown[]) => Promise<CommitResult>>()
       .mockResolvedValue({ emptiedModuleIds: [], warnings: [] });
-    assertCredentialsMock = jest.fn<(minimumRemainingInMs: number) => Promise<void>>().mockResolvedValue(undefined);
+    assertCredentialsMock = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
     mockedBootOcto.mockResolvedValue({
       app: {},
       octo: { assertCredentials: assertCredentialsMock, commit: octoCommitMock },
@@ -108,12 +108,12 @@ describe('commitCommand UT', () => {
     await TestContainer.reset();
   });
 
-  it("should refuse to commit when an account's credentials end within five minutes", async () => {
+  it("should refuse to commit when an account's credentials have ended", async () => {
     assertCredentialsMock.mockRejectedValue(new Error('Account "123456789012" credentials have ended!'));
 
     await commitCommand.handler(argv);
 
-    expect(assertCredentialsMock).toHaveBeenCalledWith(5 * 60_000);
+    expect(assertCredentialsMock).toHaveBeenCalled();
     expect(octoCommitMock).not.toHaveBeenCalled();
     expect(stateManagementServiceMock.unlockApp).not.toHaveBeenCalled();
     expect(processExitSpy).toHaveBeenCalledWith(1);

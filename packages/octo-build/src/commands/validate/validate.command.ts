@@ -37,7 +37,7 @@ export type ValidateCommandArguments = {
  * after `generate` and before `apply`, to read what an apply would do; it needs no lock and creates nothing.
  *
  * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, and needs credentials
- * that last 5 more minutes. Planning a folder holding an external resource runs `octo get-response` for it, which
+ * that have not ended. Planning a folder holding an external resource runs `octo get-response` for it, which
  * reads Octo state and calls nothing; `validate` puts the `octo` binary on the `PATH` for that.
  *
  * Nothing goes to stdout; the report goes to stderr through the definition's listeners. It exits non-zero only when
@@ -86,7 +86,7 @@ export const validateCommand = {
       OctoUtility.prepareCallbackEnvironment();
 
       const { app, octo } = await OctoUtility.bootOcto();
-      await octo.assertCredentials(5 * 60_000);
+      await octo.assertCredentials();
 
       const terraformUtility = await Container.getInstance().get<TerraformUtility, any>(TerraformUtility, {
         args: [{ terraformBinary, terragruntBinary, timeoutInMs }, true],

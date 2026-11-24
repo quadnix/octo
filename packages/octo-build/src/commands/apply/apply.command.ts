@@ -145,7 +145,7 @@ async function findDestroyRefusal(
  * apply is the middle of a run and `commit` is the end of it.
  *
  * It reads the definition file, `octo.yaml` or the file `OCTO_DEFINITION_FILE_PATH` names, and loads its modules
- * only to check every account's credentials, which must last 15 more minutes; it reads no model or resource state.
+ * only to check every account's credentials have not ended; it reads no model or resource state.
  * Terraform's own state is checked out of the definition's state provider and back into it around the apply. It
  * verifies the lock before planning, so a run without it fails having done nothing. Applying a folder holding an
  * external resource runs `octo run-action` and `octo get-response` for it, and `apply` puts the `octo` binary on the
@@ -244,7 +244,7 @@ export const applyCommand = {
         }
 
         // An apply outlasting a sign-in fails the folders still running, so it needs credentials that last.
-        await octo.assertCredentials(15 * 60_000);
+        await octo.assertCredentials();
 
         const terraformUtility = await Container.getInstance().get<TerraformUtility, any>(TerraformUtility, {
           args: [{ stateCheckInIntervalInMs, terraformBinary, terragruntBinary, timeoutInMs }, true],
