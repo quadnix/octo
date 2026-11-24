@@ -8,7 +8,8 @@ import { join } from 'node:path';
  */
 export class TestDefinitionUtility {
   /**
-   * Writes `octo.yaml` into `directory` with one module, never imported, and `stateProvider` as its state provider, and `env` when given.
+   * Writes `octo.yaml` into `directory` with one module, never imported, and `stateProvider` as its state provider, and
+   * `env` when given.
    */
   static async write(
     directory: string,

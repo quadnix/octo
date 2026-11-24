@@ -262,7 +262,8 @@ describe('ProjectKnowledgeUtility UT', () => {
         [
           JSON.stringify(HEADER),
           'DEBUG: Module loaded. {"moduleId":"receipts-module","name":""}',
-          'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"},"nextStep":"Fix it, then apply."}',
+          'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"},' +
+            '"nextStep":"Fix it, then apply."}',
         ].join('\n'),
       );
       expect(children.map(({ address }) => address)).toEqual([`run:${COMMAND_ID}#terraform-log`]);

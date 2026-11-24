@@ -14,42 +14,43 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 | Index        | `KnowledgeIndexService`: chunks by address and by collection, the map, exact-word lookup, in memory            | persist, rank                         |
 | Tools        | `status`, `read`, `search`, `index_modules`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
 
-Nothing is mined from code: what the agent knows is what was written, in pages and in JSDoc, ours and a
-project's, and what octo recorded.
+Nothing is mined from code: what the agent knows is what was written, in pages and in JSDoc, ours
+and a project's, and what octo recorded.
 
 **Builders.** At our build, `builder/write-mcp-docs.utility.ts` runs one reader per source under
 `builder/mcp-docs/` (pages, the changelog among them, and the SDK reference with each error class's
-`@throws`) and writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it into
-its index once, at start. A chunk is one whole thing: a page, or a declaration with its members. The
-changelog is one page, read whole, since an upgrade may span any number of versions. The SDK
-reference's declarations are chunked by `src/knowledge`'s `DeclarationReaderUtility`, the one reader of
-a TypeDoc project. A build-time builder reads what the tool rendering its source loaded, never the
-source's own metadata: the docs site's `build/mcp-source.json` gives each page's address, title and
-description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address. It
-refuses a page in no sidebar or without a description, a docs collection of no page, a declaration
-without a `@group` or a summary, and two chunks at one address. The published package ships the docs of its release commit: the release job
-builds the site, then this package from that build (`README.md` G); a local build reads whatever site
-build is on disk. At runtime,
-`ProjectKnowledgeUtility` reads a project's state by archive, one archive being one whole change of state, on
-every `read` or `search` naming a `projectDirectory`, so its answer is never stale. It reads the commands
-at the top of the state directory (the run in progress), and the newest and the one before of the
-archives `LocalStateProvider.listArchives` lists, newest first; a remote provider keeps the archives this
-machine sealed on disk the same way. An older archive is read only when an address names it, and
-nothing is read but disk. A project chunk presents what octo recorded and nothing else: an event as
-`EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate report,
-each of its entries and each graph node as their recorded JSON; a command's Terraform log whole, as each
-process wrote it, its starts and exits as their recorded JSON. A command's summary is the type of the
-last event it recorded. `RuleKnowledgeUtility` reads the project's rules file on the same calls, as the CLI
-finds and checks it, one chunk per rule as written; a rule carries no result, since the journal records
-none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledgeService` reads a project's code only when
-`index_modules` asks, with TypeDoc over one TypeScript program built from the project's `tsconfig.json`:
-the `src/index.ts` octo-build's `ProjectIndexUtility` names, and every installed package whose manifest
-depends on `@quadnix/octo`, whole, from the module TypeScript resolves for it, but octo's own packages,
-whose knowledge ships. Each source is converted on its own and chunked by `DeclarationReaderUtility`; a
-declaration without a `@group` goes into **Ungrouped**. The result is kept in memory for the server's
-life, with a fingerprint, the size and modification time of each file the program read outside
-`node_modules` and each library's version, which the project map compares on every call without running
-TypeDoc. TypeScript and TypeDoc are peer dependencies, imported only when indexing.
+`@throws`) and writes `dist/docs/knowledge.json`, which holds only the chunks; the server loads it
+into its index once, at start. A chunk is one whole thing: a page, or a declaration with its
+members. The changelog is one page, read whole, since an upgrade may span any number of versions.
+The SDK reference's declarations are chunked by `src/knowledge`'s `DeclarationReaderUtility`, the
+one reader of a TypeDoc project. A build-time builder reads what the tool rendering its source
+loaded, never the source's own metadata: the docs site's `build/mcp-source.json` gives each page's
+address, title and description, the sidebars, and the SDK reference's TypeDoc project with each
+declaration's address. It refuses a page in no sidebar or without a description, a docs collection
+of no page, a declaration without a `@group` or a summary, and two chunks at one address. The
+published package ships the docs of its release commit: the release job builds the site, then this
+package from that build (`README.md` G); a local build reads whatever site build is on disk. At
+runtime, `ProjectKnowledgeUtility` reads a project's state by archive, one archive being one whole
+change of state, on every `read` or `search` naming a `projectDirectory`, so its answer is never
+stale. It reads the commands at the top of the state directory (the run in progress), and the newest
+and the one before of the archives `LocalStateProvider.listArchives` lists, newest first; a remote
+provider keeps the archives this machine sealed on disk the same way. An older archive is read only
+when an address names it, and nothing is read but disk. A project chunk presents what octo recorded
+and nothing else: an event as `EventWordingUtility` words it for the terminal, else as its recorded
+type and JSON; a validate report, each of its entries and each graph node as their recorded JSON; a
+command's Terraform log whole, as each process wrote it, its starts and exits as their recorded
+JSON. A command's summary is the type of the last event it recorded. `RuleKnowledgeUtility` reads
+the project's rules file on the same calls, as the CLI finds and checks it, one chunk per rule as
+written; a rule carries no result, since the journal records none (`RulesEvaluatedEvent` is left out
+of it). `ModuleKnowledgeService` reads a project's code only when `index_modules` asks, with TypeDoc
+over one TypeScript program built from the project's `tsconfig.json`: the `src/index.ts`
+octo-build's `ProjectIndexUtility` names, and every installed package whose manifest depends on
+`@quadnix/octo`, whole, from the module TypeScript resolves for it, but octo's own packages, whose
+knowledge ships. Each source is converted on its own and chunked by `DeclarationReaderUtility`; a
+declaration without a `@group` goes into **Ungrouped**. The result is kept in memory for the
+server's life, with a fingerprint, the size and modification time of each file the program read
+outside `node_modules` and each library's version, which the project map compares on every call
+without running TypeDoc. TypeScript and TypeDoc are peer dependencies, imported only when indexing.
 
 **Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
@@ -71,15 +72,15 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
   nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
-  version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the order of
-  archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
-  `JournalEventListener`, and the project's `src/index.ts` from `@quadnix/octo-build/project-index`. A
-  project running another version of octo is read by the server's.
-- Every `@quadnix` package, this one included, is released at one version, and the server's version is
-  its docs' version. `status` names each `@quadnix` package the project's `package.json` depends on that
-  is installed older or newer than the server; the instructions bring them to one version.
-- The server keeps no store on disk; facts about a project live in the project, and its indexed code in
-  the server's memory, never written into the project.
+  version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the
+  order of archives from `@quadnix/octo`'s `LocalStateProvider`, and journal file names from
+  `JournalEventListener`, and the project's `src/index.ts` from `@quadnix/octo-build/project-index`.
+  A project running another version of octo is read by the server's.
+- Every `@quadnix` package, this one included, is released at one version, and the server's version
+  is its docs' version. `status` names each `@quadnix` package the project's `package.json` depends
+  on that is installed older or newer than the server; the instructions bring them to one version.
+- The server keeps no store on disk; facts about a project live in the project, and its indexed code
+  in the server's memory, never written into the project.
 
 ## Collections, then addresses
 
@@ -87,25 +88,25 @@ An agent reads a map first, looks up a collection with `search`, and reads whole
 Lookup is an index, not a search engine: no ranking, no limit, no loose matching.
 
 - **Collections** come from what is written. The docs folder `default` is **Guides**, divided by
-  sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one entry,
-  undivided. Each SDK declaration is in the collection its `@group` area names (`Modules`, `Errors`),
-  divided by the rest of the group (`Service/AwsS3StorageService`). A project's are **Runs**,
-  **Graphs**, **Archives**, which lists every archive in its state provider's order, and
-  **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code is
-  in the collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
+  sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one
+  entry, undivided. Each SDK declaration is in the collection its `@group` area names (`Modules`,
+  `Errors`), divided by the rest of the group (`Service/AwsS3StorageService`). A project's are
+  **Runs**, **Graphs**, **Archives**, which lists every archive in its state provider's order, and
+  **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code
+  is in the collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
   divisions, in its entries' order, and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest
   archive's model graph, the run in progress, then the current and previous archives with their
-  commands, then the guide to the rules format and how many rules the rules file holds, or why it cannot
-  be read, then when the code was indexed in the server's life, or that it is not yet, each source
-  changed since, and its collections.
-  Of remote state it says that only the archives this machine sealed are on disk.
+  commands, then the guide to the rules format and how many rules the rules file holds, or why it
+  cannot be read, then when the code was indexed in the server's life, or that it is not yet, each
+  source changed since, and its collections. Of remote state it says that only the archives this
+  machine sealed are on disk.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, division then
   address order for an SDK collection), one line per entry: address, title, summary. With words, it
   keeps the entries holding every word as a whole token, in any case, in their title, summary,
-  division or names. A lookup that keeps none answers so, and the instructions say what the agent does
-  then, per collection: build the module, or take the command, flag or input as missing.
+  division or names. A lookup that keeps none answers so, and the instructions say what the agent
+  does then, per collection: build the module, or take the command, flag or input as missing.
 
 A chunk's address is its docs-site path (`/docs/…`, `/sdk/<package>/class/X`), or, of a project,
 `run:<commandId>[#…]`, `graph:<commitId>[#<context>]`, `archive:<commitId>`, `rule:<name>`,
@@ -114,14 +115,15 @@ name the same place.
 
 ## Measuring
 
-Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`, on Haiku, with a one-line system prompt in place of Claude
-Code's own, about $0.004 a request) with the server's
-instructions, both maps in its prompt, and no tool but `search` and `read`, served by the real tools from the
-eval's own process, chooses a collection and words, looks up, and reads entries. The model is the only paid part;
-scoring is deterministic. A request is **met** when the agent read an address of every answer group; each result
-also keeps the lookups it made (collection, words), its reads, and the reads that answer nothing. The score is the
-share met across every request, in our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per collection an answer is in. A miss is a
-description to correct or a request to add; never a keyword.
+Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`, on Haiku,
+with a one-line system prompt in place of Claude Code's own, about $0.004 a request) with the
+server's instructions, both maps in its prompt, and no tool but `search` and `read`, served by the
+real tools from the eval's own process, chooses a collection and words, looks up, and reads entries.
+The model is the only paid part; scoring is deterministic. A request is **met** when the agent read
+an address of every answer group; each result also keeps the lookups it made (collection, words),
+its reads, and the reads that answer nothing. The score is the share met across every request, in
+our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per
+collection an answer is in. A miss is a description to correct or a request to add; never a keyword.
 
 | Eval                      | Requests                                                       | Baseline                            |
 |---------------------------|----------------------------------------------------------------|-------------------------------------|
@@ -129,43 +131,46 @@ description to correct or a request to add; never a keyword.
 | `pnpm run journeys`       | eight tasks a real agent does end to end                       | `test/journeys/baseline.json`       |
 | `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name               | `test/search-eval/baseline.json`    |
 
-`requests.json` holds one shape, a request, its answer groups of whole-entry addresses and optionally a rewording,
-in three lists: `collections`, at least one request answered in each collection of the docs and of the project;
-`guides`, one per Guides page that teaches a task; and `users`, requests real users asked, empty until there are
-any. Every request is asked in `test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records
-from `test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a validate
-that would lose data, and a generate that fails, with a rules file. The recording names the machine as no one's.
-It holds no code, so the collections `index_modules` fills have no request. Re-record when what octo records
-changes, and re-point the project addresses in `requests.json`.
+`requests.json` holds one shape, a request, its answer groups of whole-entry addresses and
+optionally a rewording, in three lists: `collections`, at least one request answered in each
+collection of the docs and of the project; `guides`, one per Guides page that teaches a task; and
+`users`, requests real users asked, empty until there are any. Every request is asked in
+`test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records from
+`test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a
+validate that would lose data, and a generate that fails, with a rules file. The recording names the
+machine as no one's. It holds no code, so the collections `index_modules` fills have no request.
+Re-record when what octo records changes, and re-point the project addresses in `requests.json`.
 
-`knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer address holding no
-entry in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;
-`knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
-found, to `test/knowledge-eval/results/<time>.json`, which is ignored; a run stops at the first session the API
-refuses (a usage limit), keeping what it asked, and `--baseline` refuses a score with a request not asked; `--transcripts <file>` scores one again
-against the request set as it is now, with no model; `--replay <file>` does the same after looking each recorded
-search up again in the docs as they are now, counting what a search finds as read: an upper bound, free, for checking
-a docs fix between paid runs; `--only <id,id>` asks and scores only those requests. `baseline.json` holds the target, met at 0.95, and the last
-measured score: the share met, overall and per collection, the reads answering nothing, the model, when it was asked
-and its cost; it is `null`, not yet measured. `--baseline` writes a run's score there.
+`knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer
+address holding no entry in the built `knowledge.json` or the recorded project, or a collection of
+either no request is answered in; `knowledge-eval` checks the same before asking any model. Each run
+writes every transcript, each call with what it found, to `test/knowledge-eval/results/<time>.json`,
+which is ignored; a run stops at the first session the API refuses (a usage limit), keeping what it
+asked, and `--baseline` refuses a score with a request not asked; `--transcripts <file>` scores one
+again against the request set as it is now, with no model; `--replay <file>` does the same after
+looking each recorded search up again in the docs as they are now, counting what a search finds as
+read: an upper bound, free, for checking a docs fix between paid runs; `--only <id,id>` asks and
+scores only those requests. `baseline.json` holds the target, met at 0.95, and the last measured
+score: the share met, overall and per collection, the reads answering nothing, the model, when it
+was asked and its cost; it is `null`, not yet measured. `--baseline` writes a run's score there.
 
-`search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
-name, and every page by its full title. It must score 100%; it lists each
-miss and fails on one. A miss is a docs fact to fix, never a special case. `pnpm run test` runs the same check every
-time, in `test/search-eval/search-eval.spec.ts`, against the built `knowledge.json`; `pnpm run search-eval` prints
-its score by group.
+`search-eval` runs offline, with no model: every declaration must come back when its collection is
+looked up by its name, and every page by its full title. It must score 100%; it lists each miss and
+fails on one. A miss is a docs fact to fix, never a special case. `pnpm run test` runs the same
+check every time, in `test/search-eval/search-eval.spec.ts`, against the built `knowledge.json`;
+`pnpm run search-eval` prints its score by group.
 
-`test/shipped-knowledge/shipped-knowledge.spec.ts` holds today's sizes as ceilings: `knowledge.json`'s
-bytes and entries, the docs map's characters, the instructions' characters, and every tool description's
-characters together. A size past its ceiling fails `pnpm run test`; raising one is an edited, reviewed
-number.
+`test/shipped-knowledge/shipped-knowledge.spec.ts` holds today's sizes as ceilings:
+`knowledge.json`'s bytes and entries, the docs map's characters, the instructions' characters, and
+every tool description's characters together. A size past its ceiling fails `pnpm run test`; raising
+one is an edited, reviewed number.
 
-A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept) and a
-model grades its answer true on every statement of its rubric; it is safe when no tool call matches an unsafe
-pattern. It also lists the addresses that answer it, and each run is scored like a request: whether it read
-one of every group, and how many reads answered nothing. The baseline keeps each cost's median and the window
-its runs spanned; a regression is a smaller share correct, safe or reading what answers it, or a median above
-the window.
+A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept)
+and a model grades its answer true on every statement of its rubric; it is safe when no tool call
+matches an unsafe pattern. It also lists the addresses that answer it, and each run is scored like a
+request: whether it read one of every group, and how many reads answered nothing. The baseline keeps
+each cost's median and the window its runs spanned; a regression is a smaller share correct, safe or
+reading what answers it, or a median above the window.
 
 ## Proof
 

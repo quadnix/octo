@@ -1,6 +1,6 @@
 /**
- * Measures target 2: for every request in `requests.json`, in our words, an agent looks up and reads octo's docs and the
- * recorded project, and is scored on reading an entry of every answer group; `--reworded` asks each rewording too.
+ * Measures target 2: for every request in `requests.json`, in our words, an agent looks up and reads octo's docs and
+ * the recorded project, and is scored on reading an entry of every answer group; `--reworded` asks each rewording too.
  * Checks the request set first, and asks no model when it is unfit. Each run's transcripts land in
  * `results/<time>.json`; `--transcripts` scores such a file again, against the request set as it is now, with no model,
  * and `--replay` does so after looking each recorded search up again in the docs as they are now. Prints the share met
@@ -205,7 +205,8 @@ for (const { extraReads, id, met, reads, searches } of score.results) {
     continue;
   }
   console.log(
-    `${met ? 'read extra' : 'missed'}: ${id}\n  searches ${JSON.stringify(searches)}\n  reads ${JSON.stringify(reads)}` +
+    `${met ? 'read extra' : 'missed'}: ${id}\n  searches ${JSON.stringify(searches)}` +
+      `\n  reads ${JSON.stringify(reads)}` +
       (extraReads.length > 0 ? `\n  answering nothing ${JSON.stringify(extraReads)}` : ''),
   );
 }

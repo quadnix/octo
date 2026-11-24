@@ -8,8 +8,9 @@ import { KnowledgeEvalServer } from './knowledge-eval-server.js';
 import { KnowledgeEval, type KnowledgeEvalTranscript } from './knowledge-eval.js';
 
 /**
- * Asks a real agent one request: `claude -p` on the user's own sign-in, with only the instructions the server and the prompt hold, with no tool but octo-mcp's `search` and
- * `read`, served from this process, and both maps in its prompt. It is the eval's only paid part.
+ * Asks a real agent one request: `claude -p` on the user's own sign-in, with only the instructions the server and the
+ * prompt hold, with no tool but octo-mcp's `search` and `read`, served from this process, and both maps in its prompt.
+ * It is the eval's only paid part.
  */
 export class KnowledgeEvalAgent {
   /**
