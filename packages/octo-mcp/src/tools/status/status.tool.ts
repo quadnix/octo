@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { BackendUtility } from '../../utilities/backend/backend.utility.js';
@@ -73,6 +75,16 @@ export class StatusTool implements IOctoTool<typeof INPUT> {
     if (newer.length > 0) {
       lines.push(`Newer than the server in the project: ${newer.join(', ')}.`);
     }
+
+    // Name where this server is installed, and whether the project lists it.
+    const serverDirectory = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    const serverRange = await ProjectUtility.readDependencyRange(projectDirectory, '@quadnix/octo-mcp');
+    lines.push(
+      `This server is installed in "${serverDirectory}".`,
+      serverRange
+        ? `The project lists @quadnix/octo-mcp at ${serverRange}.`
+        : 'The project does not list @quadnix/octo-mcp among its dependencies.',
+    );
     const terraformVersion = await this.readBinaryVersion('terraform', '-version');
     const terragruntVersion = await this.readBinaryVersion('terragrunt', '--version');
     lines.push(`Node ${process.version}.`, `terraform: ${terraformVersion}`, `terragrunt: ${terragruntVersion}`);

@@ -60,6 +60,24 @@ describe('StatusTool UT', () => {
       expect(textOf(result)).toContain('Node ');
     });
 
+    it('should name where the server is installed and that the project does not list it', async () => {
+      const result = await createTool('0.2.2').handle({ projectDirectory });
+
+      expect(textOf(result)).toMatch(/^This server is installed in ".*octo-mcp"\.$/m);
+      expect(textOf(result)).toContain('The project does not list @quadnix/octo-mcp among its dependencies.');
+    });
+
+    it('should name the version the project lists the server at', async () => {
+      await writeFile(
+        join(projectDirectory, 'package.json'),
+        JSON.stringify({ devDependencies: { '@quadnix/octo-mcp': '~0.2.2' }, name: 'shop', version: '0.0.1' }),
+      );
+
+      const result = await createTool('0.2.2').handle({ projectDirectory });
+
+      expect(textOf(result)).toContain('The project lists @quadnix/octo-mcp at ~0.2.2.');
+    });
+
     it('should say first that octo does not run on Windows', async () => {
       const platform = process.platform;
       Object.defineProperty(process, 'platform', { value: 'win32' });

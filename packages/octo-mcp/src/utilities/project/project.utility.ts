@@ -97,6 +97,22 @@ export class ProjectUtility {
   }
 
   /**
+   * The version range the project's own `package.json` lists `packageName` at, in any of its dependency fields;
+   * `undefined` when it does not list it.
+   */
+  static async readDependencyRange(projectDirectory: string, packageName: string): Promise<string | undefined> {
+    const manifestPath = join(projectDirectory, 'package.json');
+    if (!existsSync(manifestPath)) {
+      return undefined;
+    }
+
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as PackageManifest;
+    return [manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies, manifest.peerDependencies]
+      .map((field) => field?.[packageName])
+      .find((range) => !!range);
+  }
+
+  /**
    * The rules of the project's rules file, as written, found and checked as the CLI finds and checks them:
    * the file the definition's `rules` names, else `rules.yaml` beside it. `undefined` when the project has no
    * definition file, or no rules file and its definition names none.

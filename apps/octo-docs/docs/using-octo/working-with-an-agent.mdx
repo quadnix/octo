@@ -42,10 +42,12 @@ The server needs Node 22.13 or newer.
 The agent keeps every `@quadnix` package in your project, the server included, at one version.
 When your project is behind the server, the agent upgrades your project's `@quadnix` packages to
 the server's version with your package manager, reads the [Changelog](/docs/reference/changelog)
-whole and follows the steps of every release in between. When the server is behind your project,
-the agent upgrades `@quadnix/octo-mcp` in your project to your project's version and asks you to
-restart the server in your agent, so it loads the newer documentation. Either way, it then runs
-`generate` to check the project against the new version.
+whole and follows the steps of every release in between. When your project does not list
+`@quadnix/octo-mcp`, the agent installs it there at your project's `@quadnix` version and asks you
+to restart the server in your agent. When the server is behind your project, the agent upgrades
+`@quadnix/octo-mcp` in your project to your project's version and asks you to restart the server
+in your agent, so it loads the newer documentation. Either way, it then runs `generate` to check
+the project against the new version.
 
 The server finds your definition file as the CLI does: the path `OCTO_DEFINITION_FILE_PATH` names,
 else `octo.yaml`. If yours is named otherwise, give the server that variable in its MCP settings:

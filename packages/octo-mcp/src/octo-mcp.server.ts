@@ -21,6 +21,8 @@ import {
 export class OctoMcpServer {
   static readonly INSTRUCTIONS = [
     '1. Start with `status` for the project. Keep every @quadnix package, octo-mcp included, at one version. ' +
+      "Project lacks octo-mcp → install it at the project's @quadnix version, ask the user to restart this " +
+      'MCP server, then compare. ' +
       "Project behind the server → upgrade its @quadnix packages to the server's version with its package " +
       'manager, `read` the whole changelog (`/docs/reference/changelog`) and follow the steps of every version ' +
       "between. Server behind → upgrade octo-mcp in the project to the project's version and ask the user to " +
