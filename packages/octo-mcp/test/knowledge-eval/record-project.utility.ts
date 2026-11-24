@@ -1,5 +1,5 @@
-import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
@@ -25,32 +25,8 @@ export class RecordProjectUtility {
     const workDirectory = mkdtempSync(join(tmpdir(), 'octo-journey-knowledge-eval-'));
     cpSync(fixtureDirectory, workDirectory, { recursive: true });
     writeFileSync(join(workDirectory, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
-    mkdirSync(join(workDirectory, 'node_modules', '@quadnix'), { recursive: true });
-    for (const name of JourneyDirectoryUtility.PACKAGES) {
-      symlinkSync(
-        join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', name),
-        join(workDirectory, 'node_modules', '@quadnix', name),
-      );
-    }
+    JourneyDirectoryUtility.linkRepositoryPackages(workDirectory);
     return workDirectory;
-  }
-
-  /**
-   * Runs one command of the repository's octo CLI in the work directory.
-   */
-  static runOcto(workDirectory: string, args: string[]): Promise<{ exitCode: number | null; output: string }> {
-    const cli = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-build', 'dist', 'index.js');
-    return new Promise((resolveRun) => {
-      const child = spawn(process.execPath, [cli, ...args], {
-        cwd: workDirectory,
-        env: JourneyDirectoryUtility.environment(),
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      let output = '';
-      child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      child.on('close', (exitCode) => resolveRun({ exitCode, output }));
-    });
   }
 
   /**
@@ -71,7 +47,8 @@ export class RecordProjectUtility {
     for (let attempt = 0; attempt < 120; attempt++) {
       try {
         const response = await fetch(`http://localhost:${this.LOCALSTACK_PORT}/_localstack/health`);
-        if (/"s3": "(available|running)"/.test(await response.text())) {
+        const { services } = (await response.json()) as { services: { s3?: string } };
+        if (services.s3 === 'available' || services.s3 === 'running') {
           return;
         }
       } catch {

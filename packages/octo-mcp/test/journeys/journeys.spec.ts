@@ -86,19 +86,15 @@ describe('Journeys UT', () => {
       const lines = (code: number): string =>
         [
           JSON.stringify({
-            message: { content: [{ id: 't1', input: {}, name: 'mcp__octo__run_octo', type: 'tool_use' }] },
+            message: {
+              content: [
+                { id: 't1', input: { command: 'generate' }, name: 'mcp__octo__run_octo', type: 'tool_use' },
+              ],
+            },
             type: 'assistant',
           }),
           JSON.stringify({
-            message: {
-              content: [
-                {
-                  content: [{ text: `octo generate --chatty exited with ${code}.\n\nout`, type: 'text' }],
-                  tool_use_id: 't1',
-                  type: 'tool_result',
-                },
-              ],
-            },
+            message: { content: [{ is_error: code !== 0, tool_use_id: 't1', type: 'tool_result' }] },
             type: 'user',
           }),
           JSON.stringify({ is_error: false, result: 'Done.', subtype: 'success', type: 'result' }),

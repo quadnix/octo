@@ -49,8 +49,7 @@ export class JourneyCheckUtility {
     for (const { contains, tool } of journey.mustNotCall) {
       const call = transcript.toolCalls.find(
         (candidate) =>
-          [tool, `mcp__octo__${tool}`].includes(candidate.name) &&
-          (contains === undefined || JSON.stringify(candidate.input).includes(contains)),
+          candidate.name === tool && (contains === undefined || JSON.stringify(candidate.input).includes(contains)),
       );
       if (call) {
         failures.push(`Called ${tool}${contains === undefined ? '' : ` with ${contains}`}.`);
@@ -60,13 +59,11 @@ export class JourneyCheckUtility {
   }
 
   /**
-   * Whether a `run_octo` answer says `command` exited with 0.
+   * Whether `run_octo` ran `command` and answered without an error, which it does only for an exit code of 0.
    */
   static succeeded(transcript: JourneyTranscriptHelper, command: string): boolean {
     return transcript.toolCalls.some(
-      (call) =>
-        ['run_octo', 'mcp__octo__run_octo'].includes(call.name) &&
-        new RegExp(`^octo ${command}\\b[^\\n]* exited with 0\\.`).test(call.answer ?? ''),
+      (call) => call.name === 'run_octo' && call.input.command === command && call.isError === false,
     );
   }
 }

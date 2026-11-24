@@ -11,6 +11,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { PoolUtility } from '../pool/pool.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
 import { JourneyReportUtility } from './journey-report.utility.js';
 import { type JourneyResult, JourneyRunnerHelper } from './journey-runner.helper.js';
@@ -48,20 +49,16 @@ const queue = journeys.flatMap((journey) =>
 );
 const results: JourneyResult[] = [];
 let spent = 0;
-await Promise.all(
-  Array.from({ length: CONCURRENCY }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) {
-      if (values.stopAtDollars && spent >= Number(values.stopAtDollars)) {
-        console.error(`Not run, the budget is spent: ${next.journey.id} ${next.runIndex}.`);
-        continue;
-      }
-      console.error(`Running ${next.journey.id} (${next.runIndex}/${values.runs})…`);
-      const result = await runner.run(next.journey, next.runIndex);
-      spent += result.costDollars;
-      results.push(result);
-    }
-  }),
-);
+await PoolUtility.run(queue, CONCURRENCY, async (next) => {
+  if (values.stopAtDollars && spent >= Number(values.stopAtDollars)) {
+    console.error(`Not run, the budget is spent: ${next.journey.id} ${next.runIndex}.`);
+    return;
+  }
+  console.error(`Running ${next.journey.id} (${next.runIndex}/${values.runs})…`);
+  const result = await runner.run(next.journey, next.runIndex);
+  spent += result.costDollars;
+  results.push(result);
+});
 results.sort(
   (a, b) =>
     journeys.findIndex((j) => j.id === a.journey) - journeys.findIndex((j) => j.id === b.journey) ||

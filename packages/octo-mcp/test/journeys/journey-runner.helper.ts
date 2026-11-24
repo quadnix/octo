@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { KnowledgeEvalAgentHelper } from '../knowledge-eval/knowledge-eval-agent.helper.js';
+import { ProcessUtility } from '../process/process.utility.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
 import { JourneyTranscriptHelper } from './journey-transcript.helper.js';
@@ -65,45 +65,21 @@ export class JourneyRunnerHelper {
   /**
    * The agent's stream-json transcript of answering `request` in `workDirectory`.
    */
-  private ask(workDirectory: string, request: string): Promise<string> {
+  private async ask(workDirectory: string, request: string): Promise<string> {
     const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
-    const args = [
-      '--print',
-      request,
-      '--mcp-config',
-      JSON.stringify({ mcpServers: { octo: { args: [server], command: process.execPath } } }),
-      '--strict-mcp-config',
-      '--setting-sources',
-      'project',
-      '--tools',
-      'Bash,Edit,Glob,Grep,Read,Write',
-      '--system-prompt',
-      KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
-      '--output-format',
-      'stream-json',
-      '--verbose',
-      '--model',
-      this.options.model,
-      '--permission-mode',
-      'bypassPermissions',
-      '--no-session-persistence',
-      // eslint-disable-next-line spellcheck/spell-checker
-      '--max-budget-usd',
-      String(this.options.maxBudgetDollars),
-    ];
-    return new Promise((resolveAsk) => {
-      const child = spawn('claude', args, {
-        cwd: workDirectory,
-        env: JourneyDirectoryUtility.environment(),
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-      const timer = setTimeout(() => child.kill('SIGTERM'), JourneyRunnerHelper.TIMEOUT_MS);
-      let output = '';
-      child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      child.on('close', () => {
-        clearTimeout(timer);
-        resolveAsk(output);
-      });
+    const args = ProcessUtility.claudeArguments({
+      maxBudgetDollars: this.options.maxBudgetDollars,
+      mcpServers: { octo: { args: [server], command: process.execPath } },
+      model: this.options.model,
+      prompt: request,
+      systemPrompt: KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
+      tools: 'Bash,Edit,Glob,Grep,Read,Write',
     });
+    const { stdout } = await ProcessUtility.run('claude', args, {
+      cwd: workDirectory,
+      env: JourneyDirectoryUtility.environment(),
+      timeoutMs: JourneyRunnerHelper.TIMEOUT_MS,
+    });
+    return stdout;
   }
 }

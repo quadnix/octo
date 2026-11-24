@@ -1,7 +1,7 @@
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
-import { KnowledgeEvalHelper, type KnowledgeEvalRequestSet } from './knowledge-eval.helper.js';
+import { KnowledgeEvalHelper, type KnowledgeEvalRequest } from './knowledge-eval.helper.js';
 
 const CHUNKS: KnowledgeChunk[] = [
   {
@@ -24,24 +24,20 @@ const CHUNKS: KnowledgeChunk[] = [
 ];
 
 /**
- * A set of one request per wording source, answered at `answers`.
+ * One request, answered at `answers`.
  */
-const requestSetOf = (answers: string[][]): KnowledgeEvalRequestSet => ({
-  collections: [
-    { answers, id: 'hooks', request: 'run code before apply', reworded: 'call my script ahead of a deploy' },
-  ],
-  guides: [],
-  users: [],
-});
+const requestsOf = (answers: string[][]): KnowledgeEvalRequest[] => [
+  { answers, id: 'hooks', request: 'run code before apply', reworded: 'call my script ahead of a deploy' },
+];
 
 describe('KnowledgeEvalHelper UT', () => {
   describe('check()', () => {
     it('should refuse an answer that holds no entry, a repeated id, and a collection no request is answered in', async () => {
       const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
-      const requestSet = requestSetOf([['/docs/techniques/hooks'], ['/docs/techniques/missing']]);
-      requestSet.users.push(requestSet.collections[0]);
+      const requests = requestsOf([['/docs/techniques/hooks'], ['/docs/techniques/missing']]);
+      requests.push(requests[0]);
 
-      const problems = await knowledgeEval.check(requestSet);
+      const problems = await knowledgeEval.check(requests);
 
       expect(problems).toContain('Request "hooks" is in the set more than once!');
       expect(problems).toContain('Request "hooks" is answered at "/docs/techniques/missing", which holds no entry!');
@@ -61,7 +57,7 @@ describe('KnowledgeEvalHelper UT', () => {
     it('should list a wording no transcript holds as not asked', async () => {
       const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
 
-      const score = await knowledgeEval.score(requestSetOf([['/docs/techniques/hooks']]), []);
+      const score = await knowledgeEval.score(requestsOf([['/docs/techniques/hooks']]), []);
 
       expect(score).toEqual({
         collections: { docs: {}, project: {} },
@@ -74,9 +70,9 @@ describe('KnowledgeEvalHelper UT', () => {
 
     it('should meet a wording that read an address of every answer group, and list the reads answering nothing', async () => {
       const knowledgeEval = new KnowledgeEvalHelper(new KnowledgeIndexService(CHUNKS));
-      const requestSet = requestSetOf([['/docs/techniques/hooks'], ['/sdk/octo/class/AppLockError']]);
+      const requests = requestsOf([['/docs/techniques/hooks'], ['/sdk/octo/class/AppLockError']]);
 
-      const score = await knowledgeEval.score(requestSet, [
+      const score = await knowledgeEval.score(requests, [
         {
           calls: [
             { collection: 'Guides', found: ['/docs/techniques/hooks'], tool: 'search', words: 'hooks' },

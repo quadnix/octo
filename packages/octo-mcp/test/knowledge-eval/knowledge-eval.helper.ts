@@ -12,16 +12,6 @@ import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/p
 export type KnowledgeEvalRequest = { answers: string[][]; id: string; request: string; reworded?: string };
 
 /**
- * Every request, by where it came from: at least one per collection of the docs and of the project, one per task a
- * guide teaches, and the requests real users asked.
- */
-export type KnowledgeEvalRequestSet = {
-  collections: KnowledgeEvalRequest[];
-  guides: KnowledgeEvalRequest[];
-  users: KnowledgeEvalRequest[];
-};
-
-/**
  * One call the agent made, with what it found: a `search` with the addresses it listed, or none for a collection
  * that does not exist, and a `read` with the address it read, or none when nothing is there.
  */
@@ -95,18 +85,20 @@ export class KnowledgeEvalHelper {
   constructor(private readonly docs: KnowledgeIndexService) {}
 
   /**
-   * The request set as `requests.json` holds it.
+   * Every request `requests.json` holds. The file lists them by where they came from: at least one per collection of
+   * the docs and of the project, one per task a guide teaches, and the requests real users asked.
    */
-  static readRequests(): KnowledgeEvalRequestSet {
-    return JSON.parse(readFileSync(this.REQUESTS_PATH, 'utf8')) as KnowledgeEvalRequestSet;
+  static readRequests(): KnowledgeEvalRequest[] {
+    const lists = JSON.parse(readFileSync(this.REQUESTS_PATH, 'utf8')) as { [list: string]: KnowledgeEvalRequest[] };
+    return Object.values(lists).flat();
   }
 
   /**
    * Every wording of every request, by id: `<request id>` for the request, `<request id>~reworded` for its rewording.
    */
-  static wordings(requestSet: KnowledgeEvalRequestSet): Map<string, { answers: string[][]; request: string }> {
+  static wordings(requests: KnowledgeEvalRequest[]): Map<string, { answers: string[][]; request: string }> {
     const wordings = new Map<string, { answers: string[][]; request: string }>();
-    for (const { answers, id, request, reworded } of Object.values(requestSet).flat()) {
+    for (const { answers, id, request, reworded } of requests) {
       wordings.set(id, { answers, request });
       if (reworded) {
         wordings.set(`${id}~reworded`, { answers, request: reworded });
@@ -119,8 +111,7 @@ export class KnowledgeEvalHelper {
    * What makes the request set unfit to measure with: two requests sharing an id, an answer address that is in
    * neither the docs nor the project, and a collection of either that no request is answered in.
    */
-  async check(requestSet: KnowledgeEvalRequestSet): Promise<string[]> {
-    const requests = Object.values(requestSet).flat();
+  async check(requests: KnowledgeEvalRequest[]): Promise<string[]> {
     const problems: string[] = [];
 
     // Refuse two requests at one id.
@@ -138,15 +129,18 @@ export class KnowledgeEvalHelper {
     }
 
     // Refuse a collection no request is answered in.
-    const answered = new Set(
-      [...locations.values()].flatMap((location) => (location ? [`${location.knowledge}:${location.collection}`] : [])),
-    );
+    const answered = { docs: new Set<string>(), project: new Set<string>() };
+    for (const location of locations.values()) {
+      if (location) {
+        answered[location.knowledge].add(location.collection);
+      }
+    }
     const project = await this.readProject();
     for (const [knowledge, index] of [
       ['docs', this.docs],
       ['project', project],
     ] as const) {
-      for (const { name } of index.collections.filter(({ name }) => !answered.has(`${knowledge}:${name}`))) {
+      for (const { name } of index.collections.filter(({ name }) => !answered[knowledge].has(name))) {
         problems.push(`No request is answered in the ${knowledge} collection "${name}"!`);
       }
     }
@@ -208,10 +202,10 @@ export class KnowledgeEvalHelper {
    * listed as not asked.
    */
   async score(
-    requestSet: KnowledgeEvalRequestSet,
+    requests: KnowledgeEvalRequest[],
     transcripts: KnowledgeEvalTranscript[],
   ): Promise<KnowledgeEvalScore> {
-    const wordings = KnowledgeEvalHelper.wordings(requestSet);
+    const wordings = KnowledgeEvalHelper.wordings(requests);
     const byId = new Map(transcripts.map((transcript) => [transcript.id, transcript]));
     const locations = await this.locate([...wordings.values()].flatMap(({ answers }) => answers.flat()));
     const score: KnowledgeEvalScore = {
@@ -232,17 +226,18 @@ export class KnowledgeEvalHelper {
       score.results.push(result);
 
       // Count it in every collection its answers are in.
-      const collections = new Set(
-        answers.flat().flatMap((address) => {
-          const location = locations.get(address);
-          return location ? [`${location.knowledge}:${location.collection}`] : [];
-        }),
-      );
-      for (const key of collections) {
-        const [knowledge, collection] = key.split(/:(.*)/) as [KnowledgeEvalLocation['knowledge'], string];
-        const share = (score.collections[knowledge][collection] ??= { met: 0, requests: 0 });
-        share.met += result.met ? 1 : 0;
-        share.requests++;
+      const touched = { docs: new Set<string>(), project: new Set<string>() };
+      for (const location of answers.flat().map((address) => locations.get(address))) {
+        if (location) {
+          touched[location.knowledge].add(location.collection);
+        }
+      }
+      for (const knowledge of ['docs', 'project'] as const) {
+        for (const collection of touched[knowledge]) {
+          const share = (score.collections[knowledge][collection] ??= { met: 0, requests: 0 });
+          share.met += result.met ? 1 : 0;
+          share.requests++;
+        }
       }
     }
 

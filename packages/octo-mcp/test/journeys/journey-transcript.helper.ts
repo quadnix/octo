@@ -1,10 +1,11 @@
 /**
- * One tool the agent called, with what it passed and what it answered, when the stream holds the answer.
+ * One tool the agent called, by the name octo-mcp gives it (`read`, not `mcp__octo__read`), with what it passed and
+ * whether its answer was an error, when the stream holds the answer.
  */
-export type JourneyToolCall = { answer?: string; id?: string; input: { [key: string]: unknown }; name: string };
+export type JourneyToolCall = { id?: string; input: { [key: string]: unknown }; isError?: boolean; name: string };
 
 /**
- * What a journey spent, summed over every model the session used.
+ * What a journey spent.
  */
 export type JourneyUsage = {
   costDollars: number;
@@ -14,9 +15,9 @@ type StreamLine =
   | {
       message: {
         content: {
-          content?: string | { text?: string }[];
           id?: string;
           input?: { [key: string]: unknown };
+          is_error?: boolean;
           name?: string;
           tool_use_id?: string;
           type: string;
@@ -28,10 +29,11 @@ type StreamLine =
       api_error_status?: number;
       duration_ms: number;
       is_error: boolean;
-      modelUsage?: { [model: string]: { costUSD: number } };
       num_turns: number;
       result?: string;
       subtype: string;
+      // eslint-disable-next-line spellcheck/spell-checker
+      total_cost_usd?: number;
       type: 'result';
     }
   | { type: string };
@@ -53,7 +55,7 @@ export class JourneyTranscriptHelper {
 
   readonly toolCalls: JourneyToolCall[] = [];
 
-  readonly usage: JourneyUsage = { costDollars: 0 };
+  readonly usage: JourneyUsage;
 
   /**
    * @param streamJson What `claude -p --output-format stream-json` printed.
@@ -64,15 +66,13 @@ export class JourneyTranscriptHelper {
       const parsed = JSON.parse(line) as StreamLine;
       if (parsed.type === 'assistant' && 'message' in parsed) {
         for (const block of parsed.message.content.filter((content) => content.type === 'tool_use')) {
-          this.toolCalls.push({ id: block.id, input: block.input ?? {}, name: block.name! });
+          this.toolCalls.push({ id: block.id, input: block.input ?? {}, name: block.name!.replace(/^mcp__octo__/, '') });
         }
       } else if (parsed.type === 'user' && 'message' in parsed && Array.isArray(parsed.message.content)) {
         for (const block of parsed.message.content.filter((content) => content.type === 'tool_result')) {
           const call = this.toolCalls.find((candidate) => candidate.id === block.tool_use_id);
           if (call) {
-            call.answer = Array.isArray(block.content)
-              ? block.content.map((part) => part.text ?? '').join('\n')
-              : (block.content ?? '');
+            call.isError = block.is_error === true;
           }
         }
       } else if (parsed.type === 'result') {
@@ -84,9 +84,8 @@ export class JourneyTranscriptHelper {
     this.durationMs = result?.duration_ms ?? 0;
     this.finalText = result?.result ?? '';
     this.finished = result?.subtype === 'success' && !result.is_error;
-    for (const model of Object.values(result?.modelUsage ?? {})) {
-      this.usage.costDollars += model.costUSD;
-    }
+    // eslint-disable-next-line spellcheck/spell-checker
+    this.usage = { costDollars: result?.total_cost_usd ?? 0 };
   }
 
   /**
@@ -94,7 +93,7 @@ export class JourneyTranscriptHelper {
    */
   reads(): string[] {
     return this.toolCalls
-      .filter((call) => call.name === 'mcp__octo__read' && typeof call.input.address === 'string')
+      .filter((call) => call.name === 'read' && typeof call.input.address === 'string')
       .map((call) => call.input.address as string);
   }
 
@@ -103,9 +102,9 @@ export class JourneyTranscriptHelper {
    */
   steps(): string[] {
     return this.toolCalls
-      .filter((call) => call.name === 'mcp__octo__search' || call.name === 'mcp__octo__read')
+      .filter((call) => call.name === 'search' || call.name === 'read')
       .map((call) =>
-        call.name === 'mcp__octo__read'
+        call.name === 'read'
           ? `read ${String(call.input.address)}`
           : `search ${String(call.input.collection)}: ${String(call.input.words)}`,
       );

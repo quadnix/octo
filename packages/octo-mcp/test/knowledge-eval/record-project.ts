@@ -12,6 +12,7 @@ import { cpSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync 
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
 import { RecordProjectUtility } from './record-project.utility.js';
 
 const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
@@ -34,16 +35,16 @@ try {
   for (const [definition, commands, succeeds] of stages) {
     cpSync(join(workDirectory, definition), join(workDirectory, 'octo.yaml'));
     for (const args of commands) {
-      const { exitCode, output } = await RecordProjectUtility.runOcto(workDirectory, [
+      const { exitCode, stderr, stdout } = await JourneyDirectoryUtility.runOcto(workDirectory, [
         ...args,
         ...(args[0] === 'unlock' ? ['--lockId', lockId] : []),
       ]);
       if ((exitCode === 0) !== succeeds) {
-        throw new Error(`octo ${args[0]} of ${definition} ended ${exitCode}!\n${output.slice(-2000)}`);
+        throw new Error(`octo ${args[0]} of ${definition} ended ${exitCode}!\n${(stdout + stderr).slice(-2000)}`);
       }
-      // `lock` prints the lock's id last, for `unlock`.
+      // `lock` prints the lock's id on stdout, for `unlock`.
       if (args[0] === 'lock') {
-        lockId = output.trim().split('\n').pop()!.trim();
+        lockId = stdout.trim();
       }
     }
   }

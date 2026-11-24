@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ProcessUtility } from '../process/process.utility.js';
 import type { Journey } from './journey.type.js';
 
 /**
@@ -28,10 +28,7 @@ export class JourneyDirectoryUtility {
 
     // Install octo the way the journey says.
     if (journey.install === 'repository') {
-      mkdirSync(join(workDirectory, 'node_modules', '@quadnix'), { recursive: true });
-      for (const name of this.PACKAGES) {
-        symlinkSync(join(this.ROOT_DIRECTORY, 'packages', name), join(workDirectory, 'node_modules', '@quadnix', name));
-      }
+      this.linkRepositoryPackages(workDirectory);
     } else if (journey.install === 'manifest') {
       const manifest = JSON.parse(readFileSync(join(workDirectory, 'package.json'), 'utf8')) as {
         dependencies?: { [name: string]: string };
@@ -46,7 +43,7 @@ export class JourneyDirectoryUtility {
 
     // Bring it to where the user stands.
     for (const args of journey.setup ?? []) {
-      await this.runOcto(workDirectory, args);
+      await this.runOcto(workDirectory, args, 2 * 60 * 1000);
     }
     return workDirectory;
   }
@@ -65,21 +62,25 @@ export class JourneyDirectoryUtility {
   }
 
   /**
-   * Runs one command of the repository's octo CLI in the work directory, whatever its exit code.
+   * Links the repository's octo packages into the work directory's `node_modules`.
    */
-  static runOcto(workDirectory: string, args: string[]): Promise<void> {
+  static linkRepositoryPackages(workDirectory: string): void {
+    mkdirSync(join(workDirectory, 'node_modules', '@quadnix'), { recursive: true });
+    for (const name of this.PACKAGES) {
+      symlinkSync(join(this.ROOT_DIRECTORY, 'packages', name), join(workDirectory, 'node_modules', '@quadnix', name));
+    }
+  }
+
+  /**
+   * Runs one command of the repository's octo CLI in the work directory, whatever its exit code, stopping it after
+   * `timeoutMs` when given.
+   */
+  static runOcto(
+    workDirectory: string,
+    args: string[],
+    timeoutMs?: number,
+  ): ReturnType<typeof ProcessUtility.run> {
     const cli = join(this.ROOT_DIRECTORY, 'packages', 'octo-build', 'dist', 'index.js');
-    return new Promise((resolveRun) => {
-      const child = spawn(process.execPath, [cli, ...args], {
-        cwd: workDirectory,
-        env: this.environment(),
-        stdio: 'ignore',
-      });
-      const timer = setTimeout(() => child.kill('SIGTERM'), 2 * 60 * 1000);
-      child.on('close', () => {
-        clearTimeout(timer);
-        resolveRun();
-      });
-    });
+    return ProcessUtility.run(process.execPath, [cli, ...args], { cwd: workDirectory, env: this.environment(), timeoutMs });
   }
 }

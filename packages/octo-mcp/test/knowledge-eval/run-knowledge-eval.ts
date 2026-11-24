@@ -18,11 +18,11 @@ import { parseArgs } from 'node:util';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
+import { PoolUtility } from '../pool/pool.utility.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
 import { KnowledgeEvalAgentHelper } from './knowledge-eval-agent.helper.js';
 import {
   KnowledgeEvalHelper,
-  type KnowledgeEvalRequestSet,
   type KnowledgeEvalScore,
   type KnowledgeEvalTranscript,
 } from './knowledge-eval.helper.js';
@@ -67,8 +67,8 @@ const { values } = parseArgs({
 // Refuse a request set unfit to measure with.
 const docs = new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks);
 const knowledgeEval = new KnowledgeEvalHelper(docs);
-const requestSet = KnowledgeEvalHelper.readRequests();
-const problems = await knowledgeEval.check(requestSet);
+const requests = KnowledgeEvalHelper.readRequests();
+const problems = await knowledgeEval.check(requests);
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   process.exit(1);
@@ -76,10 +76,7 @@ if (problems.length > 0) {
 
 // Keep only the requests `--only` names, refusing an id the set does not hold and a baseline of part of the set.
 const only = values.only?.split(',');
-const ids = Object.values(requestSet)
-  .flat()
-  .map(({ id }) => id);
-const unknown = only?.filter((id) => !ids.includes(id)) ?? [];
+const unknown = only?.filter((id) => !requests.some((request) => request.id === id)) ?? [];
 if (unknown.length > 0) {
   throw new Error(`No request is at "${unknown.join(',')}"!`);
 }
@@ -89,21 +86,11 @@ if (values.replay && values.baseline) {
 if (only && values.baseline) {
   throw new Error('A baseline is measured on every request, not with --only!');
 }
-const chosen: KnowledgeEvalRequestSet = only
-  ? {
-      collections: requestSet.collections.filter(({ id }) => only.includes(id)),
-      guides: requestSet.guides.filter(({ id }) => only.includes(id)),
-      users: requestSet.users.filter(({ id }) => only.includes(id)),
-    }
-  : requestSet;
 
 // Ask each request in our words only, unless `--reworded` asks the rewording too.
-const asked: KnowledgeEvalRequestSet = Object.fromEntries(
-  Object.entries(chosen).map(([list, requests]) => [
-    list,
-    requests.map(({ reworded, ...request }) => (values.reworded ? { ...request, reworded } : request)),
-  ]),
-) as KnowledgeEvalRequestSet;
+const asked = (only ? requests.filter(({ id }) => only.includes(id)) : requests).map(({ reworded, ...request }) =>
+  values.reworded ? { ...request, reworded } : request,
+);
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
 let results: Results;
@@ -132,21 +119,16 @@ if (values.replay) {
   // Work through the wordings a few sessions at a time, stopping at the first session the API refuses.
   const queue = [...KnowledgeEvalHelper.wordings(asked)];
   const transcripts: KnowledgeEvalTranscript[] = [];
-  await Promise.all(
-    Array.from({ length: Number(values.concurrency) }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) {
-        const [id, { request }] = next;
-        try {
-          transcripts.push(await agent.ask(id, request));
-          console.error(`${transcripts.length} asked: ${id}`);
-        } catch (error) {
-          console.error((error as Error).message);
-          queue.length = 0;
-          process.exitCode = 1;
-        }
-      }
-    }),
-  );
+  await PoolUtility.run(queue, Number(values.concurrency), async ([id, { request }]) => {
+    try {
+      transcripts.push(await agent.ask(id, request));
+      console.error(`${transcripts.length} asked: ${id}`);
+    } catch (error) {
+      console.error((error as Error).message);
+      queue.length = 0;
+      process.exitCode = 1;
+    }
+  });
 
   const resultsDirectory = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'results');
   mkdirSync(resultsDirectory, { recursive: true });

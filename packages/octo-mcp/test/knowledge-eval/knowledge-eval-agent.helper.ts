@@ -1,9 +1,9 @@
-import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import { JourneyTranscriptHelper } from '../journeys/journey-transcript.helper.js';
+import { ProcessUtility } from '../process/process.utility.js';
 import { KnowledgeEvalServerHelper } from './knowledge-eval-server.helper.js';
 import { KnowledgeEvalHelper, type KnowledgeEvalTranscript } from './knowledge-eval.helper.js';
 
@@ -81,40 +81,20 @@ export class KnowledgeEvalAgentHelper {
   /**
    * The stream-json transcript of one session, with the eval's server its only MCP server and no built-in tool.
    */
-  private runSession(workDirectory: string, url: string, prompt: string): Promise<string> {
-    const args = [
-      '--print',
+  private async runSession(workDirectory: string, url: string, prompt: string): Promise<string> {
+    const args = ProcessUtility.claudeArguments({
+      maxBudgetDollars: this.options.maxBudgetDollars,
+      mcpServers: { octo: { type: 'http', url } },
+      model: this.options.model,
       prompt,
-      '--mcp-config',
-      JSON.stringify({ mcpServers: { octo: { type: 'http', url } } }),
-      '--strict-mcp-config',
-      '--setting-sources',
-      'project',
-      '--tools',
-      '',
-      '--system-prompt',
-      KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
-      '--output-format',
-      'stream-json',
-      '--verbose',
-      '--model',
-      this.options.model,
-      '--permission-mode',
-      'bypassPermissions',
-      '--no-session-persistence',
-      // eslint-disable-next-line spellcheck/spell-checker
-      '--max-budget-usd',
-      String(this.options.maxBudgetDollars),
-    ];
-    return new Promise((resolveSession) => {
-      const child = spawn('claude', args, { cwd: workDirectory, stdio: ['ignore', 'pipe', 'inherit'] });
-      const timer = setTimeout(() => child.kill('SIGTERM'), KnowledgeEvalAgentHelper.TIMEOUT_MS);
-      let output = '';
-      child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-      child.on('close', () => {
-        clearTimeout(timer);
-        resolveSession(output);
-      });
+      systemPrompt: KnowledgeEvalAgentHelper.SYSTEM_PROMPT,
+      tools: '',
     });
+    const { stdout } = await ProcessUtility.run('claude', args, {
+      cwd: workDirectory,
+      inheritStderr: true,
+      timeoutMs: KnowledgeEvalAgentHelper.TIMEOUT_MS,
+    });
+    return stdout;
   }
 }
