@@ -42,13 +42,12 @@ export class OctoMcpServer {
     '5. Change infrastructure only through octo.yaml and the lifecycle, run with `run_octo`; never edit the state ' +
       'directory or the Terraform octo generates. After writing or changing a rule, follow Writing Rules and run ' +
       '`check-rules`.',
-    '6. Right after `validate`, before `lock`, `read` its report (`run:last`). Never add `--allowDestroy` on ' +
-      'your own: show the user each DELETE and REPLACE, its cause, what it loses, and whether the limit is the ' +
-      "cloud's or octo's, and ask.",
+    '6. Right after `validate`, before `lock`, `read` its report (`run:last`). Never add `--allowDestroy` on your ' +
+      'own, nor change a rule, add an exception or cross a one-way door, without the user: show each DELETE and ' +
+      "REPLACE, its cause, what it loses, and whether the limit is the cloud's or octo's, and wait for their yes.",
     '7. After a failure, `read` `run:last`. An error states what happened; to learn what to do, look it up in ' +
       'Errors and the Guides; with no entry, read the whole run and the guides teaching its command.',
     '8. Read an archive older than the two the project map shows only when the task or the user needs it.',
-    '9. Calls to Octo cost the organization credits: `status` once per question, never in a loop.',
   ].join('\n');
 
   /**
