@@ -4,11 +4,17 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import { ARCHIVE_DIRECTORY_NAME } from '@quadnix/octo';
 import { StateFilesError, StatePhase, type StateResponseDto } from '@quadnix/octo-backend-state-management-service-sdk';
 import { BackendUtility } from '../backend/backend.utility.js';
 import { CredentialUtility } from '../credential/credential.utility.js';
 import type { ProjectStateProvider } from '../project/project.utility.js';
-import { RemoteArchiveReadError, RemoteArchiveSignInError } from './remote-archive.error.js';
+import {
+  RemoteArchiveDownloadError,
+  RemoteArchiveListError,
+  RemoteArchiveSignInError,
+  RemoteArchiveUnsealedError,
+} from './remote-archive.error.js';
 
 /**
  * A project's remote state provider.
@@ -26,10 +32,11 @@ export class RemoteArchiveUtility {
    * its directory; one already there is not downloaded again. `undefined` when the backend holds no such state.
    *
    * @throws {@link RemoteArchiveSignInError} When the server is not signed in to the environment.
-   * @throws {@link RemoteArchiveReadError} When the backend refuses the download, or holds the state unsealed.
+   * @throws {@link RemoteArchiveDownloadError} When the backend refuses the download.
+   * @throws {@link RemoteArchiveUnsealedError} When the backend holds the state unsealed.
    */
   static async download(stateProvider: RemoteStateProvider, commitId: string): Promise<string | undefined> {
-    const archivesDirectory = join(stateProvider.statePath, 'archives');
+    const archivesDirectory = join(stateProvider.statePath, ARCHIVE_DIRECTORY_NAME);
     const directory = join(archivesDirectory, commitId);
     if (existsSync(directory)) {
       return directory;
@@ -48,13 +55,13 @@ export class RemoteArchiveUtility {
         return undefined;
       }
       if (error instanceof StateFilesError) {
-        throw new RemoteArchiveReadError(`Cannot read the app's state "${commitId}": ${error.message}`);
+        throw new RemoteArchiveDownloadError(commitId, error.message);
       }
       throw error;
     }
     if (stateWithFiles.state.phase !== StatePhase.Commit) {
       await Promise.all(stateWithFiles.stateFiles.map(({ content }) => content.cancel()));
-      throw new RemoteArchiveReadError(`State "${commitId}" is not sealed yet!`);
+      throw new RemoteArchiveUnsealedError(commitId);
     }
 
     // Write every file under a temporary name, and name it the state's once all of them are whole.
@@ -75,7 +82,7 @@ export class RemoteArchiveUtility {
         return directory;
       }
       if (error instanceof StateFilesError) {
-        throw new RemoteArchiveReadError(`Cannot read the app's state "${commitId}": ${error.message}`);
+        throw new RemoteArchiveDownloadError(commitId, error.message);
       }
       throw error;
     }
@@ -87,7 +94,7 @@ export class RemoteArchiveUtility {
    * `hasOlder` is whether the backend holds more beyond them.
    *
    * @throws {@link RemoteArchiveSignInError} When the server is not signed in to the environment.
-   * @throws {@link RemoteArchiveReadError} When the backend refuses the page.
+   * @throws {@link RemoteArchiveListError} When the backend refuses the page.
    */
   static async listSealed(
     stateProvider: RemoteStateProvider,
@@ -105,7 +112,7 @@ export class RemoteArchiveUtility {
       { headers: { 'x-session-id': session } },
     );
     if (!BackendUtility.isSuccess(response)) {
-      throw new RemoteArchiveReadError(`Cannot read the app's states: ${BackendUtility.readErrorMessage(response)}`);
+      throw new RemoteArchiveListError(stateProvider.appId, BackendUtility.readErrorMessage(response));
     }
     return { hasOlder: !!response.data.lastEvaluatedCommitId, states: response.data.states };
   }

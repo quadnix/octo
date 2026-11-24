@@ -15,20 +15,58 @@ export class RemoteArchiveError extends Error {
 }
 
 /**
- * The backend refused to list or download the app's sealed states.
+ * The backend refused to list the app's sealed states.
  *
  * @throws When the backend refuses to list the app's states.
- *
- * @throws When the backend refuses to download a state, or holds it unsealed.
  */
-export class RemoteArchiveReadError extends RemoteArchiveError {
+export class RemoteArchiveListError extends RemoteArchiveError {
   /**
-   * @param message The error message.
+   * @param appId The app whose states were listed.
+   * @param reason The backend's message.
    */
-  constructor(message: string) {
-    super(message);
+  constructor(
+    readonly appId: string,
+    reason: string,
+  ) {
+    super(`Cannot list the states of the app (${reason})!`);
 
-    Object.setPrototypeOf(this, RemoteArchiveReadError.prototype);
+    Object.setPrototypeOf(this, RemoteArchiveListError.prototype);
+  }
+}
+
+/**
+ * The backend refused to download a sealed state, or failed while sending it.
+ *
+ * @throws When the backend refuses to download a state, or a file of it does not arrive whole.
+ */
+export class RemoteArchiveDownloadError extends RemoteArchiveError {
+  /**
+   * @param commitId The commit whose state was downloaded.
+   * @param reason The backend's message.
+   */
+  constructor(
+    readonly commitId: string,
+    reason: string,
+  ) {
+    super(`Cannot download the state "${commitId}" (${reason})!`);
+
+    Object.setPrototypeOf(this, RemoteArchiveDownloadError.prototype);
+  }
+}
+
+/**
+ * The backend holds the state, but it is not sealed.
+ *
+ * @throws When the state a commit names is still open.
+ */
+export class RemoteArchiveUnsealedError extends RemoteArchiveError {
+  /**
+   * @param commitId The commit whose state is not sealed.
+   */
+  constructor(readonly commitId: string) {
+    super(`State "${commitId}" is not sealed yet!`);
+
+    Object.setPrototypeOf(this, RemoteArchiveUnsealedError.prototype);
   }
 }
 

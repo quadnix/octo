@@ -4,7 +4,8 @@
  *
  * Usage: pnpm run journeys [--runs 3] [--model claude-haiku-5-5] [--only id,id] [--maxBudgetDollars 0.15]
  * [--stopAtDollars 0.9] [--baseline]. `--stopAtDollars` starts no run once the sessions have spent that much.
- * `--baseline` writes the passes and the cost to `baseline.json`. Transcripts go to `results/<time>/`, which is ignored.
+ * `--baseline` writes the passes and the cost to `baseline.json`. Transcripts go to `results/<time>/`, which is
+ * ignored.
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';

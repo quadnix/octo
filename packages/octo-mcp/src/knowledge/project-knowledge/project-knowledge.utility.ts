@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { LocalStateProvider } from '@quadnix/octo';
+import { LocalStateProvider, MODEL_STATE_FILE_NAME } from '@quadnix/octo';
 import type { ModelSerializedOutput } from '@quadnix/octo/types';
 import type { JournalEntry, JournalFile } from '@quadnix/octo-event-listeners/types';
 import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
@@ -40,8 +40,8 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
  * archive's model graph by node; every archive the state provider lists; the project's rules and indexed
  * code; and the map an agent reads first.
  * An older archive is read only when an address names it. On remote state, the backend is asked for its newest
- * sealed states, one call, only when the Archives collection is looked up, and one not on disk is downloaded into the archives folder
- * only when an address names it. Each chunk presents what octo recorded, worded as
+ * sealed states, one call, only when the Archives collection is looked up, and one not on disk is downloaded
+ * into the archives folder only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
 export class ProjectKnowledgeUtility {
@@ -344,7 +344,7 @@ export class ProjectKnowledgeUtility {
    */
   private static async readArchive(archive: Archive): Promise<ReadArchive> {
     const chunks = await this.readCommands(archive.directoryPath);
-    const modelsPath = join(archive.directoryPath, 'models.json');
+    const modelsPath = join(archive.directoryPath, MODEL_STATE_FILE_NAME);
     if (!existsSync(modelsPath)) {
       return { chunks };
     }

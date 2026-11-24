@@ -6,7 +6,7 @@ import { jest } from '@jest/globals';
 import { StateFilesError } from '@quadnix/octo-backend-state-management-service-sdk';
 import { BackendUtility } from '../backend/backend.utility.js';
 import { CredentialUtility } from '../credential/credential.utility.js';
-import { RemoteArchiveReadError, RemoteArchiveSignInError } from './remote-archive.error.js';
+import { RemoteArchiveDownloadError, RemoteArchiveSignInError } from './remote-archive.error.js';
 import { RemoteArchiveUtility } from './remote-archive.utility.js';
 
 const COMMIT_ID = '1767225600000-0a1b2c3d';
@@ -72,7 +72,7 @@ describe('RemoteArchiveUtility UT', () => {
         ],
       });
 
-      await expect(RemoteArchiveUtility.download(stateProvider, COMMIT_ID)).rejects.toThrow(RemoteArchiveReadError);
+      await expect(RemoteArchiveUtility.download(stateProvider, COMMIT_ID)).rejects.toThrow(RemoteArchiveDownloadError);
       expect(await readdir(join(stateProvider.statePath, 'archives'))).toEqual([]);
     });
 
@@ -122,7 +122,7 @@ describe('RemoteArchiveUtility UT', () => {
       client.getStates.mockResolvedValue({ data: { message: 'Forbidden' }, status: 403, statusText: 'Forbidden' });
 
       await expect(RemoteArchiveUtility.listSealed(stateProvider)).rejects.toThrow(
-        "Cannot read the app's states: Forbidden",
+        'Cannot list the states of the app (Forbidden)!',
       );
     });
 
