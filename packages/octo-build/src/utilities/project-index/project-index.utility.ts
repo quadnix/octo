@@ -5,12 +5,8 @@ import { dirname, join, resolve } from 'path';
  * Keeps `src/index.ts` - the file an app's definition points at with
  * `importPath: "./dist/index.js"` - in step with what the generators have written.
  *
- * Without this, every `create-*` command produced a construct that nothing reached. A module was not
- * exported, so the definition could not name it; a resource and its actions were never imported, so
- * their decorators never ran and nothing was registered. Both compile and both load: an unresolved
- * *side-effect* import is not a type error, and a construct that is simply never imported is not an
- * error at all. The failure surfaces much later, as a module that cannot be found or an action that
- * never fires.
+ * A module is exported so the definition can name it; a resource and its actions are imported so their
+ * decorators run and register them. Use it from each `create-*` command that writes a construct.
  *
  * @internal
  */

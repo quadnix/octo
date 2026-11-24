@@ -25,7 +25,8 @@ export class OctoUtility {
 
   /**
    * Boots octo with every listener, hook, module and terraform provider the definition lists, on top
-   * of every state it extends, next to every store it reads, and composes the app. Prints nothing, so stdout carries only the command's own output.
+   * of every state it extends, next to every store it reads, and composes the app. Prints nothing, so stdout
+   * carries only the command's own output.
    * Also returns how often terraform state is checked into the state provider during a terraform command.
    *
    * @param readImportsAsGenerated Whether the other apps are read as this run's `generate` read them,

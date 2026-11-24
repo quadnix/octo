@@ -30,8 +30,7 @@ export type LockCommandArguments = {
  * `generate`, so there `generate` comes first. It also fails while the state directory holds journal files a
  * released lock could not archive, naming them.
  *
- * A lock never times out: an expiring one would let a second apply start while the first might still be running, and
- * from outside nobody can tell whether a dead run applied nothing, everything, or half of it. A run that died is
+ * A lock never times out. A run that died is
  * finished rather than released: stop its process if it is still there, resume it with `--lockId` and the ID the
  * error named, then generate, apply and commit as usual. With a remote state provider, the run can be resumed from
  * any machine, by the account that took the lock or by an organization administrator, and resuming reads everything
