@@ -71,7 +71,6 @@ describe('SearchTool UT', () => {
       const result = await tool.handle({ collection: 'Guides', words: 'kubernetes' });
 
       expect(textOf(result)).toBe('None in "Guides" matches "kubernetes".');
-      expect(result.structuredContent).toEqual({ entries: [] });
     });
 
     it('should answer each entry as its address, title and summary', async () => {

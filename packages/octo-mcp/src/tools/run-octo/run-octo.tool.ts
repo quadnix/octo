@@ -7,13 +7,7 @@ import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
-import {
-  type IOctoTool,
-  type OctoToolContext,
-  TOOL_INPUTS,
-  type ToolInput,
-  type ToolOutput,
-} from '../octo-tool.interface.js';
+import { type IOctoTool, type OctoToolContext, TOOL_INPUTS, type ToolInput } from '../octo-tool.interface.js';
 
 /**
  * The commands of a run, which read the state provider and sign in to it.
@@ -48,18 +42,13 @@ const INPUT = {
   ),
 };
 
-const OUTPUT = {
-  exitCode: z.number().nullable().describe('Null when the command could not start.'),
-  stdout: z.string().describe('Everything the command printed to stdout.'),
-};
-
 /**
  * `run_octo`: runs one command of the project's own CLI: a lifecycle command signed in to Octo, or a `create-*`
  * scaffold. It answers with the exit code and stdout whole, and names the files holding everything the command
  * recorded. `create-app` runs the CLI of this server's version, since no project exists
  * yet.
  */
-export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class RunOctoTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: true,
     idempotentHint: false,
@@ -76,8 +65,6 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly inputSchema = INPUT;
 
   readonly name = 'run_octo';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * @param context What every tool of the server shares.
@@ -120,7 +107,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
     // Run the command, keeping stdout whole.
     const startedAt = Date.now();
-    const output: ToolOutput<typeof OUTPUT> = await new Promise((resolveRun) => {
+    const output: { exitCode: number | null; stdout: string } = await new Promise((resolveRun) => {
       const child = spawn(program[0], program[1], {
         cwd: directory,
         env: environment,
@@ -146,6 +133,6 @@ export class RunOctoTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
         : '';
 
     const text = `octo ${[input.command, ...input.arguments].join(' ')} exited with ${output.exitCode}.\n\n${output.stdout}${notice}`;
-    return output.exitCode === 0 ? AnswerUtility.success(text, output) : AnswerUtility.failure(text);
+    return output.exitCode === 0 ? AnswerUtility.success(text) : AnswerUtility.failure(text);
   }
 }

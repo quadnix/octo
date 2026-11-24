@@ -1,5 +1,4 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { BackendUtility } from '../../utilities/backend/backend.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
@@ -7,16 +6,10 @@ import type { IOctoTool, OctoToolContext } from '../octo-tool.interface.js';
 
 const INPUT = {};
 
-const OUTPUT = {
-  botName: z.string(),
-  environment: z.enum(['local', 'production']),
-  expiresAt: z.number(),
-};
-
 /**
  * `finish_sign_in`: claims the bot session `sign_in` asked for, once the user approved it.
  */
-export class FinishSignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class FinishSignInTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: false,
@@ -29,8 +22,6 @@ export class FinishSignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> 
   readonly inputSchema = INPUT;
 
   readonly name = 'finish_sign_in';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * @param context What every tool of the server shares.
@@ -71,7 +62,6 @@ export class FinishSignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> 
     return AnswerUtility.success(
       `Signed in to Octo (${pendingSignIn.environment}) as the token "${botName}", until ` +
         `${AnswerUtility.formatInstant(expiresAt)}.`,
-      { botName, environment: pendingSignIn.environment, expiresAt },
     );
   }
 }

@@ -1,6 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { StatePhase } from '@quadnix/octo-backend-state-management-service-sdk';
-import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { BackendUtility } from '../../utilities/backend/backend.utility.js';
 import { BrowserUtility } from '../../utilities/browser/browser.utility.js';
@@ -10,12 +9,10 @@ import { type IOctoTool, TOOL_INPUTS, type ToolInput } from '../octo-tool.interf
 
 const INPUT = { projectDirectory: TOOL_INPUTS.projectDirectory };
 
-const OUTPUT = { commitId: z.string(), url: z.string() };
-
 /**
  * `show_graph`: opens the graph of the app's newest sealed state in the web app.
  */
-export class ShowGraphTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class ShowGraphTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: true,
@@ -29,8 +26,6 @@ export class ShowGraphTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly inputSchema = INPUT;
 
   readonly name = 'show_graph';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * {@inheritDoc IOctoTool.handle}
@@ -68,9 +63,6 @@ export class ShowGraphTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       `${BackendUtility.WEB_APP_URLS[stateProvider.environment]}organizations/${stateProvider.organizationId}` +
       `/apps/${stateProvider.appId}/states/${state.commitId}/graph`;
     BrowserUtility.open(url);
-    return AnswerUtility.success(`Opened the graph of commit ${state.commitId} in the browser: ${url}`, {
-      commitId: state.commitId,
-      url,
-    });
+    return AnswerUtility.success(`Opened the graph of commit ${state.commitId} in the browser: ${url}`);
   }
 }

@@ -57,7 +57,8 @@ server's life, with a fingerprint, the size and modification time of each file t
 outside `node_modules` and each library's version, which the project map compares on every call
 without running TypeDoc. TypeScript and TypeDoc are peer dependencies, imported only when indexing.
 
-**Tools.** Each does one job. One that leaves work for another names it in its answer ("Call
+**Tools.** Each does one job and answers with text alone, holding everything the agent needs: no tool declares an
+`outputSchema` or answers with `structuredContent`. One that leaves work for another names it in its answer ("Call
 `finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
 for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only read; `run_octo` and
 `sign_out` can destroy.

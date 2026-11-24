@@ -87,7 +87,6 @@ export class OctoMcpServer {
           annotations: tool.annotations,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          outputSchema: tool.outputSchema,
         },
         (input) => tool.handle(input),
       );

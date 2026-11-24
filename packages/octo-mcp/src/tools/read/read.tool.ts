@@ -21,17 +21,10 @@ const INPUT = {
     .describe('The project a `run:`, `graph:`, `archive:`, `rule:`, `project:` or `package:` address belongs to.'),
 };
 
-const OUTPUT = {
-  address: z.string(),
-  children: z.array(z.object({ address: z.string(), title: z.string() })),
-  content: z.string(),
-  title: z.string(),
-};
-
 /**
  * `read`: one whole entry of octo's docs or of a project, with the entries under it.
  */
-export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class ReadTool implements IOctoTool<typeof INPUT> {
   /**
    * What reading a command always answers in full: its validate report, which holds every data loss and every folder
    * it could not plan.
@@ -60,8 +53,6 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
 
   readonly name = 'read';
 
-  readonly outputSchema = OUTPUT;
-
   /**
    * @param context What every tool of the server shares.
    */
@@ -86,8 +77,7 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }
     if (address === 'map') {
-      const title = projectDirectory ? "The project's state" : "Octo's docs";
-      return AnswerUtility.success(knowledge.map, { address, children: [], content: knowledge.map, title });
+      return AnswerUtility.success(knowledge.map);
     }
 
     // Name the newest command by its id.
@@ -128,12 +118,6 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       blocks.push(`Under it:\n\n${listed.map((child) => `- ${child.address} — ${child.title}`).join('\n')}`);
     }
 
-    const content = blocks.join('\n\n');
-    return AnswerUtility.success(content, {
-      address: resolvedAddress,
-      children: children.map((child) => ({ address: child.address, title: child.title })),
-      content,
-      title,
-    });
+    return AnswerUtility.success(blocks.join('\n\n'));
   }
 }

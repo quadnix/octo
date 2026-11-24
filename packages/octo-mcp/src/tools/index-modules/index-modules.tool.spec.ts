@@ -49,11 +49,6 @@ describe('IndexModulesTool UT', () => {
 
       const result = await tool.handle({ projectDirectory });
 
-      expect(result.structuredContent).toEqual({
-        collections: [{ entries: 1, name: 'Modules' }],
-        read: ['src/index.ts'],
-        unread: [],
-      });
       expect(textOf(result)).toBe('Read: src/index.ts.\n- Modules, 1 entry');
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
       expect(index.lookup('Modules', 'queue')!.map(({ address }) => address)).toEqual([

@@ -41,7 +41,6 @@ export class KnowledgeEvalServer {
           annotations: tool.annotations,
           description: tool.description,
           inputSchema: tool.inputSchema,
-          outputSchema: tool.outputSchema,
         },
         async (input) => {
           const result = await tool.handle(input);
@@ -62,18 +61,33 @@ export class KnowledgeEvalServer {
       projectDirectory?: string;
       words?: string;
     };
-    const answered = result.isError ? undefined : (result.structuredContent as { [key: string]: unknown });
+    if (result.isError) {
+      return name === 'search'
+        ? { collection: collection!, projectDirectory, tool: name, words }
+        : { address: address!, projectDirectory, tool: 'read' };
+    }
+
+    // Take the addresses from the text: a search lists one per `- <address> — <title>` line before its note, and a
+    // read names the address it resolved on the second line.
+    const [{ text }] = result.content as { text: string; type: 'text' }[];
+    const lines = text.split('\n');
     if (name === 'search') {
-      const entries = answered?.entries as { address: string }[] | undefined;
+      const noteStart = lines.indexOf('');
+      const listed = noteStart < 0 ? lines : lines.slice(0, noteStart);
       return {
         collection: collection!,
-        found: entries?.map((entry) => entry.address),
+        found: listed.filter((line) => line.startsWith('- ')).map((line) => line.slice(2).split(' — ')[0]),
         projectDirectory,
         tool: name,
         words,
       };
     }
-    return { address: address!, projectDirectory, read: answered?.address as string | undefined, tool: 'read' };
+    return {
+      address: address!,
+      projectDirectory,
+      read: address === 'map' ? 'map' : lines[2].slice(1, -1),
+      tool: 'read',
+    };
   }
 
   /**

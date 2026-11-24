@@ -6,7 +6,6 @@ export {
   type PendingSignIn,
   TOOL_INPUTS,
   type ToolInput,
-  type ToolOutput,
 } from './octo-tool.interface.js';
 export { ReadTool } from './read/read.tool.js';
 export { RunOctoTool } from './run-octo/run-octo.tool.js';

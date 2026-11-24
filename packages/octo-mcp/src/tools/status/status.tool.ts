@@ -1,54 +1,17 @@
 import { execFile } from 'node:child_process';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { BackendUtility } from '../../utilities/backend/backend.utility.js';
 import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
-import {
-  type IOctoTool,
-  type OctoToolContext,
-  TOOL_INPUTS,
-  type ToolInput,
-  type ToolOutput,
-} from '../octo-tool.interface.js';
+import { type IOctoTool, type OctoToolContext, TOOL_INPUTS, type ToolInput } from '../octo-tool.interface.js';
 
 const INPUT = { projectDirectory: TOOL_INPUTS.projectDirectory };
-
-const OUTPUT = {
-  awsIdentity: z
-    .string()
-    .describe(
-      'The account and identity AWS credentials resolve to, as `aws sts get-caller-identity` says, or why not.',
-    ),
-  installedPackages: z.array(z.object({ name: z.string(), version: z.string() })),
-  lock: z.string().optional().describe("Who holds the app's lock, for remote state."),
-  nodeVersion: z.string(),
-  signedInAs: z.object({ botName: z.string(), expiresAt: z.number() }).optional(),
-  state: z
-    .object({
-      appId: z.string().optional(),
-      environment: z.enum(['local', 'production']).optional(),
-      organizationId: z.string().optional(),
-      statePath: z.string(),
-      type: z.enum(['LocalStateProvider', 'RemoteStateProvider']),
-    })
-    .optional()
-    .describe('Absent when the project has no octo.yaml.'),
-  terraformVersion: z.string(),
-  terragruntVersion: z.string(),
-  versionMismatch: z
-    .boolean()
-    .describe(
-      'Whether a @quadnix package the project depends on is installed at another version than the server, whose ' +
-        'version is its docs.',
-    ),
-};
 
 /**
  * `status`: what octo a project runs, where its state is, and whether this machine can reach it.
  */
-export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class StatusTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: true,
@@ -64,8 +27,6 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly inputSchema = INPUT;
 
   readonly name = 'status';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * @param context What every tool of the server shares.
@@ -119,14 +80,6 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     // Name who AWS credentials resolve to, in the project's directory and environment.
     const awsIdentity = await this.readAwsIdentity(projectDirectory);
     lines.push(`AWS: ${awsIdentity}`);
-    const output: ToolOutput<typeof OUTPUT> = {
-      awsIdentity,
-      installedPackages: packages.map(({ name, version }) => ({ name, version })),
-      nodeVersion: process.version,
-      terraformVersion,
-      terragruntVersion,
-      versionMismatch,
-    };
 
     // Name where its state is kept, and whether this machine can reach it.
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
@@ -136,7 +89,6 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       lines.push('State is kept in memory by TestStateProvider, so none is on disk. Octo sign-in is not needed.');
     } else if (stateProvider.type === 'LocalStateProvider') {
       lines.push(`State is local, in "${stateProvider.statePath}". Octo sign-in is not needed.`);
-      output.state = { statePath: stateProvider.statePath, type: stateProvider.type };
     } else {
       const credential = await CredentialUtility.read(stateProvider.environment);
       lines.push(
@@ -153,18 +105,9 @@ export class StatusTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       }
       const lock = await BackendUtility.describeLock(stateProvider);
       lines.push(lock);
-      output.lock = lock;
-      output.signedInAs = credential ? { botName: credential.botName, expiresAt: credential.expiresAt } : undefined;
-      output.state = {
-        appId: stateProvider.appId,
-        environment: stateProvider.environment,
-        organizationId: stateProvider.organizationId,
-        statePath: stateProvider.statePath,
-        type: stateProvider.type,
-      };
     }
 
-    return AnswerUtility.success(lines.join('\n'), output);
+    return AnswerUtility.success(lines.join('\n'));
   }
 
   /**

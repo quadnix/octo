@@ -1,11 +1,11 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 /**
- * Builds what a tool answers: text the agent reads, plus the same facts as `structuredContent`.
+ * Builds what a tool answers: text the agent reads, whole: a tool says everything the agent needs in its text.
  */
 export class AnswerUtility {
   /**
-   * A refusal or a failure, as text alone.
+   * A refusal or a failure.
    */
   static failure(text: string): CallToolResult {
     return { content: [{ text, type: 'text' }], isError: true };
@@ -20,9 +20,9 @@ export class AnswerUtility {
   }
 
   /**
-   * A tool's answer, matching its output schema.
+   * A tool's answer.
    */
-  static success(text: string, structuredContent: { [key: string]: unknown }): CallToolResult {
-    return { content: [{ text, type: 'text' }], structuredContent };
+  static success(text: string): CallToolResult {
+    return { content: [{ text, type: 'text' }] };
   }
 }

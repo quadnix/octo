@@ -1,5 +1,4 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { z } from 'zod';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { BackendUtility } from '../../utilities/backend/backend.utility.js';
 import { BrowserUtility } from '../../utilities/browser/browser.utility.js';
@@ -8,17 +7,10 @@ import { type IOctoTool, type OctoToolContext, TOOL_INPUTS, type ToolInput } fro
 
 const INPUT = { environment: TOOL_INPUTS.environment };
 
-const OUTPUT = {
-  botName: z.string().optional().describe('The token already signed in, when there is one.'),
-  code: z.string().optional().describe('The code the user approves.'),
-  expiresAt: z.number().describe('When the session or the code expires.'),
-  url: z.string().optional().describe('The page where the user approves the code.'),
-};
-
 /**
  * `sign_in`: asks Octo for a bot session the user approves in the web app; `finish_sign_in` claims it.
  */
-export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class SignInTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: false,
@@ -33,8 +25,6 @@ export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly inputSchema = INPUT;
 
   readonly name = 'sign_in';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * @param context What every tool of the server shares.
@@ -51,7 +41,6 @@ export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       return AnswerUtility.success(
         `Already signed in to Octo (${environment}) as the token "${credential.botName}", until ` +
           `${AnswerUtility.formatInstant(credential.expiresAt)}. Call \`sign_out\` first to sign in as another.`,
-        { botName: credential.botName, expiresAt: credential.expiresAt },
       );
     }
 
@@ -70,7 +59,6 @@ export class SignInTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     return AnswerUtility.success(
       `Tell the user: open ${url}, sign in, choose a token, and approve the code ${requestCode}. The code ` +
         `expires at ${AnswerUtility.formatInstant(expiresAt)}. Call \`finish_sign_in\` once they say they approved it.`,
-      { code: requestCode, expiresAt, url },
     );
   }
 }

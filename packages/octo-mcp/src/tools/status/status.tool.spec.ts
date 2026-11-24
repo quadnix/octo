@@ -57,11 +57,7 @@ describe('StatusTool UT', () => {
       expect(textOf(result)).toContain('Installed: @quadnix/octo-build@0.2.2.');
       expect(textOf(result)).toContain(`State is local, in "${join(projectDirectory, '.octo')}".`);
       expect(textOf(result)).toMatch(/^AWS: no credentials: /m);
-      expect(result.structuredContent).toMatchObject({
-        installedPackages: [{ name: '@quadnix/octo-build', version: '0.2.2' }],
-        state: { statePath: join(projectDirectory, '.octo'), type: 'LocalStateProvider' },
-        versionMismatch: false,
-      });
+      expect(textOf(result)).toContain('Node ');
     });
 
     it('should say first that octo does not run on Windows', async () => {
@@ -86,7 +82,6 @@ describe('StatusTool UT', () => {
         'This server and its docs are at 0.2.10.\nOlder than the server in the project: @quadnix/octo-build@0.2.2.',
       );
       expect(textOf(result)).not.toContain('Newer than the server');
-      expect(result.structuredContent).toMatchObject({ versionMismatch: true });
     });
 
     it('should name each package the project depends on that is newer than the server', async () => {
@@ -110,7 +105,6 @@ describe('StatusTool UT', () => {
 
       expect(textOf(result)).toContain('@quadnix/octo-backend-account-service-sdk@0.0.2');
       expect(textOf(result)).not.toContain('This server and its docs are at');
-      expect(result.structuredContent).toMatchObject({ versionMismatch: false });
     });
   });
 });

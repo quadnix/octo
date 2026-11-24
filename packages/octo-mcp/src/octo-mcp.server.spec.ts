@@ -30,7 +30,7 @@ describe('OctoMcpServer UT', () => {
       expect(client.getInstructions()).toContain('Never add `--allowDestroy` on your own');
     });
 
-    it('should register every tool with its output schema', async () => {
+    it('should register every tool', async () => {
       const { tools } = await client.listTools();
 
       expect(tools.map(({ name }) => name).sort()).toEqual([
@@ -44,7 +44,7 @@ describe('OctoMcpServer UT', () => {
         'sign_out',
         'status',
       ]);
-      expect(tools.every(({ outputSchema }) => outputSchema?.type === 'object')).toBe(true);
+      expect(tools.some(({ outputSchema }) => outputSchema)).toBe(false);
     });
 
     it('should mark only run_octo and sign_out destructive, and the tools that only read as read-only', async () => {
@@ -59,18 +59,13 @@ describe('OctoMcpServer UT', () => {
       expect(hinted('readOnlyHint')).toEqual(['index_modules', 'read', 'search', 'show_graph', 'status']);
     });
 
-    it('should answer a tool call with structured content its schema accepts', async () => {
+    it('should answer a tool call with text alone', async () => {
       const result = await client.callTool({ arguments: { collection: 'Guides', words: 'cli' }, name: 'search' });
 
-      expect(result.structuredContent).toEqual({
-        entries: [
-          {
-            address: '/docs/reference/cli',
-            summary: 'Every command Octo has, and every flag.',
-            title: 'CLI',
-          },
-        ],
-      });
+      expect(result.structuredContent).toBeUndefined();
+      expect(result.content).toEqual([
+        { text: '- /docs/reference/cli — CLI: Every command Octo has, and every flag.', type: 'text' },
+      ]);
     });
   });
 });

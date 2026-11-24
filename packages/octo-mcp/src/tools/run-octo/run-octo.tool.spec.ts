@@ -91,7 +91,7 @@ describe('RunOctoTool UT', () => {
         name: 'run_octo',
       });
 
-      expect(result.structuredContent).toEqual({ exitCode: 0, stdout: 'ran validate --chatty\n' });
+      expect(textOf(result)).toContain('octo validate --chatty exited with 0.\n\nran validate --chatty\n');
       expect(textOf(result)).not.toContain('log line');
       expect(textOf(result)).toMatch(
         /The full output is in .*journal\.\d+-0a1b2c3d\.validate\.json, .*validate\.terraform\.json on disk; `read` "run:last"/,
@@ -121,7 +121,7 @@ describe('RunOctoTool UT', () => {
       });
 
       expect(result.isError).toBeUndefined();
-      expect(result.structuredContent).toEqual({ exitCode: 0, stdout: 'ran apply --allowDestroy\n' });
+      expect(textOf(result)).toContain('ran apply --allowDestroy\n');
     });
   });
 });

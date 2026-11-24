@@ -22,14 +22,10 @@ const INPUT = {
     .describe('Exact words an entry must all hold: "AwsS3StorageServiceModule", "0.2.4", "state providers".'),
 };
 
-const OUTPUT = {
-  entries: z.array(z.object({ address: z.string(), summary: z.string(), title: z.string() })),
-};
-
 /**
  * `search`: the entries of one collection of octo's docs or of a project, all of them or those holding exact words.
  */
-export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
+export class SearchTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: true,
@@ -45,8 +41,6 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
   readonly inputSchema = INPUT;
 
   readonly name = 'search';
-
-  readonly outputSchema = OUTPUT;
 
   /**
    * @param context What every tool of the server shares.
@@ -78,15 +72,12 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
       const names = knowledge.collections.map(({ name }) => `"${name}"`).join(', ');
       return AnswerUtility.failure(`No collection "${collection}"! The collections are: ${names || 'none'}.`);
     }
-    const entries = found.map(({ address, summary, title }) => ({ address, summary, title }));
-    if (entries.length === 0) {
-      return AnswerUtility.success(`None in "${collection}" matches "${words}".`, { entries });
+    if (found.length === 0) {
+      return AnswerUtility.success(`None in "${collection}" matches "${words}".`);
     }
 
-    const lines = entries.map(
-      ({ address, summary, title }) => `- ${address} — ${title}${summary ? `: ${summary}` : ''}`,
-    );
+    const lines = found.map(({ address, summary, title }) => `- ${address} — ${title}${summary ? `: ${summary}` : ''}`);
     const note = knowledge.note(collection);
-    return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'), { entries });
+    return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'));
   }
 }

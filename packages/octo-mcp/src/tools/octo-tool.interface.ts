@@ -28,11 +28,6 @@ export type OctoToolContext = {
 export type ToolInput<Shape extends z.ZodRawShape> = z.output<z.ZodObject<Shape>>;
 
 /**
- * The `structuredContent` a tool answers with, as its output schema declares it.
- */
-export type ToolOutput<Shape extends z.ZodRawShape> = z.output<z.ZodObject<Shape>>;
-
-/**
  * The inputs several tools take.
  */
 export const TOOL_INPUTS = {
@@ -43,7 +38,7 @@ export const TOOL_INPUTS = {
 /**
  * One tool of the server: what the agent sees of it, and the work it does.
  */
-export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape, Output extends z.ZodRawShape = z.ZodRawShape> {
+export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape> {
   /**
    * What the tool does to the world, for the host to decide what to ask the user: whether it only reads, can
    * destroy, gives the same result when repeated, and reaches beyond this machine.
@@ -54,10 +49,9 @@ export interface IOctoTool<Input extends z.ZodRawShape = z.ZodRawShape, Output e
   readonly description: string;
 
   /**
-   * Does the tool's work, and answers the agent with text and the structured content its output schema declares.
+   * Does the tool's work, and answers the agent with text that holds everything it needs.
    */
   handle(input: ToolInput<Input>): Promise<CallToolResult>;
   readonly inputSchema: Input;
   readonly name: string;
-  readonly outputSchema: Output;
 }
