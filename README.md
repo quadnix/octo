@@ -86,15 +86,16 @@ pnpm run test:integration
    NODE_OPTIONS=--experimental-vm-modules npx jest --runTestsByPath src/<template>/main.e2e-spec.ts
    ```
 
-Never `pnpm run test:e2e` — it runs every suite live at once. A template suite is one sequence:
-its first test applies the stack, the last tears it down, so run the whole file. Never combine `-u`
-with `-t`: jest then deletes the snapshots of every test it skipped. Never commit while a suite runs:
-the pre-commit hook deletes every `dist`.
+Never `pnpm run test:e2e` — it runs every suite live at once. A template suite is one sequence: its
+first test applies the stack, the last tears it down, so run the whole file. Never combine `-u` with
+`-t`: jest then deletes the snapshots of every test it skipped. Never commit while a suite runs: the
+pre-commit hook deletes every `dist`.
 
 ## E — Run the octo-mcp journeys and knowledge eval
 
-Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md`
-says what they measure. Tests are free and run whenever; these are not.
+Both run `claude -p` on your own Claude sign-in, so every run costs usage;
+`packages/octo-mcp/README.md` says what they measure. Tests are free and run whenever; these are
+not.
 
 1. Build in the order B gives: every package but `octo-mcp`, the docs site
    (`apps/octo-docs/README.md` B), then what the agent runs:
@@ -106,27 +107,27 @@ says what they measure. Tests are free and run whenever; these are not.
 2. From `packages/octo-mcp`:
 
    ```sh
-   pnpm run journeys --runs 1 --model claude-sonnet-5-5 --only table-key-change
-   pnpm run knowledge-eval --model claude-sonnet-5-5
+   pnpm run journeys --runs 1 --only table-key-change
+   pnpm run knowledge-eval
    pnpm run search-eval
    ```
 
 - Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge
   them together, and only with a question you need answered before building further. Run only the
   journeys the changes can move.
-- `--runs 1` is a smoke check: one run lands outside a window kept from three runs by chance (on
-  2026-11-15 one run each flagged twelve costs that three runs cleared). Judge a regression only on
-  `--runs 3`, of the journeys it flagged; that is also what a baseline is kept from. Add `--baseline` to keep a run,
-  and commit `baseline.json` with the changes it measures.
-- `--transcripts <results directory>` scores an earlier run's transcripts again, with no agent, after
-  a change to a rubric, an answer or an unsafe pattern.
-- `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
+- `--runs 1` is a smoke check: one run can fail by chance. Judge a regression only on `--runs 3`, of
+  the journeys it flagged; that is also what a baseline is kept from. Add `--baseline` to keep a
+  run's passes and cost, and commit `baseline.json` with the changes it measures. Both baselines are
+  measured on Haiku, the default model; a run on another model is not comparable to them.
+- `search-eval` needs no model and costs nothing; run it after any change to the builders or the
+  index.
 - Run the knowledge eval after changing a description, the map, the instructions or the requests. It
   asks one session per request and rewording, so it is the costliest run here. `--transcripts
   <results file>` scores an earlier run again, with no model, after a change to the requests.
 - `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack,
   with no model; run it when what octo records changes.
-- Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port 4577.
+- Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port
+  4577.
 - Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are
   ignored. Read one before running again.
 
