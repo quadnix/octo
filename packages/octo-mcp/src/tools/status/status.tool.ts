@@ -103,12 +103,18 @@ export class StatusTool implements IOctoTool<typeof INPUT> {
       lines.push(`State is local, in "${stateProvider.statePath}". Octo sign-in is not needed.`);
     } else {
       const credential = await CredentialUtility.read(stateProvider.environment);
+      const store = await CredentialUtility.findStore(stateProvider.environment);
       lines.push(
         `State is remote (${stateProvider.environment}), for app "${stateProvider.appId}" of organization ` +
           `"${stateProvider.organizationId}", with a working copy in "${stateProvider.statePath}".`,
         credential
           ? `Signed in as the token "${credential.botName}", until ${AnswerUtility.formatInstant(credential.expiresAt)}.`
           : 'Not signed in. Call `sign_in`.',
+      );
+      lines.push(
+        store
+          ? `The session for "${stateProvider.environment}" is kept in the ${store}.`
+          : `No session for "${stateProvider.environment}" is kept in the OS key chain or the credentials file.`,
       );
       if (!stateProvider.sessionEnvironmentVariable) {
         lines.push(

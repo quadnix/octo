@@ -56,6 +56,25 @@ describe('CredentialUtility UT', () => {
     await rm(configDirectory, { force: true, recursive: true });
   });
 
+  describe('findStore()', () => {
+    it('should answer nothing where no credential is kept', async () => {
+      await expect(CredentialUtility.findStore('local')).resolves.toBeUndefined();
+    });
+
+    it('should name the keychain where it holds the credential', async () => {
+      await CredentialUtility.write('local', { botName: 'agent', expiresAt: Date.now() + 60_000, session: 'a.b.c' });
+
+      await expect(CredentialUtility.findStore('local')).resolves.toBe('OS key chain');
+    });
+
+    it('should name the credentials file where there is no keychain', async () => {
+      hasKeychain = false;
+      await CredentialUtility.write('local', { botName: 'agent', expiresAt: Date.now() + 60_000, session: 'a.b.c' });
+
+      await expect(CredentialUtility.findStore('local')).resolves.toBe('credentials file');
+    });
+  });
+
   describe('read()', () => {
     it('should answer nothing for an expired credential', async () => {
       await CredentialUtility.write('production', { botName: 'agent', expiresAt: Date.now() - 1, session: 'a.b.c' });

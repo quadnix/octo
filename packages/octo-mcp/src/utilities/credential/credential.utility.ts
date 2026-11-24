@@ -22,6 +22,19 @@ export class CredentialUtility {
   static readonly KEY_CHAIN_SERVICE = 'octo';
 
   /**
+   * Where the credential of `environment` is kept: the OS key chain, or the credentials file; `undefined` when
+   * neither holds one.
+   */
+  static async findStore(environment: Environment): Promise<'credentials file' | 'OS key chain' | undefined> {
+    const entry = await this.openKeyChainEntry(environment);
+    const stored = await entry?.getPassword().catch(() => undefined);
+    if (stored) {
+      return 'OS key chain';
+    }
+    return environment in (await this.readFile()) ? 'credentials file' : undefined;
+  }
+
+  /**
    * The file a credential is kept in where the machine has no key chain.
    */
   static getCredentialsFilePath(): string {
