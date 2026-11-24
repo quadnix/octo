@@ -4,12 +4,12 @@ import { basename, dirname, extname, join, resolve } from 'path';
 import { AppLockError, TransactionError } from '../../errors/index.js';
 import { FileUtility } from '../../utilities/file/file.utility.js';
 import {
+  ARCHIVE_DIRECTORY_NAME,
   type IStateProvider,
   JOURNAL_STATE_FILE_NAME_PREFIX,
   STATE_FILE_EXTENSIONS,
 } from './state-provider.interface.js';
 
-const ARCHIVE_DIRECTORY_NAME = 'archives';
 const ARCHIVE_NAME_PATTERN = /^(\d{13,})-/;
 const SEALING_PREFIX = '.sealing-';
 const TEMPORARY_FILE_EXTENSION = '.tmp';

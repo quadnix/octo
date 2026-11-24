@@ -66,9 +66,11 @@ export { LocalStateProvider } from './services/state-management/local.state-prov
 export { RemoteStateProvider } from './services/state-management/remote.state-provider.js';
 export { StateManagementService } from './services/state-management/state-management.service.js';
 export {
+  ARCHIVE_DIRECTORY_NAME,
   type IStateProvider,
   JOURNAL_COMMANDS_BEFORE_LOCK,
   JOURNAL_STATE_FILE_NAME_PREFIX,
+  MODEL_STATE_FILE_NAME,
 } from './services/state-management/state-provider.interface.js';
 export { TestStateProvider } from './services/state-management/test.state-provider.js';
 

@@ -1,4 +1,18 @@
 /**
+ * The folder of a local state directory that holds one sealed folder per commit.
+ *
+ * @internal
+ */
+export const ARCHIVE_DIRECTORY_NAME = 'archives';
+
+/**
+ * The state file that holds the model graph as it stands after the last commit.
+ *
+ * @internal
+ */
+export const MODEL_STATE_FILE_NAME = 'models.json';
+
+/**
  * The prefix of the state files the journal writes. A remote state provider uploads them while the
  * lock is held, and never replaces them when it refreshes.
  *

@@ -21,6 +21,7 @@ import {
   type IStateProvider,
   JOURNAL_COMMANDS_BEFORE_LOCK,
   JOURNAL_STATE_FILE_NAME_PREFIX,
+  MODEL_STATE_FILE_NAME,
 } from './state-provider.interface.js';
 
 /**
@@ -154,7 +155,7 @@ export class StateManagementService {
   /**
    * The model graph as it stands after the last commit.
    */
-  readonly modelStateFileName: string = 'models.json';
+  readonly modelStateFileName: string = MODEL_STATE_FILE_NAME;
 
   /**
    * The resource graph as intent described it on the last commit.
