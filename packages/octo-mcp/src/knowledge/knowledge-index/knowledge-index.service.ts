@@ -25,8 +25,13 @@ export class KnowledgeIndexService {
   /**
    * @param chunks Every chunk, each collection's in the order it lists them.
    * @param map The map to answer instead of the one derived from the collections, such as a project's.
+   * @param notes A line to say after the listing of a collection, by collection name.
    */
-  constructor(chunks: KnowledgeChunk[], map?: string) {
+  constructor(
+    chunks: KnowledgeChunk[],
+    map?: string,
+    private readonly notes: Record<string, string> = {},
+  ) {
     // Index each chunk by address, by collection, and by the tokens a lookup matches.
     for (const chunk of chunks) {
       this.chunks.set(chunk.address, chunk);
@@ -82,6 +87,13 @@ export class KnowledgeIndexService {
 
     const wanted = KnowledgeIndexService.tokenize(words);
     return entries.filter(({ address }) => wanted.every((word) => this.tokensByAddress.get(address)!.has(word)));
+  }
+
+  /**
+   * The line to say after the listing of `collection`, when it has one.
+   */
+  note(collection: string): string | undefined {
+    return this.notes[collection];
   }
 
   /**

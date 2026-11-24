@@ -7,9 +7,9 @@ what a maintainer must know before reading this package's code. `docs/ARCHITECTU
 ## The shape
 
 | Piece        | Holds                                                                                                          | Never                                 |
-|--------------|----------------------------------------------------------------------------------------------------------------|---------------------------------------|
+| ------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's workflow, in every request               | state a fact a source holds           |
-| Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries    | —                                     |
+| Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries   | —                                     |
 | Builders     | one per source, turning it into chunks with addresses, collections and divisions                               | write a fact its source does not hold |
 | Index        | `KnowledgeIndexService`: chunks by address and by collection, the map, exact-word lookup, in memory            | persist, rank                         |
 | Tools        | `status`, `read`, `search`, `index_modules`, `run_octo`, `show_graph`, `sign_in`, `finish_sign_in`, `sign_out` | call another tool                     |
@@ -37,7 +37,7 @@ and the one before of the archives `LocalStateProvider.listArchives` lists, newe
 provider keeps the archives this machine sealed on disk the same way. An older archive is read only
 when an address names it. On remote state, `RemoteArchiveUtility` reaches the backend as the signed-in
 session of the project's environment, read-only and on request alone: a `search` of Archives lists
-every sealed state with `getStates`, page after page, and reading `archive:`, `graph:` or `run:` of a
+the newest sealed states with one `getStates` call, and says where older ones are read; reading `archive:`, `graph:` or `run:` of a
 commit on neither disk nor cache downloads it once with `downloadStateFiles` into
 `${XDG_CACHE_HOME || ~/.cache}/octo/<environment>/<organizationId>/<appId>/<commitId>/`, under a
 temporary name until every file is whole. A sealed state never changes, so a cached one is never
@@ -66,7 +66,7 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
 ## Boundaries
 
 | Crosses into the server | How                                                                      |
-|-------------------------|--------------------------------------------------------------------------|
+| ----------------------- | ------------------------------------------------------------------------ |
 | The docs                | `dist/docs/knowledge.json`, built with the package                       |
 | A project               | its definition, rules file, state directory and code, read; the CLI, run |
 | Octo's own packages     | the definition reader, command names, journal file names, index path     |
@@ -134,11 +134,11 @@ its reads, and the reads that answer nothing. The score is the share met across 
 our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per
 collection an answer is in. A miss is a description to correct or a request to add; never a keyword.
 
-| Eval                      | Requests                                                       | Baseline                            |
-|---------------------------|----------------------------------------------------------------|-------------------------------------|
+| Eval                      | Requests                                                                            | Baseline                            |
+| ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
 | `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words; `--reworded` adds the rewordings | `test/knowledge-eval/baseline.json` |
-| `pnpm run journeys`       | eight tasks a real agent does end to end                       | `test/journeys/baseline.json`       |
-| `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name               | `test/search-eval/baseline.json`    |
+| `pnpm run journeys`       | eight tasks a real agent does end to end                                            | `test/journeys/baseline.json`       |
+| `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name                                    | `test/search-eval/baseline.json`    |
 
 `requests.json` holds one shape, a request, its answer groups of whole-entry addresses and
 optionally a rewording, in three lists: `collections`, at least one request answered in each
@@ -184,7 +184,7 @@ reading what answers it, or a median above the window.
 ## Proof
 
 | Piece                                                       | Proven by                                                                 |
-|-------------------------------------------------------------|---------------------------------------------------------------------------|
+| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Index, runtime builder, tools                               | unit tests beside each                                                    |
 | Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                            |
 | Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`               |

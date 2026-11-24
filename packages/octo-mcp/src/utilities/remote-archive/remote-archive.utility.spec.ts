@@ -130,23 +130,24 @@ describe('RemoteArchiveUtility UT', () => {
       );
     });
 
-    it('should list every sealed state in the backend order, page after page', async () => {
-      client.getStates
-        .mockResolvedValueOnce({
-          data: { lastEvaluatedCommitId: 'b', states: [{ commitId: 'a' }, { commitId: 'b' }] },
-          status: 200,
-        })
-        .mockResolvedValueOnce({ data: { states: [{ commitId: 'c' }] }, status: 200 });
+    it('should list the first page of sealed states in the backend order with one call', async () => {
+      client.getStates.mockResolvedValue({
+        data: { lastEvaluatedCommitId: 'b', states: [{ commitId: 'a' }, { commitId: 'b' }] },
+        status: 200,
+      });
 
-      const states = await RemoteArchiveUtility.listSealed(STATE_PROVIDER);
+      const { hasOlder, states } = await RemoteArchiveUtility.listSealed(STATE_PROVIDER);
 
-      expect(states.map(({ commitId }) => commitId)).toEqual(['a', 'b', 'c']);
-      expect(
-        client.getStates.mock.calls.map(([, , exclusiveStartCommitId, , phase]) => [exclusiveStartCommitId, phase]),
-      ).toEqual([
-        [undefined, 'commit'],
-        ['b', 'commit'],
-      ]);
+      expect(states.map(({ commitId }) => commitId)).toEqual(['a', 'b']);
+      expect(hasOlder).toBe(true);
+      expect(client.getStates).toHaveBeenCalledTimes(1);
+      expect(client.getStates.mock.calls[0].slice(2, 5)).toEqual([undefined, undefined, 'commit']);
+    });
+
+    it('should say none are older when the backend names no further page', async () => {
+      client.getStates.mockResolvedValue({ data: { states: [{ commitId: 'a' }] }, status: 200 });
+
+      expect((await RemoteArchiveUtility.listSealed(STATE_PROVIDER)).hasOlder).toBe(false);
     });
   });
 });

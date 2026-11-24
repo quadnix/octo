@@ -105,33 +105,31 @@ export class RemoteArchiveUtility {
   }
 
   /**
-   * Every sealed state the backend holds of the app, in the backend's order, newest first, page after page.
+   * The newest sealed states of the app, as the backend's first page lists them in its order, newest first, one call;
+   * `hasOlder` is whether the backend holds more beyond them.
    *
    * @throws {@link RemoteArchiveSignInError} When the server is not signed in to the environment.
-   * @throws {@link RemoteArchiveReadError} When the backend refuses a page.
+   * @throws {@link RemoteArchiveReadError} When the backend refuses the page.
    */
-  static async listSealed(stateProvider: RemoteStateProvider): Promise<StateResponseDto[]> {
+  static async listSealed(
+    stateProvider: RemoteStateProvider,
+  ): Promise<{ hasOlder: boolean; states: StateResponseDto[] }> {
     const session = await this.readSession(stateProvider);
     const client = BackendUtility.createStateManagementServiceClient(stateProvider.environment);
 
-    const states: StateResponseDto[] = [];
-    let exclusiveStartCommitId: string | undefined;
-    do {
-      const response = await client.getStates(
-        stateProvider.organizationId,
-        stateProvider.appId,
-        exclusiveStartCommitId,
-        undefined,
-        StatePhase.Commit,
-        { headers: { 'x-session-id': session } },
-      );
-      if (!BackendUtility.isSuccess(response)) {
-        throw new RemoteArchiveReadError(`Cannot read the app's states: ${BackendUtility.readErrorMessage(response)}`);
-      }
-      states.push(...response.data.states);
-      exclusiveStartCommitId = response.data.lastEvaluatedCommitId;
-    } while (exclusiveStartCommitId);
-    return states;
+    // Ask the backend for its first page.
+    const response = await client.getStates(
+      stateProvider.organizationId,
+      stateProvider.appId,
+      undefined,
+      undefined,
+      StatePhase.Commit,
+      { headers: { 'x-session-id': session } },
+    );
+    if (!BackendUtility.isSuccess(response)) {
+      throw new RemoteArchiveReadError(`Cannot read the app's states: ${BackendUtility.readErrorMessage(response)}`);
+    }
+    return { hasOlder: !!response.data.lastEvaluatedCommitId, states: response.data.states };
   }
 
   /**

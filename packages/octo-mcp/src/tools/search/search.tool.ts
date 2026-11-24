@@ -12,7 +12,7 @@ const INPUT = {
     .optional()
     .describe(
       "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
-        'and the current and previous archives, every archive on disk (on remote state, every sealed state the ' +
+        'and the current and previous archives, every archive on disk (on remote state, the newest sealed states the ' +
         'backend holds), the rules of its rules file, and the modules ' +
         'and libraries `index_modules` indexed.',
     ),
@@ -86,6 +86,7 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
     const lines = entries.map(
       ({ address, summary, title }) => `- ${address} — ${title}${summary ? `: ${summary}` : ''}`,
     );
-    return AnswerUtility.success(lines.join('\n'), { entries });
+    const note = knowledge.note(collection);
+    return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'), { entries });
   }
 }
