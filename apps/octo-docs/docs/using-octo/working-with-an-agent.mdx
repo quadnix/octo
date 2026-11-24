@@ -99,4 +99,6 @@ After writing or changing a rule, it runs `octo check-rules` before relying on i
 
 When a command fails, the agent reads its journal, then looks the error up in the reference and the
 guides. Of your app's history it reads the current and previous state, and an older one only when
-the task needs it or you ask.
+the task needs it or you ask. On remote state it can also list and read every older run the backend
+holds: each one it reads is fetched once into `~/.cache/octo`, outside your project, and each
+listing or fetch is a call to the backend, as the signed-in session.
