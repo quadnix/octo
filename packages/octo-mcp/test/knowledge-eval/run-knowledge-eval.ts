@@ -175,7 +175,16 @@ if (values.baseline) {
     model: results.model,
     requests: score.requests,
   };
-  writeFileSync(BASELINE_PATH, JSON.stringify({ ...baseline, measured }, null, 2) + '\n');
+  // Write keys in the order the `jsonc/sort-keys` lint rule wants, so the file passes lint as written.
+  const sortKeys = (_key: string, value: unknown): unknown =>
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value).sort(([a], [b]) =>
+            a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
+          ),
+        )
+      : value;
+  writeFileSync(BASELINE_PATH, JSON.stringify({ ...baseline, measured }, sortKeys, 2) + '\n');
 }
 
 // Report against the target and the last measured, then each collection, then each miss.
