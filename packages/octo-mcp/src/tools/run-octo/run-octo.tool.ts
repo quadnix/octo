@@ -63,7 +63,7 @@ export class RunOctoTool implements IOctoTool<typeof INPUT> {
 
   readonly description =
     'Runs one command of the octo CLI, and answers with its exit code and stdout, ' +
-    'naming the files holding the rest: a lifecycle command in the ' +
+    'naming the files holding the rest: a lifecycle command or `check-rules` in the ' +
     'project, signed in to Octo; a `create-*` command scaffolding code in the project; or `create-app`, creating a ' +
     'new project in the directory given.';
 

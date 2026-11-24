@@ -14,7 +14,7 @@ const CEILINGS = {
   instructionsCharacters: 2913,
   knowledgeBytes: 963039,
   mapCharacters: 2985,
-  toolDescriptionsCharacters: 2211,
+  toolDescriptionsCharacters: 2228,
 };
 
 describe('Shipped knowledge UT', () => {
