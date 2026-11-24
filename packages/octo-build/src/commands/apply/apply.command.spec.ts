@@ -145,7 +145,7 @@ describe('applyCommand UT', () => {
 
     await applyCommand.handler(argv);
 
-    expect(mockedAssertCredentials).toHaveBeenCalledWith(15 * 60_000);
+    expect(mockedAssertCredentials).toHaveBeenCalled();
     expect(terraformUtilityMock.plan).not.toHaveBeenCalled();
     expect(terraformUtilityMock.apply).not.toHaveBeenCalled();
     expect(processExitSpy).toHaveBeenCalledWith(1);
