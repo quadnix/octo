@@ -111,6 +111,18 @@ describe('RunOctoTool UT', () => {
       expect(textOf(result)).toContain('ran create-module -n my-module');
     });
 
+    it('should run check-rules', async () => {
+      const client = await connect();
+
+      const result = await client.callTool({
+        arguments: { command: 'check-rules', projectDirectory },
+        name: 'run_octo',
+      });
+
+      expect(result.isError).toBeUndefined();
+      expect(textOf(result)).toContain('ran check-rules');
+    });
+
     it('should run a lifecycle command without asking, in a project with no octo.yaml', async () => {
       await rm(join(projectDirectory, 'octo.yaml'));
       const client = await connect();

@@ -22,6 +22,11 @@ const LIFECYCLE_COMMANDS: string[] = [
 ];
 
 /**
+ * The commands that read the project's code alone.
+ */
+const CHECK_COMMANDS: string[] = [CommandNameUtility.NAMES.checkRulesCommand];
+
+/**
  * The commands scaffolding code into the project, and `create-app`, which creates one.
  */
 const SCAFFOLD_COMMANDS: string[] = [
@@ -36,15 +41,15 @@ const SCAFFOLD_COMMANDS: string[] = [
 
 const INPUT = {
   arguments: z.array(z.string()).default([]).describe('The flags after the command, such as ["--allowDestroy"].'),
-  command: z.enum([...LIFECYCLE_COMMANDS, ...SCAFFOLD_COMMANDS]),
+  command: z.enum([...CHECK_COMMANDS, ...LIFECYCLE_COMMANDS, ...SCAFFOLD_COMMANDS]),
   projectDirectory: TOOL_INPUTS.projectDirectory.describe(
     "The project's directory; for `create-app`, the directory the new project is created in.",
   ),
 };
 
 /**
- * `run_octo`: runs one command of the project's own CLI: a lifecycle command signed in to Octo, or a `create-*`
- * scaffold. It answers with the exit code and stdout whole, and names the files holding everything the command
+ * `run_octo`: runs one command of the project's own CLI: `check-rules`, a lifecycle command signed in to Octo, or a
+ * `create-*` scaffold. It answers with the exit code and stdout whole, and names the files holding everything the command
  * recorded. `create-app` runs the CLI of this server's version, since no project exists
  * yet.
  */
