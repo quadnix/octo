@@ -38,11 +38,10 @@ provider keeps the archives this machine sealed on disk the same way. An older a
 when an address names it. On remote state, `RemoteArchiveUtility` reaches the backend as the signed-in
 session of the project's environment, read-only and on request alone: a `search` of Archives lists
 the newest sealed states with one `getStates` call, and says where older ones are read; reading `archive:`, `graph:` or `run:` of a
-commit on neither disk nor cache downloads it once with `downloadStateFiles` into
-`${XDG_CACHE_HOME || ~/.cache}/octo/<environment>/<organizationId>/<appId>/<commitId>/`, under a
-temporary name until every file is whole. A sealed state never changes, so a cached one is never
-downloaded again; it holds what the record holds, journal and Terraform log files included, and is
-read as an archive on disk is. A project chunk presents what octo recorded
+commit not on disk downloads it once with `downloadStateFiles` into the project's own
+`<statePath>/archives/<commitId>/`, under a temporary name until every file is whole. A sealed
+state never changes, so one on disk is never downloaded again; it holds what the record holds,
+journal and Terraform log files included, and is an archive on disk like any other. A project chunk presents what octo recorded
 and nothing else: an event as `EventWordingUtility` words it for the terminal, else as its recorded
 type and JSON; a validate report, each of its entries and each graph node as their recorded JSON. A
 command's Terraform log is not indexed: `run_octo` names its file. A command's summary is the type of the last event it recorded. `RuleKnowledgeUtility` reads
@@ -77,7 +76,7 @@ for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only 
   Terraform log files, which it finds by the journal file names.
 - `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
   writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one,
-  and remote sealed states into its cache under `~/.cache/octo`; nothing else.
+  and a pulled remote sealed state into the project's `<statePath>/archives/<commitId>/`; nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
   version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the
@@ -100,7 +99,7 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   entry, undivided. Each SDK declaration is in the collection its `@group` area names (`Modules`,
   `Errors`), divided by the rest of the group (`Service/AwsS3StorageService`). A project's are
   **Runs**, **Graphs**, **Archives**, which lists every archive in its state provider's order (on remote
-  state, every sealed state in the backend's order, each on disk, in the cache, or on the backend), and
+  state, every sealed state in the backend's order, each on disk or on the backend), and
   **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code
   is in the collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its

@@ -20,7 +20,7 @@ import { RuleKnowledgeUtility } from '../rule-knowledge/rule-knowledge.utility.j
 type LocalArchive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[number];
 
 /**
- * One archive of a project's state: on disk, or a sealed remote state in the cache.
+ * One archive of a project's state: on disk, which includes a sealed remote state pulled into the archives folder.
  */
 type Archive = Pick<LocalArchive, 'commitId' | 'directoryPath'>;
 
@@ -40,8 +40,8 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
  * archive's model graph by node; every archive the state provider lists; the project's rules and indexed
  * code; and the map an agent reads first.
  * An older archive is read only when an address names it. On remote state, the backend is asked for its newest
- * sealed states, one call, only when the Archives collection is looked up, and one not on disk is downloaded into the cache only when an
- * address names it. Each chunk presents what octo recorded, worded as
+ * sealed states, one call, only when the Archives collection is looked up, and one not on disk is downloaded into the archives folder
+ * only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
 export class ProjectKnowledgeUtility {
@@ -75,7 +75,7 @@ export class ProjectKnowledgeUtility {
    * The chunks and the map of a project's state: the run in progress at the top of the state directory, the
    * current and previous archives, and the archive `address` names. Every archive on disk is listed in `Archives`,
    * newest first, in the order its state provider gives; on remote state, looking up `Archives` lists the backend's
-   * newest sealed states in its order instead, each saying whether it is on disk, in the cache, or on the backend,
+   * newest sealed states in its order instead, each saying whether it is on disk or on the backend,
    * and `notes` says when the backend holds older ones.
    *
    * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
@@ -93,9 +93,13 @@ export class ProjectKnowledgeUtility {
     }
 
     // List the archives, and pick those to read.
-    const archives = await new LocalStateProvider(stateProvider.statePath).listArchives();
-    const [current, previous] = archives;
+    const localStateProvider = new LocalStateProvider(stateProvider.statePath);
+    let archives = await localStateProvider.listArchives();
     const named = await this.findNamedArchive(stateProvider, archives, address);
+    if (named && !archives.some(({ commitId }) => commitId === named.commitId)) {
+      archives = await localStateProvider.listArchives();
+    }
+    const [current, previous] = archives;
 
     // Read the run in progress, then each archive picked.
     const inProgress = await this.readCommands(stateProvider.statePath);
@@ -111,12 +115,9 @@ export class ProjectKnowledgeUtility {
       collection === 'Archives' && stateProvider.type === 'RemoteStateProvider'
         ? await this.listRemoteArchives(stateProvider, archives)
         : undefined;
-    const listed = remote?.listed ?? [
-      ...archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) })),
-      ...(named && !archives.some(({ commitId }) => commitId === named.commitId)
-        ? [{ commitId: named.commitId, summary: 'In the cache.' }]
-        : []),
-    ];
+    const listed =
+      remote?.listed ??
+      archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) }));
     const archiveChunks = listed.map(({ commitId, summary }): KnowledgeChunk => {
       const held = read.get(commitId);
       return {
@@ -254,8 +255,8 @@ export class ProjectKnowledgeUtility {
 
   /**
    * The archive an address names: `archive:<commitId>`, `graph:<commitId>`, or `run:<commandId>` of a command whose
-   * journal it holds. It is looked for among `archives`, then on remote state in the cache; a commit id found in
-   * neither is downloaded into the cache.
+   * journal it holds. It is looked for among `archives`; a commit id found in none is downloaded into the archives
+   * folder on remote state.
    *
    * @throws {@link RemoteArchiveError} When the commit must be downloaded and cannot be.
    */
@@ -269,17 +270,9 @@ export class ProjectKnowledgeUtility {
       return undefined;
     }
 
-    // Look among the archives on disk, then in the cache.
-    const candidates = [...archives];
-    if (stateProvider.type === 'RemoteStateProvider') {
-      for (const commitId of await RemoteArchiveUtility.listCached(stateProvider)) {
-        candidates.push({ commitId, directoryPath: RemoteArchiveUtility.getCacheDirectory(stateProvider, commitId) });
-      }
-    }
-
     // Find a commit by its id, downloading it from remote state when no archive holds it.
     if (kind === 'archive' || kind === 'graph') {
-      const found = candidates.find(({ commitId }) => commitId === id);
+      const found = archives.find(({ commitId }) => commitId === id);
       if (found || !id || stateProvider.type !== 'RemoteStateProvider') {
         return found;
       }
@@ -288,7 +281,7 @@ export class ProjectKnowledgeUtility {
     }
 
     // Find a command by the archive holding its journal.
-    for (const archive of candidates) {
+    for (const archive of archives) {
       if (await JournalUtility.holdsCommand(archive.directoryPath, id)) {
         return archive;
       }
@@ -318,7 +311,7 @@ export class ProjectKnowledgeUtility {
 
   /**
    * The newest sealed states the backend holds, in its order, each with when it was sealed where the backend says and
-   * whether it is on disk, in the cache, or on the backend; then each archive on disk the backend does not list.
+   * whether it is on disk or on the backend; then each archive on disk the backend does not list.
    * `hasOlder` is whether the backend holds sealed states beyond those it listed.
    *
    * @throws {@link RemoteArchiveError} When the backend cannot be read.
@@ -328,13 +321,8 @@ export class ProjectKnowledgeUtility {
     archives: LocalArchive[],
   ): Promise<{ hasOlder: boolean; listed: { commitId: string; summary: string }[] }> {
     const { hasOlder, states: sealed } = await RemoteArchiveUtility.listSealed(stateProvider);
-    const cached = await RemoteArchiveUtility.listCached(stateProvider);
     const where = (commitId: string): string =>
-      archives.some((archive) => archive.commitId === commitId)
-        ? 'on disk'
-        : cached.includes(commitId)
-          ? 'in the cache'
-          : 'on the backend';
+      archives.some((archive) => archive.commitId === commitId) ? 'on disk' : 'on the backend';
 
     return {
       hasOlder,
@@ -411,7 +399,7 @@ export class ProjectKnowledgeUtility {
     if (stateProvider.type === 'RemoteStateProvider') {
       map.push(
         'State is remote: only the archives this machine sealed are on disk. `search` Archives asks the backend for ' +
-          'every sealed state, and `read` of one not on disk downloads it once into a cache outside the project; ' +
+          'every sealed state, and `read` of one not on disk downloads it once into the archives folder of its state; ' +
           'each is a call to the backend.',
       );
     }

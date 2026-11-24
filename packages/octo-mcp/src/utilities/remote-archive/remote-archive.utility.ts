@@ -1,6 +1,5 @@
-import { createWriteStream } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rename, rm } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { createWriteStream, existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -18,20 +17,21 @@ type RemoteStateProvider = Extract<ProjectStateProvider, { type: 'RemoteStatePro
 
 /**
  * Reads the sealed states of a project's remote state from the backend, read-only and only when asked, as the
- * signed-in session of its environment. A downloaded state is kept in a cache outside the project, under
- * `${XDG_CACHE_HOME || ~/.cache}/octo/<environment>/<organizationId>/<appId>/<commitId>/`, and never downloaded again.
+ * signed-in session of its environment. A downloaded state is written into the project's own
+ * `<statePath>/archives/<commitId>/`, where it is an archive like any other, and never downloaded again.
  */
 export class RemoteArchiveUtility {
   /**
-   * Downloads the sealed state `commitId` into the cache, whole or not at all, and answers with its directory; one
-   * already in the cache is not downloaded again. `undefined` when the backend holds no such state.
+   * Downloads the sealed state `commitId` into the project's archives folder, whole or not at all, and answers with
+   * its directory; one already there is not downloaded again. `undefined` when the backend holds no such state.
    *
    * @throws {@link RemoteArchiveSignInError} When the server is not signed in to the environment.
    * @throws {@link RemoteArchiveReadError} When the backend refuses the download, or holds the state unsealed.
    */
   static async download(stateProvider: RemoteStateProvider, commitId: string): Promise<string | undefined> {
-    const directory = this.getCacheDirectory(stateProvider, commitId);
-    if ((await this.listCached(stateProvider)).includes(commitId)) {
+    const archivesDirectory = join(stateProvider.statePath, 'archives');
+    const directory = join(archivesDirectory, commitId);
+    if (existsSync(directory)) {
       return directory;
     }
 
@@ -58,8 +58,8 @@ export class RemoteArchiveUtility {
     }
 
     // Write every file under a temporary name, and name it the state's once all of them are whole.
-    await mkdir(this.getAppCacheDirectory(stateProvider), { recursive: true });
-    const temporaryDirectory = await mkdtemp(join(this.getAppCacheDirectory(stateProvider), `.${commitId}.`));
+    await mkdir(archivesDirectory, { recursive: true });
+    const temporaryDirectory = await mkdtemp(join(archivesDirectory, `.${commitId}.`));
     try {
       for (const { content, filename } of stateWithFiles.stateFiles) {
         await pipeline(
@@ -71,7 +71,7 @@ export class RemoteArchiveUtility {
     } catch (error) {
       await rm(temporaryDirectory, { force: true, recursive: true });
       // Another server finished the same download first.
-      if ((await this.listCached(stateProvider)).includes(commitId)) {
+      if (existsSync(directory)) {
         return directory;
       }
       if (error instanceof StateFilesError) {
@@ -80,28 +80,6 @@ export class RemoteArchiveUtility {
       throw error;
     }
     return directory;
-  }
-
-  /**
-   * The directory of the cache that holds the sealed state `commitId` of the app, downloaded or not.
-   */
-  static getCacheDirectory(stateProvider: RemoteStateProvider, commitId: string): string {
-    return join(this.getAppCacheDirectory(stateProvider), commitId);
-  }
-
-  /**
-   * The commit id of every sealed state of the app the cache holds.
-   */
-  static async listCached(stateProvider: RemoteStateProvider): Promise<string[]> {
-    try {
-      const entries = await readdir(this.getAppCacheDirectory(stateProvider), { withFileTypes: true });
-      return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.')).map(({ name }) => name);
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        return [];
-      }
-      throw error;
-    }
   }
 
   /**
@@ -130,14 +108,6 @@ export class RemoteArchiveUtility {
       throw new RemoteArchiveReadError(`Cannot read the app's states: ${BackendUtility.readErrorMessage(response)}`);
     }
     return { hasOlder: !!response.data.lastEvaluatedCommitId, states: response.data.states };
-  }
-
-  /**
-   * The directory of the cache that holds the app's sealed states.
-   */
-  private static getAppCacheDirectory({ appId, environment, organizationId }: RemoteStateProvider): string {
-    const cacheHome = process.env.XDG_CACHE_HOME || join(homedir(), '.cache');
-    return join(cacheHome, 'octo', environment, organizationId, appId);
   }
 
   /**

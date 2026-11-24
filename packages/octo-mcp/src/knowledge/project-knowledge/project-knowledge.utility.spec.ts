@@ -186,11 +186,8 @@ describe('ProjectKnowledgeUtility UT', () => {
 
     describe('on remote state', () => {
       const client = { downloadStateFiles: jest.fn<any>(), getStates: jest.fn<any>() };
-      let cacheHome: string;
 
       beforeEach(async () => {
-        cacheHome = await mkdtemp(join(tmpdir(), 'octo-mcp-project-knowledge-cache-'));
-        process.env.XDG_CACHE_HOME = cacheHome;
         await TestDefinitionUtility.write(projectDirectory, {
           appId: 'shop',
           environment: 'local',
@@ -206,11 +203,9 @@ describe('ProjectKnowledgeUtility UT', () => {
       });
 
       afterEach(async () => {
-        delete process.env.XDG_CACHE_HOME;
         jest.restoreAllMocks();
         client.downloadStateFiles.mockReset();
         client.getStates.mockReset();
-        await rm(cacheHome, { force: true, recursive: true });
       });
 
       it('should refuse to list Archives when the server is not signed in', async () => {
@@ -241,15 +236,13 @@ describe('ProjectKnowledgeUtility UT', () => {
           },
           status: 200,
         });
-        await mkdir(join(cacheHome, 'octo', 'local', 'an-organization', 'shop', PREVIOUS_COMMIT_ID), {
-          recursive: true,
-        });
+        await mkdir(join(projectDirectory, '.octo', 'archives', PREVIOUS_COMMIT_ID), { recursive: true });
 
         const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, { collection: 'Archives' }))!;
 
         expect(index.lookup('Archives')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
           `archive:${COMMIT_ID} 2026-01-01T00:00:30.000Z, on disk`,
-          `archive:${PREVIOUS_COMMIT_ID} in the cache`,
+          `archive:${PREVIOUS_COMMIT_ID} on disk`,
           `archive:${OLDER_COMMIT_ID} 2025-12-30T00:00:30.000Z, on the backend`,
         ]);
         expect(client.getStates).toHaveBeenCalledTimes(1);
