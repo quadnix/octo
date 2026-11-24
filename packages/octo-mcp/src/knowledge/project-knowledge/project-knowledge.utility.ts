@@ -36,9 +36,14 @@ type ValidateCompletedEntry = Extract<JournalEntry, { type: 'ValidateModeComplet
 type IndexRequest = { address?: string; collection?: string };
 
 /**
- * What an archive holds that was read: the chunks of its commands and its graph, and the graph itself.
+ * What the commands in one folder hold that was read: every chunk of them, and the chunk of each command itself.
  */
-type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
+type ReadCommands = { chunks: KnowledgeChunk[]; commands: KnowledgeChunk[] };
+
+/**
+ * What an archive holds that was read: its commands, and its model graph with the chunk standing for it.
+ */
+type ReadArchive = ReadCommands & { graph?: ModelSerializedOutput; graphChunk?: KnowledgeChunk };
 
 /**
  * What a project's state records, read by archive, cut into chunks to look up: the commands of the run in progress,
@@ -108,11 +113,7 @@ export class ProjectKnowledgeUtility {
 
     // Read the run in progress, then the current and previous archives and the one the address names.
     const [current, previous] = archives;
-    const named = namesCommit
-      ? archives.find(({ commitId }) => commitId === id)
-      : kind === 'run'
-        ? await this.findByCommand(archives, id)
-        : undefined;
+    const named = await this.findNamed(archives, kind, id);
     const inProgress = await this.readCommands(stateProvider.statePath);
     const read = new Map<string, ReadArchive>();
     for (const archive of [current, previous, named]) {
@@ -130,13 +131,13 @@ export class ProjectKnowledgeUtility {
       remote?.listed ??
       archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) }));
     const chunks = [
-      ...inProgress,
+      ...inProgress.chunks,
       ...[...read.values()].flatMap((held) => held.chunks),
       ...this.chunkArchives(listed, read),
     ];
     return {
       chunks,
-      map: this.writeMap(stateProvider, { current, inProgress, previous }, read),
+      map: this.writeMap(stateProvider, { current, inProgress: inProgress.commands, previous }, read),
       notes: remote?.hasOlder
         ? {
             Archives: 'Older sealed states exist beyond these; `read` one by its commit id as `archive:<commitId>`.',
@@ -157,7 +158,7 @@ export class ProjectKnowledgeUtility {
       return {
         address: `archive:${commitId}`,
         collection: 'Archives',
-        content: held ? this.listArchive({ commitId }, held.chunks).join('\n') : summary,
+        content: held ? this.listArchive(commitId, held).join('\n') : summary,
         names: [commitId],
         summary,
         title: commitId,
@@ -220,6 +221,26 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
+   * One item of a validate's report, as recorded, named by the module, resource and address it concerns.
+   */
+  private static chunkReportItem(
+    journal: JournalFile,
+    suffix: string,
+    title: string,
+    recorded: object,
+    names: (string | undefined)[],
+  ): KnowledgeChunk {
+    return {
+      address: `run:${journal.commandId}#${suffix}`,
+      collection: 'Runs',
+      content: JSON.stringify(recorded, null, 2),
+      names: [...new Set(names.filter((name): name is string => !!name))],
+      summary: JSON.stringify(recorded),
+      title: `${journal.command} ${journal.commandId} › ${title}`,
+    };
+  }
+
+  /**
    * A validate's report: the report as recorded, then a chunk per change it plans, per data loss, per drift, and per
    * folder it could not plan, each as recorded.
    */
@@ -231,43 +252,43 @@ export class ProjectKnowledgeUtility {
       return [];
     }
     const { report } = entry.payload;
-    const chunk = (suffix: string, title: string, recorded: object, names: (string | undefined)[]): KnowledgeChunk => ({
-      address: `run:${journal.commandId}#${suffix}`,
-      collection: 'Runs',
-      content: JSON.stringify(recorded, null, 2),
-      names: [...new Set(names.filter((name): name is string => !!name))],
-      summary: JSON.stringify(recorded),
-      title: `${journal.command} ${journal.commandId} › ${title}`,
-    });
-    const chunkEach = <T extends object>(
-      suffix: string,
-      key: string,
-      recorded: T[],
-      namesOf: (item: T) => (string | undefined)[],
-    ): KnowledgeChunk[] => recorded.map((item, i) => chunk(`${suffix}-${i + 1}`, `${key}[${i}]`, item, namesOf(item)));
-
-    // Keep the report whole, shown in full when its command is read and summarized as the terminal words it, then give
-    // each change, data loss, drift and failure a chunk of its own.
-    return [
+    // Keep the report whole, shown in full when its command is read and summarized as the terminal words it.
+    const chunks: KnowledgeChunk[] = [
       {
-        ...chunk(
-          'report',
-          'report',
-          report,
-          report.intentChanges.map(({ moduleId }) => moduleId),
-        ),
+        address: `run:${journal.commandId}#report`,
+        collection: 'Runs',
+        content: JSON.stringify(report, null, 2),
         inFull: true,
+        names: [...new Set(report.intentChanges.flatMap(({ moduleId }) => moduleId ?? []))],
         summary: EventWordingUtility.word(entry)![0].text,
+        title: `${journal.command} ${journal.commandId} › report`,
       },
-      ...chunkEach('change', 'intentChanges', report.intentChanges, ({ moduleId, resourceId, terraformChanges }) => [
-        moduleId,
-        resourceId,
-        ...terraformChanges.map(({ address }) => address),
-      ]),
-      ...chunkEach('data-loss', 'dataLoss', report.dataLoss, (loss) => [loss.moduleId, loss.resourceId, loss.address]),
-      ...chunkEach('drift', 'drift', report.drift, (drift) => [drift.moduleId, drift.address]),
-      ...chunkEach('failure', 'failures', report.failures, (failure) => [failure.moduleId]),
     ];
+
+    // Give each change, data loss, drift and failure a chunk of its own.
+    const lists: [string, string, { names: (string | undefined)[]; recorded: object }[]][] = [
+      [
+        'change',
+        'intentChanges',
+        report.intentChanges.map((change) => ({
+          names: [change.moduleId, change.resourceId, ...change.terraformChanges.map(({ address }) => address)],
+          recorded: change,
+        })),
+      ],
+      [
+        'data-loss',
+        'dataLoss',
+        report.dataLoss.map((loss) => ({ names: [loss.moduleId, loss.resourceId, loss.address], recorded: loss })),
+      ],
+      ['drift', 'drift', report.drift.map((drift) => ({ names: [drift.moduleId, drift.address], recorded: drift }))],
+      ['failure', 'failures', report.failures.map((failure) => ({ names: [failure.moduleId], recorded: failure }))],
+    ];
+    for (const [suffix, title, items] of lists) {
+      items.forEach(({ names, recorded }, index) => {
+        chunks.push(this.chunkReportItem(journal, `${suffix}-${index + 1}`, `${title}[${index}]`, recorded, names));
+      });
+    }
+    return chunks;
   }
 
   /**
@@ -283,25 +304,37 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
+   * The archive named by an address of `kind` and `id`, or `undefined` when the address names none.
+   */
+  private static async findNamed(
+    archives: Archive[],
+    kind: string | undefined,
+    id: string,
+  ): Promise<Archive | undefined> {
+    if (kind === 'archive' || kind === 'graph') {
+      return archives.find(({ commitId }) => commitId === id);
+    }
+    if (kind === 'run') {
+      return this.findByCommand(archives, id);
+    }
+    return undefined;
+  }
+
+  /**
    * An archive's lines in the map: its model graph and its commands, in the order they started.
    */
-  private static listArchive(archive: Pick<Archive, 'commitId'>, chunks: KnowledgeChunk[]): string[] {
-    const graph = chunks.find(({ address }) => address === `graph:${archive.commitId}`);
+  private static listArchive(commitId: string, { commands, graphChunk }: ReadArchive): string[] {
     return [
-      graph ? `- ${graph.address} — ${graph.title}` : `Archive ${archive.commitId} holds no model graph.`,
-      ...this.listCommands(chunks),
+      graphChunk ? `- ${graphChunk.address} — ${graphChunk.title}` : `Archive ${commitId} holds no model graph.`,
+      ...this.listCommands(commands),
     ];
   }
 
   /**
-   * The map's line of each command among `chunks`, in the order they started.
+   * The map's line of each of `commands`, in the order they started.
    */
-  private static listCommands(chunks: KnowledgeChunk[]): string[] {
-    return chunks
-      .filter(
-        ({ address, collection }) => collection === 'Runs' && AddressUtility.parse(address).fragment === undefined,
-      )
-      .map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`);
+  private static listCommands(commands: KnowledgeChunk[]): string[] {
+    return commands.map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`);
   }
 
   /**
@@ -374,7 +407,7 @@ export class ProjectKnowledgeUtility {
     }
     return [
       `## ${heading}: archive ${archive.commitId} (${AnswerUtility.formatInstant(archive.takenAt)})`,
-      ...this.listArchive(archive, read.get(archive.commitId)!.chunks),
+      ...this.listArchive(archive.commitId, read.get(archive.commitId)!),
     ];
   }
 
@@ -382,24 +415,30 @@ export class ProjectKnowledgeUtility {
    * What an archive holds: the chunks of its model graph when it holds a `models.json`, and of its commands.
    */
   private static async readArchive(archive: Archive): Promise<ReadArchive> {
-    const chunks = await this.readCommands(archive.directoryPath);
+    const { chunks, commands } = await this.readCommands(archive.directoryPath);
     const modelsPath = join(archive.directoryPath, MODEL_STATE_FILE_NAME);
     if (!existsSync(modelsPath)) {
-      return { chunks };
+      return { chunks, commands };
     }
 
     const { data } = JSON.parse(await readFile(modelsPath, 'utf8')) as { data: ModelSerializedOutput };
-    return { chunks: [...this.chunkModelGraph(archive.commitId, data), ...chunks], graph: data };
+    const graphChunks = this.chunkModelGraph(archive.commitId, data);
+    return { chunks: [...graphChunks, ...chunks], commands, graph: data, graphChunk: graphChunks[0] };
   }
 
   /**
-   * Every chunk of the commands whose journal sits in `directory`, in the order they started.
+   * The commands whose journal sits in `directory`, in the order they started: each with its validate report's
+   * chunks among `chunks`, and by itself among `commands`.
    */
-  private static async readCommands(directory: string): Promise<KnowledgeChunk[]> {
+  private static async readCommands(directory: string): Promise<ReadCommands> {
     const journals = await JournalUtility.readJournals(directory);
-    return journals
-      .sort((a, b) => a.startedAt - b.startedAt)
-      .flatMap((journal) => [this.chunkCommand(journal), ...this.chunkValidateReport(journal)]);
+    const read: ReadCommands = { chunks: [], commands: [] };
+    for (const journal of journals.sort((a, b) => a.startedAt - b.startedAt)) {
+      const command = this.chunkCommand(journal);
+      read.commands.push(command);
+      read.chunks.push(command, ...this.chunkValidateReport(journal));
+    }
+    return read;
   }
 
   /**

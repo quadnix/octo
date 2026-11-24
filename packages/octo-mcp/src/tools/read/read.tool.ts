@@ -1,5 +1,6 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import type { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
 import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/project-knowledge.utility.js';
 import { AddressUtility } from '../../utilities/address/address.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
@@ -22,6 +23,11 @@ const INPUT = {
     .optional()
     .describe('The project a `run:`, `graph:`, `archive:`, `rule:`, `project:` or `package:` address belongs to.'),
 };
+
+/**
+ * What an address read: the address it was read at, the entry there if any, and the entries under it.
+ */
+type ReadEntry = ReturnType<KnowledgeIndexService['read']> & { address: string };
 
 /**
  * `read`: one whole entry of octo's docs or of a project, with the entries under it.
@@ -57,18 +63,26 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
   /**
    * {@inheritDoc IOctoTool.handle}
    */
-  async handle({ address, projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    let knowledge: Awaited<ReturnType<typeof ProjectKnowledgeUtility.readIndex>>;
+  async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     try {
-      knowledge = projectDirectory
-        ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules, { address })
-        : this.context.knowledge;
+      return await this.answer(input);
     } catch (error) {
       if (error instanceof RemoteArchiveError) {
         return AnswerUtility.failure(error.message);
       }
       throw error;
     }
+  }
+
+  /**
+   * The entry the address names, or why none is read.
+   *
+   * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
+   */
+  private async answer({ address, projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
+    const knowledge = projectDirectory
+      ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules, { address })
+      : this.context.knowledge;
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }
@@ -84,24 +98,34 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`No octo command has run in "${projectDirectory}" yet!`);
     }
 
-    // Read a docs-site link to a heading as its page, unless an entry lives at the heading.
-    const { base } = AddressUtility.parse(target);
-    let resolvedAddress = target;
-    let { children, chunk } = knowledge.read(target);
-    if (!chunk) {
-      const page = knowledge.read(base);
-      if (page.chunk) {
-        resolvedAddress = base;
-        ({ children, chunk } = page);
-      }
-    }
-    if (!chunk && children.length === 0) {
+    const entry = this.resolve(knowledge, target);
+    if (!entry) {
       return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
 
-    const title = chunk?.title ?? resolvedAddress;
-    const provenance = ProvenanceUtility.of(resolvedAddress);
-    const blocks = [`# ${title}`, `(${resolvedAddress})${provenance ? ` (${provenance})` : ''}`];
+    return AnswerUtility.success(this.render(entry));
+  }
+
+  /**
+   * The address of the newest command the project ran, or `undefined` when none has.
+   */
+  private async readLastCommandAddress(projectDirectory: string): Promise<string | undefined> {
+    const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
+    if (!stateProvider || stateProvider.type === 'TestStateProvider') {
+      return undefined;
+    }
+
+    const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
+    return lastCommand && `run:${lastCommand.commandId}`;
+  }
+
+  /**
+   * An entry as its title, address and provenance, its content, then what is under it: in full what a command must
+   * always show, and the rest as a list.
+   */
+  private render({ address, children, chunk }: ReadEntry): string {
+    const provenance = ProvenanceUtility.of(address);
+    const blocks = [`# ${chunk?.title ?? address}`, `(${address})${provenance ? ` (${provenance})` : ''}`];
     if (chunk) {
       blocks.push(chunk.content);
     }
@@ -117,20 +141,24 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       });
       blocks.push(`Under it:\n\n${lines.join('\n')}`);
     }
-
-    return AnswerUtility.success(blocks.join('\n\n'));
+    return blocks.join('\n\n');
   }
 
   /**
-   * The address of the newest command the project ran, or `undefined` when none has.
+   * The entry at `target` and the entries under it, or `undefined` when there is none. A docs-site link to a heading
+   * is read as its page, unless an entry lives at the heading.
    */
-  private async readLastCommandAddress(projectDirectory: string): Promise<string | undefined> {
-    const stateProvider = (await ProjectUtility.readStateProvider(projectDirectory))!;
-    if (stateProvider.type === 'TestStateProvider') {
-      return undefined;
+  private resolve(knowledge: KnowledgeIndexService, target: string): ReadEntry | undefined {
+    const entry = knowledge.read(target);
+    if (entry.chunk) {
+      return { address: target, ...entry };
     }
 
-    const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
-    return lastCommand && `run:${lastCommand.commandId}`;
+    const { base } = AddressUtility.parse(target);
+    const page = knowledge.read(base);
+    if (page.chunk) {
+      return { address: base, ...page };
+    }
+    return entry.children.length > 0 ? { address: target, ...entry } : undefined;
   }
 }

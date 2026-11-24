@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { ProjectIndexUtility } from '@quadnix/octo-build/project-index';
 import type TypeScript from 'typescript';
-import type { CompilerOptions, SourceFile } from 'typescript';
+import type { CompilerOptions } from 'typescript';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
 import { KnowledgeIndexService } from '../knowledge-index/knowledge-index.service.js';
@@ -111,21 +111,17 @@ export class ModuleKnowledgeService {
     const indexPath = ProjectIndexUtility.indexPathOf(projectDirectory);
     const options = this.readCompilerOptions(ts, projectDirectory);
     const unread: string[] = [];
-    const sources: { addressOf: (name: string, file: string) => string; file?: string; source: string }[] = [];
+    const sources: { file?: string; libraryName?: string; source: string }[] = [];
     if (existsSync(indexPath)) {
-      sources.push({
-        addressOf: (name, file): string => `project:${relative(projectDirectory, file)}#${name}`,
-        file: indexPath,
-        source: relative(projectDirectory, indexPath),
-      });
+      sources.push({ file: indexPath, source: relative(projectDirectory, indexPath) });
     } else {
       unread.push(`the project has no ${relative(projectDirectory, indexPath)}`);
     }
     const libraries = await this.findLibraries(projectDirectory);
     for (const { name, version } of libraries) {
       sources.push({
-        addressOf: (declarationName): string => `package:${name}#${declarationName}`,
         file: ts.resolveModuleName(name, indexPath, options, ts.sys).resolvedModule?.resolvedFileName,
+        libraryName: name,
         source: `${name}@${version}`,
       });
     }
@@ -135,19 +131,6 @@ export class ModuleKnowledgeService {
       options: { ...options, noEmit: true },
       rootNames: sources.flatMap(({ file }) => (file ? [file] : [])),
     });
-    const entries: { addressOf: (name: string, file: string) => string; file: string; sourceFile: SourceFile }[] = [];
-    const read: string[] = [];
-    for (const { addressOf, file, source } of sources) {
-      const sourceFile = file ? program.getSourceFile(file) : undefined;
-      if (!file || !sourceFile) {
-        unread.push(`${source} has no types TypeScript reads`);
-        continue;
-      }
-      entries.push({ addressOf, file, sourceFile });
-      read.push(source);
-    }
-
-    // Convert each source on its own, and chunk its declarations.
     const app = await Application.bootstrap(
       {
         blockTags: [...OptionDefaults.blockTags, ...Object.keys(DeclarationReaderUtility.FACT_TAGS)] as `@${string}`[],
@@ -160,25 +143,29 @@ export class ModuleKnowledgeService {
       [],
     );
     const chunks: KnowledgeChunk[] = [];
-    for (const { addressOf, file, sourceFile } of entries) {
+    const read: string[] = [];
+    for (const { file, libraryName, source } of sources) {
+      const sourceFile = file ? program.getSourceFile(file) : undefined;
+      if (!file || !sourceFile) {
+        unread.push(`${source} has no types TypeScript reads`);
+        continue;
+      }
+
+      // Convert the source on its own, and chunk its declarations.
+      read.push(source);
       const project = app.converter.convert([{ displayName: file, program, sourceFile }]);
       for (const declaration of DeclarationReaderUtility.declarationsOf(project)) {
-        const address = addressOf(declaration.name, declaration.sources?.[0]?.fullFileName ?? file);
+        const declaringFile = declaration.sources?.[0]?.fullFileName ?? file;
+        const address = libraryName
+          ? `package:${libraryName}#${declaration.name}`
+          : `project:${relative(projectDirectory, declaringFile)}#${declaration.name}`;
         chunks.push(DeclarationReaderUtility.chunk(declaration, address, ModuleKnowledgeService.UNGROUPED_COLLECTION));
       }
     }
     chunks.sort((a, b) => a.collection.localeCompare(b.collection) || a.address.localeCompare(b.address));
 
     // Fingerprint every file read outside a package, and each library's version.
-    const files = [
-      indexPath,
-      ...program
-        .getSourceFiles()
-        .filter((sourceFile) => !program.isSourceFileDefaultLibrary(sourceFile))
-        .map(({ fileName }) => resolve(fileName))
-        .filter((fileName) => !fileName.split(sep).includes('node_modules')),
-    ];
-    const fingerprint = await this.takeFingerprint(files, libraries);
+    const fingerprint = await this.takeFingerprint(this.listProjectFiles(program, indexPath), libraries);
 
     const { collections } = new KnowledgeIndexService(chunks);
     const indexed: IndexedModules = { chunks, collections, fingerprint, indexedAt: Date.now(), read, unread };
@@ -215,6 +202,20 @@ export class ModuleKnowledgeService {
   private async findLibraries(projectDirectory: string): Promise<{ name: string; version: string }[]> {
     const packages = await ProjectUtility.findPackagesDependingOn(projectDirectory, '@quadnix/octo');
     return packages.filter(({ name }) => !ModuleKnowledgeService.SHIPPED_PACKAGES.includes(name));
+  }
+
+  /**
+   * The project's index and every file `program` read that is neither TypeScript's own library nor in a package.
+   */
+  private listProjectFiles(program: TypeScript.Program, indexPath: string): string[] {
+    return [
+      indexPath,
+      ...program
+        .getSourceFiles()
+        .filter((sourceFile) => !program.isSourceFileDefaultLibrary(sourceFile))
+        .map(({ fileName }) => resolve(fileName))
+        .filter((fileName) => !fileName.split(sep).includes('node_modules')),
+    ];
   }
 
   /**
