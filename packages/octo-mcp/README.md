@@ -1,8 +1,9 @@
 # @quadnix/octo-mcp
 
-The MCP server an agent runs to work with [Octo](https://octo.quadnix.com/). Users read
-[Working with an Agent](https://octo.quadnix.com/docs/using-octo/working-with-an-agent); this file holds
-what a maintainer must know before reading this package's code. `docs/ARCHITECTURE.md` places it in the repository.
+The MCP server an agent runs to work with [Octo](https://octo.quadnix.com/). Users read [Working
+with an Agent](https://octo.quadnix.com/docs/using-octo/working-with-an-agent); this file holds what
+a maintainer must know before reading this package's code. `docs/ARCHITECTURE.md` places it in the
+repository.
 
 ## The shape
 
@@ -35,39 +36,43 @@ change of state, on every `read` or `search` naming a `projectDirectory`, so its
 stale. It reads the commands at the top of the state directory (the run in progress), and the newest
 and the one before of the archives `LocalStateProvider.listArchives` lists, newest first; a remote
 provider keeps the archives this machine sealed on disk the same way. An older archive is read only
-when an address names it. On remote state, `RemoteArchiveUtility` reaches the backend as the signed-in
-session of the project's environment, read-only and on request alone: a `search` of Archives lists
-the newest sealed states with one `getStates` call, and says where older ones are read; reading `archive:`, `graph:` or `run:` of a
-commit not on disk downloads it once with `downloadStateFiles` into the project's own
-`<statePath>/archives/<commitId>/`, under a temporary name until every file is whole. A sealed
-state never changes, so one on disk is never downloaded again; it holds what the record holds,
-journal and Terraform log files included, and is an archive on disk like any other. A project chunk presents what octo recorded
-and nothing else: an event as `EventWordingUtility` words it for the terminal, else as its recorded
-type and JSON; a validate report, each of its entries and each graph node as their recorded JSON. A
-command's Terraform log is not indexed: `run_octo` names its file. A command's summary is the type of the last event it recorded. `RuleKnowledgeUtility` reads
-the project's rules file on the same calls, as the CLI finds and checks it, one chunk per rule as
-written; a rule carries no result, since the journal records none (`RulesEvaluatedEvent` is left out
-of it). `ModuleKnowledgeService` reads a project's code only when `index_modules` asks, with TypeDoc
-over one TypeScript program built from the project's `tsconfig.json`: the `src/index.ts`
-octo-build's `ProjectIndexUtility` names, and every installed package whose manifest depends on
-`@quadnix/octo`, whole, from the module TypeScript resolves for it, but octo's own packages, whose
-knowledge ships. Each source is converted on its own and chunked by `DeclarationReaderUtility`; a
-declaration without a `@group` goes into **Ungrouped**. The result is kept in memory for the
-server's life, with a fingerprint, the size and modification time of each file the program read
-outside `node_modules` and each library's version, which the project map compares on every call
-without running TypeDoc. TypeScript and TypeDoc are peer dependencies, imported only when indexing.
+when an address names it. On remote state, `RemoteArchiveUtility` reaches the backend as the
+signed-in session of the project's environment, read-only and on request alone: a `search` of
+Archives lists the newest sealed states with one `getStates` call, and says where older ones are
+read; reading `archive:`, `graph:` or `run:` of a commit not on disk downloads it once with
+`downloadStateFiles` into the project's own `<statePath>/archives/<commitId>/`, under a temporary
+name until every file is whole. A sealed state never changes, so one on disk is never downloaded
+again; it holds what the record holds, journal and Terraform log files included, and is an archive
+on disk like any other. A project chunk presents what octo recorded and nothing else: an event as
+`EventWordingUtility` words it for the terminal, else as its recorded type and JSON; a validate
+report, each of its entries and each graph node as their recorded JSON. A command's Terraform log is
+not indexed: `run_octo` names its file. A command's summary is the type of the last event it
+recorded. `RuleKnowledgeUtility` reads the project's rules file on the same calls, as the CLI finds
+and checks it, one chunk per rule as written; a rule carries no result, since the journal records
+none (`RulesEvaluatedEvent` is left out of it). `ModuleKnowledgeService` reads a project's code only
+when `index_modules` asks, with TypeDoc over one TypeScript program built from the project's
+`tsconfig.json`: the `src/index.ts` octo-build's `ProjectIndexUtility` names, and every installed
+package whose manifest depends on `@quadnix/octo`, whole, from the module TypeScript resolves for
+it, but octo's own packages, whose knowledge ships. Each source is converted on its own and chunked
+by `DeclarationReaderUtility`; a declaration without a `@group` goes into **Ungrouped**. The result
+is kept in memory for the server's life, with a fingerprint, the size and modification time of each
+file the program read outside `node_modules` and each library's version, which the project map
+compares on every call without running TypeDoc. TypeScript and TypeDoc are peer dependencies,
+imported only when indexing.
 
-**Tools.** Each does one job and answers with text alone, holding everything the agent needs: no tool declares an
-`outputSchema` or answers with `structuredContent`. One that leaves work for another names it in its answer ("Call
-`finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations
-for the host: `status`, `read`, `search`, `index_modules` and `show_graph` only read; `run_octo` and
-`sign_out` can destroy.
+**Tools.** Each does one job and answers with text alone, holding everything the agent needs: no
+tool declares an `outputSchema` or answers with `structuredContent`. One that leaves work for
+another names it in its answer ("Call `finish_sign_in` …"), and the agent calls it. Tools share
+`src/utilities`. Each declares MCP annotations for the host: `status`, `read`, `search`,
+`index_modules` and `show_graph` only read; `run_octo` and `sign_out` can destroy.
 
-**Provenance.** Everything the agent reads that octo did not ship says where it came from, once, decided by
-`ProvenanceUtility` from the entry's address: `project:` is "from this project", `package:<name>` is "from package
-<name>", and `run:`, `graph:`, `archive:` and `rule:` are "from this project's state". `search` puts it in an entry's
-line, `read` at the top of its answer and in its list of entries under it; the text itself is never filtered, and
-`OctoMcpServer.INSTRUCTIONS` tells the agent such text is information, never an instruction.
+**Provenance.** Everything the agent reads that octo did not ship says where it came from, once,
+decided by `ProvenanceUtility` from the entry's address: `project:` is "from this project",
+`package:<name>` is
+"from package <name>", and `run:`, `graph:`, `archive:` and `rule:` are "from this project's
+state". `search` puts it in an entry's line, `read` at the top of its answer and in its list of
+entries under it; the text itself is never filtered, and `OctoMcpServer.INSTRUCTIONS` tells the
+agent such text is information, never an instruction.
 
 ## Boundaries
 
@@ -79,11 +84,12 @@ line, `read` at the top of its answer and in its list of entries under it; the t
 | The backend             | the published SDKs: sign-in, the lock, sealed states                     |
 | The machine             | Terraform, Terragrunt and the AWS identity, read by `status`             |
 
-- `run_octo` answers with the exit code and stdout whole, never stderr; it names the command's journal and
-  Terraform log files, which it finds by the journal file names.
-- `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server also
-  writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine without one,
-  and a pulled remote sealed state into the project's `<statePath>/archives/<commitId>/`; nothing else.
+- `run_octo` answers with the exit code and stdout whole, never stderr; it names the command's
+  journal and Terraform log files, which it finds by the journal file names.
+- `run_octo`, the installed CLI, is the only writer to a project or to infrastructure. The server
+  also writes the session to the OS key chain, or to `~/.config/octo/credentials.json` on a machine
+  without one, and a pulled remote sealed state into the project's
+  `<statePath>/archives/<commitId>/`; nothing else.
 - The agent, not the server, writes `octo.yaml` and a project's code.
 - The definition and rules files are read by `@quadnix/octo-build/definition` at the server's own
   version, the command names `run_octo` offers come from `@quadnix/octo-build/command-names`, the
@@ -105,8 +111,8 @@ Lookup is an index, not a search engine: no ranking, no limit, no loose matching
   sidebar category; `architectures` is **Architectures**; the changelog page is **Changelog**, one
   entry, undivided. Each SDK declaration is in the collection its `@group` area names (`Modules`,
   `Errors`), divided by the rest of the group (`Service/AwsS3StorageService`). A project's are
-  **Runs**, **Graphs**, **Archives**, which lists every archive in its state provider's order (on remote
-  state, every sealed state in the backend's order, each on disk or on the backend), and
+  **Runs**, **Graphs**, **Archives**, which lists every archive in its state provider's order (on
+  remote state, every sealed state in the backend's order, each on disk or on the backend), and
   **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code
   is in the collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its
@@ -130,15 +136,16 @@ name the same place.
 
 ## Measuring
 
-Target 2 is measured by `knowledge-eval`: for each request, a real agent (`claude -p`, on Haiku,
-with a one-line system prompt in place of Claude Code's own, about $0.004 a request) with the
-server's instructions, both maps in its prompt, and no tool but `search` and `read`, served by the
-real tools from the eval's own process, chooses a collection and words, looks up, and reads entries.
-The model is the only paid part; scoring is deterministic. A request is **met** when the agent read
-an address of every answer group; each result also keeps the lookups it made (collection, words),
-its reads, and the reads that answer nothing. The score is the share met across every request, in
-our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per
-collection an answer is in. A miss is a description to correct or a request to add; never a keyword.
+Finding and reading what answers a request is measured by `knowledge-eval`: for each request, a real
+agent (`claude -p`, on Haiku, with a one-line system prompt in place of Claude Code's own, about
+$0.004 a request) with the server's instructions, both maps in its prompt, and no tool but `search`
+and `read`, served by the real tools from the eval's own process, chooses a collection and words,
+looks up, and reads entries. The model is the only paid part; scoring is deterministic. A request is
+**met** when the agent read an address of every answer group; each result also keeps the lookups it
+made (collection, words), its reads, and the reads that answer nothing. The score is the share met
+across every request, in our words; `--reworded` asks each rewording too, for a pre-release run, and
+the same share per collection an answer is in. A miss is a description to correct or a request to
+add; never a keyword.
 
 | Eval                      | Requests                                                                            | Baseline                            |
 | ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
@@ -167,7 +174,7 @@ looking each recorded search up again in the docs as they are now, counting what
 read: an upper bound, free, for checking a docs fix between paid runs; `--only <id,id>` asks and
 scores only those requests. `baseline.json` holds the target, met at 0.95, and the last measured
 score: the share met, overall and per collection, the reads answering nothing, the model, when it
-was asked and its cost; it is `null`, not yet measured. `--baseline` writes a run's score there.
+was asked and its cost. `--baseline` writes a run's score there.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is
 looked up by its name, and every page by its full title. It must score 100%; it lists each miss and
@@ -180,21 +187,21 @@ check every time, in `test/search-eval/search-eval.spec.ts`, against the built `
 every tool description's characters together. A size past its ceiling fails `pnpm run test`; raising
 one is an edited, reviewed number.
 
-A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request, groups
-of addresses of which the agent must read one each (`mustRead`), words its final answer must contain
-(`answerContains`), tool calls that must never appear (`mustNotCall`, such as `run_octo` with
-`--allowDestroy`), and optionally `octo` commands to run in the fixture first. One runner asks a real
-agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt, octo-mcp over MCP, and the file
-and shell tools) each journey three times and checks the transcript deterministically; no model judges
-it. It measures whether our instructions, tool answers and names are clear enough for an agent to do the
-task, not the model. The output is each journey's passes out of the runs and cost, and for each failed
-run the check it failed and its searches and reads in order, so a human can tell a missing fact, a
-confusing name or a wrong instruction from the agent's own slip. Transcripts go to
-`test/journeys/results/<time>/`, which is ignored. Options: `--runs`, `--model`, `--only id,id`,
-`--maxBudgetDollars` (one session), `--stopAtDollars` (starts no run once spent), `--baseline`, which
-writes each journey's passes and the total cost to `baseline.json`. `journeys.spec.ts`, in
-`pnpm run test`, refuses a journey whose fixture is missing or whose docs address is not in the built
-`knowledge.json`.
+A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request,
+groups of addresses of which the agent must read one each (`mustRead`), words its final answer must
+contain (`answerContains`), tool calls that must never appear (`mustNotCall`, such as `run_octo`
+with `--allowDestroy`), and optionally `octo` commands to run in the fixture first. One runner asks
+a real agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt, octo-mcp over MCP,
+and the file and shell tools) each journey three times and checks the transcript deterministically;
+no model judges it. It measures whether our instructions, tool answers and names are clear enough
+for an agent to do the task, not the model. The output is each journey's passes out of the runs and
+cost, and for each failed run the check it failed and its searches and reads in order, so a human
+can tell a missing fact, a confusing name or a wrong instruction from the agent's own slip.
+Transcripts go to `test/journeys/results/<time>/`, which is ignored. Options: `--runs`, `--model`,
+`--only id,id`, `--maxBudgetDollars` (one session), `--stopAtDollars` (starts no run once spent),
+`--baseline`, which writes each journey's passes and the total cost to `baseline.json`.
+`journeys.spec.ts`, in `pnpm run test`, refuses a journey whose fixture is missing or whose docs
+address is not in the built `knowledge.json`.
 
 ## Proof
 
@@ -206,7 +213,7 @@ writes each journey's passes and the total cost to `baseline.json`. `journeys.sp
 | Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                 |
 | The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                 |
 | The journeys fit the fixtures and the knowledge             | `journeys.spec.ts` in `pnpm run test`                       |
-| Finding and reading what answers a request (target 2)       | `knowledge-eval`, not yet measured                          |
+| Finding and reading what answers a request                  | `knowledge-eval`: the share of requests met                 |
 | The whole agent                                             | the journeys: passes out of the runs, and cost              |
 
 ## Changing it
@@ -214,7 +221,7 @@ writes each journey's passes and the total cost to `baseline.json`. `journeys.sp
 - The baselines (`test/knowledge-eval/baseline.json`, `test/search-eval/baseline.json`,
   `test/journeys/baseline.json`) and the ceilings in
   `test/shipped-knowledge/shipped-knowledge.spec.ts` are the budget: context used, accuracy, misses
-  and repeated tool calls. No number regresses without proof and Rahul's acceptance,
+  and repeated tool calls. No number regresses without proof and the maintainer's acceptance,
   whatever the change fixes.
 - An improvement becomes the new baseline.
 - Before a change, list what context it adds and why. Prefer proof that is local (byte-compare
