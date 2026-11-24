@@ -8,15 +8,26 @@ import { EventWordingUtility } from '@quadnix/octo-event-listeners/wording';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { type ProjectStateProvider, ProjectUtility } from '../../utilities/project/project.utility.js';
+import { RemoteArchiveUtility } from '../../utilities/remote-archive/remote-archive.utility.js';
 import { KnowledgeIndexService } from '../knowledge-index/knowledge-index.service.js';
 import type { KnowledgeChunk } from '../knowledge-index/knowledge-index.type.js';
 import type { ModuleKnowledgeService } from '../module-knowledge/module-knowledge.service.js';
 import { RuleKnowledgeUtility } from '../rule-knowledge/rule-knowledge.utility.js';
 
 /**
- * One archive of a project's state, as its state provider lists it.
+ * One archive of a project's state on disk, as its state provider lists it.
  */
-type Archive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[number];
+type LocalArchive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[number];
+
+/**
+ * One archive of a project's state: on disk, or a sealed remote state in the cache.
+ */
+type Archive = Pick<LocalArchive, 'commitId' | 'directoryPath'>;
+
+/**
+ * What a project's index is read for: the address being read, or the collection being looked up.
+ */
+type IndexRequest = { address?: string; collection?: string };
 
 /**
  * What an archive holds that was read: the chunks of its commands and its graph, and the graph itself.
@@ -28,25 +39,29 @@ type ReadArchive = { chunks: KnowledgeChunk[]; graph?: ModelSerializedOutput };
  * and of the current and previous archives, each command with its validate report and its Terraform log, each
  * archive's model graph by node; every archive the state provider lists; the project's rules and indexed
  * code; and the map an agent reads first.
- * An older archive is read only when an address names it. Each chunk presents what octo recorded, worded as
+ * An older archive is read only when an address names it. On remote state, the backend is asked for every sealed
+ * state only when the Archives collection is looked up, and one not on disk is downloaded into the cache only when an
+ * address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
 export class ProjectKnowledgeUtility {
   /**
-   * The index of a project's state, with the archive `address` names read too, of its rules, and of its code as
-   * `modules` last indexed it, or `undefined` when the directory holds no definition file.
+   * The index of a project's state, with the archive the request's `address` names read too, of its rules, and of
+   * its code as `modules` last indexed it, or `undefined` when the directory holds no definition file.
+   *
+   * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
    */
   static async readIndex(
     projectDirectory: string,
     modules: ModuleKnowledgeService,
-    address?: string,
+    request: IndexRequest = {},
   ): Promise<KnowledgeIndexService | undefined> {
     const stateProvider = await ProjectUtility.readStateProvider(projectDirectory);
     if (!stateProvider) {
       return undefined;
     }
 
-    const state = await this.readState(stateProvider, address);
+    const state = await this.readState(stateProvider, request);
     const rules = RuleKnowledgeUtility.read(projectDirectory);
     const code = await modules.describe(projectDirectory);
     return new KnowledgeIndexService(
@@ -57,12 +72,15 @@ export class ProjectKnowledgeUtility {
 
   /**
    * The chunks and the map of a project's state: the run in progress at the top of the state directory, the
-   * current and previous archives, and the archive `address` names. Every archive is listed in `Archives`, newest
-   * first, in the order its state provider gives.
+   * current and previous archives, and the archive `address` names. Every archive on disk is listed in `Archives`,
+   * newest first, in the order its state provider gives; on remote state, looking up `Archives` lists every sealed
+   * state in the backend's order instead, each saying whether it is on disk, in the cache, or on the backend.
+   *
+   * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
    */
   static async readState(
     stateProvider: ProjectStateProvider,
-    address?: string,
+    { address, collection }: IndexRequest = {},
   ): Promise<{ chunks: KnowledgeChunk[]; map: string }> {
     if (stateProvider.type === 'TestStateProvider') {
       return { chunks: [], map: "# The project's state\nTestStateProvider keeps state in memory, so none is on disk." };
@@ -71,26 +89,36 @@ export class ProjectKnowledgeUtility {
     // List the archives, and pick those to read.
     const archives = await new LocalStateProvider(stateProvider.statePath).listArchives();
     const [current, previous] = archives;
-    const named = await this.findNamedArchive(archives.slice(2), address);
+    const named = await this.findNamedArchive(stateProvider, archives, address);
 
     // Read the run in progress, then each archive picked.
     const inProgress = await this.readCommands(stateProvider.statePath);
     const read = new Map<string, ReadArchive>();
     for (const archive of [current, previous, named].filter((entry): entry is Archive => !!entry)) {
-      read.set(archive.commitId, await this.readArchive(archive));
+      if (!read.has(archive.commitId)) {
+        read.set(archive.commitId, await this.readArchive(archive));
+      }
     }
 
     // List every archive, each read one with what it holds.
-    const archiveChunks = archives.map((archive): KnowledgeChunk => {
-      const summary = AnswerUtility.formatInstant(archive.takenAt);
-      const held = read.get(archive.commitId);
+    const listed =
+      collection === 'Archives' && stateProvider.type === 'RemoteStateProvider'
+        ? await this.listRemoteArchives(stateProvider, archives)
+        : [
+            ...archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) })),
+            ...(named && !archives.some(({ commitId }) => commitId === named.commitId)
+              ? [{ commitId: named.commitId, summary: 'In the cache.' }]
+              : []),
+          ];
+    const archiveChunks = listed.map(({ commitId, summary }): KnowledgeChunk => {
+      const held = read.get(commitId);
       return {
-        address: `archive:${archive.commitId}`,
+        address: `archive:${commitId}`,
         collection: 'Archives',
-        content: held ? this.listArchive(archive, held.chunks).join('\n') : summary,
-        names: [archive.commitId],
+        content: held ? this.listArchive({ commitId }, held.chunks).join('\n') : summary,
+        names: [commitId],
         summary,
-        title: archive.commitId,
+        title: commitId,
       };
     });
 
@@ -210,19 +238,42 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * The archive among `archives` an address names: `archive:<commitId>`, `graph:<commitId>`, or `run:<commandId>`
-   * of a command whose journal it holds.
+   * The archive an address names: `archive:<commitId>`, `graph:<commitId>`, or `run:<commandId>` of a command whose
+   * journal it holds. It is looked for among `archives`, then on remote state in the cache; a commit id found in
+   * neither is downloaded into the cache.
+   *
+   * @throws {@link RemoteArchiveError} When the commit must be downloaded and cannot be.
    */
-  private static async findNamedArchive(archives: Archive[], address = ''): Promise<Archive | undefined> {
+  private static async findNamedArchive(
+    stateProvider: Exclude<ProjectStateProvider, { type: 'TestStateProvider' }>,
+    archives: Archive[],
+    address = '',
+  ): Promise<Archive | undefined> {
     const [kind, id] = address.split('#')[0].split(/:(.*)/);
-    if (kind === 'archive' || kind === 'graph') {
-      return archives.find(({ commitId }) => commitId === id);
-    }
-    if (kind !== 'run') {
+    if (kind !== 'archive' && kind !== 'graph' && kind !== 'run') {
       return undefined;
     }
 
-    for (const archive of archives) {
+    // Look among the archives on disk, then in the cache.
+    const candidates = [...archives];
+    if (stateProvider.type === 'RemoteStateProvider') {
+      for (const commitId of await RemoteArchiveUtility.listCached(stateProvider)) {
+        candidates.push({ commitId, directoryPath: RemoteArchiveUtility.getCacheDirectory(stateProvider, commitId) });
+      }
+    }
+
+    // Find a commit by its id, downloading it from remote state when no archive holds it.
+    if (kind === 'archive' || kind === 'graph') {
+      const found = candidates.find(({ commitId }) => commitId === id);
+      if (found || !id || stateProvider.type !== 'RemoteStateProvider') {
+        return found;
+      }
+      const directoryPath = await RemoteArchiveUtility.download(stateProvider, id);
+      return directoryPath ? { commitId: id, directoryPath } : undefined;
+    }
+
+    // Find a command by the archive holding its journal.
+    for (const archive of candidates) {
       if (await JournalUtility.holdsCommand(archive.directoryPath, id)) {
         return archive;
       }
@@ -233,7 +284,7 @@ export class ProjectKnowledgeUtility {
   /**
    * An archive's lines in the map: its model graph and its commands, in the order they started.
    */
-  private static listArchive(archive: Archive, chunks: KnowledgeChunk[]): string[] {
+  private static listArchive(archive: Pick<Archive, 'commitId'>, chunks: KnowledgeChunk[]): string[] {
     const graph = chunks.find(({ address }) => address === `graph:${archive.commitId}`);
     return [
       graph ? `- ${graph.address} — ${graph.title}` : `Archive ${archive.commitId} holds no model graph.`,
@@ -248,6 +299,37 @@ export class ProjectKnowledgeUtility {
     return chunks
       .filter(({ address, collection }) => collection === 'Runs' && !address.includes('#'))
       .map(({ address, summary, title }) => `- ${address} — ${title}: ${summary}`);
+  }
+
+  /**
+   * Every sealed state the backend holds, in its order, each with when it was sealed where the backend says and
+   * whether it is on disk, in the cache, or on the backend; then each archive on disk the backend does not list.
+   *
+   * @throws {@link RemoteArchiveError} When the backend cannot be read.
+   */
+  private static async listRemoteArchives(
+    stateProvider: Extract<ProjectStateProvider, { type: 'RemoteStateProvider' }>,
+    archives: LocalArchive[],
+  ): Promise<{ commitId: string; summary: string }[]> {
+    const sealed = await RemoteArchiveUtility.listSealed(stateProvider);
+    const cached = await RemoteArchiveUtility.listCached(stateProvider);
+    const where = (commitId: string): string =>
+      archives.some((archive) => archive.commitId === commitId)
+        ? 'on disk'
+        : cached.includes(commitId)
+          ? 'in the cache'
+          : 'on the backend';
+
+    return [
+      ...sealed.map(({ commitId, sealedAt }) => ({
+        commitId,
+        summary:
+          sealedAt === undefined ? where(commitId) : `${AnswerUtility.formatInstant(sealedAt)}, ${where(commitId)}`,
+      })),
+      ...archives
+        .filter((archive) => !sealed.some(({ commitId }) => commitId === archive.commitId))
+        .map(({ commitId, takenAt }) => ({ commitId, summary: `${AnswerUtility.formatInstant(takenAt)}, on disk` })),
+    ];
   }
 
   /**
@@ -295,7 +377,11 @@ export class ProjectKnowledgeUtility {
    */
   private static writeMap(
     stateProvider: Exclude<ProjectStateProvider, { type: 'TestStateProvider' }>,
-    { current, inProgress, previous }: { current?: Archive; inProgress: KnowledgeChunk[]; previous?: Archive },
+    {
+      current,
+      inProgress,
+      previous,
+    }: { current?: LocalArchive; inProgress: KnowledgeChunk[]; previous?: LocalArchive },
     read: Map<string, ReadArchive>,
   ): string {
     const map = [
@@ -304,7 +390,11 @@ export class ProjectKnowledgeUtility {
         'Archives for every archive on disk, newest first, and `read` an older one by its address.',
     ];
     if (stateProvider.type === 'RemoteStateProvider') {
-      map.push('State is remote: only the archives this machine sealed are on disk; the backend holds them all.');
+      map.push(
+        'State is remote: only the archives this machine sealed are on disk. `search` Archives asks the backend for ' +
+          'every sealed state, and `read` of one not on disk downloads it once into a cache outside the project; ' +
+          'each is a call to the backend.',
+      );
     }
 
     // List the current state's modules, each with the nodes it built.

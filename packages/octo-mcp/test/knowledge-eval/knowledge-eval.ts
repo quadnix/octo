@@ -262,11 +262,9 @@ export class KnowledgeEval {
    * The project's knowledge as the server reads it, with the archive `address` names, before its code is indexed.
    */
   private async readProject(address?: string): Promise<KnowledgeIndexService> {
-    return (await ProjectKnowledgeUtility.readIndex(
-      KnowledgeEval.PROJECT_DIRECTORY,
-      new ModuleKnowledgeService(),
+    return (await ProjectKnowledgeUtility.readIndex(KnowledgeEval.PROJECT_DIRECTORY, new ModuleKnowledgeService(), {
       address,
-    ))!;
+    }))!;
   }
 
   /**

@@ -1,6 +1,10 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { jest } from '@jest/globals';
+import { BackendUtility } from '../../utilities/backend/backend.utility.js';
+import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
+import { RemoteArchiveSignInError } from '../../utilities/remote-archive/remote-archive.error.js';
 import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { ModuleKnowledgeService } from '../module-knowledge/module-knowledge.service.js';
 import { ProjectKnowledgeUtility } from './project-knowledge.utility.js';
@@ -180,6 +184,103 @@ describe('ProjectKnowledgeUtility UT', () => {
       expect(map).toContain('State is remote: only the archives this machine sealed are on disk');
     });
 
+    describe('on remote state', () => {
+      const client = { downloadStateFiles: jest.fn<any>(), getStates: jest.fn<any>() };
+      let cacheHome: string;
+
+      beforeEach(async () => {
+        cacheHome = await mkdtemp(join(tmpdir(), 'octo-mcp-project-knowledge-cache-'));
+        process.env.XDG_CACHE_HOME = cacheHome;
+        await TestDefinitionUtility.write(projectDirectory, {
+          appId: 'shop',
+          environment: 'local',
+          organizationId: 'an-organization',
+          sessionId: 'a-session',
+          statePath: '.octo',
+          type: 'RemoteStateProvider',
+        });
+        jest.spyOn(BackendUtility, 'createStateManagementServiceClient').mockReturnValue(client as any);
+        jest
+          .spyOn(CredentialUtility, 'read')
+          .mockResolvedValue({ botName: 'a-bot', expiresAt: Number.MAX_SAFE_INTEGER, session: 'a-session' });
+      });
+
+      afterEach(async () => {
+        delete process.env.XDG_CACHE_HOME;
+        jest.restoreAllMocks();
+        client.downloadStateFiles.mockReset();
+        client.getStates.mockReset();
+        await rm(cacheHome, { force: true, recursive: true });
+      });
+
+      it('should refuse to list Archives when the server is not signed in', async () => {
+        jest.spyOn(CredentialUtility, 'read').mockResolvedValue(undefined);
+
+        await expect(
+          ProjectKnowledgeUtility.readIndex(projectDirectory, modules, { collection: 'Archives' }),
+        ).rejects.toThrow(RemoteArchiveSignInError);
+      });
+
+      it('should ask the backend for nothing unless Archives is listed or an archive not on disk is read', async () => {
+        await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, { collection: 'Runs' });
+        await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, { address: `archive:${COMMIT_ID}` });
+
+        expect(client.getStates).not.toHaveBeenCalled();
+        expect(client.downloadStateFiles).not.toHaveBeenCalled();
+      });
+
+      it('should list every sealed state in the backend order, saying where each is', async () => {
+        client.getStates.mockResolvedValue({
+          data: {
+            states: [
+              { commitId: COMMIT_ID, sealedAt: 1767225630000 },
+              { commitId: PREVIOUS_COMMIT_ID },
+              { commitId: OLDER_COMMIT_ID, sealedAt: 1767052830000 },
+            ],
+          },
+          status: 200,
+        });
+        await mkdir(join(cacheHome, 'octo', 'local', 'an-organization', 'shop', PREVIOUS_COMMIT_ID), {
+          recursive: true,
+        });
+
+        const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, { collection: 'Archives' }))!;
+
+        expect(index.lookup('Archives')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
+          `archive:${COMMIT_ID} 2026-01-01T00:00:30.000Z, on disk`,
+          `archive:${PREVIOUS_COMMIT_ID} in the cache`,
+          `archive:${OLDER_COMMIT_ID} 2025-12-30T00:00:30.000Z, on the backend`,
+        ]);
+        expect(client.getStates).toHaveBeenCalledTimes(1);
+      });
+
+      it('should download an archive not on disk once, and read it and the commands under it', async () => {
+        const commandId = '1767052810000-1b2c3d4e';
+        client.downloadStateFiles.mockImplementation(async () => ({
+          state: { commitId: OLDER_COMMIT_ID, phase: 'commit' },
+          stateFiles: [
+            {
+              content: new Blob([JSON.stringify({ ...HEADER, command: 'generate', commandId, entries: [] })]).stream(),
+              filename: `journal.${commandId}.generate.json`,
+            },
+          ],
+        }));
+
+        const archive = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, {
+          address: `archive:${OLDER_COMMIT_ID}`,
+        }))!;
+        const command = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, {
+          address: `run:${commandId}`,
+        }))!;
+
+        expect(archive.read(`archive:${OLDER_COMMIT_ID}`).chunk!.content).toContain(
+          `- run:${commandId} — generate ${commandId}: Recorded no event.`,
+        );
+        expect(command.read(`run:${commandId}`).chunk).toBeDefined();
+        expect(client.downloadStateFiles).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('should say no state is on disk for a test state provider', async () => {
       await TestDefinitionUtility.write(projectDirectory, { type: 'TestStateProvider' });
 
@@ -217,7 +318,9 @@ describe('ProjectKnowledgeUtility UT', () => {
       await mkdir(join(archives, '066c2e88-d592-4f32-97ad-eb30c77f88af'));
 
       const index = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules))!;
-      const older = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, 'run:1767052810000-1b2c3d4e'))!;
+      const older = (await ProjectKnowledgeUtility.readIndex(projectDirectory, modules, {
+        address: 'run:1767052810000-1b2c3d4e',
+      }))!;
 
       expect(index.lookup('Archives')!.map(({ address, summary }) => `${address} ${summary}`)).toEqual([
         `archive:${COMMIT_ID} 2026-01-01T00:00:00.000Z`,

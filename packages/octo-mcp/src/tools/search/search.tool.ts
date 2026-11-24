@@ -2,6 +2,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/project-knowledge.utility.js';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
+import { RemoteArchiveError } from '../../utilities/remote-archive/remote-archive.error.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
 const INPUT = {
@@ -11,7 +12,8 @@ const INPUT = {
     .optional()
     .describe(
       "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
-        'and the current and previous archives, every archive on disk, the rules of its rules file, and the modules ' +
+        'and the current and previous archives, every archive on disk (on remote state, every sealed state the ' +
+        'backend holds), the rules of its rules file, and the modules ' +
         'and libraries `index_modules` indexed.',
     ),
   words: z
@@ -55,9 +57,17 @@ export class SearchTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    * {@inheritDoc IOctoTool.handle}
    */
   async handle({ collection, projectDirectory, words }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const knowledge = projectDirectory
-      ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules)
-      : this.context.knowledge;
+    let knowledge: Awaited<ReturnType<typeof ProjectKnowledgeUtility.readIndex>>;
+    try {
+      knowledge = projectDirectory
+        ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules, { collection })
+        : this.context.knowledge;
+    } catch (error) {
+      if (error instanceof RemoteArchiveError) {
+        return AnswerUtility.failure(error.message);
+      }
+      throw error;
+    }
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }

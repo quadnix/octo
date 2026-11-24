@@ -4,6 +4,7 @@ import { ProjectKnowledgeUtility } from '../../knowledge/project-knowledge/proje
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
 import { JournalUtility } from '../../utilities/journal/journal.utility.js';
 import { ProjectUtility } from '../../utilities/project/project.utility.js';
+import { RemoteArchiveError } from '../../utilities/remote-archive/remote-archive.error.js';
 import type { IOctoTool, OctoToolContext, ToolInput } from '../octo-tool.interface.js';
 
 const INPUT = {
@@ -70,9 +71,17 @@ export class ReadTool implements IOctoTool<typeof INPUT, typeof OUTPUT> {
    * {@inheritDoc IOctoTool.handle}
    */
   async handle({ address, projectDirectory }: ToolInput<typeof INPUT>): Promise<CallToolResult> {
-    const knowledge = projectDirectory
-      ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules, address)
-      : this.context.knowledge;
+    let knowledge: Awaited<ReturnType<typeof ProjectKnowledgeUtility.readIndex>>;
+    try {
+      knowledge = projectDirectory
+        ? await ProjectKnowledgeUtility.readIndex(projectDirectory, this.context.modules, { address })
+        : this.context.knowledge;
+    } catch (error) {
+      if (error instanceof RemoteArchiveError) {
+        return AnswerUtility.failure(error.message);
+      }
+      throw error;
+    }
     if (!knowledge) {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }

@@ -1,7 +1,13 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { jest } from '@jest/globals';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { KnowledgeIndexService } from '../../knowledge/knowledge-index/knowledge-index.service.js';
 import { ModuleKnowledgeService } from '../../knowledge/module-knowledge/module-knowledge.service.js';
+import { CredentialUtility } from '../../utilities/credential/credential.utility.js';
+import { TestDefinitionUtility } from '../../utilities/test-helpers/test-definition.utility.js';
 import { SearchTool } from './search.tool.js';
 
 const textOf = (result: CallToolResult): string => (result.content as { text: string }[])[0].text;
@@ -39,6 +45,26 @@ describe('SearchTool UT', () => {
 
       expect(result.isError).toBe(true);
       expect(textOf(result)).toBe('No collection "Kubernetes"! The collections are: "Guides", "Errors".');
+    });
+
+    it("should refuse to list a remote project's Archives when the server is not signed in", async () => {
+      const projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-search-'));
+      await TestDefinitionUtility.write(projectDirectory, {
+        appId: 'shop',
+        environment: 'local',
+        organizationId: 'an-organization',
+        sessionId: 'a-session',
+        statePath: '.octo',
+        type: 'RemoteStateProvider',
+      });
+      jest.spyOn(CredentialUtility, 'read').mockResolvedValue(undefined);
+
+      const result = await tool.handle({ collection: 'Archives', projectDirectory });
+      jest.restoreAllMocks();
+      await rm(projectDirectory, { force: true, recursive: true });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toBe('Not signed in to Octo (local)! Call `sign_in` first.');
     });
 
     it('should say when nothing in the collection matches', async () => {
