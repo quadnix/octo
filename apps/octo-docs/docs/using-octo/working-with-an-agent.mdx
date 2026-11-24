@@ -93,7 +93,7 @@ recalling them, and treats a module, command, flag or input it cannot find there
 never invents one, and offers to build a module nobody has written yet.
 
 The agent reads your own modules the same way, from their JSDoc, once it has indexed them: those
-`src/index.ts` exports, and every installed library that depends on `@quadnix/octo`. Indexing reads
+`src/index.ts` exports, and every library your `package.json` lists that depends on `@quadnix/octo`. Indexing reads
 your code with TypeScript and TypeDoc, which npm installs with the server, and writes nothing into
 your project. The agent sees when a source file or a library changed since, and indexes again.
 After writing or changing a module, it writes the module's JSDoc as
