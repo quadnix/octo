@@ -94,12 +94,11 @@ export class Octo {
 
   /**
    * Refuses when an account the run reaches - this app's, or one read from an app it extends or
-   * stores - has credentials that cannot be resolved, or that end within `minimumRemainingInMs`.
-   * Call after {@link Octo.compose}.
+   * stores - has credentials that cannot be resolved or that have ended. Call after {@link Octo.compose}.
    *
    * @throws {@link AccountCredentialsError} Naming the first such account.
    */
-  async assertCredentials(minimumRemainingInMs: number): Promise<void> {
+  async assertCredentials(): Promise<void> {
     const accounts = this.inputService.getModels().filter((model): model is Account => model instanceof Account);
 
     for (const account of accounts) {
@@ -113,17 +112,9 @@ export class Octo {
         );
       }
 
-      const remainingInMs = expiresAt === undefined ? Infinity : expiresAt - Date.now();
-      if (remainingInMs <= 0) {
+      if (expiresAt !== undefined && expiresAt <= Date.now()) {
         throw new AccountCredentialsError(
           `Account "${account.accountId}" credentials have ended! Sign in again.`,
-          account,
-        );
-      }
-      if (remainingInMs < minimumRemainingInMs) {
-        throw new AccountCredentialsError(
-          `Account "${account.accountId}" credentials end in ${Math.ceil(remainingInMs / 60_000)} minutes, ` +
-            `before this command could finish! Sign in again.`,
           account,
         );
       }

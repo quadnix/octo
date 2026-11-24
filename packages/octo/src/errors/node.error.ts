@@ -132,13 +132,13 @@ export class ModelError extends NodeError {
 }
 
 /**
- * Thrown when an account's credentials cannot be resolved, or end before a command could finish.
+ * Thrown when an account's credentials cannot be resolved, or have ended.
  *
  * @group Errors/Node
  *
  * @throws When an account has no working credentials.
  *
- * @throws When an account's credentials end, or would end before a command finishes.
+ * @throws When an account's credentials have ended.
  */
 export class AccountCredentialsError extends ModelError {
   /**

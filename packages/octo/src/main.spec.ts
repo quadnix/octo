@@ -177,7 +177,7 @@ describe('Main UT', () => {
         throw new Error('The SSO session has expired.');
       });
 
-      await expect(testModes['octo'].assertCredentials(60_000)).rejects.toThrowErrorMatchingInlineSnapshot(
+      await expect(testModes['octo'].assertCredentials()).rejects.toThrowErrorMatchingInlineSnapshot(
         `"Account "123456789012" has no working credentials! The SSO session has expired."`,
       );
     });
@@ -185,29 +185,21 @@ describe('Main UT', () => {
     it('should throw error if the credentials have ended', async () => {
       await registerAccount(async () => Date.now() - 1000);
 
-      await expect(testModes['octo'].assertCredentials(60_000)).rejects.toThrowErrorMatchingInlineSnapshot(
+      await expect(testModes['octo'].assertCredentials()).rejects.toThrowErrorMatchingInlineSnapshot(
         `"Account "123456789012" credentials have ended! Sign in again."`,
       );
     });
 
-    it('should throw error if the credentials end within the minimum', async () => {
-      await registerAccount(async () => Date.now() + 4 * 60_000 + 30_000);
-
-      await expect(testModes['octo'].assertCredentials(15 * 60_000)).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"Account "123456789012" credentials end in 5 minutes, before this command could finish! Sign in again."`,
-      );
-    });
-
-    it('should pass if the credentials outlast the minimum', async () => {
+    it('should pass if the credentials have not ended', async () => {
       await registerAccount(async () => Date.now() + 60 * 60_000);
 
-      await expect(testModes['octo'].assertCredentials(15 * 60_000)).resolves.toBeUndefined();
+      await expect(testModes['octo'].assertCredentials()).resolves.toBeUndefined();
     });
 
     it('should pass if nothing says the credentials end', async () => {
       await registerAccount(async () => undefined);
 
-      await expect(testModes['octo'].assertCredentials(15 * 60_000)).resolves.toBeUndefined();
+      await expect(testModes['octo'].assertCredentials()).resolves.toBeUndefined();
     });
   });
 
