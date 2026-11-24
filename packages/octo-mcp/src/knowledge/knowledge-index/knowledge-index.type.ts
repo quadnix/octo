@@ -19,6 +19,10 @@ export type KnowledgeChunk = {
    */
   division?: string;
   /**
+   * Whether reading the entry it sits under shows it whole, rather than listing it.
+   */
+  inFull?: true;
+  /**
    * The exact names it holds: a declaration's own name and its members' names.
    */
   names: string[];

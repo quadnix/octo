@@ -26,9 +26,7 @@ export class CredentialUtility {
    * neither holds one.
    */
   static async findStore(environment: Environment): Promise<'credentials file' | 'OS key chain' | undefined> {
-    const entry = await this.openKeyChainEntry(environment);
-    const stored = await entry?.getPassword().catch(() => undefined);
-    if (stored) {
+    if (await this.readKeyChain(environment)) {
       return 'OS key chain';
     }
     return environment in (await this.readFile()) ? 'credentials file' : undefined;
@@ -45,8 +43,7 @@ export class CredentialUtility {
    * The credential of `environment`, or `undefined` when there is none or it expired.
    */
   static async read(environment: Environment): Promise<Credential | undefined> {
-    const entry = await this.openKeyChainEntry(environment);
-    const stored = await entry?.getPassword().catch(() => undefined);
+    const stored = await this.readKeyChain(environment);
     const credential = stored ? (JSON.parse(stored) as Credential) : (await this.readFile())[environment];
     return credential && credential.expiresAt > Date.now() ? credential : undefined;
   }
@@ -66,11 +63,13 @@ export class CredentialUtility {
   static async write(environment: Environment, credential: Credential): Promise<void> {
     // Keep it in the key chain, and out of the file.
     const entry = await this.openKeyChainEntry(environment);
-    const keptInKeyChain = await entry
-      ?.setPassword(JSON.stringify(credential))
-      .then(() => true)
-      .catch(() => false);
-    if (keptInKeyChain) {
+    if (
+      entry &&
+      (await entry.setPassword(JSON.stringify(credential)).then(
+        () => true,
+        () => false,
+      ))
+    ) {
       await this.removeFromFile(environment);
       return;
     }
@@ -104,6 +103,14 @@ export class CredentialUtility {
       }
       throw error;
     }
+  }
+
+  /**
+   * What the key chain keeps for `environment`, as written; `undefined` when it keeps nothing or there is no key chain.
+   */
+  private static async readKeyChain(environment: Environment): Promise<string | undefined> {
+    const entry = await this.openKeyChainEntry(environment);
+    return (await entry?.getPassword().catch(() => undefined)) ?? undefined;
   }
 
   /**

@@ -27,12 +27,6 @@ const INPUT = {
  * `read`: one whole entry of octo's docs or of a project, with the entries under it.
  */
 export class ReadTool implements IOctoTool<typeof INPUT> {
-  /**
-   * What reading a command always answers in full: its validate report, which holds every data loss and every folder
-   * it could not plan.
-   */
-  static readonly IN_FULL_ADDRESS_PATTERN = /^run:[^#]+#report$/;
-
   readonly annotations = {
     destructiveHint: false,
     idempotentHint: true,
@@ -82,27 +76,25 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.success(knowledge.map);
     }
 
-    // Name the newest command by its id.
-    let resolvedAddress = address.replace(/^https?:\/\/[^/]+/, '');
-    if (projectDirectory && resolvedAddress === 'run:last') {
-      const stateProvider = (await ProjectUtility.readStateProvider(projectDirectory))!;
-      const lastCommand =
-        stateProvider.type === 'TestStateProvider'
-          ? undefined
-          : await JournalUtility.readLastCommand(stateProvider.statePath);
-      if (!lastCommand) {
-        return AnswerUtility.failure(`No octo command has run in "${projectDirectory}" yet!`);
-      }
-      resolvedAddress = `run:${lastCommand.commandId}`;
+    // Drop a docs-site link's origin, and name the newest command by its id.
+    const linked = address.replace(/^https?:\/\/[^/]+/, '');
+    const target =
+      projectDirectory && linked === 'run:last' ? await this.readLastCommandAddress(projectDirectory) : linked;
+    if (!target) {
+      return AnswerUtility.failure(`No octo command has run in "${projectDirectory}" yet!`);
     }
 
     // Read a docs-site link to a heading as its page, unless an entry lives at the heading.
-    const { base } = AddressUtility.parse(resolvedAddress);
-    if (!knowledge.read(resolvedAddress).chunk && knowledge.read(base).chunk) {
-      resolvedAddress = base;
+    const { base } = AddressUtility.parse(target);
+    let resolvedAddress = target;
+    let { children, chunk } = knowledge.read(target);
+    if (!chunk) {
+      const page = knowledge.read(base);
+      if (page.chunk) {
+        resolvedAddress = base;
+        ({ children, chunk } = page);
+      }
     }
-
-    const { children, chunk } = knowledge.read(resolvedAddress);
     if (!chunk && children.length === 0) {
       return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
@@ -115,8 +107,8 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
     }
 
     // Answer in full what a command must show always; list the rest.
-    const inFull = children.filter((child) => ReadTool.IN_FULL_ADDRESS_PATTERN.test(child.address));
-    const listed = children.filter((child) => !inFull.includes(child));
+    const inFull = children.filter((child) => child.inFull);
+    const listed = children.filter((child) => !child.inFull);
     blocks.push(...inFull.map((child) => `<!-- ${child.address} -->\n${child.content}`));
     if (listed.length > 0) {
       const lines = listed.map((child) => {
@@ -127,5 +119,18 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
     }
 
     return AnswerUtility.success(blocks.join('\n\n'));
+  }
+
+  /**
+   * The address of the newest command the project ran, or `undefined` when none has.
+   */
+  private async readLastCommandAddress(projectDirectory: string): Promise<string | undefined> {
+    const stateProvider = (await ProjectUtility.readStateProvider(projectDirectory))!;
+    if (stateProvider.type === 'TestStateProvider') {
+      return undefined;
+    }
+
+    const lastCommand = await JournalUtility.readLastCommand(stateProvider.statePath);
+    return lastCommand && `run:${lastCommand.commandId}`;
   }
 }

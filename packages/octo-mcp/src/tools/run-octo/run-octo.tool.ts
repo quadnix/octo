@@ -81,55 +81,20 @@ export class RunOctoTool implements IOctoTool<typeof INPUT> {
    */
   async handle(input: ToolInput<typeof INPUT>): Promise<CallToolResult> {
     const directory = resolve(input.projectDirectory);
-    const environment = { ...process.env };
-    let program: [string, string[]];
-    let statePath: string | undefined;
-
-    if (input.command === CommandNameUtility.NAMES.createAppCommand) {
-      // Create the project with the CLI of this server's version.
-      program = ['npx', ['--yes', `@quadnix/octo-build@${this.context.version}`, input.command, ...input.arguments]];
-    } else {
-      // Find the project's own CLI.
-      const packages = await ProjectUtility.findInstalledPackages(directory);
-      const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
-      if (!cli) {
-        return AnswerUtility.failure(`@quadnix/octo-build is not installed in "${directory}"!`);
-      }
-      program = [process.execPath, [join(cli.directory, cli.bin.octo), input.command, ...input.arguments]];
-
-      // Sign the CLI in to Octo, for a lifecycle command of a project whose state is remote.
-      const stateProvider = LIFECYCLE_COMMANDS.includes(input.command)
-        ? await ProjectUtility.readStateProvider(directory)
-        : undefined;
-      statePath = stateProvider && stateProvider.type !== 'TestStateProvider' ? stateProvider.statePath : undefined;
-      if (stateProvider?.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentVariable) {
-        const credential = await CredentialUtility.read(stateProvider.environment);
-        if (credential) {
-          environment[stateProvider.sessionEnvironmentVariable] = credential.session;
-        }
-      }
+    const prepared = await this.prepare(input, directory);
+    if (!prepared) {
+      return AnswerUtility.failure(`@quadnix/octo-build is not installed in "${directory}"!`);
     }
 
     // Run the command, keeping stdout whole.
-    const startedAt = Date.now();
-    const output: { exitCode: number | null; stdout: string } = await new Promise((resolveRun) => {
-      const child = spawn(program[0], program[1], {
-        cwd: directory,
-        env: environment,
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-      let stdout = '';
-      child.stdout.on('data', (chunk: Buffer) => {
-        stdout += chunk.toString();
-      });
-      child.on('error', (error) => resolveRun({ exitCode: null, stdout: error.message }));
-      child.on('close', (code) => resolveRun({ exitCode: code, stdout }));
-    });
+    const { environment, program, statePath } = prepared;
+    const previousCommand = statePath ? await JournalUtility.readLastCommand(statePath) : undefined;
+    const output = await this.execute(program, directory, environment);
 
-    // Name where everything the command recorded is.
+    // Name where everything the command recorded is, when it recorded a command of its own.
     const lastCommand = statePath ? await JournalUtility.readLastCommand(statePath) : undefined;
     const files =
-      statePath && lastCommand && lastCommand.startedAt >= startedAt
+      statePath && lastCommand && lastCommand.commandId !== previousCommand?.commandId
         ? await JournalUtility.findCommandFiles(statePath, lastCommand)
         : [];
     const notice =
@@ -139,5 +104,68 @@ export class RunOctoTool implements IOctoTool<typeof INPUT> {
 
     const text = `octo ${[input.command, ...input.arguments].join(' ')} exited with ${output.exitCode}.\n\n${output.stdout}${notice}`;
     return output.exitCode === 0 ? AnswerUtility.success(text) : AnswerUtility.failure(text);
+  }
+
+  /**
+   * Runs `program` in `directory`, keeping its stdout whole; an exit code of `null` says it could not start.
+   */
+  private execute(
+    [file, args]: [string, string[]],
+    directory: string,
+    environment: NodeJS.ProcessEnv,
+  ): Promise<{ exitCode: number | null; stdout: string }> {
+    return new Promise((resolveRun) => {
+      const child = spawn(file, args, { cwd: directory, env: environment, stdio: ['ignore', 'pipe', 'ignore'] });
+      let stdout = '';
+      child.stdout.on('data', (chunk: Buffer) => {
+        stdout += chunk.toString();
+      });
+      child.on('error', (error) => resolveRun({ exitCode: null, stdout: error.message }));
+      child.on('close', (code) => resolveRun({ exitCode: code, stdout }));
+    });
+  }
+
+  /**
+   * The program to run for the command, the environment to run it in, and the state directory whose journal records
+   * it, which only a lifecycle command has. `undefined` when the project has no CLI installed.
+   */
+  private async prepare(
+    input: ToolInput<typeof INPUT>,
+    directory: string,
+  ): Promise<{ environment: NodeJS.ProcessEnv; program: [string, string[]]; statePath?: string } | undefined> {
+    const environment = { ...process.env };
+
+    // Create the project with the CLI of this server's version.
+    if (input.command === CommandNameUtility.NAMES.createAppCommand) {
+      const args = ['--yes', `@quadnix/octo-build@${this.context.version}`, input.command, ...input.arguments];
+      return { environment, program: ['npx', args] };
+    }
+
+    // Find the project's own CLI.
+    const packages = await ProjectUtility.findInstalledPackages(directory);
+    const cli = packages.find((installed) => installed.name === '@quadnix/octo-build');
+    if (!cli) {
+      return undefined;
+    }
+    const program: [string, string[]] = [
+      process.execPath,
+      [join(cli.directory, cli.bin.octo), input.command, ...input.arguments],
+    ];
+
+    // Sign the CLI in to Octo, for a lifecycle command of a project whose state is remote.
+    const stateProvider = LIFECYCLE_COMMANDS.includes(input.command)
+      ? await ProjectUtility.readStateProvider(directory)
+      : undefined;
+    if (stateProvider?.type === 'RemoteStateProvider' && stateProvider.sessionEnvironmentVariable) {
+      const credential = await CredentialUtility.read(stateProvider.environment);
+      if (credential) {
+        environment[stateProvider.sessionEnvironmentVariable] = credential.session;
+      }
+    }
+    return {
+      environment,
+      program,
+      statePath: stateProvider && stateProvider.type !== 'TestStateProvider' ? stateProvider.statePath : undefined,
+    };
   }
 }

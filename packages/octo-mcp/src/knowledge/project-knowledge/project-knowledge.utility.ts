@@ -246,8 +246,8 @@ export class ProjectKnowledgeUtility {
       namesOf: (item: T) => (string | undefined)[],
     ): KnowledgeChunk[] => recorded.map((item, i) => chunk(`${suffix}-${i + 1}`, `${key}[${i}]`, item, namesOf(item)));
 
-    // Keep the report whole, summarized as the terminal words it, then give each change, data loss, drift and failure
-    // a chunk of its own.
+    // Keep the report whole, shown in full when its command is read and summarized as the terminal words it, then give
+    // each change, data loss, drift and failure a chunk of its own.
     return [
       {
         ...chunk(
@@ -256,6 +256,7 @@ export class ProjectKnowledgeUtility {
           report,
           report.intentChanges.map(({ moduleId }) => moduleId),
         ),
+        inFull: true,
         summary: EventWordingUtility.word(entry)![0].text,
       },
       ...chunkEach('change', 'intentChanges', report.intentChanges, ({ moduleId, resourceId, terraformChanges }) => [

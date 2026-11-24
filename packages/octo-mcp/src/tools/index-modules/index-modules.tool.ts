@@ -17,7 +17,7 @@ export class IndexModulesTool implements IOctoTool<typeof INPUT> {
   };
 
   readonly description =
-    "Indexes the project's own modules, from its src/index.ts, and every installed library depending on " +
+    "Indexes the project's own modules, from its src/index.ts, and every direct dependency depending on " +
     '@quadnix/octo, from their JSDoc, for `search` and `read` with `projectDirectory`.';
 
   readonly inputSchema = INPUT;

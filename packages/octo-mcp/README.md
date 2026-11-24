@@ -45,7 +45,7 @@ is not indexed: `run_octo` names its file. A command's summary is the type of th
 rule as written; a rule carries no result, since the journal records none (`RulesEvaluatedEvent` is left out of it).
 `ModuleKnowledgeService` reads a project's code only when `index_modules` asks, with TypeDoc over one TypeScript program
 built from the project's `tsconfig.json`: the `src/index.ts` octo-build's `ProjectIndexUtility` names, and every
-installed package whose manifest depends on `@quadnix/octo`, whole, from the module TypeScript resolves for it, but
+package its `package.json` depends on whose manifest depends on `@quadnix/octo`, whole, from the module TypeScript resolves for it, but
 octo's own packages, whose knowledge ships. Each source is converted on its own and chunked by
 `DeclarationReaderUtility`; a declaration without a `@group` goes into **Ungrouped**. The result is kept in memory for
 the server's life, with a fingerprint, the size and modification time of each file the program read outside

@@ -51,6 +51,12 @@ export declare class AcmeQueueModule {}
     version: '0.2.3',
   }),
   'node_modules/left-pad/package.json': JSON.stringify({ name: 'left-pad', version: '1.3.0' }),
+  'package.json': JSON.stringify({
+    dependencies: { '@acme/octo-cache': '2.0.0', '@acme/octo-queue': '1.0.0', '@quadnix/octo-aws-cdk': '~0.2.3' },
+    devDependencies: { 'left-pad': '1.3.0' },
+    name: 'shop',
+    version: '0.0.1',
+  }),
   'src/index.ts': "export { QueueRetry, ShopQueueModule } from './modules/shop-queue/shop-queue.module.js';\n",
   'tsconfig.json': JSON.stringify({
     compilerOptions: { module: 'NodeNext', moduleResolution: 'NodeNext', strict: true, target: 'ES2022' },

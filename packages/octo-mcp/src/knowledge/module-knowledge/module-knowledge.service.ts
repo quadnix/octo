@@ -40,7 +40,7 @@ export type IndexedModules = {
 /**
  * A project's own modules and its octo libraries, read with TypeDoc on demand and kept in memory for the server's
  * life: the project's code from the `src/index.ts` octo's `create-*` commands keep, each declaration at
- * `project:<file declaring it>#<Name>`, and every installed package depending on `@quadnix/octo` whole, from the
+ * `project:<file declaring it>#<Name>`, and every package its `package.json` depends on that depends on `@quadnix/octo`, whole, from the
  * module TypeScript resolves for it, at `package:<name>#<Name>`. Each declaration is in the collection its `@group`
  * area names, divided by the rest of the group; one without a `@group` is in `Ungrouped`. The server writes nothing
  * into the project.
@@ -210,7 +210,7 @@ export class ModuleKnowledgeService {
   }
 
   /**
-   * Every package the project has installed that depends on `@quadnix/octo`, but octo's own.
+   * Every package the project's `package.json` depends on that depends on `@quadnix/octo`, but octo's own.
    */
   private async findLibraries(projectDirectory: string): Promise<{ name: string; version: string }[]> {
     const packages = await ProjectUtility.findPackagesDependingOn(projectDirectory, '@quadnix/octo');

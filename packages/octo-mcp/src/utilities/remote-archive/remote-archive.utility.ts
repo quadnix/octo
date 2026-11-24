@@ -42,32 +42,25 @@ export class RemoteArchiveUtility {
       return directory;
     }
 
-    // Ask the backend for the state and a stream of each of its files.
     const session = await this.readSession(stateProvider);
     const client = BackendUtility.createStateManagementServiceClient(stateProvider.environment);
-    let stateWithFiles: Awaited<ReturnType<typeof client.downloadStateFiles>>;
+    let temporaryDirectory: string | undefined;
     try {
-      stateWithFiles = await client.downloadStateFiles(stateProvider.organizationId, stateProvider.appId, commitId, {
-        headers: { 'x-session-id': session },
-      });
-    } catch (error) {
-      if (error instanceof StateFilesError && error.status === 404) {
-        return undefined;
+      // Ask the backend for the state and a stream of each of its files.
+      const stateWithFiles = await client.downloadStateFiles(
+        stateProvider.organizationId,
+        stateProvider.appId,
+        commitId,
+        { headers: { 'x-session-id': session } },
+      );
+      if (stateWithFiles.state.phase !== StatePhase.Commit) {
+        await Promise.all(stateWithFiles.stateFiles.map(({ content }) => content.cancel()));
+        throw new RemoteArchiveUnsealedError(commitId);
       }
-      if (error instanceof StateFilesError) {
-        throw new RemoteArchiveDownloadError(commitId, error.message);
-      }
-      throw error;
-    }
-    if (stateWithFiles.state.phase !== StatePhase.Commit) {
-      await Promise.all(stateWithFiles.stateFiles.map(({ content }) => content.cancel()));
-      throw new RemoteArchiveUnsealedError(commitId);
-    }
 
-    // Write every file under a temporary name, and name it the state's once all of them are whole.
-    await mkdir(archivesDirectory, { recursive: true });
-    const temporaryDirectory = await mkdtemp(join(archivesDirectory, `.${commitId}.`));
-    try {
+      // Write every file under a temporary name, and name it the state's once all of them are whole.
+      await mkdir(archivesDirectory, { recursive: true });
+      temporaryDirectory = await mkdtemp(join(archivesDirectory, `.${commitId}.`));
       for (const { content, filename } of stateWithFiles.stateFiles) {
         await pipeline(
           Readable.fromWeb(content as NodeReadableStream<Uint8Array>),
@@ -75,18 +68,21 @@ export class RemoteArchiveUtility {
         );
       }
       await rename(temporaryDirectory, directory);
+      return directory;
     } catch (error) {
-      await rm(temporaryDirectory, { force: true, recursive: true });
+      if (error instanceof StateFilesError && error.status === 404) {
+        return undefined;
+      }
       // Another server finished the same download first.
       if (existsSync(directory)) {
         return directory;
       }
-      if (error instanceof StateFilesError) {
-        throw new RemoteArchiveDownloadError(commitId, error.message);
+      throw error instanceof StateFilesError ? new RemoteArchiveDownloadError(commitId, error.message) : error;
+    } finally {
+      if (temporaryDirectory) {
+        await rm(temporaryDirectory, { force: true, recursive: true });
       }
-      throw error;
     }
-    return directory;
   }
 
   /**

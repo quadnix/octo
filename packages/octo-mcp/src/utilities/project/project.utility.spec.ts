@@ -41,8 +41,13 @@ describe('ProjectUtility UT', () => {
   });
 
   describe('findPackagesDependingOn()', () => {
-    it('should find each package depending on a package, scoped or not, and none that does not', async () => {
+    it('should find each direct dependency depending on a package, scoped or not, and none that does not', async () => {
+      await writeFile(
+        join(projectDirectory, 'package.json'),
+        JSON.stringify({ dependencies: { '@acme/octo-queue': '1.0.0', 'left-pad': '1.3.0', 'octo-cache': '2.0.0' } }),
+      );
       for (const manifest of [
+        { dependencies: { '@quadnix/octo': '~0.2.2' }, name: 'transitive-cache', version: '3.0.0' },
         { name: '@acme/octo-queue', peerDependencies: { '@quadnix/octo': '~0.2.2' }, version: '1.0.0' },
         { dependencies: { '@quadnix/octo': '~0.2.2' }, name: 'octo-cache', version: '2.0.0' },
         { name: 'left-pad', version: '1.3.0' },
