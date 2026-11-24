@@ -1,0 +1,11 @@
+{
+  "name": "orders-app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@quadnix/octo": "0.2.2",
+    "@quadnix/octo-aws-cdk": "0.2.2",
+    "@quadnix/octo-build": "0.2.2",
+    "@quadnix/octo-event-listeners": "0.2.2"
+  }
+}

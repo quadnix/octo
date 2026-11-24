@@ -1,5 +1,10 @@
 version: 1
 
+env:
+  - key: AWS_ACCOUNT_ID
+    kind: string
+    value: '123456789012'
+
 settings:
   listeners:
     - type: JournalEventListener
@@ -12,25 +17,26 @@ settings:
 imports:
   - className: SimpleAppModule
     importPath: '@quadnix/octo-aws-cdk/modules/app/simple-app'
-  - className: AwsLocalstackAccountModule
-    importPath: '@quadnix/octo-aws-cdk/modules/account/aws-localstack-account'
+  - className: AwsIniAccountModule
+    importPath: '@quadnix/octo-aws-cdk/modules/account/aws-ini-account'
   - className: AwsServerlessRegionModule
     importPath: '@quadnix/octo-aws-cdk/modules/region/aws-serverless-region'
-  - className: AwsS3StorageServiceModule
-    importPath: '@quadnix/octo-aws-cdk/modules/service/aws-s3-storage-service'
+  - className: AwsDynamoDBServiceModule
+    importPath: '@quadnix/octo-aws-cdk/modules/service/aws-dynamodb-service'
 
 modules:
   - moduleId: app-module
     moduleClass: SimpleAppModule
     moduleInputs:
-      name: acme-billing
+      name: orders-app
+
   - moduleId: account-module
-    moduleClass: AwsLocalstackAccountModule
+    moduleClass: AwsIniAccountModule
     moduleInputs:
+      accountId: '${env.AWS_ACCOUNT_ID}'
       app: '${{app-module.model.app}}'
-      endpoints:
-        s3: http://localhost:4577
-        sts: http://localhost:4577
+      iniProfile: default
+
   - moduleId: region-module
     moduleClass: AwsServerlessRegionModule
     moduleInputs:
@@ -38,11 +44,20 @@ modules:
       name: app-region-east
       regionId: aws-us-east-1
 
-  - moduleId: invoices-bucket-module
-    moduleClass: AwsS3StorageServiceModule
+  - moduleId: orders-table-module
+    moduleClass: AwsDynamoDBServiceModule
     moduleInputs:
-      bucketName: acme-invoices-journey
+      AttributeDefinitions:
+        - AttributeName: OrderId
+          AttributeType: S
+      billingMode:
+        settings: {}
+        type: PROVISIONED
+      KeySchema:
+        - AttributeName: OrderId
+          KeyType: HASH
       region: '${{region-module.model.region}}'
+      TableName: orders
 
 terraform:
   requiredVersion: '1.6.0'
@@ -52,15 +67,5 @@ terraform:
       minVersion: '5.0.0'
   providers:
     - providerType: aws
-      accountId: '000000000000'
+      accountId: '${env.AWS_ACCOUNT_ID}'
       regionId: us-east-1
-      spec:
-        access_key: test
-        secret_key: test
-        endpoints:
-          s3: http://localhost:4577
-          sts: http://localhost:4577
-        s3_use_path_style: true
-        skip_credentials_validation: true
-        skip_metadata_api_check: true
-        skip_requesting_account_id: true

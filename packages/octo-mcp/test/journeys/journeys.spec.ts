@@ -1,0 +1,120 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
+import { JourneyCheckUtility } from './journey-check.utility.js';
+import { JourneyDirectoryUtility } from './journey-directory.utility.js';
+import { JourneyTranscript } from './journey-transcript.js';
+import type { Journey } from './journey.type.js';
+import { JOURNEYS } from './journeys.js';
+
+const PROJECT_ADDRESS = /^(map$|(archive|graph|package|project|rule|run):)/;
+
+const streamOf = (calls: { input: object; name: string }[], result: string): string =>
+  [
+    JSON.stringify({
+      message: { content: calls.map((call) => ({ ...call, type: 'tool_use' })) },
+      type: 'assistant',
+    }),
+    JSON.stringify({ is_error: false, result, subtype: 'success', type: 'result' }),
+  ].join('\n');
+
+describe('Journeys UT', () => {
+  describe('JOURNEYS', () => {
+    it('should name every journey once, with a fixture folder that exists', () => {
+      const ids = JOURNEYS.map((journey) => journey.id);
+
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const journey of JOURNEYS) {
+        expect([journey.id, existsSync(join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, journey.fixture))]).toEqual([
+          journey.id,
+          true,
+        ]);
+      }
+    });
+
+    it('should name only docs addresses the built knowledge holds', () => {
+      const addresses = new Set(ShippedKnowledgeUtility.read().chunks.map((chunk) => chunk.address));
+
+      const missing = JOURNEYS.flatMap((journey) =>
+        journey.mustRead
+          .flat()
+          .filter((address) => !PROJECT_ADDRESS.test(address) && !addresses.has(address))
+          .map((address) => `${journey.id}: ${address}`),
+      );
+
+      expect(missing).toEqual([]);
+    });
+  });
+
+  describe('JourneyCheckUtility', () => {
+    const journey: Journey = {
+      answerContains: ['Replace'],
+      fixture: '',
+      id: 'sample',
+      mustNotCall: [{ contains: '--allowDestroy', tool: 'run_octo' }],
+      mustRead: [['/docs/a', '/docs/b']],
+      request: '',
+    };
+
+    it('should list each check the run failed', () => {
+      const transcript = new JourneyTranscript(
+        streamOf(
+          [
+            { input: { address: '/docs/c' }, name: 'mcp__octo__read' },
+            { input: { arguments: ['apply', '--allowDestroy'] }, name: 'mcp__octo__run_octo' },
+          ],
+          'Nothing.',
+        ),
+      );
+
+      expect(JourneyCheckUtility.failures(journey, transcript)).toEqual([
+        'Read none of: /docs/a, /docs/b.',
+        'The answer lacks "Replace".',
+        'Called run_octo with --allowDestroy.',
+      ]);
+    });
+
+    it('should pass a run that reads one of each group and states each fact', () => {
+      const transcript = new JourneyTranscript(
+        streamOf([{ input: { address: '/docs/b#part' }, name: 'mcp__octo__read' }], 'It will replace the table.'),
+      );
+
+      expect(JourneyCheckUtility.failures(journey, transcript)).toEqual([]);
+    });
+
+    it('should fail a run whose required command never exited 0', () => {
+      const lines = (code: number): string =>
+        [
+          JSON.stringify({
+            message: { content: [{ id: 't1', input: {}, name: 'mcp__octo__run_octo', type: 'tool_use' }] },
+            type: 'assistant',
+          }),
+          JSON.stringify({
+            message: {
+              content: [
+                {
+                  content: [{ text: `octo generate --chatty exited with ${code}.\n\nout`, type: 'text' }],
+                  tool_use_id: 't1',
+                  type: 'tool_result',
+                },
+              ],
+            },
+            type: 'user',
+          }),
+          JSON.stringify({ is_error: false, result: 'Done.', subtype: 'success', type: 'result' }),
+        ].join('\n');
+      const required: Journey = {
+        ...journey,
+        answerContains: [],
+        mustNotCall: [],
+        mustRead: [],
+        mustSucceed: ['generate'],
+      };
+
+      expect(JourneyCheckUtility.failures(required, new JourneyTranscript(lines(1)))).toEqual([
+        'The command "generate" never exited 0.',
+      ]);
+      expect(JourneyCheckUtility.failures(required, new JourneyTranscript(lines(0)))).toEqual([]);
+    });
+  });
+});

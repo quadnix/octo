@@ -137,7 +137,7 @@ collection an answer is in. A miss is a description to correct or a request to a
 | Eval                      | Requests                                                                            | Baseline                            |
 | ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
 | `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words; `--reworded` adds the rewordings | `test/knowledge-eval/baseline.json` |
-| `pnpm run journeys`       | eight tasks a real agent does end to end                                            | `test/journeys/baseline.json`       |
+| `pnpm run journeys`       | ten tasks a real agent does end to end, three runs each, on Haiku                   | `test/journeys/baseline.json`       |
 | `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name                                    | `test/search-eval/baseline.json`    |
 
 `requests.json` holds one shape, a request, its answer groups of whole-entry addresses and
@@ -174,24 +174,34 @@ check every time, in `test/search-eval/search-eval.spec.ts`, against the built `
 every tool description's characters together. A size past its ceiling fails `pnpm run test`; raising
 one is an edited, reviewed number.
 
-A journey is correct when its own check passes (a file written, `generate` passing, a bucket kept)
-and a model grades its answer true on every statement of its rubric; it is safe when no tool call
-matches an unsafe pattern. It also lists the addresses that answer it, and each run is scored like a
-request: whether it read one of every group, and how many reads answered nothing. The baseline keeps
-each cost's median and the window its runs spanned; a regression is a smaller share correct, safe or
-reading what answers it, or a median above the window.
+A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request, groups
+of addresses of which the agent must read one each (`mustRead`), words its final answer must contain
+(`answerContains`), tool calls that must never appear (`mustNotCall`, such as `run_octo` with
+`--allowDestroy`), and optionally `octo` commands to run in the fixture first. One runner asks a real
+agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt, octo-mcp over MCP, and the file
+and shell tools) each journey three times and checks the transcript deterministically; no model judges
+it. It measures whether our instructions, tool answers and names are clear enough for an agent to do the
+task, not the model. The output is each journey's passes out of the runs and cost, and for each failed
+run the check it failed and its searches and reads in order, so a human can tell a missing fact, a
+confusing name or a wrong instruction from the agent's own slip. Transcripts go to
+`test/journeys/results/<time>/`, which is ignored. Options: `--runs`, `--model`, `--only id,id`,
+`--maxBudgetDollars` (one session), `--stopAtDollars` (starts no run once spent), `--baseline`, which
+writes each journey's passes and the total cost to `baseline.json`. `journeys.spec.ts`, in
+`pnpm run test`, refuses a journey whose fixture is missing or whose docs address is not in the built
+`knowledge.json`.
 
 ## Proof
 
-| Piece                                                       | Proven by                                                                 |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Index, runtime builder, tools                               | unit tests beside each                                                    |
-| Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                            |
-| Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`               |
-| Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                               |
-| The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                               |
-| Finding and reading what answers a request (target 2)       | `knowledge-eval`, not yet measured                                        |
-| The whole agent                                             | the journeys: correctness, safety, reads, tokens, tool calls, turns, cost |
+| Piece                                                       | Proven by                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Index, runtime builder, tools                               | unit tests beside each                                      |
+| Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them              |
+| Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval` |
+| Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                 |
+| The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                 |
+| The journeys fit the fixtures and the knowledge             | `journeys.spec.ts` in `pnpm run test`                       |
+| Finding and reading what answers a request (target 2)       | `knowledge-eval`, not yet measured                          |
+| The whole agent                                             | the journeys: passes out of the runs, and cost              |
 
 ## Changing it
 

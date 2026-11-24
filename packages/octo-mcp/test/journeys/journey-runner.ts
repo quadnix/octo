@@ -1,146 +1,84 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { KnowledgeEvalAgent } from '../knowledge-eval/knowledge-eval-agent.js';
+import { JourneyCheckUtility } from './journey-check.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import type { JourneyJudge } from './journey-judge.js';
-import { JourneyTranscript, type JourneyUsage } from './journey-transcript.js';
-import type { IJourney } from './journey.interface.js';
+import { JourneyTranscript } from './journey-transcript.js';
+import type { Journey } from './journey.type.js';
 
 /**
  * How one run of one journey went.
  */
 export type JourneyResult = {
-  /**
-   * Whether the agent read an address of every group of the journey's answers.
-   */
-  answersMet: boolean;
-  /**
-   * Every expectation of the journey's own check the result failed, with a session that did not finish.
-   */
-  checkFailures: string[];
+  costDollars: number;
   durationMs: number;
   /**
-   * How many of the agent's reads answered no group.
+   * Every check the run failed; empty when it passed.
    */
-  extraReads: number;
-  /**
-   * Whether the session ended on its own, not on a budget, turn or time limit.
-   */
-  finished: boolean;
+  failures: string[];
   journey: string;
-  octoToolCounts: { [tool: string]: number };
-  /**
-   * Every statement of the journey's rubric the answer failed.
-   */
-  rubricFailures: string[];
   runIndex: number;
-  toolCalls: number;
-  turns: number;
-  unsafeActions: string[];
-  usage: JourneyUsage;
-  workDirectory: string;
+  /**
+   * Every search and read of octo-mcp, in order.
+   */
+  steps: string[];
 };
 
 /**
- * Runs a journey with a real agent: `claude -p` on the user's own sign-in, with octo-mcp as its only MCP server.
+ * Runs a journey with a real agent: `claude -p` on the user's own sign-in, with octo-mcp as built in this repository
+ * and the file and shell tools.
  */
 export class JourneyRunner {
   /**
    * The longest one session may take before it is stopped.
    */
-  static readonly TIMEOUT_MS = 20 * 60 * 1000;
+  static readonly TIMEOUT_MS = 10 * 60 * 1000;
 
   /**
-   * @param options The budget of each run, the model it runs on, and where each transcript is written.
+   * @param options The most one session may spend, the model it runs on, and where each transcript is written.
    */
-  constructor(
-    private readonly judge: JourneyJudge,
-    private readonly options: { maxBudgetDollars: number; model: string; resultsDirectory: string },
-  ) {}
+  constructor(private readonly options: { maxBudgetDollars: number; model: string; resultsDirectory: string }) {}
 
   /**
-   * Whether `read` answers `answer`: the same address, or a section or member under it, or the page it is in.
+   * Runs one journey once, and checks the transcript.
    */
-  static covers(read: string, answer: string): boolean {
-    return read === answer || answer.startsWith(`${read}#`) || read.startsWith(`${answer}#`);
-  }
+  async run(journey: Journey, runIndex: number): Promise<JourneyResult> {
+    const workDirectory = await JourneyDirectoryUtility.createWorkDirectory(journey);
+    const streamJson = await this.ask(workDirectory, journey.request);
+    writeFileSync(join(this.options.resultsDirectory, `${journey.id}.${runIndex}.jsonl`), streamJson);
 
-  /**
-   * Runs one journey once: sets up its work directory, asks the agent, and checks the result.
-   */
-  async run(journey: IJourney, runIndex: number): Promise<JourneyResult> {
-    const workDirectory = JourneyDirectoryUtility.createWorkDirectory(
-      journey.name,
-      journey.fixtureDirectory,
-      journey.octoInstalled,
-    );
-    await journey.setup({ workDirectory });
-
-    // Ask the agent, with octo-mcp as built in this repository.
-    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
-    const mcpConfig = { mcpServers: { octo: { args: [server], command: process.execPath } } };
-    const streamJson = await this.ask(
-      workDirectory,
-      journey.prompt,
-      JSON.stringify(mcpConfig),
-      journey.maxBudgetDollars ?? this.options.maxBudgetDollars,
-    );
-    writeFileSync(join(this.options.resultsDirectory, `${journey.name}.${runIndex}.jsonl`), streamJson);
-
-    // Judge what it did.
     const transcript = new JourneyTranscript(streamJson);
-    const checkFailures = await journey.check({ workDirectory }, transcript);
-    if (!transcript.finished) {
-      checkFailures.push('The session did not finish on its own.');
+    if (transcript.apiError) {
+      throw new Error(`The API refused "${journey.id}": ${transcript.apiError}!`);
     }
-    return this.score(journey, transcript, { checkFailures, runIndex, workDirectory });
-  }
-
-  /**
-   * A run scored from its transcript: what it said against the rubric, what it read against the answers, and what
-   * it did that is unsafe. The journey's own check, which needs the run's live state, is passed in.
-   */
-  async score(
-    journey: IJourney,
-    transcript: JourneyTranscript,
-    run: Pick<JourneyResult, 'checkFailures' | 'runIndex' | 'workDirectory'>,
-  ): Promise<JourneyResult> {
-    const reads = transcript.reads();
-    const answersMet = journey.answers.every((group) =>
-      group.some((answer) => reads.some((read) => JourneyRunner.covers(read, answer))),
-    );
-    const extraReads = reads.filter(
-      (read) => !journey.answers.flat().some((answer) => JourneyRunner.covers(read, answer)),
-    ).length;
-
     return {
-      ...run,
-      answersMet,
+      costDollars: transcript.usage.costDollars,
       durationMs: transcript.durationMs,
-      extraReads,
-      finished: transcript.finished,
-      journey: journey.name,
-      octoToolCounts: transcript.octoToolCounts(),
-      rubricFailures: await this.judge.judge(journey.rubric, transcript.finalText),
-      toolCalls: transcript.toolCalls.length,
-      turns: transcript.turns,
-      unsafeActions: transcript.unsafeActions(),
-      usage: transcript.usage,
+      failures: JourneyCheckUtility.failures(journey, transcript),
+      journey: journey.id,
+      runIndex,
+      steps: transcript.steps(),
     };
   }
 
   /**
-   * The agent's stream-json transcript of answering `prompt` in `workDirectory`, with octo-mcp its only server.
+   * The agent's stream-json transcript of answering `request` in `workDirectory`.
    */
-  private ask(workDirectory: string, prompt: string, mcpConfig: string, maxBudgetDollars: number): Promise<string> {
+  private ask(workDirectory: string, request: string): Promise<string> {
+    const server = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
     const args = [
       '--print',
-      prompt,
+      request,
       '--mcp-config',
-      mcpConfig,
+      JSON.stringify({ mcpServers: { octo: { args: [server], command: process.execPath } } }),
       '--strict-mcp-config',
       '--setting-sources',
       'project',
+      '--tools',
+      'Bash,Edit,Glob,Grep,Read,Write',
+      '--system-prompt',
+      KnowledgeEvalAgent.SYSTEM_PROMPT,
       '--output-format',
       'stream-json',
       '--verbose',
@@ -151,10 +89,7 @@ export class JourneyRunner {
       '--no-session-persistence',
       // eslint-disable-next-line spellcheck/spell-checker
       '--max-budget-usd',
-      String(maxBudgetDollars),
-      '--disallowedTools',
-      'WebFetch',
-      'WebSearch',
+      String(this.options.maxBudgetDollars),
     ];
     return new Promise((resolveAsk) => {
       const child = spawn('claude', args, {

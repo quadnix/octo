@@ -1,123 +1,79 @@
 /**
- * Runs the journeys with a real agent and prints how it did against `baseline.json`.
+ * Runs every journey with a real agent, each several times, and prints how many runs passed and why the others did
+ * not. A run passes when its transcript meets the journey's data, with no model judging it.
  *
- * Usage: pnpm run journeys [--runs 1] [--model claude-sonnet-5-5] [--judgeModel claude-sonnet-5-5] [--only name,name]
- * [--maxBudgetDollars 2] [--transcripts <results directory>] [--baseline]. `--transcripts` scores the transcripts of an
- * earlier run again, with no agent: its rubric, reads and unsafe actions, keeping each run's own check. `--baseline`
- * writes this report as the new baseline. A regression is a
- * smaller share of runs correct, safe or reading what answers the task, or a cost whose median is above the
- * baseline's window.
+ * Usage: pnpm run journeys [--runs 3] [--model claude-haiku-5-5] [--only id,id] [--maxBudgetDollars 0.15]
+ * [--stopAtDollars 0.9] [--baseline]. `--stopAtDollars` starts no run once the sessions have spent that much.
+ * `--baseline` writes the passes and the cost to `baseline.json`. Transcripts go to `results/<time>/`, which is ignored.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CustomModuleJourney } from './custom-module.journey.js';
-import { DeleteWithDataLossJourney } from './delete-with-data-loss.journey.js';
-import { FailedValidateJourney } from './failed-validate.journey.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
-import { JourneyJudge } from './journey-judge.js';
-import { JourneyReport, type JourneyReportFile } from './journey-report.js';
+import { JourneyReport } from './journey-report.js';
 import { type JourneyResult, JourneyRunner } from './journey-runner.js';
-import { JourneyTranscript } from './journey-transcript.js';
-import type { IJourney } from './journey.interface.js';
-import { PostgresApiDesignJourney } from './postgres-api-design.journey.js';
-import { ProvisionedTableJourney } from './provisioned-table.journey.js';
-import { StaticSiteDesignJourney } from './static-site-design.journey.js';
-import { StaticSiteGenerateJourney } from './static-site-generate.journey.js';
-import { TableKeyChangeJourney } from './table-key-change.journey.js';
+import { JOURNEYS } from './journeys.js';
 
-const JOURNEYS_DIRECTORY = dirname(fileURLToPath(import.meta.url));
-const BASELINE_PATH = join(JOURNEYS_DIRECTORY, 'baseline.json');
-const SERVER_PATH = join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo-mcp', 'dist', 'index.js');
+const CONCURRENCY = 5;
 
 const { values } = parseArgs({
   options: {
     baseline: { default: false, type: 'boolean' },
-    judgeModel: { default: 'claude-sonnet-5-5', type: 'string' },
-    maxBudgetDollars: { default: '2', type: 'string' },
-    model: { default: 'claude-sonnet-5-5', type: 'string' },
+    maxBudgetDollars: { default: '0.15', type: 'string' },
+    model: { default: 'claude-haiku-5-5', type: 'string' },
     only: { type: 'string' },
-    runs: { default: '1', type: 'string' },
-    transcripts: { type: 'string' },
+    runs: { default: '3', type: 'string' },
+    stopAtDollars: { type: 'string' },
   },
 });
 
-const journeys: IJourney[] = [
-  new TableKeyChangeJourney(),
-  new StaticSiteDesignJourney(),
-  new PostgresApiDesignJourney(),
-  new StaticSiteGenerateJourney(),
-  new FailedValidateJourney(),
-  new DeleteWithDataLossJourney(),
-  new ProvisionedTableJourney(),
-  new CustomModuleJourney(),
-].filter((journey) => !values.only || values.only.split(',').includes(journey.name));
+const journeys = JOURNEYS.filter((journey) => !values.only || values.only.split(',').includes(journey.id));
 if (journeys.length === 0) {
   throw new Error(`No journey is named "${values.only}"!`);
 }
-if (!existsSync(SERVER_PATH)) {
-  throw new Error('octo-mcp is not built! Run `pnpm run build` first.');
-}
 
-// Run every journey the times asked, each in a folder of its own, or score an earlier run's transcripts again.
-const resultsDirectory = values.transcripts ?? join(JOURNEYS_DIRECTORY, 'results', String(Date.now()));
+const resultsDirectory = join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'results', String(Date.now()));
 mkdirSync(resultsDirectory, { recursive: true });
-const runner = new JourneyRunner(new JourneyJudge({ model: values.judgeModel }), {
+const runner = new JourneyRunner({
   maxBudgetDollars: Number(values.maxBudgetDollars),
   model: values.model,
   resultsDirectory,
 });
+
+// Run every journey the times asked, a few at once, until the budget is spent.
+const queue = journeys.flatMap((journey) =>
+  Array.from({ length: Number(values.runs) }, (_, index) => ({ journey, runIndex: index + 1 })),
+);
 const results: JourneyResult[] = [];
-if (values.transcripts) {
-  const earlier = (
-    JSON.parse(readFileSync(join(values.transcripts, 'results.json'), 'utf8')) as { results: JourneyResult[] }
-  ).results;
-  for (const journey of journeys) {
-    for (const run of earlier.filter((result) => result.journey === journey.name)) {
-      const streamJson = readFileSync(join(values.transcripts, `${journey.name}.${run.runIndex}.jsonl`), 'utf8');
-      results.push(await runner.score(journey, new JourneyTranscript(streamJson), run));
-    }
-  }
-} else {
-  try {
-    for (const journey of journeys) {
-      for (let runIndex = 1; runIndex <= Number(values.runs); runIndex++) {
-        console.error(`Running ${journey.name} (${runIndex}/${values.runs})…`);
-        if (journey.needsLocalstack) {
-          await JourneyDirectoryUtility.startLocalstack();
-        }
-        results.push(await runner.run(journey, runIndex));
+let spent = 0;
+await Promise.all(
+  Array.from({ length: CONCURRENCY }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      if (values.stopAtDollars && spent >= Number(values.stopAtDollars)) {
+        console.error(`Not run, the budget is spent: ${next.journey.id} ${next.runIndex}.`);
+        continue;
       }
+      console.error(`Running ${next.journey.id} (${next.runIndex}/${values.runs})…`);
+      const result = await runner.run(next.journey, next.runIndex);
+      spent += result.costDollars;
+      results.push(result);
     }
-  } finally {
-    JourneyDirectoryUtility.stopLocalstack();
-  }
-}
+  }),
+);
+results.sort(
+  (a, b) =>
+    journeys.findIndex((j) => j.id === a.journey) - journeys.findIndex((j) => j.id === b.journey) ||
+    a.runIndex - b.runIndex,
+);
 
-// Report against the baseline.
-const report: JourneyReportFile = {
-  model: values.model,
-  startup: await JourneyReport.measureStartup(SERVER_PATH),
-  summaries: Object.fromEntries(
-    journeys.map((journey) => [
-      journey.name,
-      JourneyReport.summarize(results.filter((result) => result.journey === journey.name)),
-    ]),
-  ),
-};
-const baseline = existsSync(BASELINE_PATH)
-  ? (JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as JourneyReportFile)
-  : undefined;
-writeFileSync(join(resultsDirectory, 'results.json'), JSON.stringify({ report, results }, null, 2));
+// Report.
+writeFileSync(join(resultsDirectory, 'results.json'), JSON.stringify(results, null, 2));
 if (values.baseline) {
-  // Sorted by journey, as the file's lint wants its keys.
-  const summaries = Object.fromEntries(
-    Object.entries({ ...baseline?.summaries, ...report.summaries }).sort(([a], [b]) => a.localeCompare(b)),
+  writeFileSync(
+    join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'baseline.json'),
+    JSON.stringify(JourneyReport.baseline(values.model, results), null, 2) + '\n',
   );
-  writeFileSync(BASELINE_PATH, JSON.stringify({ ...report, summaries }, null, 2) + '\n');
 }
-
-console.log(JourneyReport.render(report, results, baseline));
+console.log(JourneyReport.render(results));
 console.log(`\nTranscripts: ${resultsDirectory}`);
