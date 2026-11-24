@@ -24,21 +24,23 @@ one it recorded after the last run.
 
 ## The pieces
 
-| Package                         | Depends on                        | What it owns                                                         |
-|---------------------------------|-----------------------------------|----------------------------------------------------------------------|
-| `packages/octo`                 | —                                 | the graph, modules, transactions, Terraform rendering, state, events |
-| `packages/octo-aws-cdk`         | `octo`                            | AWS models, modules, anchors, overlays and resources                 |
-| `packages/octo-event-listeners` | `octo`                            | the logger, the CLI report, the journal                              |
-| `packages/octo-build`           | `octo`, `octo-event-listeners`    | the `octo` CLI and the `octo.yaml` loader                            |
-| `packages/octo-templates`       | `octo`, `octo-aws-cdk`, listeners | tested stacks, and the e2e suites that apply them                    |
-| `packages/octo-mcp`             | the backend SDKs, the site build  | the MCP server: maps of docs and project, sign-in, the installed CLI |
-| `apps/octo-docs`                | the packages' source              | the Docusaurus site, and the API reference generated from JSDoc      |
+| Package                         | Depends on                                                                                                      | What it owns                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| `packages/octo`                 | —                                                                                                               | the graph, modules, transactions, Terraform rendering, state, events                        |
+| `packages/octo-aws-cdk`         | `octo`                                                                                                          | AWS models, modules, anchors, overlays and resources                                        |
+| `packages/octo-event-listeners` | `octo`                                                                                                          | the logger, the CLI report, the journal                                                     |
+| `packages/octo-build`           | `octo`, `octo-event-listeners`                                                                                  | the `octo` CLI and the `octo.yaml` loader                                                   |
+| `packages/octo-templates`       | `octo`, `octo-aws-cdk`, listeners                                                                               | tested stacks, and the e2e suites that apply them                                           |
+| `packages/octo-mcp`             | the backend SDKs, `octo`, `octo-build`, `octo-event-listeners`, the site build; TypeScript and TypeDoc as peers | the MCP server: octo's knowledge and a project's, by collection; sign-in; the installed CLI |
+| `apps/octo-docs`                | the packages' source and their build                                                                            | the Docusaurus site, and the API reference generated from JSDoc                             |
 
 **`octo` knows no cloud and no presentation.** It emits events for what it did; a listener decides
 what they mean. Nothing in `octo` names AWS.
 
-Nx controls `packages/` only; `apps/octo-docs` manages its own dependencies. Nothing here deploys it.
-Its build is built before `octo-mcp`, whose docs are what the site loaded (`build/mcp-source.json`).
+Nx controls `packages/` only; `apps/octo-docs` manages its own dependencies. Nothing here deploys
+it. CI and the release build the packages, then the site, then `octo-mcp`, whose docs are what the
+site loaded (`build/mcp-source.json`); the published `octo-mcp` ships the docs of its release
+commit.
 
 ---
 
@@ -199,12 +201,13 @@ shares one version and releases together, tagged `<version>`.
 
 `nx.json` maps the commit **type** to the bump: `chore` releases nothing, `patch`, `minor` and
 `major` bump as named. The highest bump since the last tag wins. The changelog is a docs page,
-`reference/changelog`, written by hand; `octo-mcp` ships it with every other page in `dist/docs/`.
+`reference/changelog`, written by hand; `octo-mcp` ships it whole, as the one entry of its Changelog collection.
 
 - **Pre-commit hook**: format check, lint, build with its type check, circular-dependency check, the
   secrets spec, the docs code-block check.
 - **Pull Request Workflow**: title check, format check, lint, the secrets spec, the docs code-block
   check, build with its type check, circular-dependency check, unit tests. No integration or e2e
   suite runs in CI.
-- **Manual Release**, with hooks off: build, refuse a next version the changelog has no entry for,
-  version and tag (`server.json` included), publish to npm. Dependents' ranges are rewritten.
+- **Manual Release**, with hooks off: build the packages, the site, then `octo-mcp`; refuse a next
+  version the changelog has no entry for, version and tag (`server.json` included), publish to npm.
+  Dependents' ranges are rewritten.

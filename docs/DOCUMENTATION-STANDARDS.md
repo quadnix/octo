@@ -21,7 +21,7 @@ change only when that output would come out different, by re-capturing it.
 | Changed in `packages/`                                                                                                            | Owner page                                    | Also quotes it                                                                                                                                     |
 |-----------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | A key in `octo.yaml` (`octo-v1.schema.json`, `yaml-definition.utility.ts`)                                                        | `using-octo/the-definition-file`              | `getting-started/shop-stack`, `getting-started/static-website`, the `techniques/` page owning it                                                   |
-| A CLI command, its flags, or what it prints (`octo-build/src/commands`)                                                           | `reference/cli`                               | `getting-started/the-lifecycle`, `getting-started/installation`, `using-octo/destroying-infrastructure`, `techniques/github-actions-pipeline`      |
+| A CLI command, its flags, or what it prints (`octo-build/src/commands`)                                                           | the command's JSDoc (`/sdk/octo-build`)       | `getting-started/the-lifecycle`, `getting-started/installation`, `using-octo/destroying-infrastructure`, `techniques/github-actions-pipeline`      |
 | An `octo-aws-cdk` module, its name, or its inputs                                                                                 | the module's JSDoc                            | `getting-started/shop-stack`, every `architectures/` page using it                                                                                 |
 | A template in `octo-templates`                                                                                                    | `reference/templates`                         | `getting-started/static-website`                                                                                                                   |
 | How the packages are versioned (`nx.json`)                                                                                        | `getting-started/installation`                | `building-modules/publishing-a-library`                                                                                                            |
@@ -30,7 +30,7 @@ change only when that output would come out different, by re-capturing it.
 | The validate report (`validate.mode.ts`, `octo-event-listeners`)                                                                  | `using-octo/reading-a-validate-report`        | `getting-started/the-lifecycle`, `getting-started/shop-stack`, `using-octo/troubleshooting`                                                        |
 | A state provider or what it writes                                                                                                | `techniques/state-providers`                  | `fundamentals/state`, `getting-started/project-structure`                                                                                          |
 | An event or listener                                                                                                              | `techniques/events-and-listeners`             | `using-octo/the-definition-file`                                                                                                                   |
-| The rule format, the rules file, or what `check-rules` and a refused `generate` print (`rule.service.ts`, `rules-v1.schema.json`) | `using-octo/writing-rules`                    | `using-octo/the-definition-file`, `reference/cli`                                                                                                  |
+| The rule format, the rules file, or what `check-rules` and a refused `generate` print (`rule.service.ts`, `rules-v1.schema.json`) | `using-octo/writing-rules`                    | `using-octo/the-definition-file`, `/sdk/octo-build`                                                                                                |
 | A hook                                                                                                                            | `techniques/hooks`                            | `using-octo/the-definition-file`                                                                                                                   |
 | A schema or validation decorator                                                                                                  | `techniques/schema`, `techniques/validation`  | `building-modules/create-a-model`                                                                                                                  |
 | Tag resolution (`registerTags`)                                                                                                   | `using-octo/tagging-resources`                | —                                                                                                                                                  |
@@ -41,7 +41,7 @@ change only when that output would come out different, by re-capturing it.
 | Which files a project holds and commits                                                                                           | `getting-started/project-structure`           | `getting-started/installation`                                                                                                                     |
 | What `create-app` writes into a new project                                                                                       | `getting-started/project-structure`           | `getting-started/static-website`                                                                                                                   |
 | A user-facing error message                                                                                                       | `using-octo/troubleshooting`                  | —                                                                                                                                                  |
-| What a run stopped before its commit leaves, or how one is finished                                                               | `using-octo/recovering-a-failed-run`          | `reference/cli`, `using-octo/troubleshooting`, `techniques/github-actions-pipeline`                                                                |
+| What a run stopped before its commit leaves, or how one is finished                                                               | `using-octo/recovering-a-failed-run`          | `/sdk/octo-build`, `using-octo/troubleshooting`, `techniques/github-actions-pipeline`                                                              |
 | A first of its kind in `octo-aws-cdk`, e.g. its first external resource                                                           | `fundamentals/resources`                      | whatever grep finds asserting the old set                                                                                                          |
 
 `introduction.mdx` and `why-octo.mdx` change only when the argument does. When a change fits no row,
@@ -49,13 +49,13 @@ grep for the thing you renamed, then add the row.
 
 ## The agent's map
 
-octo-mcp ships every page to agents, cut at each `##` and `###`, and an agent picks what to read from
-the descriptions.
+octo-mcp ships every page to agents as one whole entry, listed in its sidebar category, and an agent
+picks what to read from each entry's line: the page's title and `description`.
 
-- Every page has a `description` in its front matter, and every sidebar category a
-  `link.description`: one sentence naming the things a reader comes for. The build fails without one.
-- A section stands on its own when read alone: name its subject, not "this" or "the above".
-- A request the map should lead to goes into `packages/octo-mcp/test/map-eval/needs.json`.
+- Every page has a `description` in its front matter: one sentence naming the things a reader comes
+  for, in the words a reader would look it up by. The build fails without one.
+- A page describes one whole thing. A page too long to read whole is split or thinned, never cut.
+- A request the map should lead to goes into `packages/octo-mcp/test/knowledge-eval/requests.json`.
 
 ## What a page may contain
 

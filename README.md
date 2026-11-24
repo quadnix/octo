@@ -124,11 +124,11 @@ says what they measure. Tests are free and run whenever; these are not.
 - Run the knowledge eval after changing a description, the map, the instructions or the requests. It
   asks one session per request and rewording, so it is the costliest run here. `--transcripts
   <results file>` scores an earlier run again, with no model, after a change to the requests.
-- `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack, with
-  no model; run it when what octo records changes.
+- `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack,
+  with no model; run it when what octo records changes.
 - Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port 4577.
-- Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are ignored.
-  Read one before running again.
+- Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are
+  ignored. Read one before running again.
 
 ## F — Work in a worktree
 
