@@ -217,6 +217,7 @@ describe('Main UT', () => {
           reason: 'Only networks for now.',
           selected: 3,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [
             { moduleId: 'region-module', node: '@octo/external-igw=igw-1' },
@@ -244,6 +245,7 @@ describe('Main UT', () => {
           reason: 'Only networks for now.',
           selected: 3,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [
             { moduleId: 'region-module', node: '@octo/external-igw=igw-1' },
@@ -271,6 +273,7 @@ describe('Main UT', () => {
           reason: 'Only networks for now.',
           selected: 3,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [
             { moduleId: 'commons:region-module', node: '@octo/external-igw=igw-1' },
@@ -301,6 +304,7 @@ describe('Main UT', () => {
           reason: 'A module id says it is one.',
           selected: 1,
           staleExceptions: [],
+          subject: 'module',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'child-app', node: 'child-app' }],
         },

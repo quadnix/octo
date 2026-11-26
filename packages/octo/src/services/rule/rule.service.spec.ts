@@ -218,6 +218,7 @@ describe('RuleService UT', () => {
           reason: 'Databases are reached only from inside the VPC.',
           selected: 2,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'billing-db-module', node: billingDb.getContext() }],
         },
@@ -240,10 +241,26 @@ describe('RuleService UT', () => {
           reason: 'Engine 6 is out of support.',
           selected: 2,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'sessions-cache-module', node: sessionsCache.getContext() }],
         },
       ]);
+    });
+
+    it('should report a module for a rule selecting modules', async () => {
+      ruleService.register([
+        {
+          assert: "self.moduleId.endsWith('-module')",
+          name: 'module-ids-end-in-module',
+          reason: 'A module id says what it is.',
+          select: 'modules',
+        },
+      ]);
+
+      const results = await ruleService.evaluate();
+
+      expect(results.map((r) => r.subject)).toEqual(['module']);
     });
 
     it('should hold a team tag on every resource, of a kind a rule can name or not', async () => {
@@ -262,6 +279,7 @@ describe('RuleService UT', () => {
           reason: 'Every bill names a team.',
           selected: 3,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'catalog-cache-module', node: catalogCache.getContext() }],
         },
@@ -284,6 +302,7 @@ describe('RuleService UT', () => {
           reason: 'Every cache bill names a team.',
           selected: 2,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'catalog-cache-module', node: catalogCache.getContext() }],
         },
@@ -308,6 +327,7 @@ describe('RuleService UT', () => {
           reason: 'Nothing reaches staging without QA.',
           selected: 2,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [{ moduleId: 'worker-module', node: worker.getContext() }],
         },
@@ -331,6 +351,7 @@ describe('RuleService UT', () => {
           reason: 'Databases are reached only from inside the VPC.',
           selected: 2,
           staleExceptions: [{ node: ordersDb.getContext(), reason: 'Orders was public once.' }],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [
             { exception: billingDb.getContext(), moduleId: 'billing-db-module', node: billingDb.getContext() },
@@ -350,6 +371,7 @@ describe('RuleService UT', () => {
           reason: 'Databases are reached only from inside the VPC.',
           selected: 2,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [{ node: 'billing-db-module', reason: 'Moves in Q3.' }],
           violations: [{ moduleId: 'billing-db-module', node: billingDb.getContext() }],
         },
@@ -372,6 +394,7 @@ describe('RuleService UT', () => {
           reason: 'A gateway is a CDN here.',
           selected: 0,
           staleExceptions: [],
+          subject: 'node',
           unmatchedExceptions: [],
           violations: [],
         },

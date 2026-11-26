@@ -28,6 +28,11 @@ export const ANY_TYPE = 'dyn';
 const RULE_RELATIONSHIPS = ['children', 'module', 'parents'] as const;
 
 /**
+ * The name of the type a module is in the vocabulary.
+ */
+const MODULE_TYPE = 'Module';
+
+/**
  * What a rule may name, as CEL types built from every node class octo has registered, and the
  * variables a rule starts from:
  *
@@ -94,7 +99,7 @@ export class RuleVocabularyHelper {
     }
 
     // A module, each category's type, and each kind's type.
-    this.registerType('Module', { class: 'string', inputs: `map<string, ${ANY_TYPE}>`, moduleId: 'string' }, true);
+    this.registerType(MODULE_TYPE, { class: 'string', inputs: `map<string, ${ANY_TYPE}>`, moduleId: 'string' }, true);
     this.registerNodeType('Model', 'ModelGraph', [], { kind: 'string' });
     this.registerNodeType('Overlay', 'ModelGraph', getSchemaKeys(BaseOverlaySchema), { kind: 'string' });
     this.registerNodeType('Resource', 'ResourceGraph', getSchemaKeys(BaseResourceSchema), { kind: 'string' });
@@ -167,6 +172,13 @@ export class RuleVocabularyHelper {
   }
 
   /**
+   * Whether a type is the module type, as opposed to a node type.
+   */
+  isModuleType(typeName: string): boolean {
+    return typeName === MODULE_TYPE;
+  }
+
+  /**
    * Whether a type is a subject, which a `select` may return a list of: a module or a node, which a
    * result can name.
    */
@@ -201,7 +213,7 @@ export class RuleVocabularyHelper {
         ...Object.fromEntries(schemaFields.map((f) => [f, ANY_TYPE])),
         ...ownFieldTypes,
         children: graphTypeName,
-        module: 'Module',
+        module: MODULE_TYPE,
         parents: graphTypeName,
       },
       true,

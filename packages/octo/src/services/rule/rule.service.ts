@@ -87,6 +87,11 @@ export type RuleResult = {
   staleExceptions: { node: string; reason: string }[];
 
   /**
+   * What `select` returns: `module` for a list of modules, `node` for a list of models, overlays or resources.
+   */
+  subject: 'module' | 'node';
+
+  /**
    * Each exception naming nothing `select` returned, such as a misspelled context or a module id where
    * `select` returns nodes, which the rule's author must correct or remove.
    */
@@ -102,7 +107,12 @@ export type RuleResult = {
 /**
  * A rule whose expressions parsed and type checked.
  */
-type LoadedRule = { assert: ParseResult; definition: RuleDefinition; select: ParseResult };
+type LoadedRule = {
+  assert: ParseResult;
+  definition: RuleDefinition;
+  select: ParseResult;
+  subject: RuleResult['subject'];
+};
 
 /**
  * Holds the app's rules, and evaluates them over the graph.
@@ -219,7 +229,8 @@ export class RuleService {
         })),
     );
     if (violations.length > 0) {
-      throw new RuleViolationError(`Rules do not hold for ${violations.length} node(s)!`, violations);
+      const rules = new Set(violations.map((v) => v.rule)).size;
+      throw new RuleViolationError(`${rules} rule(s) do not hold!`, violations);
     }
   }
 
@@ -239,7 +250,7 @@ export class RuleService {
     const variables = graph.getVariables();
     const results: RuleResult[] = [];
 
-    for (const { assert, definition, select } of this.rules) {
+    for (const { assert, definition, select, subject: ruleSubject } of this.rules) {
       const exceptions = definition.exceptions ?? [];
 
       // Select what the rule is about.
@@ -293,6 +304,7 @@ export class RuleService {
         staleExceptions: exceptions.filter(
           (e) => selectedNodes.has(e.node) && !violations.some((v) => v.exception === e.node),
         ),
+        subject: ruleSubject,
         unmatchedExceptions: exceptions.filter((e) => !selectedNodes.has(e.node)),
         violations,
       });
@@ -349,6 +361,7 @@ export class RuleService {
         assert: assertEnvironment.parse(rule.assert),
         definition: rule,
         select: vocabulary.environment.parse(rule.select),
+        subject: vocabulary.isModuleType(elementType) ? 'module' : 'node',
       });
     }
 
