@@ -177,6 +177,31 @@ it out. To keep both versions declared side by side, add a second module with it
       imageTag: "0.0.2"
 ```
 
+### A tag from your app's version
+
+To stop editing `imageTag` by hand, read it from the `version` in the app's `package.json`. Put a file beside
+`octo.yaml`:
+
+```javascript title="octo/image-tags.js"
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const packageJsonPath = fileURLToPath(new URL('../checkout/package.json', import.meta.url));
+
+export const checkout = JSON.parse(readFileSync(packageJsonPath, 'utf8')).version;
+```
+
+Then name the export in both places that carry the tag:
+
+```yaml title="octo.yaml"
+      imageTag: "${import ./octo/image-tags.js#checkout}"
+```
+
+The path is read from the definition file's directory, and the export is a string, not a function. Octo loads the file
+as an ES module, so the project's `package.json` needs `"type": "module"`, or the file needs a `.mjs` extension. A new
+version is then a bump of `version` and the same five commands. Octo reads the file on every command, so it reads
+nothing but the `package.json`: a tag taken from the clock or from git changes the plan every time.
+
 ## Rolling back
 
 Change `imageTag` back to `0.0.1` in the tag module and in the deployment, and run the five commands again. Since the
