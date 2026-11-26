@@ -1432,6 +1432,8 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
+         "* @octo/security-group=sec-grp-test-alb-074c0f",
+         "* @octo/alb=alb-test-alb-074c0f",
          "- @octo/alb-listener=alb-listener-test-alb-80-074c0f",
          "+ @octo/alb-listener=alb-listener-test-alb-8080-074c0f",
          "* @octo/alb-listener=alb-listener-test-alb-8080-074c0f",

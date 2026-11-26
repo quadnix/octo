@@ -97,13 +97,13 @@ export class AddAwsEcsAlbServiceModelAction implements IModelAction<AwsEcsAlbSer
         awsAccountId,
         awsRegionId,
         rules: [
-          {
+          ...[...new Set(actionInputs.inputs.listeners.map((listener) => listener.Port))].map((port) => ({
             CidrBlock: '0.0.0.0/0',
             Egress: false,
-            FromPort: 80,
-            IpProtocol: 'tcp',
-            ToPort: 80,
-          },
+            FromPort: port,
+            IpProtocol: 'tcp' as const,
+            ToPort: port,
+          })),
           {
             CidrBlock: '0.0.0.0/0',
             Egress: true,
