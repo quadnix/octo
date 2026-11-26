@@ -2,7 +2,6 @@ import { jest } from '@jest/globals';
 import { ActionEvent, type Event } from '../../events/index.js';
 import { App } from '../../models/app/app.model.js';
 import { EventService } from '../../services/event/event.service.js';
-import type { Container } from '../container/container.js';
 import { TestContainer } from '../container/test-container.js';
 import { Diff, DiffAction } from '../diff/diff.js';
 import { ANodeAction } from './node-action.abstract.js';
@@ -14,11 +13,10 @@ class TestAction extends ANodeAction {
 }
 
 describe('ANodeAction UT', () => {
-  let container: Container;
   let events: ActionEvent[];
 
   beforeEach(async () => {
-    container = await TestContainer.create({ mocks: [] }, { factoryTimeoutInMs: 500, force: true });
+    await TestContainer.create({ mocks: [] }, { factoryTimeoutInMs: 500, force: true });
 
     events = [];
     jest.spyOn(EventService.getInstance(), 'emit').mockImplementation((event: Event<unknown>) => {

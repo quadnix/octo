@@ -36,7 +36,7 @@ import type { BaseOverlaySchema } from './overlay.schema.js';
  */
 export abstract class AOverlay<S extends BaseOverlaySchema, T extends UnknownOverlay>
   extends AModel<S, T>
-  implements IOverlay<S, T>
+  implements IOverlay
 {
   /**
    * @param overlayId The ID of the overlay, unique across the infrastructure.

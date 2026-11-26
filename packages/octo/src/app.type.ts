@@ -9,7 +9,7 @@ import type { FilesystemSchema } from './models/filesystem/filesystem.schema.js'
 import type { ImageSchema } from './models/image/image.schema.js';
 import type { IModelAction } from './models/model-action.interface.js';
 import type { AModel } from './models/model.abstract.js';
-import type { IModel, IModelReference } from './models/model.interface.js';
+import type { IModel } from './models/model.interface.js';
 import type { PipelineSchema } from './models/pipeline/pipeline.schema.js';
 import type { RegionSchema } from './models/region/region.schema.js';
 import type { ServerSchema } from './models/server/server.schema.js';
