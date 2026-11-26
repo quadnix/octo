@@ -320,8 +320,9 @@ export class JournalEventListener {
   }
 
   /**
-   * Records every event but registrations and serializations, adds the journal, without its terraform
-   * log, to every state save, and writes it, with the log, at the end of a command, or a mode outside one, and before the lock is released.
+   * Records every event but registrations and serializations, adds the journal, without its terraform log,
+   * to every state save, and writes it, with the log, at the end of a command, or a mode outside one,
+   * and before the lock is released.
    */
   @OnEvent(Event)
   async onEvent(event: Event<unknown>): Promise<void> {

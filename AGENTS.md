@@ -13,15 +13,16 @@ link to it.
 | `@docs/ARCHITECTURE.md`            | how the repo is designed: its pieces and how they fit        | a package, a boundary, the lifecycle or CI changes          |
 | `@docs/CODING-STANDARDS.md`        | rules for writing code                                       | a correction lands, or a rule stops being true              |
 | `@docs/DOCUMENTATION-STANDARDS.md` | rules for writing `apps/octo-docs`, and which page to update | a correction to a docs page lands                           |
-| `@docs/OPEN-ITEMS.md`              | what is broken, undecided, or unbuilt                        | one is found, fixed, or decided                             |
+| `@docs/OPEN-ITEMS.md`              | what is broken: bugs and known defects                       | one is found or fixed                                       |
+| `@docs/FEATURE-REQUESTS.md`        | what we mean to build                                        | one is requested or built                                   |
 | `<package>/README.md`              | what a maintainer must know before reading that code         | something non-obvious about it changes                      |
 | `apps/octo-docs`                   | everything a user reads                                      | a change moves something a user can see or type             |
 
 Read `@docs/CODING-STANDARDS.md` before changing anything under `packages/`, and update every file
 above in the same change that makes it untrue.
 
-Every file but `@docs/OPEN-ITEMS.md` says what exists today: never a plan, an open item, or a
-pointer to one.
+Every file but `@docs/OPEN-ITEMS.md` and `@docs/FEATURE-REQUESTS.md` says what exists today: never a
+plan, an open item, or a pointer to one.
 
 ## What this is
 

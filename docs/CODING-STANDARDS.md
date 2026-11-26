@@ -48,9 +48,9 @@ Prefer a class. A bare function only where a class cannot work: decorators and t
 
 ## Models, anchors and overlays
 
-- An anchor reports its model. Read every property off the model, even one that never varies:
-  `subnetName: subnet.subnetName`, never `'default'`. A marker telling two anchor schemas apart
-  (`serverless: true`) is the only exception.
+- An anchor carries what its consumers read: its model's properties, read off the model even when one
+  never varies (`subnetName: subnet.subnetName`, never `'default'`), and the module's own data they
+  need. A marker telling two anchor schemas apart (`serverless: true`) needs neither.
 - Type an overlay's anchors to the anchors it takes: each position names its anchor or
   `MatchingAnchor<Schema>`, never `AAnchor<BaseAnchorSchema, any>`.
 - Build an overlay's id from keys that differ wherever the overlay can repeat; overlays get no
@@ -194,7 +194,11 @@ with `hasMatchingBehavior` in the resource's spec. `LambdaFunction` is the worke
 
 ## Errors
 
-- One class per failure kind, in the area's `*.error.ts`, extending the area's base error.
+- An error a command's journal can record is one of `octo`'s error classes, carrying its subject: in
+  `octo` itself, and in code that runs inside a command (modules, resources, actions, the lifecycle
+  commands). Code outside `octo` reuses them; a new kind of failure gets its class in `octo`.
+- An error no journal records is a plain `Error`: scaffolding commands, the MCP server, listeners, tests.
+- An error class is one per failure kind, in its area's `*.error.ts`, extending the area's base error.
 - Carry the subject as a readonly field; call `Object.setPrototypeOf(this, X.prototype)` last.
 - Messages are short, imperative, and end in `!`: `'Subnet already exists!'`.
 - An error class states in `@throws` each kind of failure it is thrown for, one per tag, in general
