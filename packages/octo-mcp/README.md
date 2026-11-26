@@ -53,9 +53,10 @@ the server's life, with a fingerprint, the size and modification time of each fi
 TypeScript and TypeDoc are peer dependencies, imported only when indexing.
 
 **Tools.** Each does one job and answers with text alone, holding everything the agent needs: no tool declares an
-`outputSchema` or answers with `structuredContent`. One that leaves work for another names it in its answer ("Call
-`finish_sign_in` …"), and the agent calls it. Tools share `src/utilities`. Each declares MCP annotations for the host:
-`status`, `read`, `search`, `index_modules` and `show_graph` only read; `run_octo` and `sign_out` can destroy.
+`outputSchema` or answers with `structuredContent`; `read` and `search` carry the addresses the evals read in `_meta`.
+One that leaves work for another names it in its answer ("Call `finish_sign_in` …"), and the agent calls it. Tools
+share `src/utilities`. Each declares MCP annotations for the host: `status`, `read`, `search`, `index_modules` and
+`show_graph` only read; `run_octo` and `sign_out` can destroy.
 
 **Provenance.** Everything the agent reads that octo did not ship says where it came from, once,
 decided by `ProvenanceUtility` from the entry's address: `project:` is "from this project",

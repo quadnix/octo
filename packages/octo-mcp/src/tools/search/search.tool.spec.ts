@@ -71,18 +71,21 @@ describe('SearchTool UT', () => {
       const result = await tool.handle({ collection: 'Guides', words: 'kubernetes' });
 
       expect(textOf(result)).toBe('None in "Guides" matches "kubernetes".');
+      expect(result._meta).toEqual({ addresses: [] });
     });
 
     it('should answer each entry as its address, title and summary', async () => {
       const result = await tool.handle({ collection: 'Guides' });
 
       expect(textOf(result)).toBe('- /docs/reference/cli — CLI: Every command Octo has.');
+      expect(result._meta).toEqual({ addresses: ['/docs/reference/cli'] });
     });
 
     it('should answer an entry with no summary by its address and title', async () => {
       const result = await tool.handle({ collection: 'Errors', words: 'AppLockError' });
 
       expect(textOf(result)).toBe('- /sdk/octo/class/AppLockError — AppLockError');
+      expect(result._meta).toEqual({ addresses: ['/sdk/octo/class/AppLockError'] });
     });
   });
 });

@@ -25,6 +25,7 @@ const INPUT = {
 
 /**
  * `search`: the entries of one collection of octo's docs or of a project, all of them or those holding exact words.
+ * Its result's `_meta.addresses` lists them in order.
  */
 export class SearchTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
@@ -74,7 +75,7 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`No collection "${collection}"! The collections are: ${names || 'none'}.`);
     }
     if (found.length === 0) {
-      return AnswerUtility.success(`None in "${collection}" matches "${words}".`);
+      return AnswerUtility.success(`None in "${collection}" matches "${words}".`, { addresses: [] });
     }
 
     const lines = found.map(({ address, summary, title }) => {
@@ -82,6 +83,8 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
       return `- ${address} — ${title}${provenance ? ` (${provenance})` : ''}${summary ? `: ${summary}` : ''}`;
     });
     const note = knowledge.note(collection);
-    return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'));
+    return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'), {
+      addresses: found.map(({ address }) => address),
+    });
   }
 }

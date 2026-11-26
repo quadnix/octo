@@ -50,6 +50,7 @@ describe('ReadTool UT', () => {
       const result = await tool.handle({ address: 'map' });
 
       expect(textOf(result)).toContain('- Guides, 1 entry\n- CLI, 1 entry');
+      expect(result._meta).toEqual({ address: 'map' });
     });
 
     it('should refuse the newest command of a project that ran none', async () => {
@@ -80,6 +81,7 @@ describe('ReadTool UT', () => {
       const result = await tool.handle({ address: 'run:last', projectDirectory });
 
       expect(textOf(result)).toContain(`(run:${COMMAND_ID})`);
+      expect(result._meta).toEqual({ address: `run:${COMMAND_ID}` });
       expect(textOf(result)).toContain(
         'CommandFailedEvent {"error":{"message":"Terraform exited with 1!","name":"Error"}}',
       );

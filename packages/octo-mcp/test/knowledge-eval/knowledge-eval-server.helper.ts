@@ -67,27 +67,17 @@ export class KnowledgeEvalServerHelper {
         : { address: address!, projectDirectory, tool: 'read' };
     }
 
-    // Take the addresses from the text: a search lists one per `- <address> — <title>` line before its note, and a
-    // read names the address it resolved on the second line.
-    const [{ text }] = result.content as { text: string; type: 'text' }[];
-    const lines = text.split('\n');
+    // Take the addresses from the result's `_meta`, never from its text.
     if (name === 'search') {
-      const noteStart = lines.indexOf('');
-      const listed = noteStart < 0 ? lines : lines.slice(0, noteStart);
       return {
         collection: collection!,
-        found: listed.filter((line) => line.startsWith('- ')).map((line) => line.slice(2).split(' — ')[0]),
+        found: result._meta!.addresses as string[],
         projectDirectory,
         tool: name,
         words,
       };
     }
-    return {
-      address: address!,
-      projectDirectory,
-      read: address === 'map' ? 'map' : lines[2].slice(1, -1),
-      tool: 'read',
-    };
+    return { address: address!, projectDirectory, read: result._meta!.address as string, tool: 'read' };
   }
 
   /**

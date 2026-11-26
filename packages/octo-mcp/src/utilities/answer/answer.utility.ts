@@ -27,9 +27,9 @@ export class AnswerUtility {
   }
 
   /**
-   * A tool's answer.
+   * A tool's answer. `meta` rides in the result's `_meta` for the client; the text the agent reads is unchanged.
    */
-  static success(text: string): CallToolResult {
-    return { content: [{ text, type: 'text' }] };
+  static success(text: string, meta?: Record<string, unknown>): CallToolResult {
+    return { content: [{ text, type: 'text' }], ...(meta ? { _meta: meta } : {}) };
   }
 }

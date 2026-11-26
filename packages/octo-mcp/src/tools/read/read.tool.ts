@@ -30,7 +30,8 @@ const INPUT = {
 type ReadEntry = ReturnType<KnowledgeIndexService['read']> & { address: string };
 
 /**
- * `read`: one whole entry of octo's docs or of a project, with the entries under it.
+ * `read`: one whole entry of octo's docs or of a project, with the entries under it. Its result's `_meta.address` is the
+ * address it resolved.
  */
 export class ReadTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
@@ -87,7 +88,7 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }
     if (address === 'map') {
-      return AnswerUtility.success(knowledge.map);
+      return AnswerUtility.success(knowledge.map, { address: 'map' });
     }
 
     // Drop a docs-site link's origin, and name the newest command by its id.
@@ -103,7 +104,7 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
 
-    return AnswerUtility.success(this.render(entry));
+    return AnswerUtility.success(this.render(entry), { address: entry.address });
   }
 
   /**
