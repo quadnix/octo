@@ -1161,6 +1161,7 @@ describe('TerraformService UT', () => {
             providers: [
               {
                 accountId: '111111111',
+                alias: '_111111111-us-east-1',
                 blockHcl: 'provider "aws" {\n  alias = "_111111111-us-east-1"\n}',
                 providerType: 'aws',
                 regionId: 'us-east-1',
@@ -1168,6 +1169,7 @@ describe('TerraformService UT', () => {
               },
               {
                 accountId: '222222222',
+                alias: 'recorded-and-still-used',
                 blockHcl: 'provider "aws" {\n  alias = "recorded-and-still-used"\n}',
                 providerType: 'aws',
                 regionId: 'us-east-1',

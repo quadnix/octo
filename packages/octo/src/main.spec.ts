@@ -617,6 +617,7 @@ describe('Main UT', () => {
           providers: [
             {
               accountId: '111111111',
+              alias: '_111111111-us-east-1',
               blockHcl: expect.stringContaining('provider "aws"'),
               providerType: 'aws',
               regionId: 'us-east-1',
@@ -751,6 +752,7 @@ describe('Main UT', () => {
           providers: [
             {
               accountId: '222222222',
+              alias: '_222222222-us-east-1',
               blockHcl: 'provider "aws" {\n  alias = "_222222222-us-east-1"\n}',
               providerType: 'aws',
               regionId: 'us-east-1',

@@ -659,6 +659,7 @@ export class TerraformService {
           const provider = this.providers.get(key)!;
           return {
             accountId: provider.accountId,
+            alias: provider.alias,
             blockHcl: provider.block.render('', context),
             providerType: provider.providerType,
             regionId: provider.regionId,

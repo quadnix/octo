@@ -484,6 +484,7 @@ export type TerraformFolderOutput = {
   }[];
   providers: {
     accountId: string;
+    alias: string;
     blockHcl: string;
     providerType: string;
     regionId: string;

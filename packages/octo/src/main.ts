@@ -218,9 +218,7 @@ export class Octo {
                 provider.regionId === recorded.regionId,
             ) &&
             stateProviders.some((stateProvider) =>
-              stateProvider.endsWith(
-                `${recorded.requiredProvider.source}"].${/alias\s*=\s*"([^"]+)"/.exec(recorded.blockHcl)?.[1]}`,
-              ),
+              stateProvider.endsWith(`${recorded.requiredProvider.source}"].${recorded.alias}`),
             ),
         );
         terraformFolders.push({ ...folder, providers: [...folder.providers, ...retainedProviders] });
