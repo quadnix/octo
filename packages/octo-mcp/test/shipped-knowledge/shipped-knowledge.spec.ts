@@ -10,10 +10,10 @@ import { ShippedKnowledgeUtility } from './shipped-knowledge.utility.js';
  * raising a ceiling is a reviewed change to its number.
  */
 const CEILINGS = {
-  entries: 480,
-  instructionsCharacters: 3183,
-  knowledgeBytes: 975771,
-  mapCharacters: 2985,
+  entries: 488,
+  instructionsCharacters: 3374,
+  knowledgeBytes: 995660,
+  mapCharacters: 3001,
   toolDescriptionsCharacters: 2379,
 };
 

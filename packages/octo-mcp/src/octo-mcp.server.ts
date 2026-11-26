@@ -29,10 +29,12 @@ export class OctoMcpServer {
       'manager, `read` the whole changelog (`/docs/reference/changelog`) and follow the steps of every version ' +
       "between. Server behind → upgrade octo-mcp in the project to the project's version and ask the user to " +
       'restart this MCP server for the newer docs. Then verify with `status` and `generate`.',
-    '3. Answer about octo only from its knowledge. `read` `map` once, and with ' +
-      '`projectDirectory` for the project. Turn what the user asked into a collection and exact words, `search` ' +
-      'it, and `read` whole entries. A lookup lists entries under their division: read every entry listed under the ' +
-      'one you pick, not one. On none: no module → follow the Building Modules guides and make one; no CLI ' +
+    '3. Answer about octo only from its knowledge. `read` `map` once, and with `projectDirectory` for the ' +
+      'project. Turn what the user asked into a collection and exact words, `search` it, and `read` whole ' +
+      "entries: the map answers nothing, and a module's own entry says what a change replaces. A lookup lists " +
+      'entries under their division, one subject: read every entry listed under the one you pick, not the first. ' +
+      'On none: no module for it in Modules → none exists; at once `read` ' +
+      '`/docs/building-modules/create-a-module`, then the other Building Modules guides, and make one; no CLI ' +
       'command, flag or input by that name → it does not exist; never invent one.',
     "4. Design before you build. Learn the app's needs from its code; ask the user only what code cannot say: " +
       'where their users are, the load, the budget, where data must stay, which environments. Read each candidate ' +

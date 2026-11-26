@@ -46,6 +46,31 @@ describe('ReadTool UT', () => {
   });
 
   describe('handle()', () => {
+    it("should name the other entries of a declaration's division, and none of a docs page's", async () => {
+      const divided = new ReadTool({
+        knowledge: new KnowledgeIndexService([
+          { ...chunk('/sdk/aws/class/QueueModule', 'QueueModule', 'A queue.', 'Modules'), division: 'Service/Queue' },
+          {
+            ...chunk('/sdk/aws/class/QueueModuleSchema', 'QueueModuleSchema', 'Its inputs.', 'Modules'),
+            division: 'Service/Queue',
+          },
+          { ...chunk('/docs/techniques/schema', 'Schema', 'Two modules.'), division: 'Techniques' },
+          { ...chunk('/docs/techniques/anchors', 'Anchors', 'Join nodes.'), division: 'Techniques' },
+        ]),
+        modules: new ModuleKnowledgeService(),
+        server: new McpServer({ name: 'octo', version: '0.2.2' }),
+        version: '0.2.2',
+      });
+
+      const declaration = textOf(await divided.handle({ address: '/sdk/aws/class/QueueModuleSchema' }));
+      const page = textOf(await divided.handle({ address: '/docs/techniques/schema' }));
+
+      expect(declaration).toContain('Same subject, read each that bears on the request:');
+      expect(declaration).toContain('- /sdk/aws/class/QueueModule — QueueModule');
+      expect(declaration).not.toContain('- /sdk/aws/class/QueueModuleSchema —');
+      expect(page).not.toContain('Same subject');
+    });
+
     it('should answer the map of the docs', async () => {
       const result = await tool.handle({ address: 'map' });
 

@@ -105,7 +105,16 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`Nothing at "${address}"! Find an address with \`search\`.`);
     }
 
-    return AnswerUtility.success(this.render(entry), { address: entry.address });
+    return AnswerUtility.success(this.render(entry, knowledge.sameDivision(entry.address)), {
+      address: entry.address,
+    });
+  }
+
+  /**
+   * One line per entry: its address and title.
+   */
+  private list(entries: ReadEntry['children']): string {
+    return entries.map(({ address, title }) => `- ${address} — ${title}`).join('\n');
   }
 
   /**
@@ -123,9 +132,9 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
 
   /**
    * An entry as its title, address and provenance, its content, then what is under it: in full what a command must
-   * always show, and the rest as a list.
+   * always show, and the rest as a list, then the other entries of its division.
    */
-  private render({ address, children, chunk }: ReadEntry): string {
+  private render({ address, children, chunk }: ReadEntry, sameDivision: ReadEntry['children']): string {
     const provenance = ProvenanceUtility.of(address);
     const blocks = [`# ${chunk?.title ?? address}`, `(${address})${provenance ? ` (${provenance})` : ''}`];
     if (chunk) {
@@ -142,6 +151,9 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
         return `- ${child.address} — ${child.title}${childProvenance ? ` (${childProvenance})` : ''}`;
       });
       blocks.push(`Under it:\n\n${lines.join('\n')}`);
+    }
+    if (sameDivision.length > 0) {
+      blocks.push(`Same subject, read each that bears on the request:\n\n${this.list(sameDivision)}`);
     }
     return blocks.join('\n\n');
   }

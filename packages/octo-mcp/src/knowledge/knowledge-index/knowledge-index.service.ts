@@ -121,6 +121,22 @@ export class KnowledgeIndexService {
   }
 
   /**
+   * The other entries a declaration's author filed under its `@group` division, in the collection's order: one
+   * subject, such as a module and its schema. None for a docs page, whose division is a sidebar category.
+   */
+  sameDivision(address: string): KnowledgeChunk[] {
+    const chunk = this.chunks.get(address);
+    const { kind } = AddressUtility.parse(address);
+    const isDeclaration = address.startsWith('/sdk/') || kind === 'project' || kind === 'package';
+    if (!isDeclaration || !chunk?.division) {
+      return [];
+    }
+    return (this.chunksByCollection.get(chunk.collection) ?? []).filter(
+      (other) => other.division === chunk.division && other.address !== address,
+    );
+  }
+
+  /**
    * The map: one line per collection, with its entry count and its divisions.
    */
   private writeMap(): string {
