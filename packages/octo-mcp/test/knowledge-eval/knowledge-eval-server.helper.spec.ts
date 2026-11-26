@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import type { KnowledgeChunk } from '../../src/knowledge/knowledge-index/knowledge-index.type.js';
+import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { KnowledgeEvalServerHelper } from './knowledge-eval-server.helper.js';
 
 const PROJECT = join(import.meta.dirname, 'project');
@@ -30,7 +31,11 @@ const CHUNKS: KnowledgeChunk[] = [
 describe('KnowledgeEvalServerHelper UT', () => {
   describe('start()', () => {
     it("should serve the server's instructions, `search` and `read`, recording each call and what it found", async () => {
-      const server = new KnowledgeEvalServerHelper(new KnowledgeIndexService(CHUNKS), '0.0.0');
+      const server = new KnowledgeEvalServerHelper(
+        new KnowledgeIndexService(CHUNKS),
+        new ModuleKnowledgeService(),
+        '0.0.0',
+      );
       const client = new Client({ name: 'knowledge-eval-spec', version: '0.0.0' });
       await client.connect(new StreamableHTTPClientTransport(new URL(await server.start())));
 

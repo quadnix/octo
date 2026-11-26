@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
+import type { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { OctoMcpServer } from '../../src/octo-mcp.server.js';
 import { type IOctoTool, ReadTool, SearchTool } from '../../src/tools/index.js';
 import type { KnowledgeEvalCall } from './knowledge-eval.helper.js';
@@ -26,11 +26,12 @@ export class KnowledgeEvalServerHelper {
 
   /**
    * @param docs The docs octo-mcp ships.
+   * @param modules The project's code, indexed.
    * @param version The version the server says it is.
    */
-  constructor(docs: KnowledgeIndexService, version: string) {
+  constructor(docs: KnowledgeIndexService, modules: ModuleKnowledgeService, version: string) {
     this.mcpServer = new McpServer({ name: 'octo', version }, { instructions: OctoMcpServer.INSTRUCTIONS });
-    const context = { knowledge: docs, modules: new ModuleKnowledgeService(), server: this.mcpServer, version };
+    const context = { knowledge: docs, modules, server: this.mcpServer, version };
 
     // Register the two tools, recording each call.
     const tools: IOctoTool[] = [new SearchTool(context), new ReadTool(context)];

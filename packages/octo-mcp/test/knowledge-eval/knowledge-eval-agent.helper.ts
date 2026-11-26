@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
+import type { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import { ProcessUtility } from '../process/process.utility.js';
 import { KnowledgeEvalServerHelper } from './knowledge-eval-server.helper.js';
@@ -20,11 +21,18 @@ export class KnowledgeEvalAgentHelper {
 
   /**
    * @param docs The docs octo-mcp ships.
-   * @param options The model, the budget of one session, the project's map, and the version the server says it is.
+   * @param options The model, the budget of one session, the project's code, indexed, the project's map, and the
+   * version the server says it is.
    */
   constructor(
     private readonly docs: KnowledgeIndexService,
-    private readonly options: { maxBudgetDollars: number; model: string; projectMap: string; version: string },
+    private readonly options: {
+      maxBudgetDollars: number;
+      model: string;
+      modules: ModuleKnowledgeService;
+      projectMap: string;
+      version: string;
+    },
   ) {}
 
   /**
@@ -32,7 +40,7 @@ export class KnowledgeEvalAgentHelper {
    * refuses the session, since a refused session says nothing of the knowledge.
    */
   async ask(id: string, request: string): Promise<KnowledgeEvalTranscript> {
-    const server = new KnowledgeEvalServerHelper(this.docs, this.options.version);
+    const server = new KnowledgeEvalServerHelper(this.docs, this.options.modules, this.options.version);
     const url = await server.start();
     const workDirectory = mkdtempSync(join(tmpdir(), 'octo-knowledge-eval-'));
     try {

@@ -136,7 +136,7 @@ collection an answer is in. A miss is a description to correct or a request to a
 | Eval                      | Requests                                                                            | Baseline                            |
 | ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
 | `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words; `--reworded` adds the rewordings | `test/knowledge-eval/baseline.json` |
-| `pnpm run journeys`       | ten tasks a real agent does end to end, three runs each, on Haiku                   | `test/journeys/baseline.json`       |
+| `pnpm run journeys`       | thirteen tasks a real agent does end to end, three runs each, on Haiku              | `test/journeys/baseline.json`       |
 | `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name                                    | `test/search-eval/baseline.json`    |
 
 `requests.json` holds one shape, a request, its answer groups of whole-entry addresses and optionally a rewording, in
@@ -144,9 +144,9 @@ three lists: `collections`, at least one request answered in each collection of 
 one per Guides page that teaches a task; and `users`, requests real users asked, empty until there are any. Every
 request is asked in `test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records from
 `test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a validate that would
-lose data, and a generate that fails, with a rules file. The recording names the machine as no one's. It holds no code,
-so the collections `index_modules` fills have no request. Re-record when what octo records changes, and re-point the
-project addresses in `requests.json`.
+lose data, and a generate that fails, with a rules file. The recording names the machine as no one's. Its `src/` holds
+one module of its own, which the eval indexes once, as `index_modules` does, so a request answered from it is asked
+too. Re-record when what octo records changes, and re-point the project addresses in `requests.json`.
 
 `knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer address holding no entry
 in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;

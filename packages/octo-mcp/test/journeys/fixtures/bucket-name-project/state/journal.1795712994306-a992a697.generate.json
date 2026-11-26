@@ -1,0 +1,344 @@
+{
+  "command": "generate",
+  "commandId": "1795712994306-a992a697",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795712994306,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "generate"
+      },
+      "sequence": 0,
+      "time": 1795712994278,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "replaced": false
+      },
+      "sequence": 13,
+      "time": 1795712994316,
+      "type": "StateRefreshedEvent"
+    },
+    {
+      "name": "SimpleAppModule",
+      "payload": {
+        "inputs": {
+          "name": "acme-billing"
+        },
+        "moduleId": "app-module"
+      },
+      "sequence": 25,
+      "time": 1795712994349,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsLocalstackAccountModule",
+      "payload": {
+        "inputs": {
+          "app": "app=acme-billing",
+          "endpoints": {
+            "s3": "http://localhost:4577",
+            "sts": "http://localhost:4577"
+          }
+        },
+        "moduleId": "account-module"
+      },
+      "sequence": 26,
+      "time": 1795712994349,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsServerlessRegionModule",
+      "payload": {
+        "inputs": {
+          "account": "account=000000000000,app=acme-billing",
+          "name": "app-region-east",
+          "regionId": "aws-us-east-1"
+        },
+        "moduleId": "region-module"
+      },
+      "sequence": 27,
+      "time": 1795712994349,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "invoices-bucket-module"
+      },
+      "sequence": 28,
+      "time": 1795712994350,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "generate",
+      "payload": {
+        "appName": "acme-billing",
+        "mode": "generate"
+      },
+      "sequence": 29,
+      "time": 1795712994359,
+      "type": "ModeStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "regionId",
+            "node": "region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "app-region-east",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 2
+          },
+          {
+            "action": "add",
+            "field": "accountId",
+            "node": "account=000000000000,app=acme-billing",
+            "value": "000000000000",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 1
+          },
+          {
+            "action": "add",
+            "field": "name",
+            "node": "app=acme-billing",
+            "value": "acme-billing",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 0
+          }
+        ]
+      ],
+      "sequence": 30,
+      "time": 1795712994360,
+      "type": "ModelDiffsTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "name",
+        "node": "app=acme-billing",
+        "value": "acme-billing",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 0
+      },
+      "sequence": 31,
+      "time": 1795712994361,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "accountId",
+        "node": "account=000000000000,app=acme-billing",
+        "value": "000000000000",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 1
+      },
+      "sequence": 32,
+      "time": 1795712994361,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "regionId",
+        "node": "region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "app-region-east",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 2
+      },
+      "sequence": 33,
+      "time": 1795712994361,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "AddAwsS3StorageServiceModelAction",
+      "payload": {
+        "action": "add",
+        "field": "serviceId",
+        "node": "service=acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage",
+        "actions": [
+          "AddAwsS3StorageServiceModelAction"
+        ],
+        "applyOrder": 3
+      },
+      "sequence": 34,
+      "time": 1795712994361,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          {
+            "action": "add",
+            "field": "name",
+            "node": "app=acme-billing",
+            "value": "acme-billing",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 0
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "accountId",
+            "node": "account=000000000000,app=acme-billing",
+            "value": "000000000000",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 1
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "regionId",
+            "node": "region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "app-region-east",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 2
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          }
+        ]
+      ],
+      "sequence": 35,
+      "time": 1795712994361,
+      "type": "ModelTransactionTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          [
+            {
+              "action": "add",
+              "field": "resourceId",
+              "node": "@octo/s3-storage=bucket-acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-2d6a21",
+              "value": "@octo/s3-storage=bucket-acme-invoices-for-the-billing-team-of-the-northern-region-accounts-payable-2d6a21",
+              "actions": [
+                "TerraformNoopResourceAction"
+              ],
+              "applyOrder": 0
+            }
+          ]
+        ],
+        [
+          []
+        ]
+      ],
+      "sequence": 36,
+      "time": 1795712994362,
+      "type": "ResourceDiffsTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "emptied": [],
+        "outputDir": "/home/user/acme-billing/.octo-tf",
+        "written": [
+          "invoices-bucket-module"
+        ]
+      },
+      "sequence": 37,
+      "time": 1795712994367,
+      "type": "TerraformFoldersWrittenEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "0bec246aa523c45aa79fa92eb44f1e4e",
+            "stateFileName": "models.json"
+          }
+        ]
+      },
+      "sequence": 40,
+      "time": 1795712994369,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "generate",
+      "payload": {
+        "appName": "acme-billing",
+        "mode": "generate",
+        "durationInMs": 10
+      },
+      "sequence": 41,
+      "time": 1795712994369,
+      "type": "ModeFinishedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "command": "generate",
+        "durationInMs": 91
+      },
+      "sequence": 42,
+      "time": 1795712994369,
+      "type": "CommandFinishedEvent"
+    }
+  ]
+}

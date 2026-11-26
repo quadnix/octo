@@ -80,6 +80,14 @@ export class KnowledgeEvalHelper {
   static readonly REQUESTS_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'requests.json');
 
   /**
+   * The project's code, indexed once, the way `index_modules` does it, before the first time the project is read.
+   * The eval serves only `search` and `read`, so this stands in for the agent calling `index_modules`.
+   */
+  readonly modules = new ModuleKnowledgeService();
+
+  private projectIndexed = false;
+
+  /**
    * @param docs The docs octo-mcp ships.
    */
   constructor(private readonly docs: KnowledgeIndexService) {}
@@ -264,16 +272,14 @@ export class KnowledgeEvalHelper {
   }
 
   /**
-   * The project's knowledge as the server reads it, with the archive `address` names, before its code is indexed.
+   * The project's knowledge as the server reads it, with its code indexed and the archive `address` names.
    */
   private async readProject(address?: string): Promise<KnowledgeIndexService> {
-    return (await ProjectKnowledgeUtility.readIndex(
-      KnowledgeEvalHelper.PROJECT_DIRECTORY,
-      new ModuleKnowledgeService(),
-      {
-        address,
-      },
-    ))!;
+    if (!this.projectIndexed) {
+      await this.modules.index(KnowledgeEvalHelper.PROJECT_DIRECTORY);
+      this.projectIndexed = true;
+    }
+    return (await ProjectKnowledgeUtility.readIndex(KnowledgeEvalHelper.PROJECT_DIRECTORY, this.modules, { address }))!;
   }
 
   /**

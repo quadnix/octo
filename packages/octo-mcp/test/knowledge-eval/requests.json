@@ -2597,6 +2597,16 @@
       "id": "project-rule-module-ids",
       "request": "why must a module id end in -module here",
       "reworded": "the rule about how modules are named in this project"
+    },
+    {
+      "answers": [
+        [
+          "project:src/modules/app/acme-billing-app/acme-billing-app.module.ts#AcmeBillingAppModule"
+        ]
+      ],
+      "id": "project-module-billing-app",
+      "request": "how long can the name of our billing app be, and what does renaming it change",
+      "reworded": "the module in this project that names the billing app"
     }
   ],
   "guides": [

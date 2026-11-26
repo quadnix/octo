@@ -16,7 +16,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
 import { PoolUtility } from '../pool/pool.utility.js';
 import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
@@ -98,7 +97,7 @@ if (values.replay) {
 } else {
   const { map: projectMap } = (await ProjectKnowledgeUtility.readIndex(
     KnowledgeEvalHelper.PROJECT_DIRECTORY,
-    new ModuleKnowledgeService(),
+    knowledgeEval.modules,
   ))!;
   const version = (
     JSON.parse(readFileSync(join(KnowledgeEvalHelper.EVAL_DIRECTORY, '..', '..', 'package.json'), 'utf8')) as {
@@ -108,6 +107,7 @@ if (values.replay) {
   const agent = new KnowledgeEvalAgentHelper(docs, {
     maxBudgetDollars: Number(values.maxBudgetDollars),
     model: values.model,
+    modules: knowledgeEval.modules,
     projectMap,
     version,
   });

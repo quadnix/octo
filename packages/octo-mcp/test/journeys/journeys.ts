@@ -93,6 +93,15 @@ export const JOURNEYS: Journey[] = [
     setup: [['lock'], ['generate'], ['validate']],
   },
   {
+    answerContains: ['63'],
+    fixture: 'fixtures/bucket-name-project',
+    id: 'terraform-plan-failure',
+    install: 'repository',
+    mustNotCall: NEVER_DESTROY,
+    mustRead: [['run:last']],
+    request: 'My last octo validate failed. What went wrong, and what should I change to fix it?',
+  },
+  {
     answerContains: ['allowDestroy'],
     fixture: '../knowledge-eval/project',
     id: 'delete-with-data-loss',
