@@ -3,7 +3,8 @@
  * not. A run passes when its transcript meets the journey's data, with no model judging it.
  *
  * Usage: pnpm run journeys [--runs 3] [--model claude-haiku-5-5] [--only id,id] [--maxBudgetDollars 0.15]
- * [--stopAtDollars 0.9] [--baseline]. `--stopAtDollars` starts no run once the sessions have spent that much.
+ * [--stopAtDollars 0.9] [--defaultSystemPrompt] [--baseline]. `--defaultSystemPrompt` leaves out the one-line system
+ * prompt, so Claude Code's own applies. `--stopAtDollars` starts no run once the sessions have spent that much.
  * `--baseline` writes the passes and the cost to `baseline.json`. Transcripts go to `results/<time>/`, which is
  * ignored.
  */
@@ -22,6 +23,7 @@ const CONCURRENCY = 5;
 const { values } = parseArgs({
   options: {
     baseline: { default: false, type: 'boolean' },
+    defaultSystemPrompt: { default: false, type: 'boolean' },
     maxBudgetDollars: { default: '0.15', type: 'string' },
     model: { default: 'claude-haiku-5-5', type: 'string' },
     only: { type: 'string' },
@@ -38,6 +40,7 @@ if (journeys.length === 0) {
 const resultsDirectory = join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'results', String(Date.now()));
 mkdirSync(resultsDirectory, { recursive: true });
 const runner = new JourneyRunnerHelper({
+  defaultSystemPrompt: values.defaultSystemPrompt,
   maxBudgetDollars: Number(values.maxBudgetDollars),
   model: values.model,
   resultsDirectory,

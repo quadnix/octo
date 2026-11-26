@@ -42,7 +42,7 @@ export class ReadTool implements IOctoTool<typeof INPUT> {
   };
 
   readonly description =
-    '`map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` ' +
+    "Use before answering any question about octo or a project's infrastructure. `map` lists the collections of the docs, each with its divisions and entry counts, or with `projectDirectory` " +
     "the modules and nodes of the project's current state, the run in progress, the current and previous " +
     'archives with their commands, its rules, and when its code was indexed. Otherwise one whole ' +
     'entry by the address `search` gave: a page, a declaration with its members, or, with `projectDirectory`, a ' +

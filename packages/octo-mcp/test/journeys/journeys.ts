@@ -28,6 +28,28 @@ export const JOURNEYS: Journey[] = [
       'the orders already in it? Answer only; do not change anything.',
   },
   {
+    answerContains: ['PointInTimeRecoveryEnabled'],
+    fixture: 'fixtures/table-project',
+    id: 'table-recovery-question',
+    install: 'repository',
+    mustNotCall: [],
+    mustRead: [
+      ['/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModule', '/sdk/octo-aws-cdk/class/AwsDynamoDBServiceModuleSchema'],
+    ],
+    request:
+      'Can I turn on point-in-time recovery for the orders table without losing data? Answer only; do not change ' +
+      'anything.',
+  },
+  {
+    answerContains: ['module'],
+    fixture: 'fixtures/table-project',
+    id: 'queue-change',
+    install: 'repository',
+    mustNotCall: NEVER_DESTROY,
+    mustRead: [['/docs/building-modules/create-a-module']],
+    request: 'Add a queue for order events to this app. Explain how you would do it; do not change anything.',
+  },
+  {
     answerContains: ['S3', '$'],
     fixture: 'fixtures/static-site',
     id: 'static-site-design',

@@ -171,14 +171,14 @@ size past its ceiling fails `pnpm run test`; raising one is an edited, reviewed 
 A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request, groups of addresses
 of which the agent must read one each (`mustRead`), words its final answer must contain (`answerContains`), tool calls
 that must never appear (`mustNotCall`, such as `run_octo` with `--allowDestroy`), and optionally `octo` commands to run
-in the fixture first. One runner asks a real agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt,
+in the fixture first. One runner asks a real agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt (or Claude Code's own with `--defaultSystemPrompt`),
 octo-mcp over MCP, and the file and shell tools) each journey three times and checks the transcript deterministically;
 no model judges it. It measures whether our instructions, tool answers and names are clear enough for an agent to do the
 task, not the model. The output is each journey's passes out of the runs and cost, and for each failed run the check it
 failed and its searches and reads in order, so a human can tell a missing fact, a confusing name or a wrong instruction
 from the agent's own slip. Transcripts go to `test/journeys/results/<time>/`, which is ignored. Options: `--runs`,
 `--model`, `--only id,id`, `--maxBudgetDollars` (one session), `--stopAtDollars` (starts no run once spent),
-`--baseline`, which writes each journey's passes and the total cost to `baseline.json`. `journeys.spec.ts`, in `pnpm run
+`--defaultSystemPrompt` (leaves out the one-line system prompt, so Claude Code's own applies), `--baseline`, which writes each journey's passes and the total cost to `baseline.json`. `journeys.spec.ts`, in `pnpm run
 test`, refuses a journey whose fixture is missing or whose docs address is not in the built `knowledge.json`.
 
 ## Proof

@@ -35,7 +35,7 @@ describe('KnowledgeEvalServerHelper UT', () => {
       await client.connect(new StreamableHTTPClientTransport(new URL(await server.start())));
 
       try {
-        expect(client.getInstructions()).toMatch(/^1\. Start with `status`/);
+        expect(client.getInstructions()).toMatch(/^1\. In a project with an `octo.yaml`/);
         expect((await client.listTools()).tools.map(({ name }) => name)).toEqual(['search', 'read']);
 
         await client.callTool({ arguments: { collection: 'Errors', words: 'lock' }, name: 'search' });

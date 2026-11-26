@@ -35,9 +35,10 @@ export class JourneyRunnerHelper {
   static readonly TIMEOUT_MS = 10 * 60 * 1000;
 
   /**
-   * @param options The most one session may spend, the model it runs on, and where each transcript is written.
+   * @param options The most one session may spend, the model it runs on, where each transcript is written, and whether
+   * Claude Code's own system prompt applies in place of the one-line prompt.
    */
-  constructor(private readonly options: { maxBudgetDollars: number; model: string; resultsDirectory: string }) {}
+  constructor(private readonly options: { defaultSystemPrompt: boolean; maxBudgetDollars: number; model: string; resultsDirectory: string }) {}
 
   /**
    * Runs one journey once, and checks the transcript.
@@ -71,7 +72,7 @@ export class JourneyRunnerHelper {
       mcpServers: { octo: { args: [server], command: process.execPath } },
       model: this.options.model,
       prompt: request,
-      systemPrompt: ProcessUtility.SYSTEM_PROMPT,
+      systemPrompt: this.options.defaultSystemPrompt ? undefined : ProcessUtility.SYSTEM_PROMPT,
       tools: 'Bash,Edit,Glob,Grep,Read,Write',
     });
     const { stdout } = await ProcessUtility.run('claude', args, {

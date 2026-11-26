@@ -12,14 +12,15 @@ export class ProcessUtility {
 
   /**
    * The arguments of one headless `claude -p` session on the user's own sign-in, with only `mcpServers` as MCP servers
-   * and only `tools` as built-in tools, answering `prompt` as `systemPrompt` frames it, as `stream-json` lines.
+   * and only `tools` as built-in tools, answering `prompt` as `systemPrompt` frames it, as `stream-json` lines. Without
+   * `systemPrompt`, Claude Code's own applies.
    */
   static claudeArguments(options: {
     maxBudgetDollars: number;
     mcpServers: { [name: string]: object };
     model: string;
     prompt: string;
-    systemPrompt: string;
+    systemPrompt?: string;
     tools: string;
   }): string[] {
     return [
@@ -32,8 +33,7 @@ export class ProcessUtility {
       'project',
       '--tools',
       options.tools,
-      '--system-prompt',
-      options.systemPrompt,
+      ...(options.systemPrompt === undefined ? [] : ['--system-prompt', options.systemPrompt]),
       '--output-format',
       'stream-json',
       '--verbose',
