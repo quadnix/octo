@@ -12,6 +12,14 @@ import type { AwsCredentialIdentity, AwsCredentialIdentityProvider } from '@smit
 export type AwsClientCredentials = AwsCredentialIdentity | AwsCredentialIdentityProvider;
 
 /**
+ * The account model an AWS client is built for: the base account, which every AWS account model extends,
+ * and the endpoints each of them carries.
+ *
+ * @internal
+ */
+type AwsClientAccount = Account & { getEndpoints(): Record<string, string> };
+
+/**
  * Serves the AWS SDK clients an external resource action needs, one per account and region.
  *
  * A global service - one whose endpoint is not a region a caller picks - overrides `create()` to
@@ -22,9 +30,8 @@ export type AwsClientCredentials = AwsCredentialIdentity | AwsCredentialIdentity
  * the account that owns the resource rather than as whoever the ambient credential chain happens to
  * name. An app spanning two accounts depends on that being per-account.
  *
- * The credentials are the account model's own, whether this app declared the account or read it
- * from another app's state. Any endpoint overrides are registered by the account module against the
- * account id. A subclass supplies the service name and builds the client.
+ * The credentials and any endpoint overrides are the account model's own, whether this app declared
+ * the account or read it from another app's state. A subclass supplies the service name and builds the client.
  *
  * @internal
  */
@@ -100,17 +107,12 @@ class AwsClientFactory {
    */
   private static async build(awsAccountId: string, awsRegionId: string): Promise<any> {
     const container = Container.getInstance();
-    const metadata = { awsAccountId, package: '@octo' };
 
-    const account = await container.get<Account>('Account', { metadata: { accountId: awsAccountId } });
+    const account = await container.get<AwsClientAccount>('Account', { metadata: { accountId: awsAccountId } });
     const credentials = account.getCredentials() as AwsClientCredentials;
 
-    // An account pointed at a local stand-in registers one endpoint per service it serves.
-    let endpoint: string | undefined;
-    if (container.has('AwsServiceEndpoints', { metadata })) {
-      const endpoints = await container.get<Record<string, string>>('AwsServiceEndpoints', { metadata });
-      endpoint = endpoints[this.serviceName];
-    }
+    // An account pointed at a local stand-in carries one endpoint per service it serves.
+    const endpoint = account.getEndpoints()[this.serviceName];
 
     return this.createInstance(awsRegionId, credentials, endpoint);
   }

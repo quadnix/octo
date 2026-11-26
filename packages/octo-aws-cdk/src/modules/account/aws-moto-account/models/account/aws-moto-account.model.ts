@@ -7,18 +7,22 @@ import { AwsMotoAccountSchema } from './aws-moto-account.schema.js';
  */
 @Model<AwsMotoAccount>('@octo', 'account', AwsMotoAccountSchema, { createsNothing: true })
 export class AwsMotoAccount extends Account {
+  readonly endpoints: NonNullable<AwsMotoAccountSchema['endpoints']>;
+
   /**
    * @internal
    */
-  constructor(accountId: string) {
+  constructor(accountId: string, endpoints: NonNullable<AwsMotoAccountSchema['endpoints']>) {
     super(AccountType.AWS, accountId);
+
+    this.endpoints = endpoints;
   }
 
   /**
    * @internal
    */
   static override async unSynth(account: AwsMotoAccountSchema): Promise<AwsMotoAccount> {
-    return new AwsMotoAccount(account.accountId);
+    return new AwsMotoAccount(account.accountId, account.endpoints ?? {});
   }
 
   /**
@@ -34,9 +38,18 @@ export class AwsMotoAccount extends Account {
   }
 
   /**
+   * The endpoint URL per AWS service this account was given, empty when every service is reached at AWS's own.
+   *
+   * @internal
+   */
+  getEndpoints(): NonNullable<AwsMotoAccountSchema['endpoints']> {
+    return this.endpoints;
+  }
+
+  /**
    * @internal
    */
   override synth(): AwsMotoAccountSchema {
-    return super.synth();
+    return { ...super.synth(), endpoints: { ...this.endpoints } };
   }
 }

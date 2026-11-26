@@ -1,4 +1,4 @@
-import { AModule, Container, Module } from '@quadnix/octo';
+import { AModule, Module } from '@quadnix/octo';
 import { AwsAccountAnchor } from '../../../anchors/aws-account/aws-account.anchor.js';
 import { AwsCredentialsAccountModuleSchema } from './index.schema.js';
 import { AwsCredentialsAccount } from './models/account/index.js';
@@ -49,20 +49,13 @@ export class AwsCredentialsAccountModule extends AModule<AwsCredentialsAccountMo
    */
   async onInit(inputs: AwsCredentialsAccountModuleSchema): Promise<AwsCredentialsAccount> {
     const app = inputs.app;
-    const container = Container.getInstance();
 
     // Create a new account.
-    const account = new AwsCredentialsAccount(inputs.accountId, inputs.credentials);
+    const account = new AwsCredentialsAccount(inputs.accountId, inputs.credentials, inputs.endpoints!);
     app.addAccount(account);
 
     // Add anchors.
     account.addAnchor(new AwsAccountAnchor('AwsAccountAnchor', { awsAccountId: inputs.accountId }, account));
-
-    // Register any endpoint overrides against the account they belong to.
-    const metadata = { awsAccountId: inputs.accountId, package: '@octo' };
-    if (Object.keys(inputs.endpoints!).length > 0) {
-      container.replaceValue('AwsServiceEndpoints', inputs.endpoints!, { metadata });
-    }
 
     return account;
   }

@@ -1,14 +1,19 @@
 import { ECRClient } from '@aws-sdk/client-ecr';
-import { type Container, TestContainer } from '@quadnix/octo';
+import { AccountType, type Container, TestContainer } from '@quadnix/octo';
+import { AwsLocalstackAccount } from '../modules/account/aws-localstack-account/models/account/index.js';
 import { ECRClientFactory } from './aws-client.factory.js';
 
 const CREDENTIALS = { accessKeyId: 'key-of-account', secretAccessKey: 'secret-of-account' };
 
 /**
- * Declares an account holding {@link CREDENTIALS}, as registering its model does.
+ * Declares an account holding {@link CREDENTIALS} and the given endpoints, as registering its model does.
  */
-function registerAccount(container: Container, accountId: string): void {
-  container.registerValue('Account', { getCredentials: () => CREDENTIALS }, { metadata: { accountId } });
+function registerAccount(container: Container, accountId: string, endpoints: Record<string, string> = {}): void {
+  container.registerValue(
+    'Account',
+    { getCredentials: () => CREDENTIALS, getEndpoints: () => endpoints },
+    { metadata: { accountId } },
+  );
 }
 
 describe('AwsClientFactory UT', () => {
@@ -65,9 +70,7 @@ describe('AwsClientFactory UT', () => {
     });
 
     it('should leave a service with no override to the SDK', async () => {
-      const metadata = { awsAccountId: '123456789012', package: '@octo' };
-      registerAccount(container, '123456789012');
-      container.registerValue('AwsServiceEndpoints', { s3: 'http://localhost:4566' }, { metadata });
+      registerAccount(container, '123456789012', { s3: 'http://localhost:4566' });
 
       const ecrClient = await ECRClientFactory.create('123456789012', 'us-east-1');
 
@@ -75,13 +78,37 @@ describe('AwsClientFactory UT', () => {
     });
 
     it('should apply the endpoint override of its own service', async () => {
-      const metadata = { awsAccountId: '123456789012', package: '@octo' };
-      registerAccount(container, '123456789012');
-      container.registerValue('AwsServiceEndpoints', { ecr: 'http://localhost:4566' }, { metadata });
+      registerAccount(container, '123456789012', { ecr: 'http://localhost:4566' });
 
       const ecrClient = await ECRClientFactory.create('123456789012', 'us-east-1');
 
       expect((await ecrClient.config.endpoint!()).hostname).toBe('localhost');
+    });
+
+    it('should apply the endpoint of an account read from another app state', async () => {
+      const account = await AwsLocalstackAccount.unSynth({
+        accountId: '000000000000',
+        accountType: AccountType.AWS,
+        endpoints: { ecr: 'http://localhost:4566' },
+      });
+      container.registerValue('Account', account, { metadata: { accountId: '000000000000' } });
+
+      const ecrClient = await ECRClientFactory.create('000000000000', 'us-east-1');
+
+      expect((await ecrClient.config.endpoint!()).hostname).toBe('localhost');
+      await expect(ecrClient.config.credentials()).resolves.toMatchObject({ accessKeyId: 'test' });
+    });
+
+    it('should leave every service to the SDK for an account state saved without endpoints', async () => {
+      const account = await AwsLocalstackAccount.unSynth({
+        accountId: '000000000000',
+        accountType: AccountType.AWS,
+      });
+      container.registerValue('Account', account, { metadata: { accountId: '000000000000' } });
+
+      const ecrClient = await ECRClientFactory.create('000000000000', 'us-east-1');
+
+      expect(ecrClient.config.endpoint).toBeUndefined();
     });
   });
 

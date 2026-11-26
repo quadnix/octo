@@ -1,4 +1,4 @@
-import { AModule, Container, Module } from '@quadnix/octo';
+import { AModule, Module } from '@quadnix/octo';
 import { AwsAccountAnchor } from '../../../anchors/aws-account/aws-account.anchor.js';
 import { AwsLocalstackAccountModuleSchema } from './index.schema.js';
 import { AwsLocalstackAccount } from './models/account/index.js';
@@ -43,21 +43,14 @@ export class AwsLocalstackAccountModule extends AModule<AwsLocalstackAccountModu
    */
   async onInit(inputs: AwsLocalstackAccountModuleSchema): Promise<AwsLocalstackAccount> {
     const app = inputs.app;
-    const container = Container.getInstance();
 
     // Create a new account.
     const accountId: string = '000000000000';
-    const account = new AwsLocalstackAccount(accountId);
+    const account = new AwsLocalstackAccount(accountId, inputs.endpoints!);
     app.addAccount(account);
 
     // Add anchors.
     account.addAnchor(new AwsAccountAnchor('AwsAccountAnchor', { awsAccountId: accountId }, account));
-
-    // Register any endpoint overrides against the account they belong to.
-    const metadata = { awsAccountId: accountId, package: '@octo' };
-    if (Object.keys(inputs.endpoints!).length > 0) {
-      container.replaceValue('AwsServiceEndpoints', inputs.endpoints!, { metadata });
-    }
 
     return account;
   }

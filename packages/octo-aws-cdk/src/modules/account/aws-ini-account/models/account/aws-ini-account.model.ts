@@ -9,14 +9,16 @@ import { AwsIniAccountSchema } from './aws-ini-account.schema.js';
  */
 @Model<AwsIniAccount>('@octo', 'account', AwsIniAccountSchema, { createsNothing: true })
 export class AwsIniAccount extends Account {
+  readonly endpoints: NonNullable<AwsIniAccountSchema['endpoints']>;
   readonly iniProfile: string;
 
   /**
    * @internal
    */
-  constructor(accountId: string, iniProfile: string) {
+  constructor(accountId: string, iniProfile: string, endpoints: NonNullable<AwsIniAccountSchema['endpoints']>) {
     super(AccountType.AWS, accountId);
 
+    this.endpoints = endpoints;
     this.iniProfile = iniProfile;
   }
 
@@ -24,7 +26,7 @@ export class AwsIniAccount extends Account {
    * @internal
    */
   static override async unSynth(account: AwsIniAccountSchema): Promise<AwsIniAccount> {
-    return new AwsIniAccount(account.accountId, account.iniProfile);
+    return new AwsIniAccount(account.accountId, account.iniProfile, account.endpoints ?? {});
   }
 
   /**
@@ -59,12 +61,22 @@ export class AwsIniAccount extends Account {
   }
 
   /**
+   * The endpoint URL per AWS service this account was given, empty when every service is reached at AWS's own.
+   *
+   * @internal
+   */
+  getEndpoints(): NonNullable<AwsIniAccountSchema['endpoints']> {
+    return this.endpoints;
+  }
+
+  /**
    * @internal
    */
   override synth(): AwsIniAccountSchema {
     return {
       accountId: this.accountId,
       accountType: this.accountType,
+      endpoints: { ...this.endpoints },
       iniProfile: this.iniProfile,
     };
   }

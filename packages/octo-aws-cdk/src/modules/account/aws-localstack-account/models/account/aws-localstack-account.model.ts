@@ -7,18 +7,22 @@ import { AwsLocalstackAccountSchema } from './aws-localstack-account.schema.js';
  */
 @Model<AwsLocalstackAccount>('@octo', 'account', AwsLocalstackAccountSchema, { createsNothing: true })
 export class AwsLocalstackAccount extends Account {
+  readonly endpoints: NonNullable<AwsLocalstackAccountSchema['endpoints']>;
+
   /**
    * @internal
    */
-  constructor(accountId: string) {
+  constructor(accountId: string, endpoints: NonNullable<AwsLocalstackAccountSchema['endpoints']>) {
     super(AccountType.AWS, accountId);
+
+    this.endpoints = endpoints;
   }
 
   /**
    * @internal
    */
   static override async unSynth(account: AwsLocalstackAccountSchema): Promise<AwsLocalstackAccount> {
-    return new AwsLocalstackAccount(account.accountId);
+    return new AwsLocalstackAccount(account.accountId, account.endpoints ?? {});
   }
 
   /**
@@ -34,9 +38,18 @@ export class AwsLocalstackAccount extends Account {
   }
 
   /**
+   * The endpoint URL per AWS service this account was given, empty when every service is reached at AWS's own.
+   *
+   * @internal
+   */
+  getEndpoints(): NonNullable<AwsLocalstackAccountSchema['endpoints']> {
+    return this.endpoints;
+  }
+
+  /**
    * @internal
    */
   override synth(): AwsLocalstackAccountSchema {
-    return super.synth();
+    return { ...super.synth(), endpoints: { ...this.endpoints } };
   }
 }
