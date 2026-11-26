@@ -68,7 +68,6 @@ describe('validateCommand UT', () => {
   let octoValidateMock: jest.Mock<(...args: unknown[]) => Promise<ValidateReport>>;
   let terraformUtilityMock: { plan: jest.Mock<() => Promise<TerraformPlanResult>> };
   let processExitSpy: jest.SpiedFunction<typeof process.exit>;
-  let consoleErrorSpy: jest.SpiedFunction<typeof console.error>;
   let consoleLogSpy: jest.SpiedFunction<typeof console.log>;
 
   beforeEach(async () => {
@@ -87,7 +86,7 @@ describe('validateCommand UT', () => {
     });
 
     processExitSpy = jest.spyOn(process, 'exit').mockImplementation(() => undefined as never);
-    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
     consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
   });
 
