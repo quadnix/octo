@@ -18,7 +18,6 @@ const OCTO_VERSION_RANGE = '0.x.x';
 export default class extends Generator {
   private readonly appName: string;
   private readonly appPath: string;
-  private readonly appTemplate: string;
 
   private installCommand: string | undefined;
 
@@ -48,7 +47,6 @@ export default class extends Generator {
 
     this.appName = args[0];
     this.appPath = args[1];
-    this.appTemplate = args[2];
   }
 
   /**
@@ -116,6 +114,9 @@ export default class extends Generator {
     // Create .gitignore
     this.fs.copyTpl(this.templatePath('gitignore.ejs'), this.destinationPath('.gitignore'));
 
+    // Create .prettierignore
+    this.fs.copyTpl(this.templatePath('prettierignore.ejs'), this.destinationPath('.prettierignore'));
+
     // Create package.json
     this.fs.copyTpl(this.templatePath('package.json.ejs'), this.destinationPath('package.json'), {
       description: `Infrastructure definition using Octo for ${this.appName}`,
@@ -172,29 +173,7 @@ export default class extends Generator {
     // README and the next-steps banner both send users to - fails with "No inputs were found".
     this.fs.copyTpl(this.templatePath('index.ts.ejs'), this.destinationPath('src/index.ts'));
 
-    // Create src directory and main files
-    if (this.appTemplate === 'aws-dynamodb-service' || this.appTemplate === 'aws-ecs-server') {
-      const templatePath = `src/${this.appTemplate}`;
-      this.fs.copyTpl(this.templatePath(`${templatePath}/octo.yaml.ejs`), this.destinationPath('octo.yaml'));
-    } else if (this.appTemplate === 'aws-s3-website') {
-      const templatePath = `src/${this.appTemplate}`;
-      this.fs.copyTpl(
-        this.templatePath(`${templatePath}/website/error.html.ejs`),
-        this.destinationPath('website/error.html'),
-        {
-          name: this.appName,
-        },
-      );
-      this.fs.copyTpl(
-        this.templatePath(`${templatePath}/website/index.html.ejs`),
-        this.destinationPath('website/index.html'),
-        {
-          name: this.appName,
-        },
-      );
-      this.fs.copyTpl(this.templatePath(`${templatePath}/octo.yaml.ejs`), this.destinationPath('octo.yaml'));
-    } else {
-      throw new Error(`Unsupported app template: ${this.appTemplate}`);
-    }
+    // Create octo.yaml
+    this.fs.copyTpl(this.templatePath('octo.yaml.ejs'), this.destinationPath('octo.yaml'), { name: this.appName });
   }
 }

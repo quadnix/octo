@@ -74,10 +74,7 @@ const COMMANDS: { command: { builder?: (yargs: Argv) => Argv; command: string };
   },
   {
     command: createAppCommand,
-    members: Object.keys({ name: true, path: true, template: true } satisfies Record<
-      keyof CreateAppCommandArguments,
-      true
-    >),
+    members: Object.keys({ name: true, path: true } satisfies Record<keyof CreateAppCommandArguments, true>),
   },
   {
     command: createExternalResourceCommand,

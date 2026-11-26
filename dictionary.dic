@@ -147,6 +147,7 @@ pino
 pnpm
 postgres
 preflight
+prettierignore
 prettierrc
 prismjs
 provisioner

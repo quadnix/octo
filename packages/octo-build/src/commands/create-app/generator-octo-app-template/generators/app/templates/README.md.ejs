@@ -88,15 +88,15 @@ delete it by hand.
 In `octo.yaml`, comment out all modules except the `app` and `account` modules.
 The app and account modules load AWS credentials to call AWS APIs, hence they remain uncommented.
 
-By commenting the `region-module` and `s3-website-service-module` modules below,
-you are safely deleting the s3-website resources created by these modules.
+Every module you add after them is commented out the same way. Commenting out the `region-module` below
+safely deletes the resources created by it and by the modules that depend on it.
 
 ```yaml
 modules:
   - moduleId: app-module
     moduleClass: SimpleAppModule
     moduleInputs:
-      name: aws-s3-website
+      name: <%= name %>
 
   - moduleId: account-module
     moduleClass: AwsIniAccountModule
@@ -105,18 +105,12 @@ modules:
       app: "${{app-module.model.app}}"
 
   #- moduleId: region-module
-  #  moduleClass: AwsServerlessRegionModule
+  #  moduleClass: AwsSingleAzRegionModule
   #  moduleInputs:
   #    account: "${{account-module.model.account}}"
-  #    name: aws-s3-website
-  #    regionId: aws-us-east-1
-
-  #- moduleId: s3-website-service-module
-  #  moduleClass: AwsS3StaticWebsiteServiceModule
-  #  moduleInputs:
-  #    bucketName: "${env.AWS_S3_WEBSITE_BUCKET_NAME}"
-  #    directoryPath: website
-  #    region: "${{region-module.model.region}}"
+  #    name: us-east-1
+  #    regionId: aws-us-east-1a
+  #    vpcCidrBlock: 10.0.0.0/16
 ```
 
 ### Step 2
