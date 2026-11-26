@@ -6,7 +6,8 @@ import { AResource } from '../../resources/resource.abstract.js';
 
 /**
  * Stand-ins for the classes of another app's state that this app does not import, so the state reads
- * without them. A stand-in holds what that app saved and nothing else.
+ * without them. A model stand-in exposes what that app saved as its own properties; every stand-in
+ * serializes back to exactly what was saved.
  *
  * @internal
  */
@@ -36,7 +37,8 @@ export class UnloadedNodeUtility {
   }
 
   /**
-   * A stand-in for a model class.
+   * A stand-in for a model class. It carries each saved property as its own, so a module reads
+   * `parent.accountId` as it would on the real model, and `synth()` returns exactly what was saved.
    */
   static modelClass(className: string, nodeName: string): any {
     return class extends AModel<any, any> {
@@ -45,11 +47,15 @@ export class UnloadedNodeUtility {
       static override readonly NODE_TYPE = NodeType.MODEL;
       static readonly UNLOADED_CLASS_NAME = className;
 
+      readonly #saved: object;
+
       /**
        * @internal
        */
-      constructor(private readonly saved: object) {
+      constructor(saved: object) {
         super();
+        Object.assign(this, saved);
+        this.#saved = JSON.parse(JSON.stringify(saved));
       }
 
       /**
@@ -70,7 +76,7 @@ export class UnloadedNodeUtility {
        * @internal
        */
       override synth(): any {
-        return JSON.parse(JSON.stringify(this.saved));
+        return JSON.parse(JSON.stringify(this.#saved));
       }
     };
   }
