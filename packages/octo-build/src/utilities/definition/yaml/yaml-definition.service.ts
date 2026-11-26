@@ -4,6 +4,9 @@ import { dirname, join, resolve } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import {
   type Constructable,
+  DefinitionFileError,
+  DefinitionSchemaError,
+  DefinitionValueError,
   LocalStateProvider,
   type Octo,
   RemoteStateProvider,
@@ -119,14 +122,14 @@ export class YamlDefinitionService {
     this.definitionDir = dirname(definitionFilePath);
 
     if (!existsSync(definitionFilePath)) {
-      throw new Error('Cannot find definition file: ' + definitionFilePath);
+      throw new DefinitionFileError('Cannot find definition file: ' + definitionFilePath, definitionFilePath);
     }
 
     try {
       const content = readFileSync(definitionFilePath, 'utf-8');
       this.definition = (load(content) || {}) as IYamlDefinition;
     } catch (error) {
-      throw new Error('Unable to parse definition file: ' + error?.message);
+      throw new DefinitionFileError('Unable to parse definition file: ' + error?.message, definitionFilePath);
     }
 
     this.validateDefinition();
@@ -162,9 +165,11 @@ export class YamlDefinitionService {
       return;
     }
 
-    const error = new Error(`${documentName} failed validation against schema!`);
-    error['failures'] = (validate.errors || []).map((e) => `  [${e.instancePath || '/'}] ${e.message}`);
-    throw error;
+    throw new DefinitionSchemaError(
+      `${documentName} failed validation against schema!`,
+      documentName,
+      (validate.errors || []).map((e) => `  [${e.instancePath || '/'}] ${e.message}`),
+    );
   }
 
   /**
@@ -319,8 +324,9 @@ export class YamlDefinitionService {
       const { moduleClass, moduleId, moduleInputs } = moduleDef;
       const importedModule = imports.find((i) => i.className.name === moduleClass);
       if (!importedModule) {
-        throw new Error(
+        throw new DefinitionValueError(
           `Invalid module definition for moduleId="${moduleId}": "${moduleClass}" not found in "imports"!`,
+          moduleId,
         );
       }
       const module = { moduleClass: importedModule.className, moduleId, moduleInputs };
@@ -388,7 +394,7 @@ export class YamlDefinitionService {
     const rulesFilePath = resolve(this.definitionDir, this.definition.rules ?? 'rules.yaml');
     if (!existsSync(rulesFilePath)) {
       if (required || this.definition.rules !== undefined) {
-        throw new Error(`Rules file not found at "${rulesFilePath}"!`);
+        throw new DefinitionFileError(`Rules file not found at "${rulesFilePath}"!`, rulesFilePath);
       }
       return undefined;
     }
@@ -397,7 +403,7 @@ export class YamlDefinitionService {
     try {
       document = load(readFileSync(rulesFilePath, 'utf-8'));
     } catch (error) {
-      throw new Error(`Unable to parse rules file "${rulesFilePath}": ${error?.message}`);
+      throw new DefinitionFileError(`Unable to parse rules file "${rulesFilePath}": ${error?.message}`, rulesFilePath);
     }
     YamlDefinitionService.validate(document, 'rules-v1.schema.json', `Rules file "${rulesFilePath}"`);
 
@@ -531,7 +537,7 @@ export class YamlDefinitionService {
         sessionId: this.resolveEnvironmentValue<string>(stateProvider.sessionId),
       });
     } else {
-      throw new Error(`Invalid state provider!`);
+      throw new DefinitionValueError('Invalid state provider!', 'settings.stateProvider');
     }
   }
 
@@ -543,11 +549,17 @@ export class YamlDefinitionService {
       const resolvedImport = this.resolveImportPath(importPath);
       const imported = await import(resolvedImport);
       if (!imported[exportName]) {
-        throw new Error(`Unable to find export "${exportName}" in path "${resolvedImport}"!`);
+        throw new DefinitionValueError(
+          `Unable to find export "${exportName}" in path "${resolvedImport}"!`,
+          importPath,
+        );
       }
       return imported[exportName];
     } catch (error) {
-      throw new Error(`Failed to import path "${importPath}": ${error?.message || String(error)}`);
+      throw new DefinitionValueError(
+        `Failed to import path "${importPath}": ${error?.message || String(error)}`,
+        importPath,
+      );
     }
   }
 
@@ -560,7 +572,7 @@ export class YamlDefinitionService {
     // one. Treat that as an empty block and let the "not found" error below report it.
     const environmentKey = (this.definition.env ?? []).find((e) => e.key === key);
     if (!environmentKey) {
-      throw new Error(`Key "${key}" not found under "env"!`);
+      throw new DefinitionValueError(`Key "${key}" not found under "env"!`, key);
     }
 
     const resolvedValue =
@@ -580,7 +592,7 @@ export class YamlDefinitionService {
         } else if (normalizedValue === 'false') {
           return false;
         } else {
-          throw new Error(`Value "${resolvedValue}" for key "${key}" is not a boolean!`);
+          throw new DefinitionValueError(`Value "${resolvedValue}" for key "${key}" is not a boolean!`, key);
         }
       }
       case 'number': {
@@ -643,7 +655,7 @@ export class YamlDefinitionService {
         return this.importExport(wholeReference[1].trim(), wholeReference[2].trim());
       }
       if (value.includes('${import ')) {
-        throw new Error(`Reference "${value}" must be the whole value!`);
+        throw new DefinitionValueError(`Reference "${value}" must be the whole value!`, value);
       }
       return value;
     }
@@ -676,7 +688,9 @@ export class YamlDefinitionService {
     }
 
     if (ancestors.has(value)) {
-      throw new Error('Definition holds a value that contains itself!');
+      throw new DefinitionSchemaError('Definition holds a value that contains itself!', 'Definition file', [
+        'A value contains itself.',
+      ]);
     }
     ancestors.add(value);
 
@@ -695,10 +709,16 @@ export class YamlDefinitionService {
    */
   private validateDefinition(): void {
     if (!this.definition?.version || typeof this.definition?.version !== 'number') {
-      throw new Error(`Definition version "${this.definition?.version}" must be a number!`);
+      throw new DefinitionSchemaError(
+        `Definition version "${this.definition?.version}" must be a number!`,
+        'Definition file',
+      );
     }
     if (this.definition.version !== 1) {
-      throw new Error(`Could not find schema for version "${this.definition.version}"!`);
+      throw new DefinitionSchemaError(
+        `Could not find schema for version "${this.definition.version}"!`,
+        'Definition file',
+      );
     }
 
     YamlDefinitionService.validate(this.definition, 'octo-v1.schema.json', 'Definition file');

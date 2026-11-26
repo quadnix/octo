@@ -1,5 +1,5 @@
 import { resolve } from 'path';
-import { Container, TerraformUtility } from '@quadnix/octo';
+import { Container, TerraformUtility, ValidateFailedTransactionError } from '@quadnix/octo';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
@@ -108,7 +108,10 @@ export const validateCommand = {
       // on stderr. What is left is the exit code, which is the CLI's own job, and the failure line on
       // stderr.
       if (report.failures.length > 0) {
-        throw new Error('Validation could not complete!');
+        throw new ValidateFailedTransactionError(
+          'Validation could not complete!',
+          report.failures.flatMap((failure) => (failure.moduleId ? [failure.moduleId] : [])),
+        );
       }
     });
   },

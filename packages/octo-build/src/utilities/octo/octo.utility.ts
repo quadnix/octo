@@ -6,6 +6,7 @@ import {
   CommandFinishedEvent,
   CommandStartedEvent,
   Container,
+  DefinitionFileError,
   type Event,
   Octo,
   StateManagementService,
@@ -260,8 +261,9 @@ export class OctoUtility {
   private static resolveDefinitionFilePath(): string {
     const definitionFilePath = YamlDefinitionService.resolveDefinitionFilePath(process.cwd());
     if (!existsSync(definitionFilePath)) {
-      throw new Error(
+      throw new DefinitionFileError(
         `Octo definition file not found at "${definitionFilePath}"! Set OCTO_DEFINITION_FILE_PATH to its path.`,
+        definitionFilePath,
       );
     }
 

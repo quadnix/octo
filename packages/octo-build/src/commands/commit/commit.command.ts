@@ -1,5 +1,11 @@
 import { resolve } from 'path';
-import { Container, StateManagementService, TerraformUtility } from '@quadnix/octo';
+import {
+  AppLockError,
+  Container,
+  PendingModulesTransactionError,
+  StateManagementService,
+  TerraformUtility,
+} from '@quadnix/octo';
 import chalk from 'chalk';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
@@ -142,9 +148,10 @@ export const commitCommand = {
           console.error(chalk.yellow(`WARN [${moduleId}] Its plan still holds changes, so none of it is committed`));
         }
       } else if (pendingModuleIds.length > 0) {
-        throw new Error(
+        throw new PendingModulesTransactionError(
           `Folders ${pendingModuleIds.map((moduleId) => `"${moduleId}"`).join(', ')} still hold changes, ` +
             'so their apply did not finish! Run "octo apply" again, or "octo commit --partial" to record what applied.',
+          pendingModuleIds,
         );
       }
 
@@ -152,7 +159,7 @@ export const commitCommand = {
       const stateManagementService = await Container.getInstance().get(StateManagementService);
       const runLockId = lockId ?? (await stateManagementService.getAppLock());
       if (runLockId === undefined) {
-        throw new Error('App is not locked! Run "octo lock" first.');
+        throw new AppLockError('App is not locked! Run "octo lock" first.', { reason: 'not-held' });
       }
 
       const { emptiedModuleIds, warnings } = await octo.commit(app, { lockId: runLockId, outputs, partial });

@@ -1,3 +1,4 @@
+import { CommandArgumentError } from '@quadnix/octo';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
@@ -57,7 +58,10 @@ export const runActionCommand = {
       for (const entry of input ?? []) {
         const separatorIndex = entry.indexOf('=');
         if (separatorIndex < 0) {
-          throw new Error(`Invalid --input "${entry}"! Expected <parentResourceId>.<responseKey>=<value>.`);
+          throw new CommandArgumentError(
+            `Invalid --input "${entry}"! Expected <parentResourceId>.<responseKey>=<value>.`,
+            entry,
+          );
         }
         inputs[entry.slice(0, separatorIndex)] = entry.slice(separatorIndex + 1);
       }

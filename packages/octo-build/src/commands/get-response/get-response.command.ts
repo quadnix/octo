@@ -1,4 +1,4 @@
-import { Container, StateManagementService } from '@quadnix/octo';
+import { Container, ResponseNotFoundTransactionError, StateManagementService } from '@quadnix/octo';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
 
@@ -47,9 +47,10 @@ export const getResponseCommand = {
 
       const response = await stateManagementService.getResourceResponse(resourceId);
       if (!response) {
-        throw new Error(
+        throw new ResponseNotFoundTransactionError(
           `No response recorded for resource "${resourceId}"! ` +
             'Octo records one when the resource is applied, and commits it with the rest of the run.',
+          resourceId,
         );
       }
 

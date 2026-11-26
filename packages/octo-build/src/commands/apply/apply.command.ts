@@ -1,5 +1,11 @@
 import { resolve } from 'path';
-import { Container, StateManagementService, TerraformUtility } from '@quadnix/octo';
+import {
+  AppLockError,
+  ApplyRefusedTransactionError,
+  Container,
+  StateManagementService,
+  TerraformUtility,
+} from '@quadnix/octo';
 import chalk from 'chalk';
 import type { ArgumentsCamelCase, Argv } from 'yargs';
 import { OctoUtility } from '../../utilities/octo/octo.utility.js';
@@ -56,7 +62,7 @@ export type ApplyCommandArguments = {
  * unless that resource loses data, since octo, not its destroy, decides what happens to the resource.
  * A destroy named in `allowedDestroys`, as `<folder>/<address>`, is let through too.
  *
- * Returns why the apply must not proceed: something would be destroyed, or a folder would not plan and
+ * Returns the error that refuses the apply: something would be destroyed, or a folder would not plan and
  * so nothing can be said about what it would destroy. Returns `undefined` when it may.
  */
 async function findDestroyRefusal(
@@ -64,7 +70,7 @@ async function findDestroyRefusal(
   stateManagementService: StateManagementService,
   resolvedDir: string,
   allowedDestroys: string[],
-): Promise<string | undefined> {
+): Promise<ApplyRefusedTransactionError | undefined> {
   const { errors, plans } = await terraformUtility.plan(resolvedDir, { json: true });
 
   if (errors.size > 0) {
@@ -72,9 +78,10 @@ async function findDestroyRefusal(
       console.error(chalk.red(`ERROR [${moduleId}] Terraform failed to plan:\n${error}`));
     }
 
-    return (
+    return new ApplyRefusedTransactionError(
       'Cannot check this apply for destroys because the folders above would not plan. ' +
-      'Fix them, or pass --auto-approve to apply anyway!'
+        'Fix them, or pass --auto-approve to apply anyway!',
+      'unplanned',
     );
   }
 
@@ -132,9 +139,10 @@ async function findDestroyRefusal(
     console.error(chalk.red(`  --allowDestroy '${destroy.moduleId}/${destroy.address}'`));
   }
 
-  return (
+  return new ApplyRefusedTransactionError(
     'Refusing to apply. Run "octo validate" to see why each of these is being destroyed, ' +
-    'then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!'
+      'then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!',
+    'destroys',
   );
 }
 
@@ -240,7 +248,7 @@ export const applyCommand = {
         const stateManagementService = await Container.getInstance().get(StateManagementService);
         runLockId ??= await stateManagementService.getAppLock();
         if (runLockId === undefined || !(await stateManagementService.isAppLocked(runLockId))) {
-          throw new Error('App is not locked! Run "octo lock" first.');
+          throw new AppLockError('App is not locked! Run "octo lock" first.', { reason: 'not-held' });
         }
 
         // An apply outlasting a sign-in fails the folders still running, so it needs credentials that last.
@@ -258,7 +266,7 @@ export const applyCommand = {
           ? undefined
           : await findDestroyRefusal(terraformUtility, stateManagementService, resolvedDir, allowDestroy);
         if (refusal !== undefined) {
-          throw new Error(refusal);
+          throw refusal;
         }
 
         // Terragrunt's output goes out as events as it is written, which the listeners print and record.
