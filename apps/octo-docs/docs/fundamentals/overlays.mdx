@@ -14,8 +14,9 @@ the relationship itself, and has its own actions, its own diff, and its own plac
 models it joins stay as they were.
 
 The shop already has one. Giving checkout access to the receipts bucket in [Shop
-Stack](/docs/getting-started/shop-stack) built an S3 access overlay, and that overlay is why one
-change touched resources in two different folders.
+Stack](/docs/getting-started/shop-stack) built an S3 access overlay. It creates nothing in AWS
+itself. The function that runs checkout reads it, and that is why one change touched resources in
+two different folders.
 
 ```mermaid
 graph TD
@@ -23,43 +24,49 @@ graph TD
     server["server<br/>checkout"];
     service["service<br/>receipts storage"];
     overlay["overlay<br/>s3 access<br/><i>READ_WRITE on /uploads</i>"];
-    server -. " IAM role anchor " .-> overlay;
-    service -. " directory anchor for /uploads " .-> overlay;
+    server -. " server anchor " .-> overlay;
+    service -. " access prefix anchor for /uploads " .-> overlay;
 ```
 
-Its properties are the relationship and nothing else: which role, which bucket, which directory,
+Its properties are the relationship and nothing else: which server, which bucket, which directory,
 read or write.
 
 ## It joins anchors, not models
 
 An overlay is built from [anchors](/docs/fundamentals/anchors) rather than from the models
-themselves, and that is what makes it reusable. The access overlay holds checkout's IAM role anchor
-and the receipts bucket's directory anchor. It never sees the server class or the storage class, so
-a different server module publishing the same IAM role anchor works with it unchanged.
+themselves, and that is what makes it reusable. The access overlay holds checkout's server anchor
+and the receipts bucket's anchor for the `uploads` directory. It never sees the server class or the
+storage class, so a different storage module publishing the same directory anchor works with it
+unchanged.
 
 Holding an anchor also creates the edges to the models behind it, and those edges are what make an
-overlay disappear when either end does. Remove the receipts service from the shop's definition file
-and the access overlay goes with it, and so does the policy statement that named it.
+overlay disappear when either end does. Take the grant out of the checkout server's inputs and the
+access overlay goes with it, and so do the policy on the function's role and the bucket policy that
+named it.
 
 ## What it produces
 
 An overlay is compared between runs like any other node, and the
-[action](/docs/fundamentals/actions) registered for it says what the relationship costs. For the
-shop that is both halves of one permission, the policy on checkout's role and the statement on the
-receipts bucket, which is why the grant is a thing you can add and remove as a unit rather than two
+[action](/docs/fundamentals/actions) registered for it says what the relationship costs. The shop's
+access overlay needs none: it only records the grant. The execution that runs checkout has an
+overlay of its own, joined to the server, the environment, the image and that grant, and its action
+writes both halves of the permission, the policy on the function's role and the statement on the
+receipts bucket. That is why the grant is a thing you can add and remove as a unit rather than two
 edits that have to agree.
 
 ## Its name is derived from the relationship
 
 An overlay's name has to come out the same on every run for the same relationship, so it is derived
-from the things that define it. The shop's grant is
-`aws-ecs-server-s3-access-overlay-937a53bb02a4`, and that string is also the name of the IAM policy
-in the generated Terraform.
+from the things that define it. The shop's grant is `aws-server-s3-access-overlay-b5676e8a4df1`,
+derived from the server key, the bucket and the directory. The IAM policy that carries the grant in
+the generated Terraform, `ExecutionRole-shop-checkout-e1c99648347b`, is derived the same way, from
+the bucket and the directory.
 
-Narrow the access from read-write to read and the name changes, because the access level is one of
-the things it is derived from. That is deliberate: a narrowed permission becomes a new policy and
-the old one is removed, rather than a policy quietly changing meaning under a name that stayed the
-same.
+Change the directory and the names change, because it is one of the things they are derived from.
+That is deliberate: a grant to a different directory becomes a new policy and the old one is
+removed, rather than a policy quietly changing meaning under a name that stayed the same. Narrow the
+access from read-write to read and nothing is renamed: the access level is a property of the grant,
+so the same policy loses its write statement in place.
 
 ## When something is an overlay
 

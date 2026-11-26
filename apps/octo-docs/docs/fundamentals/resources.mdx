@@ -3,46 +3,57 @@ title: Resources
 description: "What a resource is, the cloud object Octo renders to Terraform, how it is ordered, and why renaming one replaces it."
 ---
 
-A Terraform plan tells you that `aws_s3_bucket_policy.bucket-shop-receipts-policy` will be created.
-It cannot tell you which request that policy answers, because by the time Terraform sees it the
-request is gone: somebody translated "checkout needs the receipts" into HCL months ago, and the
+A Terraform plan tells you that `aws_s3_bucket_policy.bucket-shop-receipts-914372-policy` will be
+created. It cannot tell you which request that policy answers, because by the time Terraform sees it
+the request is gone: somebody translated "checkout needs the receipts" into HCL months ago, and the
 translation is all that survived.
 
 A **resource** is Octo's record of one piece of cloud infrastructure. Where a
 [model](/docs/fundamentals/models) says what you want, a resource says what exists, and Octo keeps
 the link between the two. That link is why a report can print the bucket policy underneath the
-server that asked for it.
+receipts service it guards, and the role underneath the execution that needs it.
 
-You never write a resource. Each one is derived from a model, and the shop's four came out of three
-things somebody asked for:
+You never write a resource. Each one is derived from something somebody asked for, and the shop's
+eight came out of five of them:
 
 ```mermaid
 graph LR
 ;
-    subgraph intent["models, written by you"]
+    subgraph intent["intent, written by you"]
         direction TB;
         region["region<br/>eu-west-1"];
         service["service<br/>receipts storage"];
-        server["server<br/>checkout"];
+        image["image<br/>shop/checkout"];
+        tag["image tag<br/>0.0.1"];
+        execution["execution<br/>checkout in staging"];
     end
 
     subgraph derived["resources, derived by Octo"]
         direction TB;
-        vpc["Vpc<br/>vpc-eu-west-1"];
-        igw["InternetGateway<br/>igw-eu-west-1"];
-        bucket["S3Storage<br/>bucket-shop-receipts"];
-        role["IamRole<br/>iam-role-ServerRole-checkout"];
+        vpc["Vpc<br/>vpc-eu-west-1-f38b9d"];
+        igw["InternetGateway<br/>igw-eu-west-1-f38b9d"];
+        bucket["S3Storage<br/>bucket-shop-receipts-914372"];
+        ecr["EcrImage<br/>ecr-eu-west-1-shop/checkout-f38b9d"];
+        ecrtag["EcrImageTag<br/>ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d"];
+        role["IamRole<br/>iam-role-ExecutionRole-shop-checkout-5cca84"];
+        logs["CloudWatchLogGroup<br/>cloudwatch-log-group-shop-checkout-5cca84"];
+        lambda["LambdaFunction<br/>lambda-function-shop-checkout-5cca84"];
     end
 
     region ==> vpc;
     region ==> igw;
     service ==> bucket;
-    server ==> role;
+    image ==> ecr;
+    tag ==> ecrtag;
+    execution ==> role;
+    execution ==> logs;
+    execution ==> lambda;
 ```
 
 The double arrows are the record Octo keeps. Ask what the receipts service is made of and the answer
-is one bucket; ask what `bucket-shop-receipts` is for and the answer is the receipts service.
-Neither question can be asked of a Terraform state file.
+is one bucket; ask what `bucket-shop-receipts-914372` is for and the answer is the receipts service.
+Neither question can be asked of a Terraform state file. The server and the deployment are in no
+arrow, because they create nothing: the execution that runs them is what creates the role.
 
 ## What a resource holds
 
@@ -54,8 +65,8 @@ Neither question can be asked of a Terraform state file.
 | `parents`    | The resources this one is built on.                                                                                                         |
 
 `response` is the half that only exists once infrastructure does. Before the first apply,
-`bucket-shop-receipts` has no ARN, because there is no bucket yet. `octo commit` is what fills it
-in, and from then on it is what another resource reads when it needs to point at this one.
+`bucket-shop-receipts-914372` has no ARN, because there is no bucket yet. `octo commit` is what
+fills it in, and from then on it is what another resource reads when it needs to point at this one.
 
 Those four are what shows up in a report and in state. Everything else a resource can do is for
 whoever writes one, and lives on [`AResource`](/sdk/octo/class/AResource).
@@ -77,11 +88,11 @@ Resource](/docs/building-modules/create-an-external-resource).
 ## Order
 
 A parent is created before its child and destroyed after it, and a resource has a parent only when
-the cloud provider needs that parent to exist first. The shop has one such edge: the receipts bucket
-is a child of checkout's IAM role, because S3 rejects a bucket policy naming a role that does not
-exist yet. The role's own policy names the bucket too, but IAM accepts that before the bucket
-exists, so no edge runs the other way. That one edge is what applies the role first and tears it
-down last, without anybody stating an order.
+the cloud provider needs that parent to exist first. The shop has a few such edges, and one is worth
+reading: the receipts bucket is a child of checkout's IAM role, because S3 rejects a bucket policy
+naming a role that does not exist yet. The role's own policy names the bucket too, but IAM accepts
+that before the bucket exists, so no edge runs the other way. That edge is what applies the role
+first and tears it down last, without anybody stating an order.
 [Dependencies](/docs/fundamentals/dependencies) is where those edges come from.
 
 ## Renaming

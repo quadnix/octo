@@ -4,8 +4,9 @@ description: "Building and publishing a container image of your own to ECR, runn
 ---
 
 This page takes the code you build into a container image and runs it, with Octo building the image and pushing it to
-ECR as part of the apply. The example is the shop's checkout server, which is a Node service whose compiled output is
-in `checkout/dist`. Your own service takes its place without changing anything else on the page.
+ECR as part of the apply. The example is `reports`, a Node service of its own that runs on ECS, separate from the
+shop's checkout function that [Shop Stack](/docs/getting-started/shop-stack) builds. Its compiled output is
+in `reports/dist`. Your own service takes its place without changing anything else on the page.
 
 Terraform has no resource that puts an image into a registry, so Octo drives the build and the push itself. The image is
 built from what is on disk when `apply` runs, on the machine running Octo, with Docker.
@@ -16,7 +17,7 @@ Two things have to be true on the machine that runs `apply`.
 
 - Docker is running. The build and the push both go through it.
 - The service's build output is in place. The Dockerfile copies files from your project folder, so a service that has
-  to be compiled is compiled first, for example with `npm run build` inside `checkout`. A missing file fails the
+  to be compiled is compiled first, for example with `npm run build` inside `reports`. A missing file fails the
   build, and Octo publishes nothing.
 
 ## The Dockerfile
@@ -24,7 +25,7 @@ Two things have to be true on the machine that runs `apply`.
 Put the Dockerfile in the folder the image is built from. That folder is the build context, so everything the image
 holds has to be inside it.
 
-```dockerfile title="checkout/Dockerfile"
+```dockerfile title="reports/Dockerfile"
 FROM public.ecr.aws/docker/library/node:22-alpine
 
 WORKDIR /app
@@ -47,7 +48,7 @@ modules:
     moduleClass: AwsEcrImageModule
     moduleInputs:
       imageFamily: shop
-      imageName: checkout
+      imageName: reports
       imageTagsToKeep: 5
       regions:
         - "${{region-module.model.region}}"
@@ -72,7 +73,7 @@ modules:
     moduleClass: AwsEcrImageTagModule
     moduleInputs:
       architecture: x86_64
-      dockerfileDirectory: checkout
+      dockerfileDirectory: reports
       dockerfileName: Dockerfile
       image: "${{image-module.model.image}}"
       imageTag: "0.0.1"
@@ -108,7 +109,7 @@ of the server, environment and subnet it needs; the pieces above them are in
 [AwsEcsExecutionModule](/sdk/octo-aws-cdk/class/AwsEcsExecutionModule).
 
 ```yaml title="octo.yaml"
-  - moduleId: checkout-deployment-module
+  - moduleId: reports-deployment-module
     moduleClass: AwsDeploymentModule
     moduleInputs:
       command: [node, server.js]
@@ -120,9 +121,9 @@ of the server, environment and subnet it needs; the pieces above them are in
       ports:
         - containerPort: 8080
           protocol: tcp
-      server: "${{checkout-server-module.model.server}}"
+      server: "${{reports-server-module.model.server}}"
 
-  - moduleId: checkout-execution-module
+  - moduleId: reports-execution-module
     moduleClass: AwsEcsExecutionModule
     moduleInputs:
       deployments:
@@ -130,12 +131,12 @@ of the server, environment and subnet it needs; the pieces above them are in
           containerProperties:
             image:
               essential: true
-              name: checkout-v1
-          deployment: "${{checkout-deployment-module.model.deployment}}"
+              name: reports-v1
+          deployment: "${{reports-deployment-module.model.deployment}}"
         sidecars: []
       desiredCount: 1
       environment: "${{environment-module.model.environment}}"
-      executionId: checkout-v1-qa
+      executionId: reports-v1-qa
       subnet: "${{subnet-module.model.subnet}}"
 ```
 
@@ -160,7 +161,7 @@ depends on your build. A second run with nothing changed reports no change, and 
 ## A new version
 
 A new version of the code is a new tag. Build the service again, then change `imageTag` to `0.0.2` in
-`image-tag-module` and in `checkout-deployment-module`, and run the same five commands. The apply builds and pushes
+`image-tag-module` and in `reports-deployment-module`, and run the same five commands. The apply builds and pushes
 `0.0.2` before the service is pointed at it.
 
 Version `0.0.1` stays in the repository. It is there to roll back to until `imageTagsToKeep` newer images have pushed
@@ -171,7 +172,7 @@ it out. To keep both versions declared side by side, add a second module with it
     moduleClass: AwsEcrImageTagModule
     moduleInputs:
       architecture: x86_64
-      dockerfileDirectory: checkout
+      dockerfileDirectory: reports
       dockerfileName: Dockerfile
       image: "${{image-module.model.image}}"
       imageTag: "0.0.2"
@@ -186,15 +187,15 @@ To stop editing `imageTag` by hand, read it from the `version` in the app's `pac
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const packageJsonPath = fileURLToPath(new URL('../checkout/package.json', import.meta.url));
+const packageJsonPath = fileURLToPath(new URL('../reports/package.json', import.meta.url));
 
-export const checkout = JSON.parse(readFileSync(packageJsonPath, 'utf8')).version;
+export const reports = JSON.parse(readFileSync(packageJsonPath, 'utf8')).version;
 ```
 
 Then name the export in both places that carry the tag:
 
 ```yaml title="octo.yaml"
-      imageTag: "${import ./octo/image-tags.js#checkout}"
+      imageTag: "${import ./octo/image-tags.js#reports}"
 ```
 
 The path is read from the definition file's directory, and the export is a string, not a function. Octo loads the file

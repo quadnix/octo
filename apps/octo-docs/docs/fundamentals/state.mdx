@@ -21,18 +21,19 @@ configuration Octo asked for, what the provider answered with once it existed, a
 resource was created for. Here is the receipts bucket after an apply and a commit, abridged:
 
 ```json
-"@octo/s3-storage=bucket-shop-receipts": {
+"@octo/s3-storage=bucket-shop-receipts-914372": {
   "className": "@octo/S3Storage",
   "createdBy": "service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop",
   "kind": "terraform",
   "moduleId": "receipts-module",
   "resource": {
+    "localResourceId": "bucket-shop-receipts",
     "properties": {
       "awsAccountId": "123456789012",
       "awsRegionId": "eu-west-1",
       "Bucket": "shop-receipts"
     },
-    "resourceId": "bucket-shop-receipts",
+    "resourceId": "bucket-shop-receipts-914372",
     "response": {
       "Arn": "arn:aws:s3:::shop-receipts"
     }
@@ -41,11 +42,14 @@ resource was created for. Here is the receipts bucket after an apply and a commi
 ```
 
 `createdBy` is the receipts service in your intent, and `response` holds the ARN AWS assigned.
-Before the first commit `response` is empty, because there is no bucket yet. Afterwards it is what
-any other resource reads when it has to point at this bucket.
+`resourceId` is the name the module gave the bucket, `localResourceId`, followed by a short hash of
+where the receipts service sits. Before the first commit there is no bucket, so `response` holds
+only the placeholder the resource declares. Afterwards it is what any other resource reads when it
+has to point at this bucket.
 
 The same file records which Terraform addresses each resource wrote. That mapping is how a report
-can put `aws_s3_bucket_policy.bucket-shop-receipts-policy` under the receipts service, and how it
+can put `aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access` under the
+receipts service, and how it
 spots drift: a change to an address nobody's resource wrote came from outside Octo.
 
 **`resources-old.json`** is the previous record, kept so that a run can tell a settled state from a

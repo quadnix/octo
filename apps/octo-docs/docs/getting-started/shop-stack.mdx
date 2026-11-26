@@ -5,8 +5,8 @@ description: "The shop every example uses, built end to end, a network, a receip
 
 This page builds the shop, the application the rest of these pages use as their example. By the
 end it exists in your own AWS account: a network to run in, a bucket where the checkout service
-keeps the receipts customers upload, and permission for checkout to read and write that bucket and
-nothing else.
+keeps the receipts customers upload, and checkout itself, a function with permission to read and
+write that bucket and nothing else.
 
 ```mermaid
 graph TD
@@ -15,20 +15,38 @@ graph TD
     account["account<br/>your AWS account"];
     region["region<br/>eu-west-1"];
     receipts["service<br/>receipts storage"];
+    functions["region<br/>eu-west-1-functions"];
+    staging["environment<br/>staging"];
+    image["image<br/>checkout"];
     checkout["server<br/>checkout"];
+    deployment["deployment<br/>v1"];
+    execution["execution<br/>checkout in staging"];
     app --> account;
     account --> region;
     region --> receipts;
+    account --> functions;
+    functions --> staging;
+    account --> image;
     app --> checkout;
+    checkout --> deployment;
+    deployment --> execution;
+    staging --> execution;
     checkout -. " read and write /uploads " .-> receipts;
 ```
 
-None of the five boxes mentions AWS. You build it in two passes: first the region and the bucket,
-then checkout on top of them, which is where the dotted line becomes a permission.
+None of the ten boxes mentions AWS. You build it in two passes: first the region and the bucket,
+then checkout on top of them, which is where the dotted line becomes a permission. The second region
+is the place checkout's function lives, one with no network, because a function needs none.
 
 :::info[Costs]
-Everything here is free to create: a VPC, an internet gateway, an empty S3 bucket and an IAM role.
-The teardown at the end removes all of it.
+A VPC, an internet gateway, an empty S3 bucket, an IAM role and a function nobody calls are free to
+create. The checkout image sits in ECR, which bills about $0.10 per GB-month. The teardown at the
+end removes all of it.
+:::
+
+:::note
+The output on this page comes from real runs of the shop. Provider-assigned ids are shown as
+`<prefix>-0123456789abcdef0`, and the account is `123456789012`.
 :::
 
 ## The definition file
@@ -132,20 +150,35 @@ bucket. The app and the account create nothing in AWS, so they have no folder. T
 is ordinary, and it is committed with the change so a reviewer sees what the YAML turned into:
 
 ```hcl title=".octo-tf/receipts-module/main.tf"
-resource "aws_s3_bucket" "bucket-shop-receipts" {
+resource "aws_s3_bucket" "bucket-shop-receipts-914372" {
   provider = aws._123456789012-eu-west-1
   bucket = "shop-receipts"
 }
+
+resource "aws_s3_bucket_public_access_block" "bucket-shop-receipts-914372-public-access" {
+  provider = aws._123456789012-eu-west-1
+  block_public_acls = true
+  block_public_policy = true
+  bucket = aws_s3_bucket.bucket-shop-receipts-914372.id
+  ignore_public_acls = true
+  restrict_public_buckets = true
+
+  depends_on = [aws_s3_bucket.bucket-shop-receipts-914372]
+}
 ```
+
+The bucket is not the only thing the module wrote: the receipts module also closes the bucket to the
+public, and the six-character suffix on each name is a hash of where in the graph the bucket sits,
+which keeps two buckets of one name apart.
 
 `validate` plans both folders and reports the plans against what you asked for:
 
 ```text
 shop — octo validate — changes (approximate)
-2026-08-19 01:38:21 UTC · 3ms octo · 9.7s terraform
+2026-11-26 16:34:13 UTC · 4ms octo · 5.7s terraform
 
-You added region=eu-west-1 (+1 other change). That creates 3 new things.
-- 0 destroy   ± 0 replace   + 3 create   ~ 0 update
+You added region=eu-west-1 (+1 other change). That creates 4 new things.
+- 0 destroy   ± 0 replace   + 4 create   ~ 0 update
 
 Your intent changed, so each folder was planned on its own against its dependencies' last
 applied outputs. A cross-folder consequence of this change is invisible until apply. This
@@ -153,13 +186,14 @@ report can both understate what apply will do and overstate drift.
 
 WHAT WILL CHANGE
   + added region=eu-west-1  [region=eu-west-1,account=123456789012,app=shop | region-module | +2]
-      + vpc-eu-west-1
-          + aws_vpc.vpc-eu-west-1
-      + igw-eu-west-1
-          + aws_internet_gateway.igw-eu-west-1
-  + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      + bucket-shop-receipts
-          + aws_s3_bucket.bucket-shop-receipts
+      + vpc-eu-west-1-f38b9d
+          + aws_vpc.vpc-eu-west-1-f38b9d
+      + igw-eu-west-1-f38b9d
+          + aws_internet_gateway.igw-eu-west-1-f38b9d
+  + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +2]
+      + bucket-shop-receipts-914372
+          + aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
+          + aws_s3_bucket.bucket-shop-receipts-914372
 ```
 
 Each card starts at something you asked for, a region or a receipts service, and goes down to the
@@ -180,11 +214,14 @@ records the values only AWS could know:
 
 ```text
 WHAT OCTO RECORDED — values that moved
-  @octo/s3-storage=bucket-shop-receipts Arn: - → arn:aws:s3:::shop-receipts
-  @octo/vpc=vpc-eu-west-1 VpcArn: - → arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0d8d555c656b950ad
-  @octo/vpc=vpc-eu-west-1 VpcId: - → vpc-0d8d555c656b950ad
-  @octo/internet-gateway=igw-eu-west-1 InternetGatewayArn: - → arn:aws:ec2:eu-west-1:123456789012:internet-gateway/igw-046856f4d8c6a86dd
-  @octo/internet-gateway=igw-eu-west-1 InternetGatewayId: - → igw-046856f4d8c6a86dd
+  @octo/vpc=vpc-eu-west-1-f38b9d VpcArn: - → arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0123456789abcdef0
+  @octo/vpc=vpc-eu-west-1-f38b9d VpcId: - → vpc-0123456789abcdef0
+  @octo/internet-gateway=igw-eu-west-1-f38b9d InternetGatewayArn: - → arn:aws:ec2:eu-west-1:123456789012:internet-gateway/igw-0123456789abcdef0
+  @octo/internet-gateway=igw-eu-west-1-f38b9d InternetGatewayId: - → igw-0123456789abcdef0
+  @octo/s3-storage=bucket-shop-receipts-914372 Arn: - → arn:aws:s3:::shop-receipts
+  @octo/s3-storage=bucket-shop-receipts-914372 awsRegionId: - → eu-west-1
+  @octo/s3-storage=bucket-shop-receipts-914372 Bucket: - → shop-receipts
+  @octo/s3-storage=bucket-shop-receipts-914372 RegionalDomainName: - → shop-receipts.s3.eu-west-1.amazonaws.com
 ```
 
 From now on, anything that needs to point at the bucket or the VPC reads these values from Octo's
@@ -192,19 +229,74 @@ record rather than from a string somebody typed.
 
 ## Give checkout access
 
-Checkout needs to read and write the `uploads` folder of the receipts bucket. Add the server module
-to `imports`:
+Checkout is a function that runs from a container image, and it needs to read and write the
+`uploads` folder of the receipts bucket. Octo splits that into the pieces that can change on their
+own. The server is who checkout is and what it may reach. The deployment is one version of its code.
+The execution is where that version runs, and it is the only one of the three that creates anything
+in AWS. Add the classes to `imports`:
 
 ```yaml title="octo.yaml"
-  - className: AwsEcsServerModule
-    importPath: "@quadnix/octo-aws-cdk/modules/server/aws-ecs-server"
+  - className: AwsServerlessRegionModule
+    importPath: "@quadnix/octo-aws-cdk/modules/region/aws-serverless-region"
+  - className: AwsServerlessEnvironmentModule
+    importPath: "@quadnix/octo-aws-cdk/modules/environment/aws-serverless-environment"
+  - className: AwsServerlessSubnetModule
+    importPath: "@quadnix/octo-aws-cdk/modules/subnet/aws-serverless-subnet"
+  - className: AwsEcrImageModule
+    importPath: "@quadnix/octo-aws-cdk/modules/image/aws-ecr-image"
+  - className: AwsEcrImageTagModule
+    importPath: "@quadnix/octo-aws-cdk/modules/image/aws-ecr-image-tag"
+  - className: AwsServerModule
+    importPath: "@quadnix/octo-aws-cdk/modules/server/aws-server"
+  - className: AwsDeploymentModule
+    importPath: "@quadnix/octo-aws-cdk/modules/deployment/aws-deployment"
+  - className: AwsLambdaExecutionModule
+    importPath: "@quadnix/octo-aws-cdk/modules/execution/aws-lambda-execution"
 ```
 
-and add checkout at the end of `modules`:
+and add checkout at the end of `modules`. A function needs no network, so it lives in a second
+region that creates nothing, with the staging environment and the one subnet that region has. The
+image is built from the `checkout` folder of your project, which holds checkout's Dockerfile;
+[Publishing an Image](/docs/using-octo/publishing-an-image) covers writing it.
 
 ```yaml title="octo.yaml"
+  - moduleId: functions-region-module
+    moduleClass: AwsServerlessRegionModule
+    moduleInputs:
+      account: "${{account-module.model.account}}"
+      name: eu-west-1-functions
+      regionId: aws-eu-west-1
+
+  - moduleId: image-module
+    moduleClass: AwsEcrImageModule
+    moduleInputs:
+      imageFamily: shop
+      imageName: checkout
+      regions:
+        - "${{functions-region-module.model.region}}"
+
+  - moduleId: image-tag-module
+    moduleClass: AwsEcrImageTagModule
+    moduleInputs:
+      architecture: arm64
+      dockerfileDirectory: checkout
+      dockerfileName: Dockerfile
+      image: "${{image-module.model.image}}"
+      imageTag: 0.0.1
+
+  - moduleId: staging-module
+    moduleClass: AwsServerlessEnvironmentModule
+    moduleInputs:
+      environmentName: staging
+      region: "${{functions-region-module.model.region}}"
+
+  - moduleId: subnet-module
+    moduleClass: AwsServerlessSubnetModule
+    moduleInputs:
+      region: "${{functions-region-module.model.region}}"
+
   - moduleId: checkout-server-module
-    moduleClass: AwsEcsServerModule
+    moduleClass: AwsServerModule
     moduleInputs:
       account: "${{account-module.model.account}}"
       serverKey: checkout
@@ -213,35 +305,87 @@ and add checkout at the end of `modules`:
           accessPrefixes:
             - access: READ_WRITE
               accessPrefix: uploads
+
+  - moduleId: checkout-deployment-module
+    moduleClass: AwsDeploymentModule
+    moduleInputs:
+      deploymentTag: v1
+      image: "${{image-module.model.image}}"
+      imageTag: 0.0.1
+      memory: 512
+      ports:
+        - containerPort: 8080
+          protocol: tcp
+      server: "${{checkout-server-module.model.server}}"
+      timeoutInSeconds: 30
+
+  - moduleId: checkout-execution-module
+    moduleClass: AwsLambdaExecutionModule
+    moduleInputs:
+      deployment: "${{checkout-deployment-module.model.deployment}}"
+      environment: "${{staging-module.model.environment}}"
+      executionId: shop-checkout
+      subnet: "${{subnet-module.model.subnet}}"
 ```
 
-There is no policy document in there, and no ARN. Checkout is handed the receipts service itself,
+There is no policy document in there, and no ARN. The server is handed the receipts service itself,
 and asks for `READ_WRITE` on one folder of it. Run `generate` and `validate` again:
 
 ```text
-You added server=checkout (+1 other change). That creates 5 new things.
-- 0 destroy   ± 0 replace   + 5 create   ~ 0 update
+You added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 (+3 other changes). That creates 12 new things.
+- 0 destroy   ± 0 replace   + 12 create   ~ 0 update
 
 WHAT WILL CHANGE
-  + added server=checkout  [server=checkout,app=shop | checkout-server-module | +4]
-      + iam-role-ServerRole-checkout
-          + aws_iam_policy.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4
-          + aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_AmazonECSTaskExecutionRolePolicy
-          + aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4_attach
-          + aws_iam_role.iam-role-ServerRole-checkout
-  + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      ~ bucket-shop-receipts
-          + aws_s3_bucket_policy.bucket-shop-receipts-policy
+  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 | checkout-execution-module | +8]
+      + cloudwatch-log-group-shop-checkout-5cca84
+          + aws_cloudwatch_log_group.cloudwatch-log-group-shop-checkout-5cca84
+      + iam-role-ExecutionRole-shop-checkout-5cca84
+          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b
+          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs
+          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b_attach
+          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs_attach
+          + aws_iam_role.iam-role-ExecutionRole-shop-checkout-5cca84
+      + lambda-function-shop-checkout-5cca84
+          + aws_lambda_function_url.lambda-function-shop-checkout-5cca84_url
+          + aws_lambda_function.lambda-function-shop-checkout-5cca84
+  + added image=shop/checkout  [image=shop/checkout,account=123456789012,app=shop | image-module | +2]
+      + ecr-eu-west-1-shop/checkout-f38b9d
+          + aws_ecr_lifecycle_policy.ecr-eu-west-1-shop_checkout-f38b9d-lifecycle-policy
+          + aws_ecr_repository.ecr-eu-west-1-shop_checkout-f38b9d
+  ~ changed service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
+      ~ bucket-shop-receipts-914372
+          + aws_s3_bucket_policy.bucket-shop-receipts-914372-policy
+  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f | image-tag-module | +1]
+      + ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d
+          + null_resource.ecr-image-tag-eu-west-1-shop_checkout-0-0-1-f38b9d
 ```
 
-One request produced five resources in two places. AWS wants an S3 grant written on both sides, so
-checkout's folder gets a role with a policy, and the receipts folder gets a bucket policy naming
-that role. The policy holds the S3 actions `READ_WRITE` means, confined to `uploads`, as somebody
-worked them out once inside the server module.
+The server and the deployment are not in the report, because they create nothing. The execution
+does: the headline names its overlay, the node that joins the function to the server, the
+environment, the image and the grant, and its card holds the function, its URL, and the role the
+function runs as. The role has two policies, one for writing its logs and one holding the S3 actions
+`READ_WRITE` means, confined to `uploads`, as somebody worked them out once inside the execution
+module.
 
-The bucket policy names a role that does not exist yet, so the two folders have to be applied in
-order. Octo wrote that order into the generated Terraform, so the role is created first without
-anybody saying so.
+AWS wants an S3 grant written on both sides, so the receipts folder gets a bucket policy naming that
+role, which is the one line under the `changed` card. The bucket policy names a role that does not
+exist yet, so the two folders have to be applied in order. Octo wrote that order into the generated
+Terraform, so the role is created first without anybody saying so:
+
+```hcl title=".octo-tf/receipts-module/terragrunt.hcl"
+dependency "checkout-execution-module" {
+  config_path = "../checkout-execution-module"
+
+  mock_outputs = {
+    "iam-role-ExecutionRole-shop-checkout-5cca84-Arn" = "arn:aws:iam::000000000000:role/mock-role"
+  }
+  mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
+  mock_outputs_merge_strategy_with_state = "shallow"
+}
+```
+
+The apply also builds the image with Docker and pushes it to ECR, so it takes longer than the first
+one.
 
 ```bash
 npm run octo:lock
@@ -251,8 +395,7 @@ npm run octo:commit
 
 ## Tear it down
 
-Comment out the region, receipts and checkout modules, leaving the app and the account, and run
-the lifecycle again:
+Comment out every module except the app and the account, and run the lifecycle again:
 
 ```bash
 npm run octo:generate

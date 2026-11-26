@@ -25,9 +25,9 @@ module worked out from the graph. It creates nothing and calls nothing. It decla
 
 Actions can also read what another action has already declared, and that is where a report gets its
 most surprising line. Granting checkout access to the receipts bucket is one action owning one
-request, and it touches two resources: a policy on checkout's IAM role, and a matching statement on
-the bucket. So adding a server changes a resource in the receipts module's folder, which looks wrong
-until you know that one request is meant to land in both places.
+request, and it touches two resources: a policy on the role checkout's function runs as, and a
+matching statement on the bucket. So adding an execution changes a resource in the receipts module's
+folder, which looks wrong until you know that one request is meant to land in both places.
 
 ## When they run
 

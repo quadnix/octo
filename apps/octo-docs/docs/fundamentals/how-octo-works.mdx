@@ -8,15 +8,16 @@ names is what turns "the Terraform is not what I meant" into a question with an 
 did something you did not expect.
 
 The example is the shop from [Shop Stack](/docs/getting-started/shop-stack): an AWS account, a
-region, a receipts bucket, and a checkout server that can read and write it. Eleven lines of YAML
-described that server, and they became an IAM role in one folder and a bucket policy in another.
+region, a receipts bucket, and a checkout function that can read and write it. Five lines of YAML
+described that grant, and they became a policy on the function's role in one folder and a bucket
+policy in another.
 
 ```mermaid
 graph TD
 ;
     yaml["octo.yaml<br/><i>your intent</i>"];
-    models["model graph<br/><i>app, region, server, service</i>"];
-    resources["resource graph<br/><i>Vpc, S3Storage, IamRole</i>"];
+    models["model graph<br/><i>app, region, server, execution, service</i>"];
+    resources["resource graph<br/><i>Vpc, S3Storage, IamRole, LambdaFunction</i>"];
     folders["terragrunt folders<br/><i>.octo-tf/&lt;moduleId&gt;/</i>"];
     tf["terraform apply"];
     state["octo state<br/><i>.octo/</i>"];
@@ -61,8 +62,8 @@ costs a half-built stack.
 
 For every model in the graph, Octo asks the [actions](/docs/fundamentals/actions) registered for it
 what that model means in cloud terms. Their answers are the
-[resources](/docs/fundamentals/resources): the storage service becomes a bucket, the server becomes
-an IAM role, the region becomes a VPC and an internet gateway.
+[resources](/docs/fundamentals/resources): the storage service becomes a bucket, the execution
+becomes a function and the IAM role it runs as, the region becomes a VPC and an internet gateway.
 
 This happens in full on every run. Octo does not diff your model graph against the last one; it
 composes the whole thing again, so what it holds at the end of this step is the complete set of
@@ -86,11 +87,11 @@ its module's folder, whether or not it changed, and Terraform works out the crea
 against its own state.
 
 The interesting part is what happens when one resource points at another. The receipts bucket's
-policy needs checkout's role ARN, and checkout came from a different module, so those two resources
-are in different folders. Octo renders that reference as a Terragrunt `dependency` between the two
-folders and writes the wiring on both sides. Nobody typed an address, and nobody put the folders in
-order: the receipts folder applies second because of what it needs, not because of where it sits in
-`octo.yaml`.
+policy needs the ARN of the role checkout's function runs as, and that role came from a different
+module, so those two resources are in different folders. Octo renders that reference as a Terragrunt
+`dependency` between the two folders and writes the wiring on both sides. Nobody typed an address,
+and nobody put the folders in order: the receipts folder applies second because of what it needs,
+not because of where it sits in `octo.yaml`.
 
 ## Apply and commit
 
@@ -108,12 +109,13 @@ reports.
 app=shop
 account=123456789012,app=shop
 service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop
-@octo/s3-storage=bucket-shop-receipts
+@octo/s3-storage=bucket-shop-receipts-914372
 ```
 
 A model's context reads as a path from the node up to the app. A resource's reads as
-`<package>/<name>=<resourceId>`. When a report prints `@octo/s3-storage=bucket-shop-receipts`, that
-is a string you can search for in `.octo/resources-actual.json` and find the exact record.
+`<package>/<name>=<resourceId>`. When a report prints
+`@octo/s3-storage=bucket-shop-receipts-914372`, that is a string you can search for in
+`.octo/resources-actual.json` and find the exact record.
 
 ## Who owns what
 

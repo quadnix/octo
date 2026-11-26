@@ -63,14 +63,11 @@ graph LR
         direction TB;
         app["app<br/>shop"];
         region["region<br/>eu-west-1"];
-        subnet["subnet<br/>private"];
         environment["environment<br/>staging"];
         server["server<br/>checkout"];
         execution["execution<br/>checkout in staging"];
         service["service<br/>receipts storage"];
         app --> region;
-        region --> subnet;
-        region --> environment;
         app --> server;
         server --> execution;
         environment --> execution;
@@ -81,32 +78,26 @@ graph LR
     subgraph derived["Cloud resources, derived by Octo"]
         direction TB;
         regionR["VPC<br/>internet gateway"];
-        subnetR["subnet<br/>route table<br/>network ACL"];
-        environmentR["ECS cluster"];
-        serverR["IAM role"];
-        executionR["task definition<br/>ECS service<br/>security group"];
+        executionR["Lambda function<br/>IAM role<br/>log group"];
         serviceR["S3 bucket"];
         policyR["bucket policy<br/>on checkout's IAM role"];
     end
 
     region ==> regionR;
-    subnet ==> subnetR;
-    environment ==> environmentR;
-    server ==> serverR;
     execution ==> executionR;
     service ==> serviceR;
     server -.-> policyR;
 ```
 
-Two things in that picture matter. The word AWS appears nowhere on the left: no VPC, no ECS
-cluster, no bucket. And the dotted line, one line of intent saying checkout reads and writes a
+Two things in that picture matter. The word AWS appears nowhere on the left: no VPC, no Lambda
+function, no bucket. And the dotted line, one line of intent saying checkout reads and writes a
 directory, is the only reason the bucket policy on the right exists. Nobody wrote a policy document.
 They stated a relationship, and the module that owns servers worked out what that requires.
 
 ## The context gap
 
 Every box on the right of that diagram is somebody's decision. Which address range the VPC gets, why
-the network ACL denies what it denies, whether staging shares an ECS cluster with production, which
+the network ACL denies what it denies, whether staging shares an account with production, which
 role a policy may be attached to. In most companies one group holds all of it, along with the
 history of which choices were made for an audit and which are safe to revisit.
 
@@ -124,7 +115,7 @@ knowledge of accounts, networks, and audits belongs. Neither side has to hold bo
 
 The two columns of that diagram have names. What you write on the left are **models**: the app, the
 region, the server, the service, and the relationships between them. What Octo derives on the right
-are **resources**: the VPC, the ECS cluster, the S3 bucket. Each arrow crossing between the two is a
+are **resources**: the VPC, the Lambda function, the S3 bucket. Each arrow crossing between the two is a
 **module**, and a module is a self-contained answer to one question. What a region is made of. What
 a server is. What it takes to serve a static website. The module that owns regions in this picture
 decided that a region is a VPC and an internet gateway, and that subnets are declared separately. A
@@ -155,7 +146,7 @@ module inputs are all specific to one cloud. That is what makes moving or mixing
 rather than a decision.
 
 In the diagram, the provider only appears on the right. Intent names a region, a server, and a
-storage service, and the modules underneath decide that those mean a VPC, an ECS task, and an S3
+storage service, and the modules underneath decide that those mean a VPC, a Lambda function, and an S3
 bucket. A different set of modules can decide otherwise.
 
 So what you change when you move provider is which modules your project includes. The models stay as

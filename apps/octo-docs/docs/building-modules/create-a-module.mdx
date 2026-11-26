@@ -189,8 +189,9 @@ INFO: Wrote 2 terragrunt folder(s) to ".octo-tf". {"emptied":[],"outputDir":".oc
 ```
 
 ```hcl title=".octo-tf/orders-queue-module/main.tf"
-resource "aws_sqs_queue" "queue-shop-orders" {
+resource "aws_sqs_queue" "queue-shop-orders-137f16" {
   provider = aws._123456789012-eu-west-1
+  fifo_queue = false
   message_retention_seconds = 86400
   name = "shop-orders"
 }
@@ -203,8 +204,8 @@ ID, it gets its own Terragrunt folder, and anything that needs the queue can be 
 ```text
 WHAT WILL CHANGE
   + added service=shop-orders-queue  [service=shop-orders-queue,app=shop | orders-queue-module | +1]
-      + queue-shop-orders
-          + aws_sqs_queue.queue-shop-orders
+      + queue-shop-orders-137f16
+          + aws_sqs_queue.queue-shop-orders-137f16
 ```
 
 ## Loading it twice

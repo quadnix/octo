@@ -13,20 +13,17 @@ the level you removed it.
 
 ## Removing one piece
 
-The shop has a checkout server that can read and write the receipts bucket. To remove it, comment
-out its module:
+This page works on the shop as its first pass leaves it, a region and the receipts bucket, before
+checkout is added. To remove the bucket, comment out its module:
 
 ```yaml title="octo.yaml"
-#  - moduleId: checkout-server-module
-#    moduleClass: AwsEcsServerModule
+#  - moduleId: receipts-module
+#    moduleClass: AwsS3StorageServiceModule
 #    moduleInputs:
-#      account: "${{account-module.model.account}}"
-#      serverKey: checkout
-#      s3:
-#        - service: "${{receipts-module.model.service}}"
-#          accessPrefixes:
-#            - access: READ_WRITE
-#              accessPrefix: uploads
+#      region: "${{region-module.model.region}}"
+#      bucketName: "${env.RECEIPTS_BUCKET_NAME}"
+#      accessPrefixes:
+#        - uploads
 ```
 
 Then generate:
@@ -36,17 +33,17 @@ npm run octo:generate
 ```
 
 ```text
-INFO: Wrote 0 terragrunt folder(s) to ".octo-tf", emptied 3 (deleted from intent). {"emptied":["receipts-module","checkout-server-module","region-module"],"outputDir":".octo-tf","written":[]}
+INFO: Wrote 1 terragrunt folder(s) to ".octo-tf", emptied 1 (deleted from intent). {"emptied":["receipts-module"],"outputDir":".octo-tf","written":["region-module"]}
 ```
 
-"Emptied" is the important word. Octo did not delete `.octo-tf/checkout-server-module/`; it rewrote
-it with the Terraform block and the providers, and no resources. Terragrunt still finds the folder,
+"Emptied" is the important word. Octo did not delete `.octo-tf/receipts-module/`; it rewrote it with
+the Terraform block and the providers, and no resources. Terragrunt still finds the folder,
 Terraform still has its state, and an empty configuration against a populated state is exactly what
 makes the next apply destroy those resources.
 
 Deleting the folder would do the opposite. Terraform would never look at that state again, and the
-role would sit in AWS with nothing tracking it. Generate never deletes a folder for this reason; the
-commit after the destroy does, once the folder's state holds nothing.
+bucket would sit in AWS with nothing tracking it. Generate never deletes a folder for this reason;
+the commit after the destroy does, once the folder's state holds nothing.
 
 ## Reading what will go
 
@@ -55,21 +52,17 @@ npm run octo:validate
 ```
 
 ```text
-You removed checkout-server-module (+2 other changes). That destroys or replaces 8 things — check those before anything else.
-- 8 destroy   ± 0 replace   + 0 create   ~ 0 update
+You removed receipts-module. That destroys or replaces 2 things — check those before anything else.
+- 2 destroy   ± 0 replace   + 0 create   ~ 0 update
 
 WHAT WILL CHANGE
-  - removed checkout-server-module  [checkout-server-module | grouped by module | -4]
-      - iam-role-ServerRole-checkout
-          - aws_iam_policy.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4
-          - aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_AmazonECSTaskExecutionRolePolicy
-          - aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4_attach
-          - aws_iam_role.iam-role-ServerRole-checkout
-  - removed region-module  [region-module | grouped by module | -2]
-      - vpc-eu-west-1
-          - aws_vpc.vpc-eu-west-1
-      - igw-eu-west-1
-          - aws_internet_gateway.igw-eu-west-1
+  - removed receipts-module  [receipts-module | grouped by module | -2]
+      - bucket-shop-receipts-914372
+          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
+          - aws_s3_bucket.bucket-shop-receipts-914372
+
+DATA LOSS — destroying these loses the data they hold
+  [receipts-module] Terraform plans to destroy "aws_s3_bucket.bucket-shop-receipts-914372", and the data resource "bucket-shop-receipts-914372" holds is lost with it.
 ```
 
 Destroys sort to the top of the report, and the counters lead with them. A removal card is headed by
@@ -88,16 +81,12 @@ npm run octo:apply
 
 ```text
 This apply would DESTROY:
-  [checkout-server-module] aws_iam_role.iam-role-ServerRole-checkout (delete)
-  [receipts-module] aws_s3_bucket.bucket-shop-receipts (delete) - the data it holds is lost with it
-  [region-module] aws_vpc.vpc-eu-west-1 (delete)
-  ...
+  [receipts-module] aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access (delete)
+  [receipts-module] aws_s3_bucket.bucket-shop-receipts-914372 (delete) - the data it holds is lost with it
 
 To approve exactly these, re-run with:
-  --allowDestroy 'checkout-server-module/aws_iam_role.iam-role-ServerRole-checkout'
-  --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts'
-  --allowDestroy 'region-module/aws_vpc.vpc-eu-west-1'
-  ...
+  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access'
+  --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts-914372'
 
 Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!
 ```
@@ -107,12 +96,24 @@ check is what stands in for one: `octo apply` plans first, and refuses if anythi
 destroyed. A destroy that takes data with it, like the bucket's objects, says so on its line.
 
 ```bash
-npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts'
+npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts-914372'
 ```
 
 Each `--allowDestroy` says you have read that one line. A destroy you did not name is still
-refused, so one that appears after you read the list cannot ride along. `--auto-approve` lets every
-destroy through at once, for a plan whose every line you have read, such as taking everything down.
+refused, so one that appears after you read the list cannot ride along:
+
+```text
+This apply would DESTROY:
+  [receipts-module] aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access (delete)
+
+To approve exactly these, re-run with:
+  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access'
+
+Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!
+```
+
+`--auto-approve` lets every destroy through at once, for a plan whose every line you have read, such
+as taking everything down.
 
 The refusal keeps the lock, so if the list tells you not to go ahead, release it with
 `npm run octo:unlock -- --lockId <the ID octo lock printed>`.
@@ -125,23 +126,23 @@ npm run octo:commit
 
 ```text
 WHAT CHANGED
-  - removed checkout-server-module  [checkout-server-module | grouped by module | -4]
-      ...
+  - removed receipts-module  [receipts-module | grouped by module | -2]
+      - bucket-shop-receipts-914372
+          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
+          - aws_s3_bucket.bucket-shop-receipts-914372
 
 MODULES THAT NO LONGER RENDER ANYTHING
-  checkout-server-module
   receipts-module
-  region-module
 ```
 
-Committing after a destroy is not optional. Until it runs, Octo's record still says the bucket and
-the role exist, and anything Terraform did not delete itself has not been dealt with yet.
+Committing after a destroy is not optional. Until it runs, Octo's record still says the bucket
+exists, and anything Terraform did not delete itself has not been dealt with yet.
 
 The last section names the folders that are now empty. The commit deletes each one whose Terraform
 state holds nothing, and prints a line for it:
 
 ```text
-Deleted folder "checkout-server-module", whose module left intent and whose destroy is committed.
+Deleted folder "receipts-module", whose module left intent and whose destroy is committed.
 ```
 
 A folder whose destroy did not finish, after a failed apply, keeps its state and stays.
@@ -153,20 +154,22 @@ report says:
 
 ```text
 WHAT WILL CHANGE
-  + added service=shop-receipts-v2-s3-storage  [... | receipts-module | +1]
-      + bucket-shop-receipts-v2
-          + aws_s3_bucket.bucket-shop-receipts-v2
-  - removed receipts-module  [receipts-module | grouped by module | -1]
-      - bucket-shop-receipts
-          - aws_s3_bucket.bucket-shop-receipts
+  + added service=shop-receipts-v2-s3-storage  [service=shop-receipts-v2-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +2]
+      + bucket-shop-receipts-v2-914372
+          + aws_s3_bucket_public_access_block.bucket-shop-receipts-v2-914372-public-access
+          + aws_s3_bucket.bucket-shop-receipts-v2-914372
+  - removed receipts-module  [receipts-module | grouped by module | -2]
+      - bucket-shop-receipts-914372
+          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
+          - aws_s3_bucket.bucket-shop-receipts-914372
 ```
 
 A rename is a destroy and a create, because a resource's identity is derived from what you wrote.
 For a bucket that means the objects inside it. The report tells you before it happens, and the apply
 refuses until you approve that destroy, but nothing will stop you if you insist.
 
-A `moduleId` is different. Rename `receipts-module` and the bucket keeps its resource ID, because the
-ID comes from the models, not from the module; only its folder changes. Octo moves the bucket's
+A `moduleId` is different. Rename `receipts-module` and the bucket keeps its resource ID, because
+the ID comes from the models, not from the module; only its folder changes. Octo moves the bucket's
 Terraform state from `receipts-module/` into the new folder before Terraform plans, so the apply
 destroys nothing and needs no approval, and the commit deletes the old, empty folder.
 

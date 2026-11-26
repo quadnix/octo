@@ -114,7 +114,7 @@ export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
 Which produces exactly this:
 
 ```hcl title=".octo-tf/orders-queue-module/main.tf"
-resource "aws_sqs_queue" "queue-shop-orders" {
+resource "aws_sqs_queue" "queue-shop-orders-137f16" {
   provider = aws._123456789012-eu-west-1
   fifo_queue = false
   message_retention_seconds = 86400
@@ -123,12 +123,12 @@ resource "aws_sqs_queue" "queue-shop-orders" {
 ```
 
 ```hcl title=".octo-tf/orders-queue-module/outputs.tf"
-output "queue-shop-orders-Arn" {
-  value = aws_sqs_queue.queue-shop-orders.arn
+output "queue-shop-orders-137f16-Arn" {
+  value = aws_sqs_queue.queue-shop-orders-137f16.arn
 }
 
-output "queue-shop-orders-Url" {
-  value = aws_sqs_queue.queue-shop-orders.url
+output "queue-shop-orders-137f16-Url" {
+  value = aws_sqs_queue.queue-shop-orders-137f16.url
 }
 ```
 
@@ -180,7 +180,7 @@ one destroys it; changing the retention does not. Saying which is which is the w
 method, and the reason string is what a reviewer reads:
 
 ```text
-      ± vpc-eu-west-1
+      ± vpc-eu-west-1-f38b9d
           why: cidr_block is force-new on aws_vpc; a change recreates the VPC
 ```
 

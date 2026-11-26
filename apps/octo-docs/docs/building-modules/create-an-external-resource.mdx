@@ -104,32 +104,33 @@ and into the properties hash the generated Terraform commits.
 An external resource still appears in the Terraform folder, wrapped:
 
 ```hcl title=".octo-tf/orders-queue-module/main.tf"
-data "external" "catalog-entry-shop-orders" {
-  program = ["octo", "get-response", "--resourceId=catalog-entry-shop-orders"]
-  depends_on = [null_resource.catalog-entry-shop-orders]
+data "external" "catalog-entry-shop-orders-137f16" {
+  program = ["octo", "get-response", "--resourceId=catalog-entry-shop-orders-137f16"]
+  depends_on = [null_resource.catalog-entry-shop-orders-137f16]
 }
 
-resource "null_resource" "catalog-entry-shop-orders" {
+resource "null_resource" "catalog-entry-shop-orders-137f16" {
   triggers = {
-    octo_properties_hash = "8b33c9058ec4675b"
-    input_queue_shop_orders_Arn = "${aws_sqs_queue.queue-shop-orders.arn}"
-    input_queue_shop_orders_Url = "${aws_sqs_queue.queue-shop-orders.url}"
+    octo_properties_hash = "a90f887a956c788d"
+    input_queue_shop_orders_137f16_Arn = "${aws_sqs_queue.queue-shop-orders-137f16.arn}"
+    input_queue_shop_orders_137f16_Url = "${aws_sqs_queue.queue-shop-orders-137f16.url}"
   }
   provisioner "local-exec" {
-    command = "octo run-action --resourceId=catalog-entry-shop-orders --input queue-shop-orders.Arn=${aws_sqs_queue.queue-shop-orders.arn} --input queue-shop-orders.Url=${aws_sqs_queue.queue-shop-orders.url}"
+    command = "octo run-action --resourceId=catalog-entry-shop-orders-137f16 --input queue-shop-orders-137f16.Arn=${aws_sqs_queue.queue-shop-orders-137f16.arn} --input queue-shop-orders-137f16.Url=${aws_sqs_queue.queue-shop-orders-137f16.url}"
   }
   provisioner "local-exec" {
     when = destroy
-    command = "octo run-action --resourceId=catalog-entry-shop-orders --input queue-shop-orders.Arn=${self.triggers.input_queue_shop_orders_Arn} --input queue-shop-orders.Url=${self.triggers.input_queue_shop_orders_Url}"
+    command = "octo run-action --resourceId=catalog-entry-shop-orders-137f16 --input queue-shop-orders-137f16.Arn=${self.triggers.input_queue_shop_orders_137f16_Arn} --input queue-shop-orders-137f16.Url=${self.triggers.input_queue_shop_orders_137f16_Url}"
   }
 
-  depends_on = [aws_sqs_queue.queue-shop-orders]
+  depends_on = [aws_sqs_queue.queue-shop-orders-137f16]
 }
 ```
 
-Read the `triggers` block, because it is what decides when your action runs again. There is a hash
-of the resource's properties, and one entry per output of each parent. Change a property, or change
-the queue's ARN, and Terraform re-runs the provisioner. Change nothing, and it does not.
+Read the `triggers` block, because it is what decides when your action runs again. (The hash is the
+one for a `catalogUrl` of `https://catalog.shop.example` and a `name` of `shop-orders`.) There is a
+hash of the resource's properties, and one entry per output of each parent. Change a property, or
+change the queue's ARN, and Terraform re-runs the provisioner. Change nothing, and it does not.
 
 The hash covers every property, which is right until a resource decides that one of its properties
 is not a change. Whatever `diffProperties()` ignores has to be left out of the hash as well, by
@@ -153,8 +154,8 @@ whichever of the two holds it. Note that it is one output for the whole resource
 response key:
 
 ```hcl title=".octo-tf/orders-queue-module/outputs.tf"
-output "catalog-entry-shop-orders" {
-  value = data.external.catalog-entry-shop-orders.result
+output "catalog-entry-shop-orders-137f16" {
+  value = data.external.catalog-entry-shop-orders-137f16.result
 }
 ```
 

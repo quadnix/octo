@@ -58,7 +58,7 @@ Octo resolves the tags for every resource before the Terraform is written, so th
 reach the shop's VPC as one map:
 
 ```hcl title=".octo-tf/region-module/main.tf"
-resource "aws_vpc" "vpc-eu-west-1" {
+resource "aws_vpc" "vpc-eu-west-1-f38b9d" {
   provider = aws._123456789012-eu-west-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -75,7 +75,7 @@ resource "aws_vpc" "vpc-eu-west-1" {
 The receipts bucket sits in a different module, so it carries the two global tags and not `Tier`:
 
 ```hcl title=".octo-tf/receipts-module/main.tf"
-resource "aws_s3_bucket" "bucket-shop-receipts" {
+resource "aws_s3_bucket" "bucket-shop-receipts-914372" {
   provider = aws._123456789012-eu-west-1
   bucket = "shop-receipts"
   tags = {
@@ -85,9 +85,9 @@ resource "aws_s3_bucket" "bucket-shop-receipts" {
 }
 ```
 
-Every resource in `@quadnix/octo-aws-cdk` that Terraform creates carries them, so a tag you declare
-reaches the whole stack. A resource of your own opts in with two lines, which [Create a Terraform
-Resource](/docs/building-modules/create-a-terraform-resource) shows.
+Every resource in `@quadnix/octo-aws-cdk` that Terraform creates and AWS lets carry a tag carries
+them, so a tag you declare reaches the whole stack. A resource of your own opts in with two lines,
+which [Create a Terraform Resource](/docs/building-modules/create-a-terraform-resource) shows.
 
 Tags are part of the diff, so adding one to a live stack shows up in the next report as an update on
 each resource that gains it, rather than as an invisible change.

@@ -27,6 +27,8 @@ is given the region, and its schema states what it will accept.
     moduleInputs:
       region: "${{region-module.model.region}}"
       bucketName: "${env.RECEIPTS_BUCKET_NAME}"
+      accessPrefixes:
+        - uploads
 ```
 
 `${{region-module.model.region}}` resolves to the region node itself, and that is what the storage
@@ -40,8 +42,8 @@ So the rule when writing a definition file is to pass the node.
 
 ## The same module, twice
 
-A `moduleId` is per instance, so loading a class again gives an independent one. This is how the
-shop gets a public and a private subnet out of one subnet module:
+A `moduleId` is per instance, so loading a class again gives an independent one. A shop that
+wants a public and a private subnet gets both out of one subnet module:
 
 ```yaml
   - moduleId: public-subnet-module
@@ -83,9 +85,9 @@ Move the receipts module above the region module and the run stops before anythi
 
 ```text
 Error: Input "receipts-module.input.region" refers to "${{region-module.model.region}}", which does not exist!
-    at InputService.refuseMissingReference (.../octo/dist/services/input/input.service.js:340:15)
-    at InputService.resolve (.../octo/dist/services/input/input.service.js:242:18)
-    at .../octo/dist/modules/module.container.js:54:62
+    at InputService.refuseMissingReference (.../octo/dist/services/input/input.service.js:433:15)
+    at InputService.resolve (.../octo/dist/services/input/input.service.js:333:18)
+    at .../octo/dist/modules/module.container.js:55:62
 inputKey: receipts-module.input.region
 ```
 
@@ -99,8 +101,9 @@ subnets run before the filesystem exists, and the private subnet fails as above.
 above the first subnet, not only above the subnet that needs it.
 
 This ordering has nothing to do with the order things are created in AWS. That comes from the
-[dependency](/docs/fundamentals/dependencies) edges between nodes, which is why the shop's checkout
-folder applies before the receipts folder even though the receipts module is listed first.
+[dependency](/docs/fundamentals/dependencies) edges between nodes, which is why the shop's
+`checkout-execution-module` folder applies before the receipts folder even though the receipts
+module is listed first.
 
 ## Replacing a module
 
@@ -125,9 +128,8 @@ modules:
 ```
 
 Nothing downstream changes. The receipts module is still handed
-`${{region-module.model.region}}`, and the checkout server module still resolves the same way,
-because neither was ever given an ID. They were handed a region, and both region modules publish
-the same `AwsRegionAnchor`.
+`${{region-module.model.region}}`, because it was never given an ID. It was handed a region, and
+both region modules publish the same `AwsRegionAnchor`.
 
 After the swap, the generated `region-module/` folder holds the same VPC and internet gateway,
 because both modules define a region as one VPC. What changes is what the region advertises: its
@@ -155,8 +157,8 @@ Point the storage module at an account instead of a region, and:
 ```text
 Error: Property "region" in schema could not be validated!
     at getSchemaInstance (.../octo/dist/functions/schema/schema.js:22:19)
-    at ModuleContainer.apply (.../octo/dist/modules/module.container.js:59:46)
-    at async Octo.compose (.../octo/dist/main.js:120:16)
+    at ModuleContainer.apply (.../octo/dist/modules/module.container.js:60:46)
+    at async Octo.compose (.../octo/dist/main.js:187:16)
 schemaClassName: AwsS3StorageServiceModuleSchema
 ```
 

@@ -23,11 +23,11 @@ Every report has the same skeleton, and sections that have nothing to say are le
 
 ```text
 shop — octo validate — changes (approximate)      <- app, mode, outcome, confidence
-2026-08-19 01:38:21 UTC · 3ms octo · 9.7s terraform
+2026-11-26 16:34:13 UTC · 4ms octo · 5.7s terraform
 
 You added region=eu-west-1 (+1 other change).      <- the headline
-That creates 3 new things.
-- 0 destroy   ± 0 replace   + 3 create   ~ 0 update   <- the counters
+That creates 4 new things.
+- 0 destroy   ± 0 replace   + 4 create   ~ 0 update   <- the counters
 
 [a paragraph, when confidence is approximate]
 
@@ -58,19 +58,32 @@ does, and a change nobody made must not be attributed to you.
 
 ## What will change
 
-This is the report the shop produced when checkout was given access to the receipts bucket:
+This is the report the shop produced when checkout was added with access to the receipts bucket:
 
 ```text
 WHAT WILL CHANGE
-  + added server=checkout  [server=checkout,app=shop | checkout-server-module | +4]
-      + iam-role-ServerRole-checkout
-          + aws_iam_policy.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4
-          + aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_AmazonECSTaskExecutionRolePolicy
-          + aws_iam_role_policy_attachment.iam-role-ServerRole-checkout_aws-ecs-server-s3-access-overlay-937a53bb02a4_attach
-          + aws_iam_role.iam-role-ServerRole-checkout
-  + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      + bucket-shop-receipts
-          + aws_s3_bucket_policy.bucket-shop-receipts-policy
+  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 | checkout-execution-module | +8]
+      + cloudwatch-log-group-shop-checkout-5cca84
+          + aws_cloudwatch_log_group.cloudwatch-log-group-shop-checkout-5cca84
+      + iam-role-ExecutionRole-shop-checkout-5cca84
+          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b
+          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs
+          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b_attach
+          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs_attach
+          + aws_iam_role.iam-role-ExecutionRole-shop-checkout-5cca84
+      + lambda-function-shop-checkout-5cca84
+          + aws_lambda_function_url.lambda-function-shop-checkout-5cca84_url
+          + aws_lambda_function.lambda-function-shop-checkout-5cca84
+  + added image=shop/checkout  [image=shop/checkout,account=123456789012,app=shop | image-module | +2]
+      + ecr-eu-west-1-shop/checkout-f38b9d
+          + aws_ecr_lifecycle_policy.ecr-eu-west-1-shop_checkout-f38b9d-lifecycle-policy
+          + aws_ecr_repository.ecr-eu-west-1-shop_checkout-f38b9d
+  ~ changed service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
+      ~ bucket-shop-receipts-914372
+          + aws_s3_bucket_policy.bucket-shop-receipts-914372-policy
+  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f | image-tag-module | +1]
+      + ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d
+          + null_resource.ecr-image-tag-eu-west-1-shop_checkout-0-0-1-f38b9d
 ```
 
 Three levels, and each is one of Octo's three vocabularies.
@@ -79,15 +92,15 @@ The **card heading** is a piece of your intent, with its full context, the modul
 a tally of the Terraform changes underneath. Cards are ordered by how destructive they are, so
 anything being destroyed is at the top.
 
-The **middle line** is an Octo resource. `bucket-shop-receipts` is the record Octo keeps of that
-bucket, and `~` or `+` next to it says what is happening to the resource as a whole.
+The **middle line** is an Octo resource. `bucket-shop-receipts-914372` is the record Octo keeps of
+that bucket, and `~` or `+` next to it says what is happening to the resource as a whole.
 
 The **indented lines** are Terraform addresses, which is what you would have read in a plan. Their
 symbols come from Terraform.
 
-So the second card reads: the receipts service, owned by `receipts-module`, has one Terraform change
+So the third card reads: the receipts service, owned by `receipts-module`, has one Terraform change
 underneath it, and it is a bucket policy being created. That policy exists because checkout asked
-for access, which is on the card above.
+for access, which is the S3 policy on the role in the first card.
 
 :::note[What the card verb means]
 A card's verb says what happens to the Octo resources under it: `added` when every one is created,
@@ -105,25 +118,25 @@ You changed region=eu-west-1. That destroys or replaces 1 thing — check those 
 
 WHAT WILL CHANGE
   ~ changed region=eu-west-1  [region=eu-west-1,account=123456789012,app=shop | region-module | ±1 ~1]
-      ± vpc-eu-west-1
+      ± vpc-eu-west-1-f38b9d
           why: cidr_block is force-new on aws_vpc; a change recreates the VPC
-          ± aws_vpc.vpc-eu-west-1
-              arn: arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0d3099895f7b48db1 → (known after apply)
+          ± aws_vpc.vpc-eu-west-1-f38b9d
+              arn: arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0123456789abcdef0 → (known after apply)
               assign_generated_ipv6_cidr_block: false → (none)
               cidr_block: 10.0.0.0/16 → 10.1.0.0/16
-              default_network_acl_id: acl-088931691364d585e → (known after apply)
-              default_route_table_id: rtb-02ef2366b9195690b → (known after apply)
-              default_security_group_id: sg-050561d184c86b8b6 → (known after apply)
-              dhcp_options_id: dopt-cc920faa → (known after apply)
+              default_network_acl_id: acl-0123456789abcdef0 → (known after apply)
+              default_route_table_id: rtb-0123456789abcdef0 → (known after apply)
+              default_security_group_id: sg-0123456789abcdef0 → (known after apply)
+              dhcp_options_id: default → (known after apply)
               enable_network_address_usage_metrics: false → (known after apply)
-              id: vpc-0d3099895f7b48db1 → (known after apply)
+              id: vpc-0123456789abcdef0 → (known after apply)
               ipv6_association_id:  → (known after apply)
               ipv6_cidr_block:  → (known after apply)
               ipv6_cidr_block_network_border_group:  → (known after apply)
-              ... 4 more field(s) changed
-      ~ igw-eu-west-1
-          ~ aws_internet_gateway.igw-eu-west-1
-              vpc_id: vpc-0d3099895f7b48db1 → (known after apply)
+              ... 7 more field(s) changed
+      ~ igw-eu-west-1-f38b9d
+          ~ aws_internet_gateway.igw-eu-west-1-f38b9d
+              vpc_id: vpc-0123456789abcdef0 → (known after apply)
 ```
 
 Three things in there a plan does not give you.
@@ -187,7 +200,7 @@ checkout's role exists, it plans against a placeholder:
 
 ```hcl
 mock_outputs = {
-  "iam-role-ServerRole-checkout-Arn" = "arn:aws:iam::000000000000:role/mock-role"
+  "iam-role-ExecutionRole-shop-checkout-5cca84-Arn" = "arn:aws:iam::000000000000:role/mock-role"
 }
 ```
 
@@ -200,10 +213,11 @@ and it is the one that tells you whether anything is out of place.
 ## Drift
 
 Drift is a Terraform change that nothing in your intent explains. This is the shop's, after somebody
-widened the receipts bucket policy by hand in the console:
+loosened the receipts bucket's public access block by hand in the console:
 
 ```text
 shop — octo validate — drift (exact)
+2026-11-26 16:44:22 UTC · 3ms octo · 6.0s terraform
 
 1 change to your infrastructure is not explained by anything in your intent — start there.
 - 0 destroy   ± 0 replace   + 0 create   ~ 0 update   ⚠ 1 drift
@@ -212,14 +226,14 @@ WHAT WILL CHANGE
   nothing
 
 DRIFT — nothing in your intent explains this
-  ~ aws_s3_bucket_policy.bucket-shop-receipts-policy  [receipts-module]
+  ~ aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access  [receipts-module]
   Your infrastructure no longer matches your intent, and nothing you changed explains it.
     → run apply to bring it back in line with your intent, or
     → change intent to accept reality, then generate + apply
 ```
 
 Nothing changed in `octo.yaml`, so there is nothing under "what will change", and Terraform still
-wants to update that policy. The only explanation is that the policy in AWS is not the one Octo
+wants to update that setting. The only explanation is that the setting in AWS is not the one Octo
 generated.
 
 The mechanism is the mapping Octo records at commit: every Terraform address it produces is listed
