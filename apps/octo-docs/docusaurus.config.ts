@@ -17,7 +17,7 @@ const config: Config = {
   markdown: {
     mermaid: true,
   },
-  onBrokenLinks: 'warn',
+  onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
   plugins: [
     'docusaurus-plugin-sass',
