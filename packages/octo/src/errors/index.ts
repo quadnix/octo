@@ -1,5 +1,7 @@
+export * from './command.error.js';
 export * from './container.error.js';
 export * from './decorator.error.js';
+export * from './definition.error.js';
 export * from './event.error.js';
 export * from './input.error.js';
 export * from './module.error.js';

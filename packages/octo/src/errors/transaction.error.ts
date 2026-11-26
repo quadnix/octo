@@ -37,6 +37,8 @@ export class TransactionError extends Error {
  *
  * @throws When another run holds the lock, or the lock given is not the one held.
  *
+ * @throws When a command that needs the app locked runs while the app is not locked.
+ *
  * @throws When state moved since it was last read, or holds a run that was never archived.
  */
 export class AppLockError extends TransactionError {
@@ -351,5 +353,112 @@ export class ValidationTransactionError extends TransactionError {
     this.errors = errors;
 
     Object.setPrototypeOf(this, ValidationTransactionError.prototype);
+  }
+}
+
+/**
+ * Thrown when a commit finds folders whose terraform plan still holds changes, so their apply did not finish.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When a commit that is not partial finds folders whose apply did not finish.
+ */
+export class PendingModulesTransactionError extends TransactionError {
+  /**
+   * The ids of the modules whose folders still hold changes.
+   */
+  readonly moduleIds: string[];
+
+  /**
+   * @param message The error message.
+   * @param moduleIds The modules whose apply did not finish.
+   */
+  constructor(message: string, moduleIds: string[]) {
+    super(message);
+
+    this.moduleIds = moduleIds;
+
+    Object.setPrototypeOf(this, PendingModulesTransactionError.prototype);
+  }
+}
+
+/**
+ * Thrown when an apply is refused before it starts: it would destroy resources nobody approved, or a
+ * folder would not plan, so no one can say what it would destroy.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When an apply that is not auto-approved would destroy resources that were not allowed.
+ *
+ * @throws When an apply that is not auto-approved has a folder that would not plan.
+ */
+export class ApplyRefusedTransactionError extends TransactionError {
+  /**
+   * Why the apply was refused: `destroys` for unapproved destroys, `unplanned` for a folder that would not plan.
+   */
+  readonly reason: 'destroys' | 'unplanned';
+
+  /**
+   * @param message The error message.
+   * @param reason Why the apply was refused.
+   */
+  constructor(message: string, reason: ApplyRefusedTransactionError['reason']) {
+    super(message);
+
+    this.reason = reason;
+
+    Object.setPrototypeOf(this, ApplyRefusedTransactionError.prototype);
+  }
+}
+
+/**
+ * Thrown when a validation could not read every folder it was asked to report on.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When a validation could not complete for one or more modules.
+ */
+export class ValidateFailedTransactionError extends TransactionError {
+  /**
+   * The ids of the modules the validation could not report on.
+   */
+  readonly moduleIds: string[];
+
+  /**
+   * @param message The error message.
+   * @param moduleIds The modules the validation failed for.
+   */
+  constructor(message: string, moduleIds: string[]) {
+    super(message);
+
+    this.moduleIds = moduleIds;
+
+    Object.setPrototypeOf(this, ValidateFailedTransactionError.prototype);
+  }
+}
+
+/**
+ * Thrown when a resource's response is asked for and none was recorded.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When the response of a resource is read before one was recorded.
+ */
+export class ResponseNotFoundTransactionError extends TransactionError {
+  /**
+   * The id of the resource that has no recorded response.
+   */
+  readonly resourceId: string;
+
+  /**
+   * @param message The error message.
+   * @param resourceId The resource whose response was asked for.
+   */
+  constructor(message: string, resourceId: string) {
+    super(message);
+
+    this.resourceId = resourceId;
+
+    Object.setPrototypeOf(this, ResponseNotFoundTransactionError.prototype);
   }
 }
