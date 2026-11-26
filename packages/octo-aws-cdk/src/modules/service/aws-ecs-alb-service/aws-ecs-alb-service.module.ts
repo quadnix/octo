@@ -79,6 +79,12 @@ import { AwsEcsAlbServiceOverlay } from './overlays/aws-ecs-alb-service/index.js
  * @limit Every listener speaks plain HTTP: the load balancer holds no certificate and serves no HTTPS. Users
  * reach it over HTTPS only through `AwsCloudFrontServiceModule` in front of it.
  *
+ * @limit The load balancer's security group admits TCP port 80 from anywhere and nothing else inbound, so a listener
+ * on another port cannot be reached.
+ *
+ * @limit Every target group registers tasks by IP and speaks HTTP/1 to them over IPv4; HTTP/2 and gRPC to a task are
+ * not available.
+ *
  * @losesData Nothing: a load balancer holds no data.
  *
  * @reference Resources {@link AlbListenerSchema}

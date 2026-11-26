@@ -43,6 +43,8 @@ import { AwsS3StaticWebsiteService } from './models/service/index.js';
  * @limit A bucket name is global across every AWS account: a name anyone already holds is refused. It is 3 to 63
  * lowercase letters, numbers, dots and hyphens.
  *
+ * @limit The index document is `index.html` and the error document `error.html`; neither name can be changed.
+ *
  * @losesData Nothing octo cannot put back: every file in the bucket is uploaded from `directoryPath`, and a new
  * bucket is filled from it again. A file put into the bucket any other way is lost, and blocks the bucket's
  * deletion until removed by hand.

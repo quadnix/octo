@@ -33,6 +33,9 @@ import { AwsEcsEnvironment } from './models/environment/index.js';
  * @limit `environmentVariables` reach every execution in the environment as plain text: a secret set here is
  * readable by anyone who can read the task definition.
  *
+ * @limit The cluster has Container Insights off, so it publishes no per-task CPU, memory or network metrics beyond
+ * what ECS reports itself.
+ *
  * @losesData Nothing of its own. Replacing it replaces its executions, and that loses whatever their `losesData`
  * names.
  *

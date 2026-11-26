@@ -76,6 +76,15 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  *
  * @limit No WAF web ACL can be attached, so the distribution cannot block requests by rule, address or rate.
  *
+ * @limit The distribution serves every country: no geographic restriction can be set.
+ *
+ * @limit No origin has a failover origin: when an origin fails, the request fails.
+ *
+ * @limit The distribution writes no access logs.
+ *
+ * @limit With `certificateArn`, viewers connect over SNI only, with TLS 1.2 as the oldest protocol; a client without
+ * SNI cannot connect.
+ *
  * @losesData Nothing: a distribution holds no data, only cached copies of its origins.
  *
  * @reference Resources {@link AlbSchema}

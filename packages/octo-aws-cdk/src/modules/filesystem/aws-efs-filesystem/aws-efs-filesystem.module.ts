@@ -33,6 +33,8 @@ import { AwsEfsFilesystem } from './models/filesystem/index.js';
  * @limit Throughput bursts in proportion to the data stored, so a nearly empty filesystem has little baseline
  * throughput.
  *
+ * @limit The filesystem uses the General Purpose performance mode, never Max I/O.
+ *
  * @losesData Deleting the module, or a change that replaces the filesystem, deletes every file on it, which octo
  * cannot put back.
  *

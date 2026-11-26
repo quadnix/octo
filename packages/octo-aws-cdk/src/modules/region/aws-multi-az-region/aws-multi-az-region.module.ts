@@ -38,6 +38,8 @@ import { AwsMultiAzRegion } from './models/region/index.js';
  *
  * @limit `vpcCidrBlock` is between a /16 and a /28, and every subnet's block lies inside it.
  *
+ * @limit The VPC is IPv4 only and runs on shared hardware, and its one internet gateway is named `default`.
+ *
  * @losesData Nothing of its own: the VPC holds no data. Replacing it replaces what lies inside, and that loses
  * whatever those modules' `losesData` names.
  *

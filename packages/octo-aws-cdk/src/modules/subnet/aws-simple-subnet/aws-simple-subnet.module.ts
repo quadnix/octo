@@ -51,6 +51,12 @@ import { AwsSimpleSubnetLocalFilesystemMountOverlay } from './overlays/aws-simpl
  * @limit `subnetCidrBlock` lies inside the region's `vpcCidrBlock` and overlaps no other subnet;
  * `subnetAvailabilityZone` is one of the region's zones.
  *
+ * @limit A mounted EFS filesystem accepts NFS traffic (port 2049) from this subnet's `subnetCidrBlock` only.
+ *
+ * @limit A public subnet's network ACL allows all traffic in and out, so only security groups filter it.
+ *
+ * @limit A NAT gateway is a public one whose Elastic IP AWS allocates: an address of your own cannot be assigned.
+ *
  * @losesData Nothing of its own: a subnet holds no data. Replacing it replaces what lies inside, and that loses
  * whatever those modules' `losesData` names.
  *

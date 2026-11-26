@@ -91,6 +91,18 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  * @limit The service runs `desiredCount` tasks and never scales with load: more or fewer tasks is a change of
  * `desiredCount` in a run. Tasks run on Fargate only, never on Fargate Spot or on EC2 instances of your own.
  *
+ * @limit One IAM role both lets ECS pull the image and write logs, and is the role the containers run as, so the
+ * code holds every grant of its servers together with `AmazonECSTaskExecutionRolePolicy`.
+ *
+ * @limit Containers log to one CloudWatch log group per execution, through the `awslogs` driver; no other log
+ * destination can be set.
+ *
+ * @limit Each filesystem is mounted read-write at `/mnt/<filesystemName>` in every container of the task, over the
+ * filesystem's root.
+ *
+ * @limit The service has no deployment circuit breaker: a release whose tasks never become healthy is not rolled
+ * back.
+ *
  * @losesData Whatever a task writes to its own disk is lost when the task stops; data meant to outlive it goes
  * into an EFS filesystem (`filesystems`) or a storage service. Its logs are kept for `logRetentionInDays` and
  * deleted with it.

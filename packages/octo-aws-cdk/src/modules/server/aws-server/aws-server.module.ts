@@ -72,6 +72,11 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
  * statements for what octo does not build. Lambda ignores `securityGroupRules`, which only an ECS execution
  * applies.
  *
+ * @limit An S3 `allowWrite` grant includes deleting objects: no grant lets a server put objects without deleting
+ * them.
+ *
+ * @limit A DynamoDB grant covers the table and all its indexes, never one index.
+ *
  * @losesData Nothing.
  *
  * @replaces Nothing of its own: changing `serverKey` gives the code a new identity, and each execution

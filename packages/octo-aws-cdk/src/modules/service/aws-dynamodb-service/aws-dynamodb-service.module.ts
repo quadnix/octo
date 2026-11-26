@@ -42,6 +42,8 @@ import { AwsDynamoDBService } from './models/service/index.js';
  *
  * @limit `DeletionProtectionEnabled` changes in a run that changes nothing else about the table.
  *
+ * @limit The table class is `STANDARD`; `STANDARD_INFREQUENT_ACCESS` cannot be set.
+ *
  * @losesData Deleting the module, or a change that replaces the table, deletes every item, which octo cannot put
  * back. With `DeletionProtectionEnabled`, AWS refuses the deletion until protection is turned off in a run of its
  * own. With `PointInTimeRecoveryEnabled`, AWS keeps a backup of a deleted table for 35 days.

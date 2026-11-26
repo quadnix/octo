@@ -34,6 +34,9 @@ import { AwsDynamoDBGlobalService } from './models/service/index.js';
  * @limit The table being replicated must stream both images of a change: `StreamSpecification` of
  * `AwsDynamoDBServiceModule` set to `NEW_AND_OLD_IMAGES`. A replica cannot be in the table's own AWS region.
  *
+ * @limit A replica takes its table's `DeletionProtectionEnabled` and `PointInTimeRecoveryEnabled`; neither can
+ * differ per replica.
+ *
  * @losesData Removing a replica deletes that region's copy, while the table and the other replicas keep every
  * item. Deleting the table in `AwsDynamoDBServiceModule` is what loses the data.
  *

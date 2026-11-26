@@ -75,6 +75,11 @@ import { AwsLambdaExecutionOverlay } from './overlays/aws-lambda-execution/index
  * connection the server keeps open to push to a client. An app that will need live updates polls, or runs on an
  * execution that serves connections, such as `AwsEcsExecutionModule`.
  *
+ * @limit The function URL accepts only signed requests (`AWS_IAM`), so the function is reached through
+ * `AwsCloudFrontServiceModule` or by a caller that signs its requests, never anonymously.
+ *
+ * @limit The function writes its logs as plain text, never as JSON.
+ *
  * @losesData Nothing: a function holds no data. Its logs are kept for `logRetentionInDays` and deleted with it.
  *
  * @reference Resources {@link IamRoleSchema}
