@@ -7,6 +7,7 @@ import {
   ModuleError,
   type Region,
   type Server,
+  StringUtility,
 } from '@quadnix/octo';
 import { AwsDeploymentAnchorSchema } from '../../../anchors/aws-deployment/aws-deployment.anchor.schema.js';
 import { AwsDynamoDBAnchorSchema } from '../../../anchors/aws-dynamodb/aws-dynamodb.anchor.schema.js';
@@ -222,8 +223,9 @@ export class AwsLambdaExecutionModule extends AModule<AwsLambdaExecutionModuleSc
     const iamRoleName = `ExecutionRole-${execution.executionId}`;
 
     // Add aws-lambda-execution overlay for the function's lifecycle.
+    const overlayIdSuffix = StringUtility.deterministicHash([region.regionId, execution.executionId]).substring(0, 12);
     const executionOverlay = new AwsLambdaExecutionOverlay(
-      `aws-lambda-execution-overlay-${region.regionId}-${execution.executionId}`,
+      `aws-lambda-execution-overlay-${overlayIdSuffix}`,
       {
         deploymentContainerProperties: {
           image: { imageId: image.imageId, imageTag: image.imageTag },

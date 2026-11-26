@@ -1,4 +1,13 @@
-import { AModule, type Account, type Filesystem, Module, ModuleError, type Region, SubnetType } from '@quadnix/octo';
+import {
+  AModule,
+  type Account,
+  type Filesystem,
+  Module,
+  ModuleError,
+  type Region,
+  StringUtility,
+  SubnetType,
+} from '@quadnix/octo';
 import { contains } from 'fast-cidr-tools';
 import { AwsEfsAnchorSchema } from '../../../anchors/aws-efs/aws-efs.anchor.schema.js';
 import { AwsRegionAnchorSchema } from '../../../anchors/aws-region/aws-region.anchor.schema.js';
@@ -151,9 +160,10 @@ export class AwsSimpleSubnetModule extends AModule<AwsSimpleSubnetModuleSchema, 
       }
 
       // An overlay id is unique across the app, and two regions may each hold a subnet and a filesystem
-      // of one name, so the id names the subnet by its id, which holds the region.
+      // of one name, so the hash takes the subnet by its id, which holds the region.
+      const overlayIdSuffix = StringUtility.deterministicHash([subnet.subnetId, filesystem.filesystemName]);
       const awsSimpleSubnetLocalFilesystemMountOverlay = new AwsSimpleSubnetLocalFilesystemMountOverlay(
-        `aws-simple-subnet-local-filesystem-mount-overlay-${subnet.subnetId}-${filesystem.filesystemName}`,
+        `aws-simple-subnet-local-filesystem-mount-overlay-${overlayIdSuffix.substring(0, 12)}`,
         {
           filesystemName: filesystem.filesystemName,
           regionId: region.regionId,

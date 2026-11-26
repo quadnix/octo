@@ -7,6 +7,7 @@ import {
   ModuleError,
   type Region,
   type Server,
+  StringUtility,
 } from '@quadnix/octo';
 import { AwsDeploymentAnchorSchema } from '../../../anchors/aws-deployment/aws-deployment.anchor.schema.js';
 import { AwsDynamoDBAnchorSchema } from '../../../anchors/aws-dynamodb/aws-dynamodb.anchor.schema.js';
@@ -383,7 +384,8 @@ export class AwsEcsExecutionModule extends AModule<AwsEcsExecutionModuleSchema, 
     }
 
     // Add aws-ecs-execution overlay for container lifecycle.
-    const executionOverlayId = `aws-ecs-execution-overlay-${region.regionId}-${execution.executionId}`;
+    const executionOverlayIdSuffix = StringUtility.deterministicHash([region.regionId, execution.executionId]);
+    const executionOverlayId = `aws-ecs-execution-overlay-${executionOverlayIdSuffix.substring(0, 12)}`;
     const executionOverlay = new AwsEcsExecutionOverlay(
       executionOverlayId,
       {
@@ -419,8 +421,9 @@ export class AwsEcsExecutionModule extends AModule<AwsEcsExecutionModuleSchema, 
     models.push(executionOverlay);
 
     // Add SecurityGroupOverlay for security group lifecycle.
+    const securityGroupOverlayIdSuffix = StringUtility.deterministicHash([region.regionId, execution.executionId]);
     const securityGroupOverlay = new AwsEcsExecutionServerSecurityGroupOverlay(
-      `aws-ecs-execution-server-security-group-overlay-${region.regionId}-${execution.executionId}`,
+      `aws-ecs-execution-server-security-group-overlay-${securityGroupOverlayIdSuffix.substring(0, 12)}`,
       {},
       [securityGroupAnchor, matchingMainSecurityGroupAnchor, ...matchingSidecarSecurityGroupAnchors],
     );
