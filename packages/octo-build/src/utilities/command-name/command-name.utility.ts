@@ -10,7 +10,6 @@ export class CommandNameUtility {
    */
   static readonly NAMES = {
     applyCommand: 'apply',
-    buildCommand: 'build',
     checkRulesCommand: 'check-rules',
     commitCommand: 'commit',
     createAnchorCommand: 'create-anchor',

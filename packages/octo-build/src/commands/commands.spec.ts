@@ -1,7 +1,6 @@
 import type { Argv } from 'yargs';
 import {
   type ApplyCommandArguments,
-  type BuildCommandArguments,
   type CommitCommandArguments,
   type CreateAnchorCommandArguments,
   type CreateAppCommandArguments,
@@ -17,7 +16,6 @@ import {
   type UnlockCommandArguments,
   type ValidateCommandArguments,
   applyCommand,
-  buildCommand,
   checkRulesCommand,
   commitCommand,
   createAnchorCommand,
@@ -51,17 +49,6 @@ const COMMANDS: { command: { builder?: (yargs: Argv) => Argv; command: string };
       terragruntDir: true,
       timeoutInMs: true,
     } satisfies Record<keyof ApplyCommandArguments, true>),
-  },
-  {
-    command: buildCommand,
-    members: Object.keys({
-      buildFilePath: true,
-      concurrency: true,
-      dryRun: true,
-      logsDir: true,
-      sourcePath: true,
-      timeout: true,
-    } satisfies Record<keyof BuildCommandArguments, true>),
   },
   { command: checkRulesCommand, members: [] },
   {

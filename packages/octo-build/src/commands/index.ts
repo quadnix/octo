@@ -1,5 +1,4 @@
 export { type ApplyCommandArguments, applyCommand } from './apply/index.js';
-export { type BuildCommandArguments, buildCommand } from './build/index.js';
 export { checkRulesCommand } from './check-rules/index.js';
 export { type CommitCommandArguments, commitCommand } from './commit/index.js';
 export { type CreateAnchorCommandArguments, createAnchorCommand } from './create-anchor/index.js';
