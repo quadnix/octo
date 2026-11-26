@@ -25,7 +25,8 @@ const INPUT = {
 
 /**
  * `search`: the entries of one collection of octo's docs or of a project, all of them or those holding exact words.
- * Its result's `_meta.addresses` lists them in order.
+ * Entries of a division are listed together beneath a heading naming it; undivided entries have none. Its result's
+ * `_meta.addresses` lists them in the order shown.
  */
 export class SearchTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
@@ -36,7 +37,8 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
   };
 
   readonly description =
-    'Lists the entries of one collection the map names, in its order, each as its address, title and summary. ' +
+    'Lists the entries of one collection the map names, by division: each as its address, title and ' +
+    'summary. ' +
     'With `words`, only the entries holding every word whole, in any case, in their title, summary, division or ' +
     'names. With `projectDirectory`, looks up that project instead. `read` an entry by its address.';
 
@@ -78,13 +80,27 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.success(`None in "${collection}" matches "${words}".`, { addresses: [] });
     }
 
-    const lines = found.map(({ address, summary, title }) => {
-      const provenance = ProvenanceUtility.of(address);
-      return `- ${address} — ${title}${provenance ? ` (${provenance})` : ''}${summary ? `: ${summary}` : ''}`;
-    });
+    // Group the entries under their division, in the order the divisions first appear.
+    const ordered: typeof found = [];
+    const lines: string[] = [];
+    const divisions = [...new Set(found.map(({ division }) => division))];
+    for (const division of divisions) {
+      const entries = found.filter((entry) => entry.division === division);
+      if (lines.length > 0) {
+        lines.push('');
+      }
+      if (division) {
+        lines.push(`### ${division}`);
+      }
+      for (const { address, summary, title } of entries) {
+        const provenance = ProvenanceUtility.of(address);
+        lines.push(`- ${address} — ${title}${provenance ? ` (${provenance})` : ''}${summary ? `: ${summary}` : ''}`);
+      }
+      ordered.push(...entries);
+    }
     const note = knowledge.note(collection);
     return AnswerUtility.success([...lines, ...(note ? ['', note] : [])].join('\n'), {
-      addresses: found.map(({ address }) => address),
+      addresses: ordered.map(({ address }) => address),
     });
   }
 }

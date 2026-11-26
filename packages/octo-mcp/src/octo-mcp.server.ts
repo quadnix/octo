@@ -29,7 +29,8 @@ export class OctoMcpServer {
       'restart this MCP server for the newer docs. Then verify with `status` and `generate`.',
     '2. Answer about octo only from its knowledge, never from memory. `read` `map` once, and with ' +
       '`projectDirectory` for the project. Turn what the user asked into a collection and exact words, `search` ' +
-      'it, and `read` whole entries. On none: no module → follow the Building Modules guides and make one; no CLI ' +
+      'it, and `read` whole entries. A lookup lists entries under their division: read every entry listed under the ' +
+      'one you pick, not one. On none: no module → follow the Building Modules guides and make one; no CLI ' +
       'command, flag or input by that name → it does not exist; never invent one.',
     "3. Design before you build. Learn the app's needs from its code; ask the user only what code cannot say: " +
       'where their users are, the load, the budget, where data must stay, which environments. Read each candidate ' +

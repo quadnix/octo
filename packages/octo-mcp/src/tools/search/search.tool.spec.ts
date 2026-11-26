@@ -77,14 +77,56 @@ describe('SearchTool UT', () => {
     it('should answer each entry as its address, title and summary', async () => {
       const result = await tool.handle({ collection: 'Guides' });
 
-      expect(textOf(result)).toBe('- /docs/reference/cli — CLI: Every command Octo has.');
+      expect(textOf(result)).toBe('### Reference\n- /docs/reference/cli — CLI: Every command Octo has.');
       expect(result._meta).toEqual({ addresses: ['/docs/reference/cli'] });
+    });
+
+    it('should list entries of a division together under its heading, and undivided entries without one', async () => {
+      const grouped = new SearchTool({
+        knowledge: new KnowledgeIndexService(
+          [
+            ['/sdk/x/class/AModule', 'Service/A', 'AModule'],
+            ['/sdk/x/class/BModule', 'Service/B', 'BModule'],
+            ['/sdk/x/class/ASchema', 'Service/A', 'ASchema'],
+            ['/sdk/x/class/Loose', undefined, 'Loose'],
+          ].map(([address, division, title]) => ({
+            address: address!,
+            collection: 'Modules',
+            content: '',
+            ...(division ? { division } : {}),
+            names: [],
+            summary: '',
+            title: title!,
+          })),
+        ),
+        modules: new ModuleKnowledgeService(),
+        server: new McpServer({ name: 'octo', version: '0.2.2' }),
+        version: '0.2.2',
+      });
+
+      const result = await grouped.handle({ collection: 'Modules' });
+
+      expect(textOf(result)).toBe(
+        [
+          '### Service/A',
+          '- /sdk/x/class/AModule — AModule',
+          '- /sdk/x/class/ASchema — ASchema',
+          '',
+          '### Service/B',
+          '- /sdk/x/class/BModule — BModule',
+          '',
+          '- /sdk/x/class/Loose — Loose',
+        ].join('\n'),
+      );
+      expect(result._meta).toEqual({
+        addresses: ['/sdk/x/class/AModule', '/sdk/x/class/ASchema', '/sdk/x/class/BModule', '/sdk/x/class/Loose'],
+      });
     });
 
     it('should answer an entry with no summary by its address and title', async () => {
       const result = await tool.handle({ collection: 'Errors', words: 'AppLockError' });
 
-      expect(textOf(result)).toBe('- /sdk/octo/class/AppLockError — AppLockError');
+      expect(textOf(result)).toBe('### Transaction\n- /sdk/octo/class/AppLockError — AppLockError');
       expect(result._meta).toEqual({ addresses: ['/sdk/octo/class/AppLockError'] });
     });
   });

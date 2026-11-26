@@ -64,7 +64,7 @@ describe('OctoMcpServer UT', () => {
 
       expect(result.structuredContent).toBeUndefined();
       expect(result.content).toEqual([
-        { text: '- /docs/reference/cli — CLI: Every command Octo has, and every flag.', type: 'text' },
+        { text: '### Reference\n- /docs/reference/cli — CLI: Every command Octo has, and every flag.', type: 'text' },
       ]);
     });
   });

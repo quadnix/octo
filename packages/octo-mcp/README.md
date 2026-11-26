@@ -113,7 +113,7 @@ not a search engine: no ranking, no limit, no loose matching.
   only the archives this machine sealed are on disk, and that listing Archives or reading an older state is a backend
   call.
 - **Lookup** (`search`) lists a collection in its order (sidebar order for Guides, division then address order for an
-  SDK collection), one line per entry: address, title, summary. With words, it keeps the entries holding every word as a
+  SDK collection) under a heading per division, one line per entry: address, title, summary. With words, it keeps the entries holding every word as a
   whole token, in any case, in their title, summary, division or names. A lookup that keeps none answers so, and the
   instructions say what the agent does then, per collection: build the module, or take the command, flag or input as
   missing.
