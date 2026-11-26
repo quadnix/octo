@@ -39,10 +39,16 @@ export default class extends Generator {
       `${StringUtility.toPascalCase(this.moduleName)}Module`,
       `./modules/${this.modelType}/${this.moduleName}/index.js`,
     );
+    ProjectIndexUtility.addExport(
+      this.projectRootDir,
+      `${StringUtility.toPascalCase(this.moduleName)}ModuleSchema`,
+      `./modules/${this.modelType}/${this.moduleName}/index.schema.js`,
+    );
 
     this.log('📦 Next steps:');
     this.log(`   Update index.schema.ts`);
     this.log(`   Implement the logic in ${this.moduleName}.module.ts`);
+    this.log('   Address all "Fix me" in generated files');
   }
 
   /**
@@ -84,6 +90,7 @@ export default class extends Generator {
 
     // Create index.schema.ts
     this.fs.copyTpl(this.templatePath('index.schema.ts.ejs'), this.destinationPath('index.schema.ts'), {
+      modelTypePascal: StringUtility.toPascalCase(this.modelType),
       moduleNamePascal: StringUtility.toPascalCase(this.moduleName),
     });
 

@@ -45,8 +45,8 @@ export type CreateOverlayCommandArguments = {
  * `src/modules/<type>/<name>/overlays/<name>-<overlay>/`, inside an existing module, and imports it from
  * `src/index.ts` so its decorators register it. Run it when a module needs an overlay. It reads no definition file.
  *
- * It refuses a module or overlay name that is not kebab-case and a directory that already holds files, and prints
- * its progress and next steps on stdout.
+ * It refuses a module or overlay name that is not kebab-case, a package name that is not valid, and a directory that
+ * already holds files, and prints its progress and next steps on stderr.
  *
  * @group CLI/create-overlay
  */
@@ -90,11 +90,18 @@ export const createOverlayCommand = {
 
     // Validate module and overlay name format (should be kebab-case)
     if (!StringUtility.isKebabCase(name) || !StringUtility.isKebabCase(overlay)) {
-      console.error(chalk.red('Module/Overlay name must be in kebab-case format (e.g., my-awesome-region)'));
+      console.error(chalk.red('Module/Overlay name must be in kebab-case format (e.g., my-awesome-region)!'));
       process.exit(1);
     }
 
-    console.log(chalk.blue(`Creating overlay for module "${name}" of type "${type}"...`));
+    // Rejected here rather than at registration: the decorator runs this same check, but only once
+    // the generated code is loaded, long after the files are on disk.
+    if (!StringUtility.isValidPackageName(packageName)) {
+      console.error(chalk.red(`Invalid package name "${packageName}"! Expected e.g. @octo or my-package.`));
+      process.exit(1);
+    }
+
+    console.error(chalk.blue(`Creating overlay for module "${name}" of type "${type}"...`));
 
     const env = createEnv();
     env.register(resolve(__dirname, 'generator-octo-overlay-template/generators/app/index.js'), {
@@ -107,7 +114,7 @@ export const createOverlayCommand = {
         skipInstall: true,
       });
 
-      console.log(chalk.green(`Successfully created overlay!`));
+      console.error(chalk.green(`Successfully created overlay!`));
     } catch (error) {
       console.error(chalk.red(`Failed to create overlay! ${error.message}`));
       process.exit(1);

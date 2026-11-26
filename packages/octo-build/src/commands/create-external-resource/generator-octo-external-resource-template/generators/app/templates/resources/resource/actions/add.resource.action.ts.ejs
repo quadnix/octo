@@ -2,12 +2,21 @@ import { ANodeAction, Action, type Diff, DiffAction, Factory, type IResourceActi
 import type { <%= resourceNamePascal %>Schema } from '../index.schema.js';
 import { <%= resourceNamePascal %> } from '../<%= resourceName %>.resource.js';
 
+/**
+ * @internal
+ */
 @Action(<%= resourceNamePascal %>)
 export class Add<%= resourceNamePascal %>ResourceAction extends ANodeAction implements IResourceAction<<%= resourceNamePascal %>> {
+  /**
+   * @internal
+   */
   constructor() {
     super();
   }
 
+  /**
+   * @internal
+   */
   filter(diff: Diff): boolean {
     return (
       diff.action === DiffAction.ADD &&
@@ -17,6 +26,9 @@ export class Add<%= resourceNamePascal %>ResourceAction extends ANodeAction impl
     );
   }
 
+  /**
+   * @internal
+   */
   async handle(diff: Diff<<%= resourceNamePascal %>>): Promise<<%= resourceNamePascal %>Schema['response']> {
     // Get properties.
     const <%= resourceNameCamel %> = diff.node;
@@ -33,6 +45,9 @@ export class Add<%= resourceNamePascal %>ResourceAction extends ANodeAction impl
   }
 }
 
+/**
+ * @internal
+ */
 @Factory<Add<%= resourceNamePascal %>ResourceAction>(Add<%= resourceNamePascal %>ResourceAction)
 export class Add<%= resourceNamePascal %>ResourceActionFactory {
   private static instance: Add<%= resourceNamePascal %>ResourceAction;

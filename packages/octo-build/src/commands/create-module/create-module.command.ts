@@ -36,12 +36,14 @@ export type CreateModuleCommandArguments = {
 };
 
 /**
- * `octo create-module` writes a module and its input schema under `src/modules/<type>/<name>/`, and exports the module
- * from `src/index.ts`, so the definition file can name it. Run it in a project to start a module of your own; the
- * model and its action are a separate command, `create-model`. It reads no definition file.
+ * `octo create-module` writes a module and its input schema under `src/modules/<type>/<name>/`, with the docblocks
+ * [Documenting a Module](/docs/building-modules/documenting-a-module) teaches left as `Fix me` placeholders, and
+ * exports both from `src/index.ts`, so the definition file can name the module and an agent can read its inputs. Run
+ * it in a project to start a module of your own; the model and its action are a separate command, `create-model`. It
+ * reads no definition file.
  *
- * It refuses a name that is not kebab-case and a directory that already holds files, and prints its progress and next
- * steps on stdout.
+ * It refuses a name that is not kebab-case, a package name that is not valid, and a directory that already holds
+ * files, and prints its progress and next steps on stderr.
  *
  * @example
  * ```bash
@@ -85,11 +87,18 @@ export const createModuleCommand = {
 
     // Validate module name format (should be kebab-case)
     if (!StringUtility.isKebabCase(name)) {
-      console.error(chalk.red('Module name must be in kebab-case format (e.g., my-awesome-region)'));
+      console.error(chalk.red('Module name must be in kebab-case format (e.g., my-awesome-region)!'));
       process.exit(1);
     }
 
-    console.log(chalk.blue(`Creating module "${name}" of type "${type}"...`));
+    // Rejected here rather than at registration: the decorator runs this same check, but only once
+    // the generated code is loaded, long after the files are on disk.
+    if (!StringUtility.isValidPackageName(packageName)) {
+      console.error(chalk.red(`Invalid package name "${packageName}"! Expected e.g. @octo or my-package.`));
+      process.exit(1);
+    }
+
+    console.error(chalk.blue(`Creating module "${name}" of type "${type}"...`));
 
     const env = createEnv();
     env.register(resolve(__dirname, 'generator-octo-module-template/generators/app/index.js'), {
@@ -102,7 +111,7 @@ export const createModuleCommand = {
         skipInstall: true,
       });
 
-      console.log(chalk.green(`Successfully created module!`));
+      console.error(chalk.green(`Successfully created module!`));
     } catch (error) {
       console.error(chalk.red(`Failed to create module! ${error.message}`));
       process.exit(1);

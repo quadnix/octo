@@ -41,8 +41,8 @@ export type CreateModelCommandArguments = {
  * decorators register it. Run it after `create-module`, when the module needs a model of its own. It reads no
  * definition file.
  *
- * It refuses a name that is not kebab-case and a directory that already holds files, and prints its progress and next
- * steps on stdout.
+ * It refuses a name that is not kebab-case, a package name that is not valid, and a directory that already holds
+ * files, and prints its progress and next steps on stderr.
  *
  * @example
  * ```bash
@@ -86,11 +86,18 @@ export const createModelCommand = {
 
     // Validate module name format (should be kebab-case)
     if (!StringUtility.isKebabCase(name)) {
-      console.error(chalk.red('Module name must be in kebab-case format (e.g., my-awesome-region)'));
+      console.error(chalk.red('Module name must be in kebab-case format (e.g., my-awesome-region)!'));
       process.exit(1);
     }
 
-    console.log(chalk.blue(`Creating model for module "${name}" of type "${type}"...`));
+    // Rejected here rather than at registration: the decorator runs this same check, but only once
+    // the generated code is loaded, long after the files are on disk.
+    if (!StringUtility.isValidPackageName(packageName)) {
+      console.error(chalk.red(`Invalid package name "${packageName}"! Expected e.g. @octo or my-package.`));
+      process.exit(1);
+    }
+
+    console.error(chalk.blue(`Creating model for module "${name}" of type "${type}"...`));
 
     const env = createEnv();
     env.register(resolve(__dirname, 'generator-octo-model-template/generators/app/index.js'), {
@@ -103,7 +110,7 @@ export const createModelCommand = {
         skipInstall: true,
       });
 
-      console.log(chalk.green(`Successfully created model!`));
+      console.error(chalk.green(`Successfully created model!`));
     } catch (error) {
       console.error(chalk.red(`Failed to create model! ${error.message}`));
       process.exit(1);

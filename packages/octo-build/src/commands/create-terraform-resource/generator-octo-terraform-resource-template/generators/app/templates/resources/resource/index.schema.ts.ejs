@@ -1,5 +1,12 @@
 import { BaseResourceSchema, Schema, Validate } from '@quadnix/octo';
 
+/**
+ * `<%= resourceNamePascal %>Schema` is the schema of the `<%= resourceNamePascal %>` resource. Fix me: say what the resource is.
+ *
+ * @group Resources/<%= resourceNamePascal %>
+ *
+ * @hideconstructor
+ */
 export class <%= resourceNamePascal %>Schema extends BaseResourceSchema {
   @Validate({
     destruct: (value: <%= resourceNamePascal %>Schema['properties']): string[] => [

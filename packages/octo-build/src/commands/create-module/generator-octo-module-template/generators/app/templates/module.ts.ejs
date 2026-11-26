@@ -1,6 +1,29 @@
 import { AModule, Module, type <%= modelTypePascal %> } from '@quadnix/octo';
 import { <%= moduleNamePascal %>ModuleSchema } from './index.schema.js';
 
+/**
+ * `<%= moduleNamePascal %>Module` Fix me: say what it gives whoever loads it, naming the inputs that shape it.
+ *
+ * @cost Fix me: what the provider bills for what the module creates, and when.
+ *
+ * @downtime Fix me: when a change interrupts what the module serves, or say it never does.
+ *
+ * @example
+ * ```yaml
+ * modules:
+ *   - moduleId: Fix me
+ *     moduleClass: <%= moduleNamePascal %>Module
+ *     moduleInputs: {}
+ * ```
+ *
+ * @group Modules/<%= modelTypePascal %>/<%= moduleNamePascal %>
+ *
+ * @limit Fix me: a bound with its number, or something the module never does that a user may want later.
+ *
+ * @losesData Fix me: what deleting or replacing the module loses, or say it loses nothing.
+ *
+ * @replaces Fix me: which input changes recreate a resource, including every input a resource ID is built from.
+ */
 @Module<<%= moduleNamePascal %>Module>('<%= packageName %>', <%= moduleNamePascal %>ModuleSchema)
 export class <%= moduleNamePascal %>Module extends AModule<<%= moduleNamePascal %>ModuleSchema, <%= modelTypePascal %>> {
   async onInit(inputs: <%= moduleNamePascal %>ModuleSchema): Promise<<%= modelTypePascal %>> {

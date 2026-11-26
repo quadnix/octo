@@ -1,6 +1,11 @@
 import { AOverlay, type Diff, Overlay } from '@quadnix/octo';
 import { <%= moduleNamePascal %><%= overlayNamePascal %>OverlaySchema } from './<%= moduleName %>-<%= overlayName %>.schema.js';
 
+// Fix me: An overlay that creates no resources, one other nodes only read from, passes a fourth argument,
+// `{ createsNothing: true }`, and needs no action.
+/**
+ * @internal
+ */
 @Overlay('<%= packageName %>', '<%= moduleName %>-<%= overlayName %>-overlay', <%= moduleNamePascal %><%= overlayNamePascal %>OverlaySchema)
 export class <%= moduleNamePascal %><%= overlayNamePascal %>Overlay extends AOverlay<
   <%= moduleNamePascal %><%= overlayNamePascal %>OverlaySchema,
@@ -8,6 +13,9 @@ export class <%= moduleNamePascal %><%= overlayNamePascal %>Overlay extends AOve
 > {
   declare properties: <%= moduleNamePascal %><%= overlayNamePascal %>OverlaySchema['properties'];
 
+  /**
+   * @internal
+   */
   constructor(
     overlayId: string,
     properties: <%= moduleNamePascal %><%= overlayNamePascal %>OverlaySchema['properties'],
@@ -16,6 +24,9 @@ export class <%= moduleNamePascal %><%= overlayNamePascal %>Overlay extends AOve
     super(overlayId, properties, anchors);
   }
 
+  /**
+   * @internal
+   */
   override async diffAnchors(): Promise<Diff[]> {
     return [];
   }

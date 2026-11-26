@@ -12,6 +12,13 @@ import { <%= anchorSchemaImports %> } from '@quadnix/octo';
 import { type AOverlay, BaseAnchorSchema, type BaseOverlaySchema, Schema, Validate } from '@quadnix/octo';
 <% } -%>
 
+/**
+ * The schema of `<%= anchorNamePascal %>Anchor`. Fix me: say which <%= isModelAnchor ? 'model' : 'overlay' %> the anchor is associated with.
+ *
+ * @group Anchors/<%= anchorFamilyPascal %>
+ *
+ * @hideconstructor
+ */
 export class <%= anchorNamePascal %>AnchorSchema extends BaseAnchorSchema {
   <% if (isModelAnchor) { -%>
 parentInstance: <%- modelTypePascal %>;

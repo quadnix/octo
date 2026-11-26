@@ -34,7 +34,8 @@ export type CreateAppCommandArguments = {
  * credentials. [Project Structure](/docs/getting-started/project-structure) covers what it writes, and
  * [Templates](/docs/reference/templates) lists the templates.
  *
- * It prints its progress and `Successfully created app!` on stdout, and exits non-zero on a failure.
+ * It refuses a directory that already holds files, prints its progress and `Successfully created app!` on stderr, and
+ * exits non-zero on a failure. Nothing goes to stdout.
  *
  * @example
  * ```bash
@@ -71,7 +72,7 @@ export const createAppCommand = {
   handler: async (argv: ArgumentsCamelCase<CreateAppCommandArguments>): Promise<void> => {
     const { name, path, template } = argv;
 
-    console.log(chalk.blue(`Creating app with template "${template}"...`));
+    console.error(chalk.blue(`Creating app with template "${template}"...`));
 
     // The environment's cwd is both what yeoman watches for a package.json change and where it runs
     // the package manager install. It defaults to `process.cwd()` - the directory the user invoked
@@ -88,7 +89,7 @@ export const createAppCommand = {
         skipInstall: false,
       });
 
-      console.log(chalk.green(`Successfully created app!`));
+      console.error(chalk.green(`Successfully created app!`));
     } catch (error) {
       console.error(chalk.red(`Failed to create app! ${error.message}`));
       process.exit(1);

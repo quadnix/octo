@@ -3,12 +3,20 @@
 import { type AModel, Model, Service, ServiceType } from '@quadnix/octo';
 import { <%= moduleNamePascal %>Schema } from './<%= moduleName %>.schema.js';
 
+// Fix me: A model that creates no resources, one other nodes only read from, passes a fourth argument,
+// `{ createsNothing: true }`, and needs no action.
+/**
+ * @internal
+ */
 @Model<<%= moduleNamePascal %>>('<%= packageName %>', 'service', <%= moduleNamePascal %>Schema)
 export class <%= moduleNamePascal %> extends Service {
   // Fix me: Add properties specific to your module.
   private readonly customProperty: string;
 
   // Fix me: Update constructor to take properties as inputs.
+  /**
+   * @internal
+   */
   constructor(customProperty: string, parents: AModel<any, any>[]) {
     // Fix me: Initialize model with the correct ID, the nodes it sits under, its type and its label.
     super(customProperty, parents, ServiceType.OTHER, '<%= moduleName %>');
@@ -17,6 +25,9 @@ export class <%= moduleNamePascal %> extends Service {
     this.customProperty = customProperty;
   }
 
+  /**
+   * @internal
+   */
   override synth(): <%= moduleNamePascal %>Schema {
     // Fix me: Return serialized schema.
     return {
@@ -25,6 +36,9 @@ export class <%= moduleNamePascal %> extends Service {
     };
   }
 
+  /**
+   * @internal
+   */
   static override async unSynth(
     service: <%= moduleNamePascal %>Schema,
     deReferenceContext: (context: string) => Promise<AModel<any, any>>,
@@ -40,12 +54,20 @@ export class <%= moduleNamePascal %> extends Service {
 import { <%= modelImports %> } from '@quadnix/octo';
 import { <%= moduleNamePascal %>Schema } from './<%= moduleName %>.schema.js';
 
+// Fix me: A model that creates no resources, one other nodes only read from, passes a fourth argument,
+// `{ createsNothing: true }`, and needs no action.
+/**
+ * @internal
+ */
 @Model<<%= moduleNamePascal %>>('<%= packageName %>', '<%= modelType %>', <%= moduleNamePascal %>Schema)
 export class <%= moduleNamePascal %> extends <%= modelTypePascal %> {
   // Fix me: Add properties specific to your module.
   private readonly customProperty: string;
 
   // Fix me: Update constructor to take properties as inputs.
+  /**
+   * @internal
+   */
   constructor(customProperty: string) {
     // Fix me: Initialize model with correct ID.
     super(customProperty);
@@ -54,6 +76,9 @@ export class <%= moduleNamePascal %> extends <%= modelTypePascal %> {
     this.customProperty = customProperty;
   }
 
+  /**
+   * @internal
+   */
   override synth(): <%= moduleNamePascal %>Schema {
     // Fix me: Return serialized schema.
     return {
@@ -61,6 +86,9 @@ export class <%= moduleNamePascal %> extends <%= modelTypePascal %> {
     };
   }
 
+  /**
+   * @internal
+   */
   static override async unSynth(<%= modelType %>: <%= moduleNamePascal %>Schema): Promise<<%= moduleNamePascal %>> {
     // Fix me: Return unserialized instance of <%= moduleNamePascal %>.
     return new <%= moduleNamePascal %>(<%= modelType %>.customProperty);

@@ -16,12 +16,17 @@ import { <%= resourceNamePascal %>Schema } from './index.schema.js';
  *   add/update actions if the underlying API supports them.
  * - **There is no per-resource validate action.** `octo validate` compares Terraform's plan against
  *   Octo's own diff; it does not run resource actions.
+ *
+ * @internal
  */
 @Resource<<%= resourceNamePascal %>>('<%= packageName %>', '<%= resourceName %>', <%= resourceNamePascal %>Schema)
 export class <%= resourceNamePascal %> extends AResource<<%= resourceNamePascal %>Schema, <%= resourceNamePascal %>> {
   declare properties: <%= resourceNamePascal %>Schema['properties'];
   declare response: <%= resourceNamePascal %>Schema['response'];
 
+  /**
+   * @internal
+   */
   constructor(resourceId: string, properties: <%= resourceNamePascal %>Schema['properties'], parents: []) {
     super(resourceId, properties, parents);
   }

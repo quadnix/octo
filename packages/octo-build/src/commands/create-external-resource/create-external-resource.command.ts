@@ -36,7 +36,7 @@ export type CreateExternalResourceCommandArguments = {
  * `create-terraform-resource`. It reads no definition file.
  *
  * It refuses a name that is not kebab-case, a package name that is not valid, and a directory that already holds
- * files, and prints its progress and next steps on stdout.
+ * files, and prints its progress and next steps on stderr.
  *
  * @group CLI/create-external-resource
  */
@@ -71,7 +71,7 @@ export const createExternalResourceCommand = {
 
     // Validate resource name format (should be kebab-case)
     if (!StringUtility.isKebabCase(name)) {
-      console.error(chalk.red('Resource name must be in kebab-case format (e.g., my-vpc)'));
+      console.error(chalk.red('Resource name must be in kebab-case format (e.g., my-vpc)!'));
       process.exit(1);
     }
 
@@ -82,7 +82,7 @@ export const createExternalResourceCommand = {
       process.exit(1);
     }
 
-    console.log(chalk.blue(`Creating external resource "${name}" with package "${packageName}"...`));
+    console.error(chalk.blue(`Creating external resource "${name}" with package "${packageName}"...`));
 
     const env = createEnv();
     env.register(resolve(__dirname, 'generator-octo-external-resource-template/generators/app/index.js'), {
@@ -95,7 +95,7 @@ export const createExternalResourceCommand = {
         skipInstall: true,
       });
 
-      console.log(chalk.green(`Successfully created external resource!`));
+      console.error(chalk.green(`Successfully created external resource!`));
     } catch (error) {
       console.error(chalk.red(`Failed to create external resource! ${error.message}`));
       process.exit(1);

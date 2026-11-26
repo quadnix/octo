@@ -14,12 +14,17 @@ import { <%= resourceNamePascal %>Schema } from './index.schema.js';
  *
  * Terraform resources cannot have resource actions — registering one throws. For a resource whose
  * lifecycle runs outside Terraform (SDK calls, scripts), use `create-external-resource` instead.
+ *
+ * @internal
  */
 @Resource<<%= resourceNamePascal %>>('<%= packageName %>', '<%= resourceName %>', <%= resourceNamePascal %>Schema)
 export class <%= resourceNamePascal %> extends ATerraformResource<<%= resourceNamePascal %>Schema, <%= resourceNamePascal %>> {
   declare properties: <%= resourceNamePascal %>Schema['properties'];
   declare response: <%= resourceNamePascal %>Schema['response'];
 
+  /**
+   * @internal
+   */
   constructor(resourceId: string, properties: <%= resourceNamePascal %>Schema['properties'], parents: []) {
     super(resourceId, properties, parents);
   }
@@ -34,6 +39,8 @@ export class <%= resourceNamePascal %> extends ATerraformResource<<%= resourceNa
    *
    * Fix me: list the force-new attributes in the reason. If some properties are updatable in place
    * and others are not, compare them separately and emit `REPLACE` only for the force-new ones.
+   *
+   * @internal
    */
   override async diffProperties(previous: <%= resourceNamePascal %>): Promise<Diff[]> {
     if (!DiffUtility.isObjectDeepEquals(previous.properties, this.properties)) {
@@ -51,6 +58,9 @@ export class <%= resourceNamePascal %> extends ATerraformResource<<%= resourceNa
     return [];
   }
 
+  /**
+   * @internal
+   */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
     // The `as` cast is load-bearing: without it `this` stays polymorphic, the scope's response type
     // resolves against `this` rather than this schema, and `output()` below does not typecheck.

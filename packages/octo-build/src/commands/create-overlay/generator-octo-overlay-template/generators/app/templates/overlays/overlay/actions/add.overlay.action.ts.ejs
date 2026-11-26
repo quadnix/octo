@@ -11,8 +11,14 @@ import {
 import type { <%= moduleNamePascal %>Module } from '../../../<%= moduleName %>.module.js';
 import { <%= moduleNamePascal %><%= overlayNamePascal %>Overlay } from '../<%= moduleName %>-<%= overlayName %>.overlay.js';
 
+/**
+ * @internal
+ */
 @Action(<%= moduleNamePascal %><%= overlayNamePascal %>Overlay)
 export class Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction implements IModelAction<<%= moduleNamePascal %>Module> {
+  /**
+   * @internal
+   */
   filter(diff: Diff): boolean {
     return (
       diff.action === DiffAction.ADD &&
@@ -22,6 +28,9 @@ export class Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction imp
     );
   }
 
+  /**
+   * @internal
+   */
   async handle(
     diff: Diff<<%= moduleNamePascal %><%= overlayNamePascal %>Overlay>,
     actionInputs: EnhancedModuleSchema<<%= moduleNamePascal %>Module>,
@@ -37,6 +46,9 @@ export class Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction imp
   }
 }
 
+/**
+ * @internal
+ */
 @Factory<Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction>(Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction)
 export class Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayActionFactory {
   private static instance: Add<%= moduleNamePascal %><%= overlayNamePascal %>OverlayAction;

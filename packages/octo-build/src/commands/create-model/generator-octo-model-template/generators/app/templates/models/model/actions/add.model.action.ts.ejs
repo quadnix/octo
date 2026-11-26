@@ -11,8 +11,14 @@ import {
 import type { <%= moduleNamePascal %>Module } from '../../../<%= moduleName %>.module.js';
 import { <%= moduleNamePascal %> } from '../<%= moduleName %>.model.js';
 
+/**
+ * @internal
+ */
 @Action(<%= moduleNamePascal %>)
 export class Add<%= moduleNamePascal %>ModelAction implements IModelAction<<%= moduleNamePascal %>Module> {
+  /**
+   * @internal
+   */
   filter(diff: Diff): boolean {
     // Fix me: Update "diff.field" to assert correct model id.
     return (
@@ -23,6 +29,9 @@ export class Add<%= moduleNamePascal %>ModelAction implements IModelAction<<%= m
     );
   }
 
+  /**
+   * @internal
+   */
   async handle(
     diff: Diff<<%= moduleNamePascal %>>,
     actionInputs: EnhancedModuleSchema<<%= moduleNamePascal %>Module>,
@@ -37,6 +46,9 @@ export class Add<%= moduleNamePascal %>ModelAction implements IModelAction<<%= m
   }
 }
 
+/**
+ * @internal
+ */
 @Factory<Add<%= moduleNamePascal %>ModelAction>(Add<%= moduleNamePascal %>ModelAction)
 export class Add<%= moduleNamePascal %>ModelActionFactory {
   private static instance: Add<%= moduleNamePascal %>ModelAction;

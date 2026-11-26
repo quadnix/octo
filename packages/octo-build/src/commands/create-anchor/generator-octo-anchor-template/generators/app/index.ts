@@ -65,8 +65,8 @@ export default class extends Generator {
     }
     for (const file of targetPathContents) {
       if (
-        (file.isFile() && file.name === `${this.anchorName}.anchor.ts`) ||
-        file.name === `${this.anchorName}.anchor.schema.ts`
+        file.isFile() &&
+        (file.name === `${this.anchorName}.anchor.ts` || file.name === `${this.anchorName}.anchor.schema.ts`)
       ) {
         throw new Error(`Anchor '${this.anchorName}' already exists!`);
       }
@@ -96,6 +96,7 @@ export default class extends Generator {
       this.templatePath('anchors/anchor/anchor.schema.ts.ejs'),
       this.destinationPath(`${this.anchorName}.anchor.schema.ts`),
       {
+        anchorFamilyPascal: StringUtility.toPascalCase(this.anchorFamily),
         anchorNamePascal: StringUtility.toPascalCase(this.anchorName),
         isModelAnchor: this.isModelAnchor,
         modelTypePascal: StringUtility.toPascalCase(this.modelType),

@@ -18,13 +18,21 @@ import { <%= resourceNamePascal %> } from '../<%= resourceName %>.resource.js';
  *   module input rather than assuming a cwd.
  * - **Throwing here aborts the commit**, on purpose: octo state then still records the resource, so
  *   the next run diffs it again and retries. Failing loudly is better than a silent leak.
+ *
+ * @internal
  */
 @Action(<%= resourceNamePascal %>)
 export class Delete<%= resourceNamePascal %>ResourceAction extends ANodeAction implements IResourceAction<<%= resourceNamePascal %>> {
+  /**
+   * @internal
+   */
   constructor() {
     super();
   }
 
+  /**
+   * @internal
+   */
   filter(diff: Diff): boolean {
     return (
       diff.action === DiffAction.DELETE &&
@@ -34,6 +42,9 @@ export class Delete<%= resourceNamePascal %>ResourceAction extends ANodeAction i
     );
   }
 
+  /**
+   * @internal
+   */
   async handle(diff: Diff<<%= resourceNamePascal %>>): Promise<void> {
     // Get properties.
     const <%= resourceNameCamel %> = diff.node;
@@ -45,6 +56,9 @@ export class Delete<%= resourceNamePascal %>ResourceAction extends ANodeAction i
   }
 }
 
+/**
+ * @internal
+ */
 @Factory<Delete<%= resourceNamePascal %>ResourceAction>(Delete<%= resourceNamePascal %>ResourceAction)
 export class Delete<%= resourceNamePascal %>ResourceActionFactory {
   private static instance: Delete<%= resourceNamePascal %>ResourceAction;

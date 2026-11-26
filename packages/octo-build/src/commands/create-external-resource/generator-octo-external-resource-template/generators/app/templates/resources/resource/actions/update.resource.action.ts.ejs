@@ -19,13 +19,21 @@ import { <%= resourceNamePascal %> } from '../<%= resourceName %>.resource.js';
  *   parent's outputs are this resource's inputs, so they have just changed underneath it: re-read
  *   them from `this.parents` and re-apply. Skipping this case is how an external resource ends up
  *   pointing at a parent that no longer exists.
+ *
+ * @internal
  */
 @Action(<%= resourceNamePascal %>)
 export class Update<%= resourceNamePascal %>ResourceAction extends ANodeAction implements IResourceAction<<%= resourceNamePascal %>> {
+  /**
+   * @internal
+   */
   constructor() {
     super();
   }
 
+  /**
+   * @internal
+   */
   filter(diff: Diff): boolean {
     return (
       diff.action === DiffAction.UPDATE &&
@@ -35,6 +43,9 @@ export class Update<%= resourceNamePascal %>ResourceAction extends ANodeAction i
     );
   }
 
+  /**
+   * @internal
+   */
   async handle(diff: Diff<<%= resourceNamePascal %>>): Promise<<%= resourceNamePascal %>Schema['response']> {
     // Get properties.
     const <%= resourceNameCamel %> = diff.node;
@@ -50,6 +61,9 @@ export class Update<%= resourceNamePascal %>ResourceAction extends ANodeAction i
   }
 }
 
+/**
+ * @internal
+ */
 @Factory<Update<%= resourceNamePascal %>ResourceAction>(Update<%= resourceNamePascal %>ResourceAction)
 export class Update<%= resourceNamePascal %>ResourceActionFactory {
   private static instance: Update<%= resourceNamePascal %>ResourceAction;
