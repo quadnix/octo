@@ -95,9 +95,9 @@ npx octo check-rules
 It prints what each rule found as JSON on stdout, and says it in words on stderr:
 
 ```text
-INFO: Rule "buckets-block-public-access" holds for 1 node(s).
+INFO: Rule "buckets-block-public-access" holds for 1 module(s).
 INFO: Rule "storage-stays-in-eu-west-1" holds for 1 node(s).
-INFO: Rule "module-ids-end-in-module" holds for 12 node(s).
+INFO: Rule "module-ids-end-in-module" holds for 12 module(s).
 ```
 
 ```json
@@ -107,6 +107,7 @@ INFO: Rule "module-ids-end-in-module" holds for 12 node(s).
     "reason": "Receipts hold customer data, so no bucket is open to the public.",
     "selected": 1,
     "staleExceptions": [],
+    "subject": "module",
     "unmatchedExceptions": [],
     "violations": []
   },
@@ -138,11 +139,11 @@ module's inputs in `octo.yaml`:
 writing a folder or any state:
 
 ```text
-ERROR: Rule "buckets-block-public-access" does not hold for 1 node(s): Receipts hold customer data, so no bucket is open to the public.
-ERROR:   "receipts-module" of module "receipts-module"
+ERROR: Rule "buckets-block-public-access" does not hold for 1 module(s): Receipts hold customer data, so no bucket is open to the public.
+ERROR:   module "receipts-module"
 INFO: Rule "storage-stays-in-eu-west-1" holds for 1 node(s).
-INFO: Rule "module-ids-end-in-module" holds for 12 node(s).
-ERROR: Failed "generate" after 9ms: Rules do not hold for 1 node(s)!
+INFO: Rule "module-ids-end-in-module" holds for 12 module(s).
+ERROR: Failed "generate" after 9ms: 1 rule(s) do not hold!
 ```
 
 The way forward is either to undo the change, or to change the rule. Changing the rule is a
@@ -169,7 +170,7 @@ through, with a reason of its own. It names the thing as the refusal named it, w
 `generate` now writes the folders, and says what it let through:
 
 ```text
-INFO: Rule "buckets-block-public-access" holds for 0 node(s), and lets 1 through by exception.
+INFO: Rule "buckets-block-public-access" holds for 0 module(s), and lets 1 through by exception.
 ```
 
 An exception is meant to go away. Once the bucket blocks public access again, the rule holds for

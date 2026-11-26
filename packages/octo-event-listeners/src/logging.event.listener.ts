@@ -193,22 +193,23 @@ export class LoggingEventListener {
    */
   @OnEvent(RulesEvaluatedEvent)
   onRulesEvaluated(event: RulesEvaluatedEvent): void {
-    for (const { name, reason, selected, staleExceptions, unmatchedExceptions, violations } of event.payload.results) {
+    for (const { name, reason, selected, staleExceptions, subject, unmatchedExceptions, violations } of event.payload
+      .results) {
       const log = this.logger.log.withMetadata({ rule: name });
       const uncovered = violations.filter((v) => v.exception === undefined);
       const covered = violations.length - uncovered.length;
 
-      // A rule not holding, with each node it does not hold for.
+      // A rule not holding, with each module or node it does not hold for.
       if (uncovered.length > 0) {
-        log.error(`Rule "${name}" does not hold for ${uncovered.length} node(s): ${reason}`);
+        log.error(`Rule "${name}" does not hold for ${uncovered.length} ${subject}(s): ${reason}`);
         for (const { moduleId, node } of uncovered) {
-          log.error(`  "${node}" of module "${moduleId}"`);
+          log.error(subject === 'module' ? `  module "${moduleId}"` : `  "${node}" of module "${moduleId}"`);
         }
       } else if (selected === 0) {
         log.warn(`Rule "${name}" selects nothing.`);
       } else {
         log.info(
-          `Rule "${name}" holds for ${selected - covered} node(s)` +
+          `Rule "${name}" holds for ${selected - covered} ${subject}(s)` +
             (covered > 0 ? `, and lets ${covered} through by exception.` : '.'),
         );
       }

@@ -157,6 +157,7 @@ describe('LoggingEventListener UT', () => {
               reason: 'Databases are reached only from inside the VPC.',
               selected: 2,
               staleExceptions: [{ node: 'service=orders-db', reason: 'Orders was public once.' }],
+              subject: 'node',
               unmatchedExceptions: [{ node: 'service=billing-bd', reason: 'Moves in Q3.' }],
               violations: [{ moduleId: 'billing-db-module', node: 'service=billing-db' }],
             },
@@ -172,6 +173,39 @@ describe('LoggingEventListener UT', () => {
       ]);
     });
 
+    it('should name a module a module rule does not hold for, by its module id alone', async () => {
+      await eventService.emitAndWait(
+        new RulesEvaluatedEvent(undefined, {
+          results: [
+            {
+              name: 'module-ids-end-in-module',
+              reason: 'Module ids are recognizable.',
+              selected: 3,
+              staleExceptions: [],
+              subject: 'module',
+              unmatchedExceptions: [],
+              violations: [{ moduleId: 'billing-db', node: 'billing-db' }],
+            },
+            {
+              name: 'buckets-block-public-access',
+              reason: '',
+              selected: 2,
+              staleExceptions: [],
+              subject: 'module',
+              unmatchedExceptions: [],
+              violations: [],
+            },
+          ],
+        }),
+      );
+
+      expect(lines).toEqual([
+        'error: Rule "module-ids-end-in-module" does not hold for 1 module(s): Module ids are recognizable.',
+        'error:   module "billing-db"',
+        'info: Rule "buckets-block-public-access" holds for 2 module(s).',
+      ]);
+    });
+
     it('should say a rule selecting nothing selects nothing, and a rule holding holds', async () => {
       await eventService.emitAndWait(
         new RulesEvaluatedEvent(undefined, {
@@ -181,6 +215,7 @@ describe('LoggingEventListener UT', () => {
               reason: '',
               selected: 0,
               staleExceptions: [],
+              subject: 'node',
               unmatchedExceptions: [],
               violations: [],
             },
@@ -189,6 +224,7 @@ describe('LoggingEventListener UT', () => {
               reason: '',
               selected: 3,
               staleExceptions: [],
+              subject: 'node',
               unmatchedExceptions: [],
               violations: [{ exception: 'sg', moduleId: 'sg-module', node: 'sg' }],
             },
