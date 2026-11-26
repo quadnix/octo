@@ -277,24 +277,29 @@ describe('JournalEventListener UT', () => {
       expect((await stateProvider.listStates('journal.')).filter((n) => n.endsWith('.terraform.json'))).toEqual([]);
     });
 
-    it('should carry the terraform log as it stands at every save before the command ends', async () => {
+    it('should leave the terraform log out of every save before the command ends, and write it whole at the end', async () => {
       await stateManagementService.lockApp();
       eventService.emit(new CommandStartedEvent(undefined, { command: 'apply' }));
       eventService.emit(
         new TerraformProcessStartedEvent('apply', { args: ['apply'], binary: 'terragrunt', dir: '/tf', processId: 1 }),
       );
-      const readLog = async (): Promise<any> => {
-        const [logFileName] = (await stateProvider.listStates('journal.')).filter((n) => n.endsWith('.terraform.json'));
-        return readJson(logFileName);
-      };
+      const listLogFileNames = async (): Promise<string[]> =>
+        (await stateProvider.listStates('journal.')).filter((n) => n.endsWith('.terraform.json'));
 
       eventService.emit(new TerraformProcessOutputEvent('apply', { processId: 1, stream: 'stdout', text: 'a' }));
       await stateManagementService.saveStates([{ data: Buffer.from('{}'), stateFileName: 'web.tfstate' }]);
-      expect((await readLog()).outputs.map((record: { type: string }) => record.type)).toEqual(['started', 'output']);
-
       eventService.emit(new TerraformProcessOutputEvent('apply', { processId: 1, stream: 'stdout', text: 'b' }));
       await stateManagementService.saveStates([{ data: Buffer.from('{}'), stateFileName: 'web.tfstate' }]);
-      expect((await readLog()).outputs.map((record: { text?: string }) => record.text)).toEqual([undefined, 'a', 'b']);
+      expect(await listLogFileNames()).toEqual([]);
+
+      await finishCommand('apply');
+
+      const [logFileName] = await listLogFileNames();
+      expect((await readJson(logFileName)).outputs.map((record: { text?: string }) => record.text)).toEqual([
+        undefined,
+        'a',
+        'b',
+      ]);
     });
 
     it('should delete the terraform log file when the command ends', async () => {
@@ -303,6 +308,7 @@ describe('JournalEventListener UT', () => {
       eventService.emit(new TerraformProcessOutputEvent('apply', { processId: 1, stream: 'stdout', text: 'a' }));
       await stateManagementService.saveStates([{ data: Buffer.from('{}'), stateFileName: 'web.tfstate' }]);
       const listener = await Container.getInstance().get(JournalEventListener);
+      await (listener as unknown as { terraformLogQueue: Promise<void> }).terraformLogQueue;
       const { filePath } = (listener as unknown as { terraformLog: { filePath: string } }).terraformLog;
       expect(existsSync(filePath)).toBe(true);
 
@@ -311,7 +317,7 @@ describe('JournalEventListener UT', () => {
       expect(existsSync(filePath)).toBe(false);
     });
 
-    it('should write the terraform log where the state says, handing a save a copy to move', async () => {
+    it('should write the terraform log where the state says, handing the last write a copy to move', async () => {
       await stateManagementService.lockApp();
       const getTemporaryFilePath = jest.spyOn(stateProvider, 'getTemporaryFilePath');
       const saveStates = jest.spyOn(stateProvider, 'saveStates');
@@ -319,15 +325,20 @@ describe('JournalEventListener UT', () => {
       eventService.emit(new TerraformProcessOutputEvent('apply', { processId: 1, stream: 'stdout', text: 'a' }));
 
       await stateManagementService.saveStates([{ data: Buffer.from('{}'), stateFileName: 'web.tfstate' }]);
+      expect(saveStates.mock.calls[0][0].some((f) => f.stateFileName.endsWith('.terraform.json'))).toBe(false);
 
-      const logStateFile = saveStates.mock.calls[0][0].find((f) => f.stateFileName.endsWith('.terraform.json'))!;
+      await finishCommand('apply');
+
+      const logStateFile = saveStates.mock.calls
+        .flatMap(([stateFiles]) => stateFiles)
+        .find((f) => f.stateFileName.endsWith('.terraform.json'))!;
       expect(logStateFile).toEqual({
         filePath: await getTemporaryFilePath.mock.results[1].value,
         stateFileName: expect.any(String),
       });
       const { filePath } = logStateFile as { filePath: string };
       expect(existsSync(filePath)).toBe(false);
-      expect(existsSync((await getTemporaryFilePath.mock.results[0].value) as string)).toBe(true);
+      expect(existsSync((await getTemporaryFilePath.mock.results[0].value) as string)).toBe(false);
     });
 
     it('should name the command of the process that started it', async () => {

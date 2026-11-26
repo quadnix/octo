@@ -187,7 +187,7 @@ interface OpenTerraformLog {
  *
  * A command is one process, named after the CLI command it runs, or the mode where no command runs
  * it. Its events go to `journal.<commandId>.<command>.json`, and what terraform and terragrunt wrote to
- * a temporary file, each chunk as it arrives, a copy of which each save moves to
+ * a temporary file, each chunk as it arrives, a copy of which the command's last write moves to
  * `journal.<commandId>.<command>.terraform.json`.
  * A copy of every model and resource state file written is kept as `journal.<commandId>.<command>.<md5>.json`,
  * so each version a command wrote survives the next command overwriting it.
@@ -201,9 +201,9 @@ interface OpenTerraformLog {
  * keeps the lock held.
  *
  * The terraform log is written as each chunk arrives into a temporary file the state provider names,
- * and holds nothing in memory. That file is valid JSON after every chunk. Each state save takes a copy
- * of it and hands the state provider that copy's path to move into the state, so an apply's output
- * reaches the state provider at every terraform state check-in without ever being read into memory.
+ * and holds nothing in memory. That file is valid JSON after every chunk. Only the command's last write,
+ * at its end or the unlock, takes a copy of it and hands the state provider that copy's path to move
+ * into the state, so the output is never read into memory, nor sent with every state save.
  * The temporary file is deleted when the command ends.
  *
  * A command that another one started, such as a `run-action` terraform starts mid-apply, names that
@@ -320,8 +320,8 @@ export class JournalEventListener {
   }
 
   /**
-   * Records every event but registrations and serializations, adds the journal to every state save,
-   * and writes it at the end of a command, or a mode outside one, and before the lock is released.
+   * Records every event but registrations and serializations, adds the journal, without its terraform
+   * log, to every state save, and writes it, with the log, at the end of a command, or a mode outside one, and before the lock is released.
    */
   @OnEvent(Event)
   async onEvent(event: Event<unknown>): Promise<void> {
@@ -347,7 +347,7 @@ export class JournalEventListener {
       if (!this.ownStateFiles.has(event.payload.stateFiles)) {
         try {
           if (await this.isWrittenAtAll()) {
-            event.payload.stateFiles.push(...(await this.buildStateFiles()));
+            event.payload.stateFiles.push(...(await this.buildStateFiles(false)));
           }
         } catch (error) {
           this.warn(error);
@@ -418,10 +418,12 @@ export class JournalEventListener {
   }
 
   /**
-   * The command's journal, its terraform log, and the state file copies not written yet. Empty before
-   * a command begins.
+   * The command's journal, its terraform log when `withTerraformLog` is set, and the state file copies
+   * not written yet. Empty before a command begins.
    */
-  private async buildStateFiles(): Promise<Parameters<StateManagementService['saveStates']>[0]> {
+  private async buildStateFiles(
+    withTerraformLog: boolean,
+  ): Promise<Parameters<StateManagementService['saveStates']>[0]> {
     if (!this.command) {
       return [];
     }
@@ -435,7 +437,7 @@ export class JournalEventListener {
         stateFileName: this.fileName('json'),
       },
     ];
-    const terraformLogSnapshotPath = await this.snapshotTerraformLog();
+    const terraformLogSnapshotPath = withTerraformLog ? await this.snapshotTerraformLog() : undefined;
     if (terraformLogSnapshotPath) {
       stateFiles.push({ filePath: terraformLogSnapshotPath, stateFileName: this.fileName('terraform.json') });
     }
@@ -634,8 +636,8 @@ export class JournalEventListener {
 
   /**
    * Copies the terraform log as it stands, once every record queued is written, to a temporary file,
-   * and returns the copy's path, or `undefined` when nothing was recorded. A save moves the copy into
-   * the state while the log keeps growing; a copy a failed save left is deleted when the run is sealed.
+   * and returns the copy's path, or `undefined` when nothing was recorded. The write moves the copy into
+   * the state; a copy a failed write left is deleted when the run is sealed.
    */
   private async snapshotTerraformLog(): Promise<string | undefined> {
     const snapshot = this.terraformLogQueue.then(async () => {
@@ -693,7 +695,7 @@ export class JournalEventListener {
       return;
     }
 
-    const stateFiles = await this.buildStateFiles();
+    const stateFiles = await this.buildStateFiles(true);
     if (stateFiles.length === 0) {
       return;
     }
