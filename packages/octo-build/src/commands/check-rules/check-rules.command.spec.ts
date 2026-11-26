@@ -32,6 +32,7 @@ describe('checkRulesCommand UT', () => {
     reason: 'Every bill names a team.',
     selected: 1,
     staleExceptions: [],
+    subject: 'node',
     unmatchedExceptions: [],
     violations: [],
   };
