@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { relative, resolve, sep } from 'node:path';
 import { ProjectIndexUtility } from '@quadnix/octo-build/project-index';
+import type * as TypeDocLibrary from 'typedoc';
 import type TypeScript from 'typescript';
 import type { CompilerOptions } from 'typescript';
 import { AnswerUtility } from '../../utilities/answer/answer.utility.js';
@@ -65,6 +66,35 @@ export class ModuleKnowledgeService {
   private readonly indexes = new Map<string, IndexedModules>();
 
   /**
+   * Makes `app` keep each property's initializer as its default, unwrapping `Schema<T>(value)` to `value` and giving
+   * none for a bare `Schema<T>()`; TypeDoc keeps only literals and writes `...` for the rest.
+   */
+  private static keepDefaults(
+    app: TypeDocLibrary.Application,
+    ts: typeof TypeScript,
+    TypeDoc: typeof TypeDocLibrary,
+  ): void {
+    // Collect each property's initializer as it is declared.
+    const defaults = new Map<TypeDocLibrary.DeclarationReflection, string | undefined>();
+    app.converter.on(TypeDoc.Converter.EVENT_CREATE_DECLARATION, (context, reflection) => {
+      const declaration = context.getSymbolFromReflection(reflection)?.valueDeclaration;
+      if (declaration && ts.isPropertyDeclaration(declaration) && declaration.initializer) {
+        const initializer = declaration.initializer.getText();
+        const schemaCall = initializer.match(/^Schema<[\s\S]+>\(([\s\S]*)\)$/);
+        const value = schemaCall ? schemaCall[1].trim() : initializer;
+        defaults.set(reflection, value ? value.replace(/\s+/g, ' ') : undefined);
+      }
+    });
+
+    // Set them as the defaults before the project is resolved.
+    app.converter.on(TypeDoc.Converter.EVENT_RESOLVE_BEGIN, () => {
+      for (const [reflection, value] of defaults) {
+        reflection.defaultValue = value;
+      }
+    });
+  }
+
+  /**
    * The chunks of the project's code as last indexed, and the map's section on them: when they were indexed in this
    * server's life, or that they are not yet, and each source changed since.
    */
@@ -104,7 +134,8 @@ export class ModuleKnowledgeService {
    */
   async index(projectDirectory: string): Promise<IndexedModules> {
     const ts = (await import('typescript')).default;
-    const { Application, OptionDefaults } = await import('typedoc');
+    const TypeDoc = await import('typedoc');
+    const { Application, OptionDefaults } = TypeDoc;
     const { DeclarationReaderUtility } = await import('../declaration-reader/declaration-reader.utility.js');
 
     // Pick the sources: the project's index, and each library's module as TypeScript resolves it.
@@ -142,6 +173,7 @@ export class ModuleKnowledgeService {
       },
       [],
     );
+    ModuleKnowledgeService.keepDefaults(app, ts, TypeDoc);
     const chunks: KnowledgeChunk[] = [];
     const read: string[] = [];
     for (const { file, libraryName, source } of sources) {

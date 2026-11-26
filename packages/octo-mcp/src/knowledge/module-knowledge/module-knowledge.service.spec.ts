@@ -8,6 +8,8 @@ const MODULE_PATH = 'src/modules/shop-queue/shop-queue.module.ts';
 
 const FILES: { [path: string]: string } = {
   [MODULE_PATH]: `
+declare function Schema<T>(value?: T): T;
+
 /**
  * Gives the shop a queue for its orders.
  *
@@ -17,6 +19,10 @@ const FILES: { [path: string]: string } = {
 export class ShopQueueModule {
   /** Names the queue. */
   queueName = 'orders';
+  /** Caps the batch. */
+  batchSize = Schema<number>(5);
+  /** Names the topic. */
+  topicName = Schema<string>();
 }
 
 /** Retries a message. */
@@ -132,6 +138,8 @@ describe('ModuleKnowledgeService UT', () => {
       ]);
       expect(chunks[1]).toMatchObject({ summary: 'Gives the shop a queue for its orders.', title: 'ShopQueueModule' });
       expect(chunks[1].content).toContain('**Cost:** Billed per million requests.');
+      expect(chunks[1].content).toMatch(/batchSize[^\n]*= 5\b/);
+      expect(chunks[1].content).not.toMatch(/topicName[^\n]*=/);
       expect(read).toEqual(['src/index.ts', '@acme/octo-queue@1.0.0']);
       expect(unread).toEqual(['@acme/octo-cache@2.0.0 has no types TypeScript reads']);
     }, 30_000);
