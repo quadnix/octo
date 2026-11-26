@@ -5,7 +5,7 @@ import { jest } from '@jest/globals';
 import axios from 'axios';
 import { AwsCloudFrontUtility } from '../utilities/aws/cloudfront/aws-cloudfront.utility.js';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
-import { OctoCliUtility, type OctoDefinition } from '../utilities/octo/octo-cli.utility.js';
+import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
