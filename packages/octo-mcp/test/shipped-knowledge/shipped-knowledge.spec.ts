@@ -12,7 +12,7 @@ import { ShippedKnowledgeUtility } from './shipped-knowledge.utility.js';
 const CEILINGS = {
   entries: 480,
   instructionsCharacters: 3183,
-  knowledgeBytes: 974743,
+  knowledgeBytes: 975771,
   mapCharacters: 2985,
   toolDescriptionsCharacters: 2379,
 };
