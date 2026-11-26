@@ -24,7 +24,8 @@ executor. The flow has four steps: generate, validate, apply, then commit the re
 Each step is a script, so there is nothing to set up first:
 
 ```bash
-# 1. Generate the Terragrunt module folders into ./.octo-tf (folders are overwritten in place; state and unrelated folders survive).
+# 1. Generate the Terragrunt module folders into ./.octo-tf (folders are overwritten in place; state and unrelated
+#    folders survive).
 npm run octo:generate
 
 # 2. (optional) Plan every module folder and report the plans against your intent.
