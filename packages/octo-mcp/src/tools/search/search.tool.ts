@@ -37,10 +37,10 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
   };
 
   readonly description =
-    "Use before answering any question about octo or a project's infrastructure. Lists the entries of one collection the map names, by division: each as its address, title and " +
-    'summary. ' +
-    'With `words`, only the entries holding every word whole, in any case, in their title, summary, division or ' +
-    'names. With `projectDirectory`, looks up that project instead. `read` an entry by its address.';
+    "Use before answering any question about octo or a project's infrastructure. Lists the entries of one collection " +
+    'the map names, by division: each as its address, title and summary. With `words`, only the entries holding ' +
+    'every word whole, in any case, in their title, summary, division or names. With `projectDirectory`, looks up ' +
+    'that project instead. `read` an entry by its address.';
 
   readonly inputSchema = INPUT;
 

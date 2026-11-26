@@ -38,7 +38,14 @@ export class JourneyRunnerHelper {
    * @param options The most one session may spend, the model it runs on, where each transcript is written, and whether
    * Claude Code's own system prompt applies in place of the one-line prompt.
    */
-  constructor(private readonly options: { defaultSystemPrompt: boolean; maxBudgetDollars: number; model: string; resultsDirectory: string }) {}
+  constructor(
+    private readonly options: {
+      defaultSystemPrompt: boolean;
+      maxBudgetDollars: number;
+      model: string;
+      resultsDirectory: string;
+    },
+  ) {}
 
   /**
    * Runs one journey once, and checks the transcript.
