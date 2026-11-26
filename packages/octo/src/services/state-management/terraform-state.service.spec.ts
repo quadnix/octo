@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { jest } from '@jest/globals';
+import { StateNotFoundTransactionError } from '../../errors/index.js';
 import { StateManagementService } from './state-management.service.js';
 import { TerraformStateService } from './terraform-state.service.js';
 import { TestStateProvider } from './test.state-provider.js';
@@ -49,9 +50,7 @@ describe('TerraformStateService UT', () => {
 
       await terraformStateService.checkIn(terragruntDir, ['module-a']);
 
-      await expect(stateProvider.getState('module-a.tfstate')).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"No state found!"`,
-      );
+      await expect(stateProvider.getState('module-a.tfstate')).rejects.toBeInstanceOf(StateNotFoundTransactionError);
     });
 
     it('should delete the state of a module terraform has destroyed', async () => {
@@ -60,9 +59,7 @@ describe('TerraformStateService UT', () => {
 
       await terraformStateService.checkIn(terragruntDir, ['module-a']);
 
-      await expect(stateProvider.getState('module-a.tfstate')).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"No state found!"`,
-      );
+      await expect(stateProvider.getState('module-a.tfstate')).rejects.toBeInstanceOf(StateNotFoundTransactionError);
     });
 
     it.each([

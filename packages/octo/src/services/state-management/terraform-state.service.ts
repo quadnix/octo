@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Factory } from '../../decorators/factory.decorator.js';
+import { StateNotFoundTransactionError } from '../../errors/index.js';
 import { Container } from '../../functions/container/container.js';
 import { StateManagementService } from './state-management.service.js';
 
@@ -73,7 +74,7 @@ export class TerraformStateService {
       try {
         data = await this.stateManagementService.getState(this.stateFileName(moduleId));
       } catch (error) {
-        if (error.message === 'No state found!') {
+        if (error instanceof StateNotFoundTransactionError) {
           continue;
         }
         throw error;
@@ -98,7 +99,7 @@ export class TerraformStateService {
     try {
       data = await this.stateManagementService.getState(this.stateFileName(moduleId));
     } catch (error) {
-      if (error.message === 'No state found!') {
+      if (error instanceof StateNotFoundTransactionError) {
         return new Map();
       }
       throw error;
@@ -156,7 +157,7 @@ export class TerraformStateService {
     try {
       data = await this.stateManagementService.getState(this.stateFileName(moduleId));
     } catch (error) {
-      if (error.message === 'No state found!') {
+      if (error instanceof StateNotFoundTransactionError) {
         return [];
       }
       throw error;

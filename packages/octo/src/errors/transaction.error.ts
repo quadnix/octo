@@ -168,6 +168,32 @@ export class InputNotFoundTransactionError extends TransactionError {
 }
 
 /**
+ * Thrown when a state file is read and does not exist. Octo treats it as a first run, not a failure.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When a state provider is asked for a state file it does not hold.
+ */
+export class StateNotFoundTransactionError extends TransactionError {
+  /**
+   * The name of the state file that was not found.
+   */
+  readonly stateFileName: string;
+
+  /**
+   * @param message The error message.
+   * @param stateFileName The name of the state file that was not found.
+   */
+  constructor(message: string, stateFileName: string) {
+    super(message);
+
+    this.stateFileName = stateFileName;
+
+    Object.setPrototypeOf(this, StateNotFoundTransactionError.prototype);
+  }
+}
+
+/**
  * Thrown when a model action itself throws. Carries the action and the diff it was handling.
  *
  * @group Errors/Transaction

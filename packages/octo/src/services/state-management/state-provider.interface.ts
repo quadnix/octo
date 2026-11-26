@@ -67,7 +67,7 @@ export interface IStateProvider {
   /**
    * Reads a state file.
    *
-   * @throws {@link TransactionError} With the message `No state found!` when the file does not exist.
+   * @throws {@link StateNotFoundTransactionError} When the file does not exist.
    * Octo treats that as a first run rather than an error.
    */
   getState(stateFileName: string): Promise<Buffer>;

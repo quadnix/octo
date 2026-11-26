@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { copyFile, readFile, readdir, rename, rm, writeFile } from 'fs/promises';
 import { basename, dirname, extname, join, resolve } from 'path';
-import { AppLockError, TransactionError } from '../../errors/index.js';
+import { AppLockError, StateNotFoundTransactionError, TransactionError } from '../../errors/index.js';
 import { FileUtility } from '../../utilities/file/file.utility.js';
 import {
   ARCHIVE_DIRECTORY_NAME,
@@ -122,14 +122,14 @@ export class LocalStateProvider implements IStateProvider {
   /**
    * Reads a state file.
    *
-   * @throws {@link TransactionError} With the message `No state found!` when the file does not exist.
+   * @throws {@link StateNotFoundTransactionError} When the file does not exist.
    */
   async getState(stateFileName: string): Promise<Buffer> {
     try {
       return await readFile(join(this.localStateDirectoryPath, stateFileName));
     } catch (error) {
       if (error.code === 'ENOENT') {
-        throw new TransactionError('No state found!');
+        throw new StateNotFoundTransactionError('No state found!', stateFileName);
       }
       throw error;
     }
@@ -256,7 +256,7 @@ export class LocalStateProvider implements IStateProvider {
     return Promise.all(
       stateFileNames.map((stateFileName) =>
         this.getState(stateFileName).catch((error) => {
-          if (error.message === 'No state found!') {
+          if (error instanceof StateNotFoundTransactionError) {
             return undefined;
           }
           throw error;

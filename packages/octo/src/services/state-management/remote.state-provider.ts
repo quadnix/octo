@@ -148,7 +148,7 @@ export class RemoteStateProvider implements IStateProvider {
   /**
    * Reads a state file.
    *
-   * @throws {@link TransactionError} With the message `No state found!` when the file does not exist.
+   * @throws {@link StateNotFoundTransactionError} When the file does not exist.
    */
   async getState(stateFileName: string): Promise<Buffer> {
     return this.localStateProvider.getState(stateFileName);

@@ -6,7 +6,7 @@ import type {
   TerraformResourceOutput,
 } from '../../app.type.js';
 import { Factory } from '../../decorators/factory.decorator.js';
-import { AppLockError, TransactionError } from '../../errors/index.js';
+import { AppLockError, StateNotFoundTransactionError, TransactionError } from '../../errors/index.js';
 import {
   AppLockRefusedEvent,
   AppLockTakenEvent,
@@ -236,7 +236,7 @@ export class StateManagementService {
       this.assertStateVersion(`State "${stateFileName}"`, modelState.userData.version);
       return modelState;
     } catch (error) {
-      if (error.message === 'No state found!') {
+      if (error instanceof StateNotFoundTransactionError) {
         return this.emptyModelState();
       } else {
         throw error;
@@ -285,7 +285,7 @@ export class StateManagementService {
       this.assertStateVersion(`State "${stateFileName}"`, resourceState.userData.version);
       return resourceState;
     } catch (error) {
-      if (error.message === 'No state found!') {
+      if (error instanceof StateNotFoundTransactionError) {
         return this.emptyResourceState();
       } else {
         throw error;
@@ -330,7 +330,7 @@ export class StateManagementService {
     try {
       return await this.stateProvider.getState(stateFileName);
     } catch (error) {
-      if (error.message === 'No state found!' && defaultValue) {
+      if (error instanceof StateNotFoundTransactionError && defaultValue) {
         return defaultValue;
       } else {
         throw error;

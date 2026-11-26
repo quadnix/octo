@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, readdir, rm, unlink, writeFile } from 'fs/pro
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
+import { StateNotFoundTransactionError } from '../../errors/index.js';
 import type { Container } from '../../functions/container/container.js';
 import { TestContainer } from '../../functions/container/test-container.js';
 import { TestModels } from '../../utilities/test-helpers/test-models.js';
@@ -392,6 +393,14 @@ describe('LocalStateProvider UT', () => {
   });
 
   describe('getState()', () => {
+    it('should throw a StateNotFoundTransactionError for a missing file', async () => {
+      const localStateProvider = new LocalStateProvider(__dirname);
+
+      await expect(localStateProvider.getState('missing-manifest.json')).rejects.toBeInstanceOf(
+        StateNotFoundTransactionError,
+      );
+    });
+
     it('should be able to get a default state', async () => {
       const localStateProvider = new LocalStateProvider(__dirname);
       const stateManagementService = new StateManagementService(localStateProvider);
@@ -536,8 +545,8 @@ describe('LocalStateProvider UT', () => {
       await stateManagementService.saveStates([{ data: Buffer.from('saved'), stateFileName: 'manifest4.json' }]);
       await stateManagementService.saveStates([{ data: undefined, stateFileName: 'manifest4.json' }]);
 
-      await expect(stateManagementService.getState('manifest4.json')).rejects.toThrowErrorMatchingInlineSnapshot(
-        `"No state found!"`,
+      await expect(stateManagementService.getState('manifest4.json')).rejects.toBeInstanceOf(
+        StateNotFoundTransactionError,
       );
     });
 

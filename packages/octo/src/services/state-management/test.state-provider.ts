@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AppLockError, TransactionError } from '../../errors/index.js';
+import { AppLockError, StateNotFoundTransactionError, TransactionError } from '../../errors/index.js';
 import { type IStateProvider, JOURNAL_STATE_FILE_NAME_PREFIX } from './state-provider.interface.js';
 
 /**
@@ -34,11 +34,11 @@ export class TestStateProvider implements IStateProvider {
   /**
    * Reads a state file.
    *
-   * @throws {@link TransactionError} With the message `No state found!` when the file does not exist.
+   * @throws {@link StateNotFoundTransactionError} When the file does not exist.
    */
   async getState(stateFileName: string): Promise<Buffer> {
     if (!(stateFileName in this.localState)) {
-      throw new TransactionError('No state found!');
+      throw new StateNotFoundTransactionError('No state found!', stateFileName);
     }
     return this.localState[stateFileName];
   }
