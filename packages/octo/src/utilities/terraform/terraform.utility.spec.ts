@@ -203,7 +203,10 @@ describe('TerraformUtility UT', () => {
     it('should compose "run --all -- validate" in the real path of the directory', async () => {
       await terraform.validate(terragruntDir);
 
-      expect(argvOf(0)).toEqual([
+      const argv = argvOf(0);
+      const reportFileIndex = argv.indexOf('--report-file');
+      expect(reportFileIndex).toBeGreaterThan(-1);
+      expect(argv.filter((_, index) => index !== reportFileIndex && index !== reportFileIndex + 1)).toEqual([
         '--non-interactive',
         '--no-color',
         '--working-dir',
@@ -390,16 +393,18 @@ describe('TerraformUtility UT', () => {
       expect(errors.get('module-bad')).toBe('Error: "10.0.1.0/16" is not a valid CIDR block: has host bits set');
     });
 
-    it('should give the run failure to a folder the run wrote nothing for', async () => {
+    it('should give the spawn message, and not stderr, to a folder the run report misses', async () => {
       await createModuleFolder('module-a');
       terraform.spawnAsyncMock.mockRejectedValue(
-        Object.assign(new Error('exit 1'), { code: 1, stderr: 'Error: Unreadable terragrunt.hcl\n', stdout: '' }),
+        Object.assign(new Error('Unreadable terragrunt.hcl'), { code: 1, stderr: 'INFO noise\n', stdout: '' }),
       );
 
       const { errors, plans } = await terraform.plan(terragruntDir, { json: true });
 
       expect(plans.size).toBe(0);
-      expect(errors.get('module-a')).toBe('Error: Unreadable terragrunt.hcl');
+      expect(errors.get('module-a')).toContain('Unreadable terragrunt.hcl');
+      expect(errors.get('module-a')).toContain("The full output is in the command's terraform log.");
+      expect(errors.get('module-a')).not.toContain('noise');
     });
 
     it('should report a folder the run says succeeded but wrote no plan for', async () => {
@@ -570,6 +575,7 @@ describe('TerraformUtility UT', () => {
 
       expect(error).toBeInstanceOf(TerraformCommandError);
       expect(error.message).toContain('(exit 1)!\nm2: error occurred:');
+      expect(error.message.endsWith("The full output is in the command's terraform log.")).toBe(true);
       expect(error.message).toContain('Error: Invalid reference');
       expect(error.message).not.toContain('m1:');
       expect(error.message).not.toContain('m3:');

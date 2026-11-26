@@ -994,6 +994,26 @@ describe('ValidateMode UT', () => {
         ]);
       });
 
+      it('should pass the cause of a folder that could not be planned through as given', async () => {
+        const { app } = await testModes.createResourceGraph();
+        const cause = 'INFO  [x] init\nError: first\nError: first\nnoise';
+
+        testModes.writePlan('region-module', [
+          { actions: ['create'], address: 'aws_vpc.vpc-1' },
+          { actions: ['create'], address: 'null_resource.igw-1' },
+        ]);
+
+        const report = await runValidate(app, {
+          persistedMappings: noPersisted(),
+          planErrors: new Map([['sg-module', cause]]),
+          plans: testModes.plans,
+        });
+
+        expect(report.failures).toEqual([
+          { message: `Terraform failed to plan module "sg-module":\n${cause}`, moduleId: 'sg-module' },
+        ]);
+      });
+
       it('should fail plainly when a folder was never inspected at all', async () => {
         const { app } = await testModes.createResourceGraph();
 

@@ -27,6 +27,16 @@ const TERRAGRUNT_LOG_FORMAT =
 const TERRAFORM_STATE_FILE_NAME = 'terraform.tfstate';
 
 /**
+ * One unit of a terragrunt run report.
+ */
+type RunReportUnit = { Cause?: string; Name: string; Reason?: string; Result: string };
+
+/**
+ * A terragrunt run report's units, keyed by their folder name.
+ */
+type RunReport = Map<string, RunReportUnit>;
+
+/**
  * The commands that change infrastructure, and so are left unbounded unless the caller asks for a
  * bound. Everything else only reads, where a timeout costs nothing and catches a hang.
  */
@@ -431,21 +441,17 @@ export class TerraformUtility {
   }
 
   /**
-   * Renders why one folder could not be planned.
-   *
-   * Terragrunt writes its diagnostics to stderr, which carries the `Error:` block, so that comes
-   * first. The wrapped {@link TerraformCommandError} message is the fallback for failures that
-   * produce no stderr, such as a malformed `show -json` payload failing at `JSON.parse`.
+   * Describes why a run failed, as the message of the error that failed it.
    */
   private describePlanFailure(error: unknown): string {
-    const e = error as { message?: string; stderr?: string };
-    return e.stderr?.trim() || e.message?.trim() || String(error);
+    return ((error as { message?: string }).message || String(error)).trim();
   }
 
   /**
    * The `terragrunt run --all` invocation itself, wrapped in its started/finished pair. `runFlags` are
-   * terragrunt's own flags for the run, placed before the command. A failed `apply` or `destroy` throws
-   * a {@link TerraformCommandError} whose message names each unit terragrunt's run report says failed.
+   * terragrunt's own flags for the run, placed before the command. Every run writes terragrunt's run
+   * report, which `onReport` receives, empty where the run wrote none, before the run returns or throws.
+   * A failed run throws a {@link TerraformCommandError} whose message names each unit the report says failed.
    */
   private async invokeRunAll(
     terragruntDir: string,
@@ -453,6 +459,7 @@ export class TerraformUtility {
     command: string,
     commandArgs: string[],
     runFlags: string[] = [],
+    onReport?: (report: RunReport) => void,
   ): Promise<TerraformRawResult> {
     const args = [
       '--non-interactive',
@@ -473,27 +480,35 @@ export class TerraformUtility {
 
     let exitCode = 0;
     let reportDir: string | undefined;
+    let reportFilePath = '';
     try {
       // Terragrunt refuses a directory holding no module folders, which a generate without resources leaves.
       if (moduleIds.length === 0) {
+        onReport?.(new Map());
         return { args, exitCode };
       }
 
-      // Have a command that changes infrastructure report each unit's result, to name what failed.
-      if (MUTATING_COMMANDS.has(command)) {
-        reportDir = await mkdtemp(join(tmpdir(), 'octo-report-'));
-        args.splice(args.indexOf('--'), 0, '--report-file', join(reportDir, 'report.json'));
-      }
+      // Have the run report each unit's result, to name what failed.
+      reportDir = await mkdtemp(join(tmpdir(), 'octo-report-'));
+      reportFilePath = join(reportDir, 'report.json');
+      args.splice(args.indexOf('--'), 0, '--report-file', reportFilePath);
 
       await this.runProcess(this.options.terragruntBinary, args, {
         command,
         dir: terragruntDir,
         timeout: MUTATING_COMMANDS.has(command) ? this.requestedTimeoutInMs : this.options.timeoutInMs,
       });
+      onReport?.(await this.readRunReport(reportFilePath));
       return { args, exitCode };
     } catch (error) {
       exitCode = (error as { exitCode?: number }).exitCode ?? -1;
-      throw reportDir ? await this.nameFailedUnits(error as TerraformCommandError, terragruntDir, reportDir) : error;
+      if (!reportDir) {
+        throw error;
+      }
+
+      const report = await this.readRunReport(reportFilePath);
+      onReport?.(report);
+      throw this.nameFailedUnits(error as TerraformCommandError, terragruntDir, report);
     } finally {
       if (reportDir) {
         await rm(reportDir, { force: true, recursive: true });
@@ -603,15 +618,14 @@ export class TerraformUtility {
   }
 
   /**
-   * The error of a failed run, with a message naming each unit its run report says failed, and the
-   * cause it gives. The error as it is when the report names none.
+   * The error of a failed run, with a message naming each unit the run `report` says failed, and the
+   * cause it gives, and the terraform log. The error as it is when the report names none.
    */
-  private async nameFailedUnits(
+  private nameFailedUnits(
     error: TerraformCommandError,
     terragruntDir: string,
-    reportDir: string,
-  ): Promise<TerraformCommandError> {
-    const report = await this.readRunReport(join(reportDir, 'report.json'));
+    report: RunReport,
+  ): TerraformCommandError {
     const causes = [...report.values()]
       .filter((unit) => unit.Result === 'failed')
       .map((unit) => `${unit.Name}: ${(unit.Cause || unit.Reason || unit.Result).trim()}`);
@@ -621,7 +635,8 @@ export class TerraformUtility {
 
     const message =
       `Failed to run "${this.options.terragruntBinary} ${error.args.join(' ')}" in "${terragruntDir}" ` +
-      `(exit ${error.exitCode})!\n${causes.join('\n')}`;
+      `(exit ${error.exitCode})!\n${causes.join('\n')}\n` +
+      "The full output is in the command's terraform log.";
     return new TerraformCommandError(message, error.args, error.exitCode, error.stdout, error.stderr);
   }
 
@@ -655,7 +670,8 @@ export class TerraformUtility {
   /**
    * Plans every folder in `moduleIds` with one `terragrunt run --all -- plan`, which runs them in
    * parallel in dependency order and writes each plan as JSON. A folder failing does not stop the
-   * others; its error is the cause terragrunt's run report gives for it.
+   * others; its error is the cause terragrunt's run report gives for it, or the message of the run's
+   * own failure where the report misses it.
    */
   private async readPlans(
     terragruntDir: string,
@@ -666,25 +682,27 @@ export class TerraformUtility {
     const plans = new Map<string, TerraformPlan>();
     const tempDir = await mkdtemp(join(tmpdir(), 'octo-tfplan-'));
     const planDir = join(tempDir, 'plans');
-    const reportFilePath = join(tempDir, 'report.json');
 
     try {
       // Plan every folder, keeping a failure of the run as the error of any folder the report misses.
       let runFailure: string | undefined;
+      let report: RunReport = new Map();
       try {
         await this.invokeRunAll(
           terragruntDir,
           moduleIds,
           'plan',
           ['-input=false', ...composedArgs],
-          ['--queue-ignore-errors', '--json-out-dir', planDir, '--report-file', reportFilePath],
+          ['--queue-ignore-errors', '--json-out-dir', planDir],
+          (runReport) => {
+            report = runReport;
+          },
         );
       } catch (error) {
         runFailure = this.describePlanFailure(error);
       }
 
       // Read each folder's result.
-      const report = await this.readRunReport(reportFilePath);
       for (const moduleId of moduleIds) {
         const unit = report.get(moduleId);
         if (unit && unit.Result !== 'succeeded') {
@@ -717,10 +735,8 @@ export class TerraformUtility {
   /**
    * Each unit of a terragrunt run report, keyed by its folder name. A report never written is empty.
    */
-  private async readRunReport(
-    reportFilePath: string,
-  ): Promise<Map<string, { Cause?: string; Name: string; Reason?: string; Result: string }>> {
-    let units: { Cause?: string; Name: string; Reason?: string; Result: string }[];
+  private async readRunReport(reportFilePath: string): Promise<RunReport> {
+    let units: RunReportUnit[];
     try {
       units = JSON.parse(await readFile(reportFilePath, 'utf-8'));
     } catch {
