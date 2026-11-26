@@ -124,22 +124,6 @@ measure. Tests are free and run whenever; these are not.
 - Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are ignored. Read one before
   running again.
 
-## F — Work in a worktree
-
-For a large change or a hands-free agent run:
-
-```sh
-git worktree add ../ai-worktrees/octo-worktree-<branch> -b ai/<branch>
-WORKTREE=../ai-worktrees/octo-worktree-<branch>
-find . -maxdepth 4 -name node_modules -type d ! -path "*/node_modules/*/node_modules" | \
-  while read src; do
-    mkdir -p "$WORKTREE/$(dirname $src)"
-    ln -s "$(pwd)/$src" "$WORKTREE/$src"
-  done
-```
-
-The symlinks let Nx and Jest resolve packages. Run lint and tests from inside the worktree.
-
 ## G — Release
 
 1. Merge to `main` with PR titles per `.github/jobs/validate-pr-title.job.sh`. The commit type sets the bump: `chore`

@@ -31,7 +31,7 @@ Terraform, and the user's own Terragrunt applies it. `@docs/ARCHITECTURE.md` exp
 ## Workflow
 
 1. **Plan.** Research `@packages` and `@apps/octo-docs`. Write the plan in chat and wait for
-   approval. A large or hands-free task runs in a worktree, with permission (`@README.md` F).
+   approval.
 2. **Execute.** Follow `@docs/CODING-STANDARDS.md`. Format check, lint and build clean, unit tests
    pass.
 3. **Feedback.** Fold every correction into the standard that owns it, if it passes the bar at the
