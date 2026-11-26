@@ -131,7 +131,11 @@ measure. Tests are free and run whenever; these are not.
 2. Run `pnpm run check:changelog`, which names the next version, and write its entry in
    `apps/octo-docs/docs/reference/changelog.mdx` from every change a user sees since the last release tag. An entry
    written before the release is rewritten whole: the check passes on any entry with the version's heading.
-3. Run the **Manual Release** workflow on `main`. On the commit it releases, it builds every package but `octo-mcp`,
+3. Only when the release is told to check prices, otherwise skip: check every `@cost` figure in `octo-aws-cdk`'s
+   modules against AWS's `us-east-1` price files
+   (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<service>/current/us-east-1/index.json`), or the service's
+   pricing page where the file is over 50 MB, and correct each figure that drifted.
+4. Run the **Manual Release** workflow on `main`. On the commit it releases, it builds every package but `octo-mcp`,
    then the docs site, then `octo-mcp` from that site build, so the published `octo-mcp` ships that commit's docs; a
    failed site build, or an `octo-mcp` build that finds no `mcp-source.json`, stops the release. It then refuses a
    version without an entry, versions every package together, tags `<version>`, and publishes to npm.
