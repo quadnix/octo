@@ -546,30 +546,38 @@ describe('TerraformUtility UT', () => {
       await expect(terraform.validate(terragruntDir)).rejects.toBeInstanceOf(TerraformCommandError);
     });
 
-    it('should keep only the Error blocks of stderr in the message, and point to the terraform log', async () => {
-      const stderr = [
-        '\u001b[31m\u2577\u001b[0m',
-        '\u001b[31m\u2502\u001b[0m \u001b[1mError: \u001b[0mBucket already exists',
-        '\u2502',
-        '\u2502   with aws_s3_bucket.a,',
-        '\u2575',
-        'Warning: Deprecated',
-        'INFO  refreshing state',
-        'Error: Second failure',
-      ].join('\n');
-      terraform.spawnAsyncMock.mockRejectedValue(Object.assign(new Error('exit 1'), { code: 1, stderr, stdout: '' }));
+    it("should name each failed unit with the cause of the run report in a failed apply's message", async () => {
+      const cause =
+        'error occurred:\n\n* Failed to execute "terraform apply -auto-approve -input=false -no-color" in ./m2/.terragrunt-cache/x\n  \n  Error: Invalid reference\n  \n  exit status 1\n';
+      terraform.spawnAsyncMock.mockImplementation(async (_file, args) => {
+        const unit = { Args: [], Cmd: 'apply', Ended: '', Started: '' };
+        await writeFile(
+          args[args.indexOf('--report-file') + 1],
+          JSON.stringify([
+            { ...unit, Name: 'm1', Result: 'succeeded' },
+            { ...unit, Cause: cause, Name: 'm2', Reason: 'run error', Result: 'failed' },
+            { ...unit, Name: 'm3', Reason: 'ancestor failed', Result: 'early exit' },
+          ]),
+        );
+        throw Object.assign(new Error('exit 1'), {
+          code: 1,
+          stderr: 'ERROR  [m2] terraform: Error: noise',
+          stdout: '',
+        });
+      });
 
-      const error = await terraform.validate(terragruntDir).catch((e) => e);
+      const error = await terraform.apply(terragruntDir).catch((e) => e);
 
-      expect(error.message).toContain(
-        '(exit 1): Error: Bucket already exists\n\nwith aws_s3_bucket.a,\n\nError: Second failure\n',
-      );
-      expect(error.message).not.toContain('refreshing state');
-      expect(error.message).toContain("The full output is in the command's terraform log.");
-      expect(error.stderr).toBe(stderr);
+      expect(error).toBeInstanceOf(TerraformCommandError);
+      expect(error.message).toContain('(exit 1)!\nm2: error occurred:');
+      expect(error.message).toContain('Error: Invalid reference');
+      expect(error.message).not.toContain('m1:');
+      expect(error.message).not.toContain('m3:');
+      expect(error.message).not.toContain('noise');
+      expect(error).toMatchObject({ exitCode: 1, stderr: 'ERROR  [m2] terraform: Error: noise' });
     });
 
-    it('should carry the spawn message when stderr holds no Error block', async () => {
+    it('should carry the spawn message, and not stderr, in the message of a failed process', async () => {
       terraform.spawnAsyncMock.mockRejectedValue(
         Object.assign(new Error('Command failed (timeout)'), { code: 1, stderr: 'INFO noise', stdout: '' }),
       );
@@ -578,6 +586,7 @@ describe('TerraformUtility UT', () => {
 
       expect(error.message).toContain('(exit 1): Command failed (timeout)\n');
       expect(error.message).not.toContain('noise');
+      expect(error.stderr).toBe('INFO noise');
     });
 
     it('should throw a clearly distinguishable error naming the binary on a spawn-level failure', async () => {

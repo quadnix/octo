@@ -39,8 +39,7 @@ const NON_DESTROYING_PLAN_ACTIONS = new Set(['create', 'forget', 'no-op', 'read'
 
 /**
  * How much of a process's stderr {@link TerraformCommandError} carries. Everything it wrote goes out
- * as it is written, in {@link TerraformProcessOutputEvent}, and the error's message keeps only its
- * `Error:` blocks.
+ * as it is written, in {@link TerraformProcessOutputEvent}, and the error's message leaves it out.
  */
 const STDERR_TAIL_LENGTH = 64 * 1024;
 
@@ -159,36 +158,6 @@ export class TerraformUtility {
     }
 
     return missing;
-  }
-
-  /**
-   * The `Error:` blocks of a process's stderr, with the ANSI colors and the box drawing around them
-   * removed, joined by a blank line. A block starts at a line beginning `Error:` and ends at the box's
-   * closing line, the next `Error:` or `Warning:` line, or the end of stderr. Empty when stderr holds none.
-   */
-  private static extractErrorLines(stderr: string): string {
-    const blocks: string[][] = [];
-    let block: string[] | undefined;
-    for (const rawLine of stderr.split('\n')) {
-      // eslint-disable-next-line no-control-regex
-      const line = rawLine.replace(/\u001b\[[0-9;]*m/g, '');
-      if (line.trim() === '\u2575') {
-        block = undefined;
-        continue;
-      }
-
-      const text = line.replace(/^[\s\u2502\u2577]+/, '').trimEnd();
-      if (text.startsWith('Error:')) {
-        block = [text];
-        blocks.push(block);
-      } else if (text.startsWith('Warning:')) {
-        block = undefined;
-      } else if (block) {
-        block.push(text);
-      }
-    }
-
-    return blocks.map((lines) => lines.join('\n').trim()).join('\n\n');
   }
 
   /**
@@ -475,7 +444,8 @@ export class TerraformUtility {
 
   /**
    * The `terragrunt run --all` invocation itself, wrapped in its started/finished pair. `runFlags` are
-   * terragrunt's own flags for the run, placed before the command.
+   * terragrunt's own flags for the run, placed before the command. A failed `apply` or `destroy` throws
+   * a {@link TerraformCommandError} whose message names each unit terragrunt's run report says failed.
    */
   private async invokeRunAll(
     terragruntDir: string,
@@ -502,10 +472,17 @@ export class TerraformUtility {
     eventService.emit(new TerraformCommandStartedEvent(command, { command, dir: terragruntDir }));
 
     let exitCode = 0;
+    let reportDir: string | undefined;
     try {
       // Terragrunt refuses a directory holding no module folders, which a generate without resources leaves.
       if (moduleIds.length === 0) {
         return { args, exitCode };
+      }
+
+      // Have a command that changes infrastructure report each unit's result, to name what failed.
+      if (MUTATING_COMMANDS.has(command)) {
+        reportDir = await mkdtemp(join(tmpdir(), 'octo-report-'));
+        args.splice(args.indexOf('--'), 0, '--report-file', join(reportDir, 'report.json'));
       }
 
       await this.runProcess(this.options.terragruntBinary, args, {
@@ -516,8 +493,11 @@ export class TerraformUtility {
       return { args, exitCode };
     } catch (error) {
       exitCode = (error as { exitCode?: number }).exitCode ?? -1;
-      throw error;
+      throw reportDir ? await this.nameFailedUnits(error as TerraformCommandError, terragruntDir, reportDir) : error;
     } finally {
+      if (reportDir) {
+        await rm(reportDir, { force: true, recursive: true });
+      }
       eventService.emit(
         new TerraformCommandFinishedEvent(command, {
           command,
@@ -620,6 +600,29 @@ export class TerraformUtility {
         await rm(tempDir, { force: true, recursive: true });
       }
     }
+  }
+
+  /**
+   * The error of a failed run, with a message naming each unit its run report says failed, and the
+   * cause it gives. The error as it is when the report names none.
+   */
+  private async nameFailedUnits(
+    error: TerraformCommandError,
+    terragruntDir: string,
+    reportDir: string,
+  ): Promise<TerraformCommandError> {
+    const report = await this.readRunReport(join(reportDir, 'report.json'));
+    const causes = [...report.values()]
+      .filter((unit) => unit.Result === 'failed')
+      .map((unit) => `${unit.Name}: ${(unit.Cause || unit.Reason || unit.Result).trim()}`);
+    if (causes.length === 0) {
+      return error;
+    }
+
+    const message =
+      `Failed to run "${this.options.terragruntBinary} ${error.args.join(' ')}" in "${terragruntDir}" ` +
+      `(exit ${error.exitCode})!\n${causes.join('\n')}`;
+    return new TerraformCommandError(message, error.args, error.exitCode, error.stdout, error.stderr);
   }
 
   /**
@@ -813,15 +816,14 @@ export class TerraformUtility {
 
   /**
    * Wraps whatever a failed spawn threw into a {@link TerraformCommandError}, whose message holds the
-   * process's `Error:` blocks, or the spawn's own message where it wrote none, and names the terraform log.
+   * spawn's own message, never its stderr, and names the terraform log.
    */
   private toTerraformCommandError(binary: string, args: string[], dir: string, error: unknown): TerraformCommandError {
     const e = error as { code?: number | string; message?: string; stderr?: string; stdout?: string };
     const exitCode = typeof e.code === 'number' ? e.code : -1;
-    const errorLines = TerraformUtility.extractErrorLines(e.stderr ?? '');
     const message =
       `Failed to run "${binary} ${args.join(' ')}" in "${dir}" (exit ${exitCode}): ` +
-      `${errorLines || e.message || String(error)}\n` +
+      `${e.message || String(error)}\n` +
       "The full output is in the command's terraform log.";
     return new TerraformCommandError(message, args, exitCode, e.stdout ?? '', e.stderr ?? '');
   }
