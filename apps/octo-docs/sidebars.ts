@@ -135,6 +135,11 @@ const sidebars: SidebarsConfig = {
           type: 'doc',
         },
         {
+          id: 'using-octo/publishing-an-image',
+          label: 'Publishing an Image',
+          type: 'doc',
+        },
+        {
           id: 'using-octo/destroying-infrastructure',
           label: 'Destroying Infrastructure',
           type: 'doc',
