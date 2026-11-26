@@ -72,6 +72,8 @@ import { AwsServerS3AccessOverlay } from './overlays/aws-server-s3-access/index.
  * statements for what octo does not build. Lambda ignores `securityGroupRules`, which only an ECS execution
  * applies.
  *
+ * @limit A `lambda` grant reaches only a function of another app.
+ *
  * @limit An S3 `allowWrite` grant includes deleting objects: no grant lets a server put objects without deleting
  * them.
  *

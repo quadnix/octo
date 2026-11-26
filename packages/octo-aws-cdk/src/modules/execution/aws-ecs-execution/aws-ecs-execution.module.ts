@@ -97,6 +97,8 @@ import { AwsEcsExecutionServerSecurityGroupOverlay } from './overlays/aws-ecs-ex
  * @limit Containers log to one CloudWatch log group per execution, through the `awslogs` driver; no other log
  * destination can be set.
  *
+ * @limit The log group `/ecs/<executionId>` must not exist before the first apply, which fails otherwise.
+ *
  * @limit Each filesystem is mounted read-write at `/mnt/<filesystemName>` in every container of the task, over the
  * filesystem's root.
  *

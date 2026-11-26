@@ -80,6 +80,11 @@ import { AwsCloudFrontS3OriginOverlay } from './overlays/aws-cloudfront-s3-origi
  *
  * @limit No origin has a failover origin: when an origin fails, the request fails.
  *
+ * @limit An S3 origin is a bucket of this app: a bucket an extended or stored app holds cannot be served.
+ *
+ * @limit Custom error responses apply to every route of the distribution, so a route cannot have an error page of
+ * its own.
+ *
  * @limit The distribution writes no access logs.
  *
  * @limit With `certificateArn`, viewers connect over SNI only, with TLS 1.2 as the oldest protocol; a client without
