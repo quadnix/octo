@@ -79,11 +79,12 @@ line is detail, read once somebody opens the module.
 module is listed in, `Modules`. The rest divides it: the model type the module builds, the same type
 `octo create-module -t` took, then the module's name without `Module`. Our AWS library files every
 module this way, such as `Modules/Service/AwsS3StorageService`, so yours is listed beside its
-modules for the same model.
+modules for the same model. An agent reads a division whole, so put the module and its input schema
+under one `@group`, along with anything else a reader of the module needs.
 
 Give the input schema the same group, so the module and its inputs are listed together, and export
-it from `src/index.ts` beside the module. `create-module` exports only the module, and an agent
-reads a module's inputs only from a schema the project exports:
+it from `src/index.ts` beside the module, as `create-module` writes both. An agent reads a module's
+inputs only from a schema the project exports:
 
 ```typescript title="src/modules/service/shop-queue-service/index.schema.ts"
 /**
