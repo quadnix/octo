@@ -13,6 +13,8 @@
     "noFallthroughCasesInSwitch": true,
     "noImplicitAny": false,
     "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "outDir": "./dist",
     "removeComments": false,
     "skipLibCheck": true,
