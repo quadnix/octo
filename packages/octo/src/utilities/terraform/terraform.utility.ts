@@ -38,8 +38,9 @@ const MUTATING_COMMANDS = new Set(['apply', 'destroy']);
 const NON_DESTROYING_PLAN_ACTIONS = new Set(['create', 'forget', 'no-op', 'read', 'update']);
 
 /**
- * How much of a process's stderr is kept for the error a failure throws. Everything it wrote goes out
- * as it is written, in {@link TerraformProcessOutputEvent}.
+ * How much of a process's stderr {@link TerraformCommandError} carries. Everything it wrote goes out
+ * as it is written, in {@link TerraformProcessOutputEvent}, and the error's message keeps only its
+ * `Error:` blocks.
  */
 const STDERR_TAIL_LENGTH = 64 * 1024;
 
@@ -158,6 +159,36 @@ export class TerraformUtility {
     }
 
     return missing;
+  }
+
+  /**
+   * The `Error:` blocks of a process's stderr, with the ANSI colors and the box drawing around them
+   * removed, joined by a blank line. A block starts at a line beginning `Error:` and ends at the box's
+   * closing line, the next `Error:` or `Warning:` line, or the end of stderr. Empty when stderr holds none.
+   */
+  private static extractErrorLines(stderr: string): string {
+    const blocks: string[][] = [];
+    let block: string[] | undefined;
+    for (const rawLine of stderr.split('\n')) {
+      // eslint-disable-next-line no-control-regex
+      const line = rawLine.replace(/\u001b\[[0-9;]*m/g, '');
+      if (line.trim() === '\u2575') {
+        block = undefined;
+        continue;
+      }
+
+      const text = line.replace(/^[\s\u2502\u2577]+/, '').trimEnd();
+      if (text.startsWith('Error:')) {
+        block = [text];
+        blocks.push(block);
+      } else if (text.startsWith('Warning:')) {
+        block = undefined;
+      } else if (block) {
+        block.push(text);
+      }
+    }
+
+    return blocks.map((lines) => lines.join('\n').trim()).join('\n\n');
   }
 
   /**
@@ -781,14 +812,17 @@ export class TerraformUtility {
   }
 
   /**
-   * Wraps whatever a failed spawn threw into a {@link TerraformCommandError}.
+   * Wraps whatever a failed spawn threw into a {@link TerraformCommandError}, whose message holds the
+   * process's `Error:` blocks, or the spawn's own message where it wrote none, and names the terraform log.
    */
   private toTerraformCommandError(binary: string, args: string[], dir: string, error: unknown): TerraformCommandError {
     const e = error as { code?: number | string; message?: string; stderr?: string; stdout?: string };
     const exitCode = typeof e.code === 'number' ? e.code : -1;
-    const message = `Failed to run "${binary} ${args.join(' ')}" in "${dir}" (exit ${exitCode}): ${
-      e.stderr || e.message || String(error)
-    }`;
+    const errorLines = TerraformUtility.extractErrorLines(e.stderr ?? '');
+    const message =
+      `Failed to run "${binary} ${args.join(' ')}" in "${dir}" (exit ${exitCode}): ` +
+      `${errorLines || e.message || String(error)}\n` +
+      "The full output is in the command's terraform log.";
     return new TerraformCommandError(message, args, exitCode, e.stdout ?? '', e.stderr ?? '');
   }
 

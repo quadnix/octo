@@ -546,6 +546,40 @@ describe('TerraformUtility UT', () => {
       await expect(terraform.validate(terragruntDir)).rejects.toBeInstanceOf(TerraformCommandError);
     });
 
+    it('should keep only the Error blocks of stderr in the message, and point to the terraform log', async () => {
+      const stderr = [
+        '\u001b[31m\u2577\u001b[0m',
+        '\u001b[31m\u2502\u001b[0m \u001b[1mError: \u001b[0mBucket already exists',
+        '\u2502',
+        '\u2502   with aws_s3_bucket.a,',
+        '\u2575',
+        'Warning: Deprecated',
+        'INFO  refreshing state',
+        'Error: Second failure',
+      ].join('\n');
+      terraform.spawnAsyncMock.mockRejectedValue(Object.assign(new Error('exit 1'), { code: 1, stderr, stdout: '' }));
+
+      const error = await terraform.validate(terragruntDir).catch((e) => e);
+
+      expect(error.message).toContain(
+        '(exit 1): Error: Bucket already exists\n\nwith aws_s3_bucket.a,\n\nError: Second failure\n',
+      );
+      expect(error.message).not.toContain('refreshing state');
+      expect(error.message).toContain("The full output is in the command's terraform log.");
+      expect(error.stderr).toBe(stderr);
+    });
+
+    it('should carry the spawn message when stderr holds no Error block', async () => {
+      terraform.spawnAsyncMock.mockRejectedValue(
+        Object.assign(new Error('Command failed (timeout)'), { code: 1, stderr: 'INFO noise', stdout: '' }),
+      );
+
+      const error = await terraform.validate(terragruntDir).catch((e) => e);
+
+      expect(error.message).toContain('(exit 1): Command failed (timeout)\n');
+      expect(error.message).not.toContain('noise');
+    });
+
     it('should throw a clearly distinguishable error naming the binary on a spawn-level failure', async () => {
       terraform.spawnAsyncMock.mockRejectedValue(
         Object.assign(new Error('spawn terragrunt ENOENT'), { code: 'ENOENT' }),
