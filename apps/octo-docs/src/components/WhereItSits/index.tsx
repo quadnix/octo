@@ -51,7 +51,7 @@ const PointList: PointItem[] = [
   },
   {
     answer:
-      'One command writes you a working project from a template, and there are more for when you want a building ' +
+      'One command writes you a working project, and there are more for when you want a building ' +
       'block, a model or a resource of your own.',
     image: wizardImage,
     problem:

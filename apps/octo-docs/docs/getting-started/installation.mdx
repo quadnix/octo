@@ -39,21 +39,20 @@ Nothing is installed globally. The `octo` command comes with the project, so one
 both:
 
 ```bash
-npx @quadnix/octo-build create-app -t aws-s3-website -n hello-website
+npx @quadnix/octo-build create-app -n hello-website
 cd hello-website
 ```
 
-That writes a directory called `hello-website` and runs `npm install` in it. The `-t` flag picks the
-starting point, and [Templates](/docs/reference/templates) lists the others. `aws-s3-website` is the
-smallest, and [Static Website](/docs/getting-started/static-website) deploys it.
+That writes a directory called `hello-website` and runs `npm install` in it. Its `octo.yaml` holds an
+app, an account and a region, which you extend with the modules your infrastructure needs, as
+[Static Website](/docs/getting-started/static-website) does.
 
 ```text
 hello-website/
 ├── octo.yaml       what infrastructure you want
 ├── package.json    one script per Octo command
 ├── src/            your own modules, if you ever write any
-├── .octo/          what Octo has built so far
-└── website/        the pages this template uploads
+└── .octo/          what Octo has built so far
 ```
 
 `octo.yaml` is the **definition file**. It names the modules your infrastructure is made of and the
@@ -108,3 +107,5 @@ like a version problem. `npm ls @quadnix/octo` should show a single copy. The
 
 Your `package.json` must declare `"type": "module"`, because Octo is published as ESM only. Then
 write an `octo.yaml`, which [The Definition File](/docs/using-octo/the-definition-file) covers.
+
+Octo writes `.octo/` and `.octo-tf/`, so keep both folders out of the project's linters and formatters.

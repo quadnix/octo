@@ -108,14 +108,14 @@ If these concepts are unfamiliar to you, we recommend reading up on our document
 
 ## Let's Begin 🚀
 ### Setup
-Let's start by creating a new Octo application using the `aws-ecs-server` template.
-This template sets up a complete containerized server infrastructure with all the bells and whistles.
+Let's start by creating a new Octo application.
+We will then change its `octo.yaml` to set up a complete containerized server infrastructure.
 
 Open your terminal and run these commands.
 ```bash
 # Create a new directory "my-ecs-server" in your current location
-# and set up a new Octo app using the "aws-ecs-server" template.
-npx @quadnix/octo-build create-app -t aws-ecs-server -n my-ecs-server -p .
+# and set up a new Octo app.
+npx @quadnix/octo-build create-app -n my-ecs-server -p .
 
 # Navigate into your new project
 cd my-ecs-server
@@ -125,8 +125,8 @@ npm install
 ```
 
 At the root of the project, you will find `octo.yaml` file.
-This is where your infrastructure is pre-defined.
-The file will look similar to code below.
+This is where your infrastructure is defined.
+Change the file to look similar to code below.
 ```yaml title="octo.yaml"
 ...
 
@@ -165,7 +165,7 @@ env:
 ```
 
 :::tip
-The ECS template is designed to be production-ready out of the box.
+This stack is designed to be production-ready out of the box.
 It creates resources in `us-east-1` with a specific VPC CIDR block (`10.0.0.0/16`).
 If you need to customize the region or networking, you can modify the `octo.yaml` file accordingly.
 :::
@@ -215,7 +215,7 @@ If you modify the `octo.yaml` file and re-run, Octo will intelligently detect an
 Pretty cool, right?
 
 ## Customizing Your ECS Server
-The template comes with a sample echo server, but you can easily customize it for your own application.
+The stack runs a sample echo server, but you can easily customize it for your own application.
 
 ### Changing the Container Image
 Edit the `octo.yaml` file and modify the deployment configuration.

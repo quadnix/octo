@@ -1,6 +1,6 @@
 ---
 title: Static Website
-description: "A first deploy from the aws-s3-website template, a static site in a public S3 bucket, then changing a page, what to do when it fails, and tearing it down."
+description: "A first deploy of a static site in a public S3 bucket, then changing a page, what to do when it fails, and tearing it down."
 ---
 
 This page builds a static website and puts it on the internet. By the end you will have two HTML
@@ -30,18 +30,28 @@ removes it.
 ## Create the project
 
 ```bash
-npx @quadnix/octo-build create-app -t aws-s3-website -n hello-website
+npx @quadnix/octo-build create-app -n hello-website
 cd hello-website
+mkdir website
 ```
 
-Two things in the project matter here. `website/` holds the two pages, `index.html` and
-`error.html`, and whatever you put in that folder is uploaded on the next run. `octo.yaml` describes
-the infrastructure that serves them.
+`create-app` writes an `octo.yaml` with an app, an account and a region. `website/` holds the two
+pages, `index.html` and `error.html`, which you write yourself, and whatever you put in that folder
+is uploaded on the next run:
+
+```html title="website/index.html"
+<!doctype html>
+<html><body><h1>Hello from Octo</h1></body></html>
+```
+
+```html title="website/error.html"
+<!doctype html>
+<html><body><h1>That page does not exist</h1></body></html>
+```
 
 ## Make it yours
 
-Open `octo.yaml`. Nearly all of it is filled in, and the `env` block at the top holds the two values
-that are yours:
+Open `octo.yaml`. Its `env` block holds the account number, and you add the bucket name as a second value:
 
 ```yaml title="octo.yaml"
 env:
@@ -59,10 +69,20 @@ S3 bucket names are shared by every AWS customer, so pick one nobody else is lik
 If your credentials live under a profile other than `default`, change `profile` in the `terraform`
 block as well.
 
-The rest of the file is the four parts from the diagram. Each entry under `modules` loads one
-[module](/docs/introduction#building-blocks) and gives it its inputs:
+Then replace the `imports` and `modules` with the four parts from the diagram. Each entry under
+`modules` loads one [module](/docs/introduction#building-blocks) and gives it its inputs:
 
 ```yaml title="octo.yaml"
+imports:
+  - className: SimpleAppModule
+    importPath: "@quadnix/octo-aws-cdk/modules/app/simple-app"
+  - className: AwsIniAccountModule
+    importPath: "@quadnix/octo-aws-cdk/modules/account/aws-ini-account"
+  - className: AwsServerlessRegionModule
+    importPath: "@quadnix/octo-aws-cdk/modules/region/aws-serverless-region"
+  - className: AwsS3StaticWebsiteServiceModule
+    importPath: "@quadnix/octo-aws-cdk/modules/service/aws-s3-static-website-service"
+
 modules:
   - moduleId: app-module
     moduleClass: SimpleAppModule

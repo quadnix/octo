@@ -84,11 +84,11 @@ matters, and proposes one design: what each part is for, a monthly cost range wi
 assumes, and which later change would rebuild a part or lose data. It works from what each module
 states about its limits and costs, in the reference of the version it serves.
 
-The agent can also start from an empty folder: it creates the project from a
-[template](/docs/reference/templates), and scaffolds modules of your own with the CLI's `create-*`
-commands. It looks a module's inputs up in the reference of the version it serves, rather than
-recalling them, and treats a module, command, flag or input it cannot find there as missing: it
-never invents one, and offers to build a module nobody has written yet.
+The agent can also start from an empty folder: it creates the project with `create-app`, and
+scaffolds modules of your own with the CLI's `create-*` commands. It looks a module's inputs up in
+the reference of the version it serves, rather than recalling them, and treats a module, command,
+flag or input it cannot find there as missing: it never invents one, and offers to build a module
+nobody has written yet.
 
 The agent reads your own modules the same way, from their JSDoc, once it has indexed them: those
 `src/index.ts` exports, and every library your `package.json` lists that depends on `@quadnix/octo`. Indexing reads

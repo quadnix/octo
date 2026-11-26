@@ -21,17 +21,18 @@ with little traffic costs cents a month.
 
 ## The definition file
 
-Start a project with the website template, which gives you a `website/` folder holding an
+Start a project, and put the site's pages in a `website/` folder beside `octo.yaml`, with an
 `index.html` and an `error.html`:
 
 ```bash
-npx @quadnix/octo-build create-app -t aws-s3-website -n shop-website
+npx @quadnix/octo-build create-app -n shop-website
 cd shop-website
+mkdir website
 ```
 
-Then replace the `imports` and `modules` of `octo.yaml` with these, keeping the rest of the file as
-the template wrote it, with your account number in `AWS_ACCOUNT_ID` and a bucket name of your own in
-`AWS_S3_WEBSITE_BUCKET_NAME`:
+Then add a `AWS_S3_WEBSITE_BUCKET_NAME` entry to the `env` of `octo.yaml`, holding a bucket name of
+your own, and set `AWS_ACCOUNT_ID` to your account number. Replace the `imports` and `modules` with
+these, keeping the rest of the file as `create-app` wrote it:
 
 ```yaml title="octo.yaml"
 imports:

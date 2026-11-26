@@ -29,7 +29,7 @@ By the end of this guide you'll have a live website running on AWS.
 
 ## What We'll Accomplish
 Today, we're going to:
-- **Create a static website infrastructure** using Octo's pre-built templates.
+- **Create a static website infrastructure** using Octo's modules.
 - **Deploy local code to AWS S3** with just a few commands.
 - **Learn to clean up resources** when you're done.
 
@@ -75,14 +75,14 @@ and our website will be ready.
 ## Let's Begin 🚀
 ### Setup
 Create a new Octo application.<br />
-Octo comes with several pre-configured templates that makes getting started incredibly easy.
-For our website, we'll use the `aws-s3-website` template.
+`create-app` writes a project with an `octo.yaml` that holds an app, an account and a region.
+For our website, we'll replace its modules with the ones below.
 
 Open your terminal and run these commands.
 ```bash
 # Create a new directory "my-awesome-website" in your current location
-# and set up a new Octo app using the "aws-s3-website" template.
-npx @quadnix/octo-build create-app -t aws-s3-website -n my-awesome-website -p .
+# and set up a new Octo app.
+npx @quadnix/octo-build create-app -n my-awesome-website -p .
 
 # Navigate into your new project.
 cd my-awesome-website
@@ -92,8 +92,9 @@ npm install
 ```
 
 At the root of the project, you will find `octo.yaml` file.
-This is where your infrastructure is pre-defined.
-The file will look similar to code below.
+This is where your infrastructure is defined.
+Create a `website/` folder holding an `index.html` and an `error.html`,
+and change the file to look similar to code below.
 ```yaml title="octo.yaml"
 ...
 
