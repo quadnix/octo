@@ -224,10 +224,9 @@ describe('ProjectKnowledgeUtility UT', () => {
         expect(client.downloadStateFiles).not.toHaveBeenCalled();
       });
 
-      it('should list the first page of the backend in its order, saying where each is, and say older ones exist', async () => {
+      it('should list the sealed states of the backend in its order, saying where each is', async () => {
         client.getStates.mockResolvedValue({
           data: {
-            lastEvaluatedCommitId: OLDER_COMMIT_ID,
             states: [
               { commitId: COMMIT_ID, sealedAt: 1767225630000 },
               { commitId: PREVIOUS_COMMIT_ID },
@@ -246,7 +245,6 @@ describe('ProjectKnowledgeUtility UT', () => {
           `archive:${OLDER_COMMIT_ID} 2025-12-30T00:00:30.000Z, on the backend`,
         ]);
         expect(client.getStates).toHaveBeenCalledTimes(1);
-        expect(index.note('Archives')).toContain('`archive:<commitId>`');
       });
 
       it('should download an archive not on disk once, and read it and the commands under it', async () => {

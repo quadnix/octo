@@ -33,8 +33,8 @@ project's state by archive, one archive being one whole change of state, on ever
 progress), and the newest and the one before of the archives `LocalStateProvider.listArchives` lists, newest first; a
 remote provider keeps the archives this machine sealed on disk the same way. An older archive is read only when an
 address names it. On remote state, `RemoteArchiveUtility` reaches the backend as the signed-in session of the project's
-environment, read-only and on request alone: a `search` of Archives lists the newest sealed states with one `getStates`
-call, and says where older ones are read; reading `archive:`, `graph:` or `run:` of a commit not on disk downloads it
+environment, read-only and on request alone: a `search` of Archives lists every sealed state, following the
+`getStates` pages of 100; reading `archive:`, `graph:` or `run:` of a commit not on disk downloads it
 once with `downloadStateFiles` into the project's own `<statePath>/archives/<commitId>/`, under a temporary name until
 every file is whole. A sealed state never changes, so one on disk is never downloaded again; it holds what the record
 holds, journal and Terraform log files included, and is an archive on disk like any other. A project chunk presents what

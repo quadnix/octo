@@ -17,6 +17,11 @@ import {
 } from './remote-archive.error.js';
 
 /**
+ * The number of states asked of the backend in one page.
+ */
+const LIST_PAGE_SIZE = 100;
+
+/**
  * A project's remote state provider.
  */
 type RemoteStateProvider = Extract<ProjectStateProvider, { type: 'RemoteStateProvider' }>;
@@ -86,31 +91,35 @@ export class RemoteArchiveUtility {
   }
 
   /**
-   * The newest sealed states of the app, as the backend's first page lists them in its order, newest first, one call;
-   * `hasOlder` is whether the backend holds more beyond them.
+   * Every sealed state of the app, in the backend's order, newest first, read page by page until the backend names no
+   * further page.
    *
    * @throws {@link RemoteArchiveSignInError} When the server is not signed in to the environment.
-   * @throws {@link RemoteArchiveListError} When the backend refuses the page.
+   * @throws {@link RemoteArchiveListError} When the backend refuses a page.
    */
-  static async listSealed(
-    stateProvider: RemoteStateProvider,
-  ): Promise<{ hasOlder: boolean; states: StateResponseDto[] }> {
+  static async listSealed(stateProvider: RemoteStateProvider): Promise<StateResponseDto[]> {
     const session = await this.readSession(stateProvider);
     const client = BackendUtility.createStateManagementServiceClient(stateProvider.environment);
 
-    // Ask the backend for its first page.
-    const response = await client.getStates(
-      stateProvider.organizationId,
-      stateProvider.appId,
-      undefined,
-      undefined,
-      StatePhase.Commit,
-      { headers: { 'x-session-id': session } },
-    );
-    if (!BackendUtility.isSuccess(response)) {
-      throw new RemoteArchiveListError(stateProvider.appId, BackendUtility.readErrorMessage(response));
-    }
-    return { hasOlder: !!response.data.lastEvaluatedCommitId, states: response.data.states };
+    // Follow the backend's pages until none is left.
+    const states: StateResponseDto[] = [];
+    let exclusiveStartCommitId: string | undefined;
+    do {
+      const response = await client.getStates(
+        stateProvider.organizationId,
+        stateProvider.appId,
+        exclusiveStartCommitId,
+        LIST_PAGE_SIZE,
+        StatePhase.Commit,
+        { headers: { 'x-session-id': session } },
+      );
+      if (!BackendUtility.isSuccess(response)) {
+        throw new RemoteArchiveListError(stateProvider.appId, BackendUtility.readErrorMessage(response));
+      }
+      states.push(...response.data.states);
+      exclusiveStartCommitId = response.data.lastEvaluatedCommitId;
+    } while (exclusiveStartCommitId);
+    return states;
   }
 
   /**

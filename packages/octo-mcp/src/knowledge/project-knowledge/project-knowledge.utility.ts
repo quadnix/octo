@@ -50,8 +50,8 @@ type ReadArchive = ReadCommands & { graph?: ModelSerializedOutput; graphChunk?: 
  * and of the current and previous archives, each command with its validate report and its Terraform log, each
  * archive's model graph by node; every archive the state provider lists; the project's rules and indexed
  * code; and the map an agent reads first.
- * An older archive is read only when an address names it. On remote state, the backend is asked for its newest
- * sealed states, one call, only when the Archives collection is looked up, and one not on disk is downloaded
+ * An older archive is read only when an address names it. On remote state, the backend is asked for every
+ * sealed state only when the Archives collection is looked up, and one not on disk is downloaded
  * into the archives folder only when an address names it. Each chunk presents what octo recorded, worded as
  * `octo-event-listeners` words it where it does, else as the recorded JSON.
  */
@@ -78,7 +78,6 @@ export class ProjectKnowledgeUtility {
     return new KnowledgeIndexService(
       [...state.chunks, ...rules.chunks, ...code.chunks],
       [state.map, '', ...rules.map, '', ...code.map].join('\n'),
-      state.notes,
     );
   }
 
@@ -86,20 +85,18 @@ export class ProjectKnowledgeUtility {
    * The chunks and the map of a project's state: the run in progress at the top of the state directory, the
    * current and previous archives, and the archive `address` names. Every archive on disk is listed in `Archives`,
    * newest first, in the order its state provider gives; on remote state, looking up `Archives` lists the backend's
-   * newest sealed states in its order instead, each saying whether it is on disk or on the backend,
-   * and `notes` says when the backend holds older ones.
+   * sealed states in its order instead, each saying whether it is on disk or on the backend.
    *
    * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
    */
   static async readState(
     stateProvider: ProjectStateProvider,
     { address, collection }: IndexRequest = {},
-  ): Promise<{ chunks: KnowledgeChunk[]; map: string; notes: Record<string, string> }> {
+  ): Promise<{ chunks: KnowledgeChunk[]; map: string }> {
     if (stateProvider.type === 'TestStateProvider') {
       return {
         chunks: [],
         map: "# The project's state\nTestStateProvider keeps state in memory, so none is on disk.",
-        notes: {},
       };
     }
 
@@ -128,8 +125,7 @@ export class ProjectKnowledgeUtility {
         ? await this.listRemoteArchives(stateProvider, archives)
         : undefined;
     const listed =
-      remote?.listed ??
-      archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) }));
+      remote ?? archives.map(({ commitId, takenAt }) => ({ commitId, summary: AnswerUtility.formatInstant(takenAt) }));
     const chunks = [
       ...inProgress.chunks,
       ...[...read.values()].flatMap((held) => held.chunks),
@@ -138,11 +134,6 @@ export class ProjectKnowledgeUtility {
     return {
       chunks,
       map: this.writeMap(stateProvider, { current, inProgress: inProgress.commands, previous }, read),
-      notes: remote?.hasOlder
-        ? {
-            Archives: 'Older sealed states exist beyond these; `read` one by its commit id as `archive:<commitId>`.',
-          }
-        : {},
     };
   }
 
@@ -363,34 +354,30 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * The newest sealed states the backend holds, in its order, each with when it was sealed where the backend says and
+   * Every sealed state the backend holds, in its order, each with when it was sealed where the backend says and
    * whether it is on disk or on the backend; then each archive on disk the backend does not list.
-   * `hasOlder` is whether the backend holds sealed states beyond those it listed.
    *
    * @throws {@link RemoteArchiveError} When the backend cannot be read.
    */
   private static async listRemoteArchives(
     stateProvider: Extract<ProjectStateProvider, { type: 'RemoteStateProvider' }>,
     archives: LocalArchive[],
-  ): Promise<{ hasOlder: boolean; listed: { commitId: string; summary: string }[] }> {
-    const { hasOlder, states: sealed } = await RemoteArchiveUtility.listSealed(stateProvider);
+  ): Promise<{ commitId: string; summary: string }[]> {
+    const sealed = await RemoteArchiveUtility.listSealed(stateProvider);
     const onDisk = new Set(archives.map(({ commitId }) => commitId));
     const sealedIds = new Set(sealed.map(({ commitId }) => commitId));
     const where = (commitId: string): string => (onDisk.has(commitId) ? 'on disk' : 'on the backend');
 
-    return {
-      hasOlder,
-      listed: [
-        ...sealed.map(({ commitId, sealedAt }) => ({
-          commitId,
-          summary:
-            sealedAt === undefined ? where(commitId) : `${AnswerUtility.formatInstant(sealedAt)}, ${where(commitId)}`,
-        })),
-        ...archives
-          .filter(({ commitId }) => !sealedIds.has(commitId))
-          .map(({ commitId, takenAt }) => ({ commitId, summary: `${AnswerUtility.formatInstant(takenAt)}, on disk` })),
-      ],
-    };
+    return [
+      ...sealed.map(({ commitId, sealedAt }) => ({
+        commitId,
+        summary:
+          sealedAt === undefined ? where(commitId) : `${AnswerUtility.formatInstant(sealedAt)}, ${where(commitId)}`,
+      })),
+      ...archives
+        .filter(({ commitId }) => !sealedIds.has(commitId))
+        .map(({ commitId, takenAt }) => ({ commitId, summary: `${AnswerUtility.formatInstant(takenAt)}, on disk` })),
+    ];
   }
 
   /**
