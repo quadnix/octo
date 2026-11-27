@@ -6,7 +6,8 @@ import { type IOctoTool, type OctoToolContext, TOOL_INPUTS, type ToolInput } fro
 const INPUT = { projectDirectory: TOOL_INPUTS.projectDirectory };
 
 /**
- * `index_modules`: reads a project's own modules and its octo libraries into its index, for `search` and `read`.
+ * `index_modules`: reads a project's own modules and its octo libraries into the server's memory, for `search` and
+ * `read`, changing nothing in the project.
  */
 export class IndexModulesTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
@@ -17,8 +18,8 @@ export class IndexModulesTool implements IOctoTool<typeof INPUT> {
   };
 
   readonly description =
-    "Indexes the project's own modules, from its src/index.ts, and every direct dependency depending on " +
-    '@quadnix/octo, from their JSDoc, for `search` and `read` with `projectDirectory`.';
+    "Reads the project's own modules, from its src/index.ts, and every direct dependency depending on " +
+    '@quadnix/octo, from their JSDoc, for `search` and `read` with `projectDirectory`. Changes nothing in the project.';
 
   readonly inputSchema = INPUT;
 

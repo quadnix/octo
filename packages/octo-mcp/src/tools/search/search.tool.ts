@@ -26,7 +26,8 @@ const INPUT = {
 /**
  * `search`: the entries of one collection of octo's docs or of a project, all of them or those holding exact words.
  * Entries of a division are listed together beneath a heading naming it; undivided entries have none. Its result's
- * `_meta.addresses` lists them in the order shown.
+ * `_meta.addresses` lists them in the order shown. A collection that does not exist is refused with the collections
+ * there are, and, for a project whose code is not read in this server's life, with the call that reads it.
  */
 export class SearchTool implements IOctoTool<typeof INPUT> {
   readonly annotations = {
@@ -70,11 +71,15 @@ export class SearchTool implements IOctoTool<typeof INPUT> {
       return AnswerUtility.failure(`No octo.yaml in "${projectDirectory}"!`);
     }
 
-    // Look the collection up.
+    // Look the collection up, saying when the project's code, holding collections of its own, is not read yet.
     const found = knowledge.lookup(collection, words);
     if (!found) {
       const names = knowledge.collections.map(({ name }) => `"${name}"`).join(', ');
-      return AnswerUtility.failure(`No collection "${collection}"! The collections are: ${names || 'none'}.`);
+      const unread =
+        projectDirectory && !this.context.modules.isIndexed(projectDirectory)
+          ? " The project's code is not read yet; `index_modules` reads it, and changes nothing."
+          : '';
+      return AnswerUtility.failure(`No collection "${collection}"! The collections are: ${names || 'none'}.${unread}`);
     }
     if (found.length === 0) {
       return AnswerUtility.success(`None in "${collection}" matches "${words}".`, { addresses: [] });

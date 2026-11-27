@@ -96,13 +96,13 @@ export class ModuleKnowledgeService {
 
   /**
    * The chunks of the project's code as last indexed, and the map's section on them: when they were indexed in this
-   * server's life, or that they are not yet, and each source changed since.
+   * server's life, or that they are not yet, and each source changed since, each with the call that reads them.
    */
   async describe(projectDirectory: string): Promise<{ chunks: KnowledgeChunk[]; map: string[] }> {
     const map = ['## Code: modules and libraries'];
     const indexed = this.indexes.get(resolve(projectDirectory));
     if (!indexed) {
-      map.push("Not indexed in this server's life yet; `index_modules` indexes them.");
+      map.push("Not read in this server's life yet; `index_modules` reads them, and changes nothing.");
       return { chunks: [], map };
     }
 
@@ -113,7 +113,7 @@ export class ModuleKnowledgeService {
         `${indexed.read.join(', ') || 'nothing'}.`,
       ...indexed.unread.map((line) => `Not read: ${line}.`),
       changed.length > 0
-        ? `Changed since: ${changed.join(', ')}. \`index_modules\` indexes them again.`
+        ? `Changed since: ${changed.join(', ')}. \`index_modules\` reads them again, and changes nothing.`
         : 'No source changed since.',
     );
 
@@ -205,6 +205,13 @@ export class ModuleKnowledgeService {
     const indexed: IndexedModules = { chunks, collections, fingerprint, indexedAt: Date.now(), read, unread };
     this.indexes.set(resolve(projectDirectory), indexed);
     return indexed;
+  }
+
+  /**
+   * Whether the project's code was read in this server's life.
+   */
+  isIndexed(projectDirectory: string): boolean {
+    return this.indexes.has(resolve(projectDirectory));
   }
 
   /**

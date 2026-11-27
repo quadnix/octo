@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { jest } from '@jest/globals';
@@ -46,6 +46,41 @@ describe('SearchTool UT', () => {
       expect(result.isError).toBe(true);
       expect(textOf(result)).toBe('No collection "Kubernetes"! The collections are: "Guides", "Errors".');
     });
+
+    it("should say the project's code is not read yet, for a collection a project does not have", async () => {
+      const projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-search-'));
+      await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
+      await mkdir(join(projectDirectory, '.octo'));
+
+      const result = await tool.handle({ collection: 'Project Modules', projectDirectory });
+      await rm(projectDirectory, { force: true, recursive: true });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toBe(
+        'No collection "Project Modules"! The collections are: none. ' +
+          "The project's code is not read yet; `index_modules` reads it, and changes nothing.",
+      );
+    });
+
+    it("should refuse a collection a project does not have without that sentence, once the project's code is read", async () => {
+      const projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-search-'));
+      await TestDefinitionUtility.write(projectDirectory, { statePath: '.octo', type: 'LocalStateProvider' });
+      await mkdir(join(projectDirectory, '.octo'));
+      const modules = new ModuleKnowledgeService();
+      await modules.index(projectDirectory);
+      const projectTool = new SearchTool({
+        knowledge: new KnowledgeIndexService([]),
+        modules,
+        server: new McpServer({ name: 'octo', version: '0.2.2' }),
+        version: '0.2.2',
+      });
+
+      const result = await projectTool.handle({ collection: 'Project Modules', projectDirectory });
+      await rm(projectDirectory, { force: true, recursive: true });
+
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toBe('No collection "Project Modules"! The collections are: none.');
+    }, 30_000);
 
     it("should refuse to list a remote project's Archives when the server is not signed in", async () => {
       const projectDirectory = await mkdtemp(join(tmpdir(), 'octo-mcp-search-'));

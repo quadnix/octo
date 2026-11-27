@@ -87,10 +87,13 @@ describe('ModuleKnowledgeService UT', () => {
   });
 
   describe('describe()', () => {
-    it('should say the code is not indexed yet, and which tool indexes it', async () => {
+    it('should say the code is not read yet, and which tool reads it', async () => {
       expect(await new ModuleKnowledgeService().describe(projectDirectory)).toEqual({
         chunks: [],
-        map: ['## Code: modules and libraries', "Not indexed in this server's life yet; `index_modules` indexes them."],
+        map: [
+          '## Code: modules and libraries',
+          "Not read in this server's life yet; `index_modules` reads them, and changes nothing.",
+        ],
       });
     });
 
@@ -123,7 +126,7 @@ describe('ModuleKnowledgeService UT', () => {
       const { map } = await modules.describe(projectDirectory);
 
       expect(map).toContain(
-        `Changed since: ${MODULE_PATH}, @acme/octo-queue (1.0.0 → 1.1.0). \`index_modules\` indexes them again.`,
+        `Changed since: ${MODULE_PATH}, @acme/octo-queue (1.0.0 → 1.1.0). \`index_modules\` reads them again, and changes nothing.`,
       );
     }, 30_000);
   });
@@ -152,6 +155,17 @@ describe('ModuleKnowledgeService UT', () => {
 
       expect(read).toEqual(['@acme/octo-queue@1.0.0']);
       expect(unread[0]).toBe('the project has no src/index.ts');
+    }, 30_000);
+  });
+
+  describe('isIndexed()', () => {
+    it("should say whether the project's code was read in this server's life", async () => {
+      const modules = new ModuleKnowledgeService();
+      expect(modules.isIndexed(projectDirectory)).toBe(false);
+
+      await modules.index(projectDirectory);
+
+      expect(modules.isIndexed(projectDirectory)).toBe(true);
     }, 30_000);
   });
 });

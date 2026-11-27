@@ -16,6 +16,11 @@ import type { ModuleKnowledgeService } from '../module-knowledge/module-knowledg
 import { RuleKnowledgeUtility } from '../rule-knowledge/rule-knowledge.utility.js';
 
 /**
+ * The package octo's own modules are registered under, the first part of their class name in a model graph.
+ */
+const OCTO_MODULE_PACKAGE = '@octo';
+
+/**
  * One archive of a project's state on disk, as its state provider lists it.
  */
 type LocalArchive = Awaited<ReturnType<LocalStateProvider['listArchives']>>[number];
@@ -72,9 +77,9 @@ export class ProjectKnowledgeUtility {
       return undefined;
     }
 
-    const state = await this.readState(stateProvider, request);
-    const rules = RuleKnowledgeUtility.read(projectDirectory);
     const code = await modules.describe(projectDirectory);
+    const state = await this.readState(stateProvider, request, code.chunks);
+    const rules = RuleKnowledgeUtility.read(projectDirectory);
     return new KnowledgeIndexService(
       [...state.chunks, ...rules.chunks, ...code.chunks],
       [state.map, '', ...rules.map, '', ...code.map].join('\n'),
@@ -85,13 +90,15 @@ export class ProjectKnowledgeUtility {
    * The chunks and the map of a project's state: the run in progress at the top of the state directory, the
    * current and previous archives, and the archive `address` names. Every archive on disk is listed in `Archives`,
    * newest first, in the order its state provider gives; on remote state, looking up `Archives` lists the backend's
-   * sealed states in its order instead, each saying whether it is on disk or on the backend.
+   * sealed states in its order instead, each saying whether it is on disk or on the backend. The map says where
+   * each module's docs are, finding a module not octo's own among `codeChunks`, the project's code as read.
    *
    * @throws {@link RemoteArchiveError} When remote state must be read from the backend and cannot be.
    */
   static async readState(
     stateProvider: ProjectStateProvider,
-    { address, collection }: IndexRequest = {},
+    { address, collection }: IndexRequest,
+    codeChunks: KnowledgeChunk[],
   ): Promise<{ chunks: KnowledgeChunk[]; map: string }> {
     if (stateProvider.type === 'TestStateProvider') {
       return {
@@ -133,7 +140,7 @@ export class ProjectKnowledgeUtility {
     ];
     return {
       chunks,
-      map: this.writeMap(stateProvider, { current, inProgress: inProgress.commands, previous }, read),
+      map: this.writeMap(stateProvider, { current, inProgress: inProgress.commands, previous }, read, codeChunks),
     };
   }
 
@@ -329,9 +336,15 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * The map's section on the modules of the archive `commitId`, each with the nodes it built.
+   * The map's section on the modules of the archive `commitId`, each with the nodes it built. A module not octo's own
+   * says where its docs are: the address of its class among `codeChunks`, the project's code as read, or that
+   * `index_modules` reads them.
    */
-  private static listModules(commitId: string, graph: ModelSerializedOutput | undefined): string[] {
+  private static listModules(
+    commitId: string,
+    graph: ModelSerializedOutput | undefined,
+    codeChunks: KnowledgeChunk[],
+  ): string[] {
     const lines = [`## Modules, as of archive ${commitId}`];
     if (!graph) {
       return [...lines, `Archive ${commitId} holds no model graph.`];
@@ -343,8 +356,17 @@ export class ProjectKnowledgeUtility {
       contextsByModule.set(moduleId, [...(contextsByModule.get(moduleId) ?? []), [context, nodeName]]);
     }
     for (const [moduleId, { className }] of Object.entries(graph.modules)) {
+      // Say where the docs of a module not octo's own are; octo's are in the docs maps.
+      const [packageName, name] = className.split('/');
+      const codeChunk = codeChunks.find(({ title }) => title === name);
+      const docs =
+        packageName === OCTO_MODULE_PACKAGE
+          ? ''
+          : codeChunk
+            ? ` — its docs: ${codeChunk.address}`
+            : " — the project's own code or a library; `index_modules` reads its docs, and changes nothing";
       lines.push(
-        `- ${moduleId} (${className})`,
+        `- ${moduleId} (${className})${docs}`,
         ...(contextsByModule.get(moduleId) ?? []).map(
           ([context, nodeName]) => `  - graph:${commitId}#${context} — ${nodeName}`,
         ),
@@ -444,8 +466,8 @@ export class ProjectKnowledgeUtility {
   }
 
   /**
-   * The project's map: the current state's modules with their nodes, the run in progress, then the current and
-   * previous archives with their commands, each by its address.
+   * The project's map: the current state's modules with their nodes and where each module's docs are, the run in
+   * progress, then the current and previous archives with their commands, each by its address.
    */
   private static writeMap(
     stateProvider: Exclude<ProjectStateProvider, { type: 'TestStateProvider' }>,
@@ -455,6 +477,7 @@ export class ProjectKnowledgeUtility {
       previous,
     }: { current?: LocalArchive; inProgress: KnowledgeChunk[]; previous?: LocalArchive },
     read: Map<string, ReadArchive>,
+    codeChunks: KnowledgeChunk[],
   ): string {
     const map = [
       "# The project's state",
@@ -471,7 +494,7 @@ export class ProjectKnowledgeUtility {
 
     return [
       ...map,
-      ...(current ? ['', ...this.listModules(current.commitId, read.get(current.commitId)?.graph)] : []),
+      ...(current ? ['', ...this.listModules(current.commitId, read.get(current.commitId)?.graph, codeChunks)] : []),
       '',
       '## Run in progress',
       ...(inProgress.length > 0 ? this.listCommands(inProgress) : ['No command has run since the last archive.']),

@@ -154,6 +154,61 @@ describe('ProjectKnowledgeUtility UT', () => {
       expect(map).not.toContain('State is remote');
     });
 
+    describe("with a module not octo's own", () => {
+      beforeEach(async () => {
+        await writeFile(
+          join(projectDirectory, '.octo', 'archives', COMMIT_ID, 'models.json'),
+          JSON.stringify({
+            data: {
+              anchors: [],
+              dependencies: [],
+              models: {},
+              modules: {
+                'queue-module': { className: '@shop/ShopQueueModule', inputs: {} },
+                'region-module': { className: '@octo/AwsSingleAzRegionModule', inputs: {} },
+              },
+              overlays: [],
+            },
+            userData: {},
+          }),
+        );
+      });
+
+      it('should say `index_modules` reads its docs while the code is not read', async () => {
+        const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, new ModuleKnowledgeService()))!;
+
+        expect(map).toContain(
+          "- queue-module (@shop/ShopQueueModule) — the project's own code or a library; `index_modules` reads its " +
+            'docs, and changes nothing\n- region-module (@octo/AwsSingleAzRegionModule)\n',
+        );
+      });
+
+      it('should name the address of its docs once the code is read', async () => {
+        const readModules = new ModuleKnowledgeService();
+        jest.spyOn(readModules, 'describe').mockResolvedValue({
+          chunks: [
+            {
+              address: 'project:src/modules/queue/shop-queue.module.ts#ShopQueueModule',
+              collection: 'Project Modules',
+              content: 'ShopQueueModule.',
+              names: ['ShopQueueModule'],
+              summary: 'A queue for order events.',
+              title: 'ShopQueueModule',
+            },
+          ],
+          map: [],
+        });
+
+        const { map } = (await ProjectKnowledgeUtility.readIndex(projectDirectory, readModules))!;
+
+        expect(map).toContain(
+          '- queue-module (@shop/ShopQueueModule) — its docs: ' +
+            'project:src/modules/queue/shop-queue.module.ts#ShopQueueModule\n' +
+            '- region-module (@octo/AwsSingleAzRegionModule)\n',
+        );
+      });
+    });
+
     it("should index the project's rules, and map them after its state", async () => {
       await writeFile(
         join(projectDirectory, 'rules.yaml'),

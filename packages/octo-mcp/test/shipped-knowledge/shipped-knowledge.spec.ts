@@ -11,10 +11,10 @@ import { ShippedKnowledgeUtility } from './shipped-knowledge.utility.js';
  */
 const CEILINGS = {
   entries: 488,
-  instructionsCharacters: 3374,
-  knowledgeBytes: 995660,
+  instructionsCharacters: 3389,
+  knowledgeBytes: 995675,
   mapCharacters: 3001,
-  toolDescriptionsCharacters: 2379,
+  toolDescriptionsCharacters: 2409,
 };
 
 describe('Shipped knowledge UT', () => {

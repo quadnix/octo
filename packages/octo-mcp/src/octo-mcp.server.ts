@@ -44,8 +44,8 @@ export class OctoMcpServer {
     '5. Before writing a module into octo.yaml, or code using one, read its `…ModuleSchema`. Never guess an input. ' +
       'From nothing: follow the installation guide, check with `status`, then `run_octo` `create-app`. To write a ' +
       'module, follow the Building Modules guides and scaffold it with the `create-*` commands; after writing or ' +
-      'changing one, update its JSDoc per Documenting a Module, then call `index_modules`, as whenever the project ' +
-      'map says code is not indexed or changed.',
+      'changing one, update its JSDoc per Documenting a Module, then call `index_modules`, which only reads, as ' +
+      'whenever the project map says code is not read or changed.',
     '6. Change infrastructure only through octo.yaml and the lifecycle, run with `run_octo`; never edit the state ' +
       'directory or the Terraform octo generates. After writing or changing a rule, follow Writing Rules and run ' +
       '`check-rules`.',
