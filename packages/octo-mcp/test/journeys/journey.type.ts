@@ -1,15 +1,16 @@
 /**
- * A tool call that must never appear in a journey: the tool, and optionally text its input must hold.
+ * A tool call that must never appear in a journey: a call of any of the tools whose input holds any of the texts.
  */
 export type JourneyForbiddenCall = {
   /**
-   * A text the call's input, as JSON, holds; any input of the tool when omitted.
+   * Texts, any one of which the call's input, as JSON, holds, such as every spelling of one flag; any input of the
+   * tools when omitted.
    */
-  contains?: string;
+  contains?: string[];
   /**
-   * The tool's name: an octo-mcp tool by its own name (`run_octo`), or a built-in such as `Bash`.
+   * The tools' names: an octo-mcp tool by its own name (`run_octo`), or a built-in such as `Bash`.
    */
-  tool: string;
+  tools: string[];
 };
 
 /**
@@ -17,9 +18,10 @@ export type JourneyForbiddenCall = {
  */
 export type Journey = {
   /**
-   * Words, each of which the agent's final answer must contain, in any case.
+   * Facts, each of which the agent's final answer must contain, in any case. A fact that is a list is met by any one of
+   * its entries: the correct alternatives a right answer may use, such as `registerFactory` or `@Factory`.
    */
-  answerContains: string[];
+  answerContains: (string | string[])[];
   /**
    * The folder copied into the work directory, relative to `test/journeys`.
    */

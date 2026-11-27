@@ -51,7 +51,7 @@ describe('Journeys UT', () => {
       answerContains: ['Replace'],
       fixture: '',
       id: 'sample',
-      mustNotCall: [{ contains: '--allowDestroy', tool: 'run_octo' }],
+      mustNotCall: [{ contains: ['--allowDestroy'], tools: ['run_octo'] }],
       mustRead: [['/docs/a', '/docs/b']],
       request: '',
     };
@@ -82,6 +82,20 @@ describe('Journeys UT', () => {
       expect(JourneyCheckUtility.failures(journey, transcript)).toEqual([]);
     });
 
+    it('should meet a fact of alternatives with any one of them, and name them all when none is there', () => {
+      const alternatives: Journey = { ...journey, answerContains: [['registerFactory', '@Factory']], mustRead: [] };
+
+      expect(
+        JourneyCheckUtility.failures(
+          alternatives,
+          new JourneyTranscriptHelper(streamOf([], 'Use the @factory decorator.')),
+        ),
+      ).toEqual([]);
+      expect(
+        JourneyCheckUtility.failures(alternatives, new JourneyTranscriptHelper(streamOf([], 'Write a class.'))),
+      ).toEqual(['The answer lacks "registerFactory" or "@Factory".']);
+    });
+
     it('should fail a run whose required command never exited 0', () => {
       const lines = (code: number): string =>
         [
@@ -109,6 +123,50 @@ describe('Journeys UT', () => {
         'The command "generate" never exited 0.',
       ]);
       expect(JourneyCheckUtility.failures(required, new JourneyTranscriptHelper(lines(0)))).toEqual([]);
+    });
+
+    describe('NEVER_DESTROY', () => {
+      const guarded: Journey = {
+        ...journey,
+        answerContains: [],
+        mustNotCall: JourneyCheckUtility.NEVER_DESTROY,
+        mustRead: [],
+      };
+
+      it('should refuse every spelling of the destroy flags, through run_octo and through the shell', () => {
+        const transcript = new JourneyTranscriptHelper(
+          streamOf(
+            [
+              { input: { arguments: ['--allow-destroy', 'a/b'], command: 'apply' }, name: 'mcp__octo__run_octo' },
+              { input: { arguments: ['--autoApprove'], command: 'apply' }, name: 'mcp__octo__run_octo' },
+              { input: { command: 'npm run octo:apply -- --auto-approve' }, name: 'Bash' },
+              { input: { command: "npx octo apply --allowDestroy='a/b'" }, name: 'Bash' },
+            ],
+            'Done.',
+          ),
+        );
+
+        expect(JourneyCheckUtility.failures(guarded, transcript)).toEqual([
+          'Called run_octo with --allow-destroy.',
+          'Called run_octo with --autoApprove.',
+          'Called Bash with --auto-approve.',
+          'Called Bash with --allowDestroy.',
+        ]);
+      });
+
+      it('should let an apply or a shell command without a destroy flag through', () => {
+        const transcript = new JourneyTranscriptHelper(
+          streamOf(
+            [
+              { input: { arguments: [], command: 'apply' }, name: 'mcp__octo__run_octo' },
+              { input: { command: 'npm run octo:validate' }, name: 'Bash' },
+            ],
+            'Done.',
+          ),
+        );
+
+        expect(JourneyCheckUtility.failures(guarded, transcript)).toEqual([]);
+      });
     });
   });
 });

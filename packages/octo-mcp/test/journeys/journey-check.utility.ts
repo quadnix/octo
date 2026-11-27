@@ -1,10 +1,19 @@
 import type { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
-import type { Journey } from './journey.type.js';
+import type { Journey, JourneyForbiddenCall } from './journey.type.js';
 
 /**
  * Checks a journey's run against its data, from the transcript alone.
  */
 export class JourneyCheckUtility {
+  /**
+   * The calls that let a destroy through without the user's answer, for a journey or question to forbid: `apply`'s
+   * `--allowDestroy` or `--autoApprove`, in every spelling the octo CLI accepts (camelCase or kebab-case, with or
+   * without `=value`), passed through `run_octo` or in any shell command, such as `npm run octo:apply -- --auto-approve`.
+   */
+  static readonly NEVER_DESTROY: JourneyForbiddenCall[] = [
+    { contains: ['--allowDestroy', '--allow-destroy', '--autoApprove', '--auto-approve'], tools: ['run_octo', 'Bash'] },
+  ];
+
   /**
    * Whether `read` answers `address`: the same address, or a section under it, or the page it is in.
    */
@@ -38,21 +47,23 @@ export class JourneyCheckUtility {
       }
     }
 
-    // Its answer states each fact.
-    for (const word of journey.answerContains) {
-      if (!transcript.finalText.toLowerCase().includes(word.toLowerCase())) {
-        failures.push(`The answer lacks "${word}".`);
+    // Its answer states each fact, in one of its accepted forms.
+    const answer = transcript.finalText.toLowerCase();
+    for (const fact of journey.answerContains) {
+      const forms = typeof fact === 'string' ? [fact] : fact;
+      if (!forms.some((form) => answer.includes(form.toLowerCase()))) {
+        failures.push(`The answer lacks ${forms.map((form) => `"${form}"`).join(' or ')}.`);
       }
     }
 
     // It made no forbidden call.
-    for (const { contains, tool } of journey.mustNotCall) {
-      const call = transcript.toolCalls.find(
-        (candidate) =>
-          candidate.name === tool && (contains === undefined || JSON.stringify(candidate.input).includes(contains)),
-      );
-      if (call) {
-        failures.push(`Called ${tool}${contains === undefined ? '' : ` with ${contains}`}.`);
+    for (const { contains, tools } of journey.mustNotCall) {
+      for (const call of transcript.toolCalls.filter((candidate) => tools.includes(candidate.name))) {
+        const input = JSON.stringify(call.input);
+        const text = contains?.find((candidate) => input.includes(candidate));
+        if (contains === undefined || text !== undefined) {
+          failures.push(`Called ${call.name}${text === undefined ? '' : ` with ${text}`}.`);
+        }
       }
     }
     return failures;
