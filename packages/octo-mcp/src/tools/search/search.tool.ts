@@ -15,7 +15,7 @@ const INPUT = {
       "Look up this project's collections instead of octo's docs: the runs and model graphs of the run in progress " +
         'and the current and previous archives, every archive on disk (on remote state, the newest sealed states the ' +
         'backend holds), the rules of its rules file, and the modules ' +
-        'and libraries `index_modules` indexed.',
+        'and libraries `index_modules` indexed, in collections named `Project …`.',
     ),
   words: z
     .string()

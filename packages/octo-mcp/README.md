@@ -103,7 +103,8 @@ not a search engine: no ranking, no limit, no loose matching.
   (`Service/AwsS3StorageService`). A project's are **Runs**, **Graphs**, **Archives**, which lists every archive in its
   state provider's order (on remote state, every sealed state in the backend's order, each on disk or on the backend),
   and **Project Rules**, in the rules file's order, named apart from the docs' `Rules`; its indexed code is in the
-  collections its `@group` areas name, as ours is, and **Ungrouped**, in address order.
+  collections its `@group` areas name, as ours is, each prefixed `Project ` (`Project Modules`), and **Project
+  Ungrouped**, in address order.
 - **The docs map** (`read` `map`) is derived from the chunks at start-up: each collection with its divisions, in its
   entries' order, and entry counts, under one line saying how to look them up.
 - **The project map** (`read` `map` with `projectDirectory`) is the modules and nodes of the newest archive's model

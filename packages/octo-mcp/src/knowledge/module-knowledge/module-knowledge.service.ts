@@ -43,8 +43,8 @@ export type IndexedModules = {
  * life: the project's code from the `src/index.ts` octo's `create-*` commands keep, each declaration at
  * `project:<file declaring it>#<Name>`, and every package its `package.json` depends on that depends on `@quadnix/octo`, whole, from the
  * module TypeScript resolves for it, at `package:<name>#<Name>`. Each declaration is in the collection its `@group`
- * area names, divided by the rest of the group; one without a `@group` is in `Ungrouped`. The server writes nothing
- * into the project.
+ * area names, prefixed `Project ` (`Project Modules`), divided by the rest of the group; one without a `@group` is in
+ * `Project Ungrouped`. The server writes nothing into the project.
  */
 export class ModuleKnowledgeService {
   /**
@@ -59,7 +59,7 @@ export class ModuleKnowledgeService {
   ];
 
   /**
-   * The collection of a declaration without a `@group`.
+   * The collection, without its `Project ` prefix, of a declaration without a `@group`.
    */
   static readonly UNGROUPED_COLLECTION = 'Ungrouped';
 
@@ -123,6 +123,7 @@ export class ModuleKnowledgeService {
         ({ entries, name }) => `- ${name}, ${AnswerUtility.count(entries, 'entry', 'entries')}`,
       ),
     );
+    map.push('`search` these with `projectDirectory`.');
     return { chunks: indexed.chunks, map };
   }
 
@@ -191,7 +192,8 @@ export class ModuleKnowledgeService {
         const address = libraryName
           ? `package:${libraryName}#${declaration.name}`
           : `project:${relative(projectDirectory, declaringFile)}#${declaration.name}`;
-        chunks.push(DeclarationReaderUtility.chunk(declaration, address, ModuleKnowledgeService.UNGROUPED_COLLECTION));
+        const chunk = DeclarationReaderUtility.chunk(declaration, address, ModuleKnowledgeService.UNGROUPED_COLLECTION);
+        chunks.push({ ...chunk, collection: `Project ${chunk.collection}` });
       }
     }
     chunks.sort((a, b) => a.collection.localeCompare(b.collection) || a.address.localeCompare(b.address));

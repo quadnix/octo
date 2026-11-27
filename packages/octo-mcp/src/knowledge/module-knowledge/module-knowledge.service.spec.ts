@@ -105,8 +105,9 @@ describe('ModuleKnowledgeService UT', () => {
       expect(map.slice(2)).toEqual([
         'Not read: @acme/octo-cache@2.0.0 has no types TypeScript reads.',
         'No source changed since.',
-        '- Modules, 2 entries',
-        '- Ungrouped, 1 entry',
+        '- Project Modules, 2 entries',
+        '- Project Ungrouped, 1 entry',
+        '`search` these with `projectDirectory`.',
       ]);
     }, 30_000);
 
@@ -132,9 +133,9 @@ describe('ModuleKnowledgeService UT', () => {
       const { chunks, read, unread } = await new ModuleKnowledgeService().index(projectDirectory);
 
       expect(chunks.map(({ address, collection, division }) => [address, collection, division])).toEqual([
-        ['package:@acme/octo-queue#AcmeQueueModule', 'Modules', 'Queue/AcmeQueue'],
-        [`project:${MODULE_PATH}#ShopQueueModule`, 'Modules', 'Queue/ShopQueue'],
-        [`project:${MODULE_PATH}#QueueRetry`, 'Ungrouped', undefined],
+        ['package:@acme/octo-queue#AcmeQueueModule', 'Project Modules', 'Queue/AcmeQueue'],
+        [`project:${MODULE_PATH}#ShopQueueModule`, 'Project Modules', 'Queue/ShopQueue'],
+        [`project:${MODULE_PATH}#QueueRetry`, 'Project Ungrouped', undefined],
       ]);
       expect(chunks[1]).toMatchObject({ summary: 'Gives the shop a queue for its orders.', title: 'ShopQueueModule' });
       expect(chunks[1].content).toContain('**Cost:** Billed per million requests.');
