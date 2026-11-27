@@ -8,7 +8,7 @@
  *
  * It reads what the site's build loaded, `apps/octo-docs/build/mcp-source.json`: every page's address, title and
  * description, the sidebars, and the SDK reference's TypeDoc project with each declaration's address. The site is
- * built first (`README.md` E).
+ * built first (`README.md` B).
  *
  * Usage: node --loader ts-node/esm builder/write-mcp-docs.ts <octo-mcp directory>
  */

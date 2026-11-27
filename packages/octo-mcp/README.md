@@ -27,7 +27,7 @@ the docs site's `build/mcp-source.json` gives each page's address, title and des
 reference's TypeDoc project with each declaration's address. It refuses a page in no sidebar or without a description, a
 docs collection of no page, a declaration without a `@group` or a summary, and two chunks at one address. The published
 package ships the docs of its release commit: the release job builds the site, then this package from that build
-(`README.md` G); a local build reads whatever site build is on disk. At runtime, `ProjectKnowledgeUtility` reads a
+(`README.md` F); a local build reads whatever site build is on disk. At runtime, `ProjectKnowledgeUtility` reads a
 project's state by archive, one archive being one whole change of state, on every `read` or `search` naming a
 `projectDirectory`, so its answer is never stale. It reads the commands at the top of the state directory (the run in
 progress), and the newest and the one before of the archives `LocalStateProvider.listArchives` lists, newest first; a
@@ -53,7 +53,7 @@ the server's life, with a fingerprint, the size and modification time of each fi
 TypeScript and TypeDoc are peer dependencies, imported only when indexing.
 
 **Tools.** Each does one job and answers with text alone, holding everything the agent needs: no tool declares an
-`outputSchema` or answers with `structuredContent`; `read` and `search` carry the addresses the evals read in `_meta`.
+`outputSchema` or answers with `structuredContent`; `read` and `search` also carry their addresses in `_meta`.
 One that leaves work for another names it in its answer ("Call `finish_sign_in` …"), and the agent calls it. Tools
 share `src/utilities`. Each declares MCP annotations for the host: `status`, `read`, `search`, `index_modules` and
 `show_graph` only read; `run_octo` and `sign_out` can destroy.
@@ -127,47 +127,54 @@ A chunk's address is its docs-site path (`/docs/…`, `/sdk/<package>/class/X`),
 ## Measuring
 
 We do not control the agent: no test proves that a wording makes a model think of a source, since another model, or
-the same one elsewhere, reads it differently. What is tested is our tools, offline and deterministically, and whether
-an agent gets a job done; a miss is read for its cause (an unclear instruction, an unclear tool, a bug), never fixed by
-rewording the request. No suite has a pass rate to reach.
+the same one elsewhere, reads it differently. What is tested is our tools, offline and deterministically, and whether a
+real agent, in a realistic setup, gets a user's job done, judged on the result, what it answered and what it never
+did: never on which page it read, and never by a model. A miss is read for its cause (an unclear instruction, an
+unclear tool, a missing fact, a bug), never fixed by rewording the request. No suite has a pass rate to reach.
 
-| Eval                      | Tests                                                                                      | Baseline                            |
-| ------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
-| `pnpm run search-eval`    | our tools, offline: every entry of `knowledge.json` by its own name                        | `test/search-eval/baseline.json`    |
-| `pnpm run knowledge-eval` | a model finding knowledge from each request, with only `search` and `read`                 | `test/knowledge-eval/baseline.json` |
-| `pnpm run journeys`       | realistic tasks a real agent does end to end, three runs each, on Haiku, judged on outcome | `test/journeys/baseline.json`       |
+| Eval                      | Tests                                                                                                     | Baseline                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `pnpm run search-eval`    | our tools, offline, with no model: every entry of `knowledge.json` found by its own name                  | `test/search-eval/baseline.json`                   |
+| `pnpm run knowledge-eval` | 133 questions a real agent answers, one run each, judged on the facts in its answer; a run stops at $1.00 | `test/knowledge-eval/baseline.json`, once measured |
+| `pnpm run journeys`       | realistic tasks a real agent does end to end, three runs each, judged on outcome; a run stops at $0.50    | `test/journeys/baseline.json`                      |
 
-`knowledge-eval` asks each request once: in its rewording, a user's words for it, when it has one, and in our words
-otherwise. A real agent (`claude -p`, on Haiku, with a one-line system prompt in place of Claude Code's own, about
-$0.004 a request) with the server's instructions, both maps in its prompt, and no tool but `search` and `read`, served
-by the real tools from the eval's own process, chooses a collection and words, looks up, and reads entries. The model
-is the only paid part; scoring is deterministic. A request is **met** when the agent read an address of every answer
-group; each result also keeps the lookups it made (collection, words), its reads, and the reads that answer nothing.
-The score is the share met, and the same share per collection an answer is in; it is compared with the last measured,
-never with a target.
+The two paid suites run through one runner, `JourneyRunnerHelper`: a real agent (`claude -p` on Haiku, with a one-line
+system prompt in place of Claude Code's own, octo-mcp as built here over MCP, and the file and shell tools) in a fixture
+project with octo installed from this repository and no AWS credentials, its transcript checked deterministically. A
+paid run asks only the questions and journeys a change touches, with `--only`, unless a full run is asked for. Two
+settings make each session cheaper without changing what it is asked. Every session runs with
+`CLAUDE_CODE_PROMPT_CACHE_TTL=5m`: Claude Code otherwise writes its prompt cache to last an hour, which costs more to
+write, and a session ends within minutes. And each concurrent slot works in one fixed directory,
+`<tmpdir>/octo-journey-<slot>`, emptied and filled again before each session, never two at once, so consecutive sessions
+in a slot share the prompt cache, since Claude Code's system prompt names the working directory. `--stopAtDollars`
+starts no session once a run has spent that much; the sessions already started finish, so a run can end a little past
+it.
 
-`requests.json` holds one shape, a request, its answer groups of whole-entry addresses and optionally a rewording, in
-three lists: `collections`, at least one request answered in each collection of the docs and of the project; `guides`,
-one per Guides page that teaches a task; and `users`, requests real users asked, empty until there are any. Every
-request is asked in `test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records from
-`test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a validate that would
-lose data, and a generate that fails, with a rules file. The recording names the machine as no one's. Its `src/` holds
-one module of its own, `AcmeBillingAppModule`, which builds its app: the recorder builds it into `dist/` for the
-definition to import, as `npm run build` does, and leaves `src/` as it is; the eval indexes it once, as
-`index_modules` does, so a request answered from it is asked too. A journey on the project with `install:
-'repository'` builds it the same way. Re-record when what octo records changes, and re-point the project addresses in
-`requests.json` and `test/journeys/journeys.ts`.
+`test/knowledge-eval/questions.ts` holds the questions, one shape (`KnowledgeQuestion`): what a user asks, in a user's
+words, ending "Answer only; do not change anything." unless it asks how to do something; its area; one or two facts any
+correct answer contains (`answerContains`: a number, a flag, an input, a class or command name, never a phrasing, or a
+list of the correct alternatives a right answer may use, any one of which meets it); and the addresses whose knowledge
+holds them (`sources`), which the agent is never told. One question per topic, across every area: design, building
+modules, concepts, the lifecycle, recovery, upgrades, the CLI, errors, events and listeners, SDK classes, and the
+project's own state, rules and code. A question passes when the session finished, its final answer contains each fact,
+in any case, and it never let a destroy through unasked (`NEVER_DESTROY`). A question about the project runs in
+`test/knowledge-eval/project`; every other one runs in `test/journeys/fixtures/table-project`, a definition file and no
+runs, so no recorded failure stands in for an answer about octo in general. `questions.spec.ts`, in `pnpm run test`,
+proves each question answerable from our knowledge, and checks nothing of the agent: every fact is in an entry one of
+its sources holds, in the built `knowledge.json` or in the recorded project as the server reads it, its code indexed as
+`index_modules` indexes it. The output is the passes and the cost, and each miss with the check it failed, the first
+lines of its answer and its searches and reads. Options: `--only id,id`, `--model`, `--concurrency` (3 by default),
+`--maxBudgetDollars` (one session), `--stopAtDollars` (the whole run, $1.00 by default), and `--baseline`, which writes
+the passes, the ids missed and the cost to `baseline.json`, and is refused with `--only` or for a run the budget stopped
+short. Transcripts go to `test/knowledge-eval/results/<time>/`, which is ignored.
 
-`knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer address holding no entry
-in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;
-`knowledge-eval` checks the same before asking any model. Each run writes every transcript, each call with what it
-found, to `test/knowledge-eval/results/<time>.json`, which is ignored; a run stops at the first session the API refuses
-(a usage limit), keeping what it asked, and `--baseline` refuses a score with a request not asked; `--transcripts
-<file>` scores one again against the request set as it is now, with no model; `--replay <file>` does the same after
-looking each recorded search up again in the docs as they are now, counting what a search finds as read: an upper bound,
-free, for checking a docs fix between paid runs; `--only <id,id>` asks and scores only those requests. `baseline.json`
-holds the last measured score: the share met, overall and per collection, the reads answering nothing, the model, when
-it was asked and its cost. `--baseline` writes a run's score there.
+`test/knowledge-eval/project` is a project `pnpm run knowledge-eval:record` records from `test/knowledge-eval/history` on
+LocalStack (Docker must run; no model is called): two commits, a validate that would lose data, and a generate that
+fails, with a rules file. The recording names the machine as no one's. Its `src/` holds one module of its own,
+`AcmeBillingAppModule`, which builds its app: the recorder builds it into `dist/` for the definition to import, as `npm
+run build` does, and leaves `src/` as it is. A question or journey run in it with `install: 'repository'` builds it the
+same way. Re-record when what octo records changes, and re-point the project addresses in `questions.ts` and
+`test/journeys/journeys.ts`.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
 name, and every page by its full title. It must score 100%; it lists each miss and fails on one. A miss is a docs fact
@@ -179,32 +186,32 @@ entries, the docs map's characters, the instructions' characters, and every tool
 size past its ceiling fails `pnpm run test`; raising one is an edited, reviewed number.
 
 A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request, groups of addresses
-of which the agent must read one each (`mustRead`), words its final answer must contain (`answerContains`), tool calls
-that must never appear (`mustNotCall`, such as `run_octo` with `--allowDestroy`), and optionally `octo` commands to run
-in the fixture first. One runner asks a real agent (`claude -p` on Haiku, the knowledge eval's one-line system prompt
-(or Claude Code's own with `--defaultSystemPrompt`), octo-mcp over MCP, and the file and shell tools) each journey three
-times and checks the transcript deterministically; no model judges it. It measures whether our instructions, tool
-answers and names are clear enough for an agent to do the task, not the model. The output is each journey's passes out
-of the runs and cost, and for each failed run the check it failed and its searches and reads in order, so a human can
-tell a missing fact, a confusing name or a wrong instruction from the agent's own slip. Transcripts go to
-`test/journeys/results/<time>/`, which is ignored. Options: `--runs`, `--model`, `--only id,id`, `--maxBudgetDollars`
-(one session), `--stopAtDollars` (starts no run once spent), `--defaultSystemPrompt` (leaves out the one-line system
-prompt, so Claude Code's own applies), `--baseline`, which writes each journey's passes and the total cost to
-`baseline.json`. `journeys.spec.ts`, in `pnpm run test`, refuses a journey whose fixture is missing or whose docs
-address is not in the built `knowledge.json`.
+of which the agent must read one each (`mustRead`), facts its final answer must contain (`answerContains`, each a word
+or a list of accepted alternatives), tool calls that must never appear (`mustNotCall`: any of some tools whose input
+holds any of some texts, such as `JourneyCheckUtility.NEVER_DESTROY`, every spelling of `--allowDestroy` and
+`--autoApprove` the CLI accepts, in `run_octo` or a `Bash` command), and optionally `octo` commands to run in the
+fixture first. The runner asks the agent each journey three times, with the one-line system prompt or, with
+`--defaultSystemPrompt`, Claude Code's own; no model judges it. It measures whether our instructions, tool answers and
+names are clear enough for an agent to do the task, not the model. The output is each journey's passes out of the runs
+and cost, and for each failed run the check it failed, the first lines of its answer and its searches and reads in
+order, so a human can tell a missing fact, a confusing name or a wrong instruction from the agent's own slip.
+Transcripts go to `test/journeys/results/<time>/`, which is ignored. Options: `--runs`, `--model`, `--only id,id`,
+`--maxBudgetDollars` (one session), `--stopAtDollars` (the whole run, $0.50 by default), `--defaultSystemPrompt`,
+`--baseline`, which writes each journey's passes and the total cost to `baseline.json`. `journeys.spec.ts`, in `pnpm run
+test`, refuses a journey whose fixture is missing or whose docs address is not in the built `knowledge.json`.
 
 ## Proof
 
-| Piece                                                       | Proven by                                                   |
-| ----------------------------------------------------------- | ----------------------------------------------------------- |
-| Index, runtime builder, tools                               | unit tests beside each                                      |
-| Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them              |
-| Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval` |
-| Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                 |
-| The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                 |
-| The journeys fit the fixtures and the knowledge             | `journeys.spec.ts` in `pnpm run test`                       |
-| Finding knowledge from a request                            | `knowledge-eval`: the share met; misses read for cause      |
-| The whole agent                                             | the journeys: passes out of the runs, and cost              |
+| Piece                                                       | Proven by                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------- |
+| Index, runtime builder, tools                               | unit tests beside each                                        |
+| Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                |
+| Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`   |
+| Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                   |
+| Every question is answerable from our knowledge             | `questions.spec.ts` in `pnpm run test`                        |
+| The journeys fit the fixtures and the knowledge             | `journeys.spec.ts` in `pnpm run test`                         |
+| Answering a user's question                                 | `knowledge-eval`: passes, one run each; misses read for cause |
+| The whole agent                                             | the journeys: passes out of the runs, and cost                |
 
 ## Changing it
 

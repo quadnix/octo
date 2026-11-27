@@ -57,7 +57,7 @@ picks what to read from each entry's line: the page's title and `description`.
 - Every page has a `description` in its front matter: one sentence naming the things a reader comes
   for, in the words a reader would look it up by. The build fails without one.
 - A page describes one whole thing. A page too long to read whole is split or thinned, never cut.
-- A request the map should lead to goes into `packages/octo-mcp/test/knowledge-eval/requests.json`.
+- A question a page should answer goes into `packages/octo-mcp/test/knowledge-eval/questions.ts`.
 
 ## What a page may contain
 

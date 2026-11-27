@@ -50,7 +50,7 @@ pnpm run build
 ```
 
 Rebuild the site after changing a page or JSDoc, for `octo-mcp` to ship the change; a local build reads whatever site
-build is on disk. CI builds in the same order on every run.
+build is on disk.
 
 `pnpm run format` writes what `pnpm run format:check` checks. Lint does not check formatting.
 
@@ -91,7 +91,7 @@ of every test it skipped. Never commit while a suite runs: the pre-commit hook d
 ## E — Run the octo-mcp journeys and knowledge eval
 
 Both run `claude -p` on your own Claude sign-in, so every run costs usage; `packages/octo-mcp/README.md` says what they
-measure. Tests are free and run whenever; these are not.
+measure.
 
 1. Build in the order B gives: every package but `octo-mcp`, the docs site (`apps/octo-docs/README.md` B), then what the
    agent runs:
@@ -104,27 +104,24 @@ measure. Tests are free and run whenever; these are not.
 
    ```sh
    pnpm run journeys --runs 1 --only table-key-change
-   pnpm run knowledge-eval
+   pnpm run knowledge-eval --only design-kv-table,recover-run-died
    pnpm run search-eval
    ```
 
-- Run journeys once a series of changes to the tools, instructions or shipped docs is done, to judge them together, and
-  only with a question you need answered before building further. Run only the journeys the changes can move.
-- `--runs 1` is a smoke check: one run can fail by chance. Judge a regression only on `--runs 3`, of the journeys it
-  flagged; that is also what a baseline is kept from. Add `--baseline` to keep a run's passes and cost, and commit
-  `baseline.json` with the changes it measures. Both baselines are measured on Haiku, the default model; a run on
-  another model is not comparable to them.
-- `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
-- Run the knowledge eval after changing a description, the map, the instructions or the requests. It asks one session
-  per request, so it is the costliest run here. `--transcripts
-  <results file>` scores an earlier run again, with no model, after a change to the requests.
-- `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack, with no model; run it
-  when what octo records changes.
+- `search-eval` is free; run it after any change to the builders or the index.
+- A knowledge-eval run stops at $1.00 and a journeys run at $0.50; `--stopAtDollars` changes the cap.
+- A paid run asks only the questions and journeys a change touches, with `--only`, unless a full run is asked for, and
+  only with a question you need answered before building further.
+- `--runs 1` is a smoke check. Judge a journey regression only on `--runs 3`, of the journeys it flagged, and keep a
+  baseline only from such a run: add `--baseline`, and commit `baseline.json` with the changes it measures. Keep
+  baselines on Haiku, the default model.
+- `pnpm run knowledge-eval:record` re-records the project the knowledge eval's project questions and some journeys run
+  in, on LocalStack, with no model; run it when what octo records changes.
 - Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port 4577.
 - Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are ignored. Read one before
   running again.
 
-## G — Release
+## F — Release
 
 1. Merge to `main` with PR titles per `.github/jobs/validate-pr-title.job.sh`. The commit type sets the bump: `chore`
    releases nothing.
@@ -135,10 +132,8 @@ measure. Tests are free and run whenever; these are not.
    modules against AWS's `us-east-1` price files
    (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<service>/current/us-east-1/index.json`), or the service's
    pricing page where the file is over 50 MB, and correct each figure that drifted.
-4. Run the **Manual Release** workflow on `main`. On the commit it releases, it builds every package but `octo-mcp`,
-   then the docs site, then `octo-mcp` from that site build, so the published `octo-mcp` ships that commit's docs; a
-   failed site build, or an `octo-mcp` build that finds no `mcp-source.json`, stops the release. It then refuses a
-   version without an entry, versions every package together, tags `<version>`, and publishes to npm.
+4. Run the **Manual Release** workflow on `main`. It stops on a failed site build, an `octo-mcp` build that finds no
+   `mcp-source.json`, or a version without a changelog entry; `docs/ARCHITECTURE.md` says what it publishes.
 
 ## Environment variables
 
