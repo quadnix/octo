@@ -14,6 +14,11 @@ export type JourneyBaseline = {
  */
 export class JourneyReportUtility {
   /**
+   * How many lines of a failed run's answer the render shows.
+   */
+  static readonly ANSWER_LINES = 3;
+
+  /**
    * The baseline of a run: the passes of each journey and the total cost.
    */
   static baseline(model: string, results: JourneyResult[]): JourneyBaseline {
@@ -31,7 +36,8 @@ export class JourneyReportUtility {
   }
 
   /**
-   * Each journey with its passes and cost, then each failed run with the checks it failed and its searches and reads.
+   * Each journey with its passes and cost, each failed run under it with the checks it failed, the first lines of its
+   * answer and its searches and reads, then the passes and the cost of all runs.
    */
   static render(results: JourneyResult[]): string {
     const lines: string[] = [];
@@ -42,11 +48,14 @@ export class JourneyReportUtility {
       lines.push(`${journey}: ${passes}/${runs.length}, $${cost.toFixed(3)}`);
       for (const run of runs.filter((candidate) => candidate.failures.length > 0)) {
         lines.push(`  run ${run.runIndex} failed:`, ...run.failures.map((failure) => `    - ${failure}`));
+        const answer = run.answer.split('\n').filter((line) => line.trim() !== '');
+        lines.push(`    answer: ${answer.slice(0, this.ANSWER_LINES).join(' / ') || 'none'}`);
         lines.push(`    steps: ${run.steps.join(' | ') || 'none'}`);
       }
     }
+    const passes = results.filter((result) => result.failures.length === 0).length;
     const total = results.reduce((sum, result) => sum + result.costDollars, 0);
-    lines.push(`Total: $${total.toFixed(3)}`);
+    lines.push(`Passed: ${passes} of ${results.length} runs. Total: $${total.toFixed(3)}`);
     return lines.join('\n');
   }
 }

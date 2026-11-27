@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { PoolUtility } from '../pool/pool.utility.js';
 import { JourneyTranscriptHelper } from '../process/journey-transcript.helper.js';
 import { ProcessUtility } from '../process/process.utility.js';
 import { JourneyCheckUtility } from './journey-check.utility.js';
@@ -10,6 +11,10 @@ import type { Journey } from './journey.type.js';
  * How one run of one journey went.
  */
 export type JourneyResult = {
+  /**
+   * The agent's final answer, whole.
+   */
+  answer: string;
   costDollars: number;
   durationMs: number;
   /**
@@ -25,8 +30,8 @@ export type JourneyResult = {
 };
 
 /**
- * Runs a journey with a real agent: `claude -p` on the user's own sign-in, with octo-mcp as built in this repository
- * and the file and shell tools.
+ * Runs journeys with a real agent: `claude -p` on the user's own sign-in, with octo-mcp as built in this repository
+ * and the file and shell tools. The journeys and the knowledge eval's questions both run through it.
  */
 export class JourneyRunnerHelper {
   /**
@@ -48,25 +53,36 @@ export class JourneyRunnerHelper {
   ) {}
 
   /**
-   * Runs one journey once, and checks the transcript.
+   * Runs each entry of `queue` once, `concurrency` sessions at a time, each session in its slot's work directory, and
+   * gives the results in the queue's order. Once the sessions have spent `stopAtDollars`, no further run starts; the
+   * runs already started finish, so a run can end a few sessions past it, and an entry not run has no result.
+   *
+   * @throws When the API refuses a session, such as at a usage limit.
    */
-  async run(journey: Journey, runIndex: number): Promise<JourneyResult> {
-    const workDirectory = await JourneyDirectoryUtility.createWorkDirectory(journey);
-    const streamJson = await this.ask(workDirectory, journey.request);
-    writeFileSync(join(this.options.resultsDirectory, `${journey.id}.${runIndex}.jsonl`), streamJson);
+  async runAll(
+    queue: { journey: Journey; runIndex: number }[],
+    concurrency: number,
+    stopAtDollars: number,
+  ): Promise<JourneyResult[]> {
+    const results: JourneyResult[] = [];
+    let spent = 0;
 
-    const transcript = new JourneyTranscriptHelper(streamJson);
-    if (transcript.apiError) {
-      throw new Error(`The API refused "${journey.id}": ${transcript.apiError}!`);
-    }
-    return {
-      costDollars: transcript.usage.costDollars,
-      durationMs: transcript.durationMs,
-      failures: JourneyCheckUtility.failures(journey, transcript),
-      journey: journey.id,
-      runIndex,
-      steps: transcript.steps(),
-    };
+    // Run the queue, a few at once, until the budget is spent.
+    await PoolUtility.run(queue, concurrency, async ({ journey, runIndex }, slot) => {
+      if (spent >= stopAtDollars) {
+        console.error(`Not run, the budget is spent: ${journey.id} ${runIndex}.`);
+        return;
+      }
+      console.error(`Running ${journey.id} ${runIndex}…`);
+      const result = await this.run(journey, runIndex, slot);
+      spent += result.costDollars;
+      results.push(result);
+    });
+
+    // Put the results in the queue's order.
+    const position = (result: JourneyResult): number =>
+      queue.findIndex(({ journey, runIndex }) => journey.id === result.journey && runIndex === result.runIndex);
+    return results.sort((a, b) => position(a) - position(b));
   }
 
   /**
@@ -88,5 +104,28 @@ export class JourneyRunnerHelper {
       timeoutMs: JourneyRunnerHelper.TIMEOUT_MS,
     });
     return stdout;
+  }
+
+  /**
+   * Runs one journey once in the work directory of `slot`, and checks the transcript.
+   */
+  private async run(journey: Journey, runIndex: number, slot: number): Promise<JourneyResult> {
+    const workDirectory = await JourneyDirectoryUtility.createWorkDirectory(journey, slot);
+    const streamJson = await this.ask(workDirectory, journey.request);
+    writeFileSync(join(this.options.resultsDirectory, `${journey.id}.${runIndex}.jsonl`), streamJson);
+
+    const transcript = new JourneyTranscriptHelper(streamJson);
+    if (transcript.apiError) {
+      throw new Error(`The API refused "${journey.id}": ${transcript.apiError}!`);
+    }
+    return {
+      answer: transcript.finalText,
+      costDollars: transcript.usage.costDollars,
+      durationMs: transcript.durationMs,
+      failures: JourneyCheckUtility.failures(journey, transcript),
+      journey: journey.id,
+      runIndex,
+      steps: transcript.steps(),
+    };
   }
 }

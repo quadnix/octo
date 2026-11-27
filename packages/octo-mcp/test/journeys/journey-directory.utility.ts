@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -28,11 +28,15 @@ export class JourneyDirectoryUtility {
   }
 
   /**
-   * A new folder outside the repository holding the journey's fixture, with octo installed as the journey says, and
-   * its setup commands run.
+   * The folder outside the repository that sessions of concurrent `slot` run in, emptied and filled with the journey's
+   * fixture, with octo installed as the journey says, and its setup commands run. A slot's path never changes, so
+   * consecutive sessions in it share Claude Code's prompt cache, whose system prompt names the folder; two sessions
+   * must never hold one slot at once.
    */
-  static async createWorkDirectory(journey: Journey): Promise<string> {
-    const workDirectory = mkdtempSync(join(tmpdir(), `octo-journey-${journey.id}-`));
+  static async createWorkDirectory(journey: Journey, slot: number): Promise<string> {
+    const workDirectory = join(tmpdir(), `octo-journey-${slot}`);
+    rmSync(workDirectory, { force: true, recursive: true });
+    mkdirSync(workDirectory);
     cpSync(join(this.JOURNEYS_DIRECTORY, journey.fixture), workDirectory, { recursive: true });
     if (!existsSync(join(workDirectory, 'package.json'))) {
       writeFileSync(join(workDirectory, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
@@ -64,7 +68,8 @@ export class JourneyDirectoryUtility {
   }
 
   /**
-   * The environment an agent and its commands run in: no AWS credentials, so nothing reaches a real account.
+   * The environment an agent and its commands run in: no AWS credentials, so nothing reaches a real account, and a
+   * prompt cache kept 5 minutes, since a session ends within minutes and Claude Code's 1-hour cache costs more to write.
    */
   static environment(): NodeJS.ProcessEnv {
     const environment = { ...process.env };
@@ -73,6 +78,7 @@ export class JourneyDirectoryUtility {
     }
     environment.AWS_CONFIG_FILE = '/nonexistent/aws-config';
     environment.AWS_SHARED_CREDENTIALS_FILE = '/nonexistent/aws-credentials';
+    environment.CLAUDE_CODE_PROMPT_CACHE_TTL = '5m';
     return environment;
   }
 
