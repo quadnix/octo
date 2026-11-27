@@ -80,7 +80,8 @@ export interface ReportAddress {
 }
 
 /**
- * One octo resource that changed, and the terraform addresses it renders.
+ * One octo resource that changed, and the terraform addresses it renders. Empty after a commit, which
+ * has no plan to read.
  */
 export interface ReportResource {
   kind: ChangeKind;
@@ -116,7 +117,7 @@ export interface ReportStory {
   terraformPlannedNothing: boolean;
   title: string;
   /**
-   * Terraform changes under this story.
+   * Terraform changes under this story; the resources themselves, counted by kind, after a commit.
    */
   totals: Record<ChangeKind, number>;
 }

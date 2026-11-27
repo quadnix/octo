@@ -28,15 +28,11 @@ interface IntentChange {
 }
 
 /**
- * One octo resource, with the terraform addresses it renders and, in commit mode, the ones the last
- * commit recorded for it and the ones the apply left unchanged.
+ * One octo resource that changed, with the module that renders it.
  */
 type ResourceEntry = {
-  addresses: string[];
   moduleId: string;
-  previousAddresses: string[];
   resource: ReportResource;
-  unchangedAddresses: string[];
 };
 /**
  * Builds the report a human reads from what a listener observed.
@@ -54,7 +50,7 @@ export class ReportBuilder {
     const intentChanges = ReportBuilder.readIntentChanges(observation);
     const resources = ReportBuilder.readResources(observation);
     const { drift, totals, uncertain } = ReportBuilder.attachTerraformChanges(observation, resources);
-    const stories = ReportBuilder.buildStories(intentChanges, resources);
+    const stories = ReportBuilder.buildStories(intentChanges, resources, mode === 'commit');
 
     const failures = [...(observation.validate?.failures ?? [])];
     if (observation.error) {
@@ -86,7 +82,7 @@ export class ReportBuilder {
 
   /**
    * Attaches each terraform change to the resource responsible for it.
-   * In commit mode there is no plan, so the resource's own action is used instead.
+   * In commit mode there is no plan, so each resource is counted by its own action and carries no addresses.
    */
   private static attachTerraformChanges(
     observation: RunObservation,
@@ -161,24 +157,9 @@ export class ReportBuilder {
       return { drift, totals, uncertain };
     }
 
-    // An updated resource created the addresses the last commit did not record, and destroyed the ones
-    // it no longer renders. An address terraform's state holds unchanged since the last commit is not
-    // shown.
+    // Commit has no plan, so each resource counts once, by its own action, and shows no addresses.
     for (const entry of resources.values()) {
-      const previous = new Set(entry.previousAddresses);
-      const current = new Set(entry.addresses);
-      const unchanged = new Set(entry.unchangedAddresses);
-      const isComparable = entry.resource.kind === 'update' && previous.size > 0;
-
-      for (const address of entry.addresses.filter((address) => !unchanged.has(address))) {
-        const kind = isComparable && !previous.has(address) ? 'create' : entry.resource.kind;
-        attach(entry.resource.resourceContext, { address, changedFields: [], kind });
-      }
-      if (isComparable) {
-        for (const address of entry.previousAddresses.filter((address) => !current.has(address))) {
-          attach(entry.resource.resourceContext, { address, changedFields: [], kind: 'delete' });
-        }
-      }
+      totals[entry.resource.kind]++;
     }
 
     return { drift, totals, uncertain };
@@ -242,7 +223,11 @@ export class ReportBuilder {
    * A resource touched by several model actions is shown once, under its most consequential one
    * (add/delete/replace beats update); earliest wins on a tie.
    */
-  private static buildStories(intentChanges: IntentChange[], resources: Map<string, ResourceEntry>): ReportStory[] {
+  private static buildStories(
+    intentChanges: IntentChange[],
+    resources: Map<string, ResourceEntry>,
+    isCommit: boolean,
+  ): ReportStory[] {
     const ownerByResourceContext = new Map<string, string>();
     const intentById = new Map(intentChanges.map((intentChange) => [intentChange.id, intentChange]));
     const isStrong = (action: string): boolean => action !== 'update';
@@ -272,6 +257,10 @@ export class ReportBuilder {
     const totalsOf = (rows: ReportResource[]): Record<ChangeKind, number> => {
       const totals = ReportModel.emptyTotals();
       for (const row of rows) {
+        if (isCommit) {
+          totals[row.kind]++;
+          continue;
+        }
         for (const address of row.terraform) {
           totals[address.kind]++;
         }
@@ -287,7 +276,7 @@ export class ReportBuilder {
 
     // Octo wants these changed; terraform's plan touches none of their addresses.
     const plannedNothing = (rows: ReportResource[]): boolean =>
-      rows.length > 0 && rows.every((row) => row.terraform.length === 0);
+      !isCommit && rows.length > 0 && rows.every((row) => row.terraform.length === 0);
 
     const claimed = new Set<string>();
     const stories: ReportStory[] = [];
@@ -406,21 +395,17 @@ export class ReportBuilder {
   }
 
   /**
-   * The octo resources that changed, with the terraform addresses they render.
+   * The octo resources that changed. Validate's carry the terraform addresses its plan reads; a commit
+   * has no plan, so its resources carry none.
    */
   private static readResources(observation: RunObservation): Map<string, ResourceEntry> {
-    // Both modes describe resources identically; only validate has terraform's plan, which is where
-    // the addresses come from. Commit has no plan, so it carries the addresses it applied.
     const changed = observation.validate
       ? observation.validate.intentChanges.map((change) => ({
           action: change.octoAction,
           moduleId: change.moduleId,
-          previousTerraformAddresses: [],
           reason: change.reason,
           resourceContext: change.resourceContext,
           resourceId: change.resourceId,
-          terraformAddresses: change.terraformChanges.map((terraform) => terraform.address),
-          unchangedTerraformAddresses: [],
         }))
       : (observation.commit?.resources ?? []);
 
@@ -428,9 +413,7 @@ export class ReportBuilder {
 
     for (const entry of changed) {
       resources.set(entry.resourceContext, {
-        addresses: entry.terraformAddresses,
         moduleId: entry.moduleId ?? '(unknown module)',
-        previousAddresses: entry.previousTerraformAddresses,
         resource: {
           kind: ReportModel.classifyOctoAction(entry.action),
           reason: entry.reason,
@@ -438,7 +421,6 @@ export class ReportBuilder {
           resourceId: entry.resourceId,
           terraform: [],
         },
-        unchangedAddresses: entry.unchangedTerraformAddresses,
       });
     }
 

@@ -147,14 +147,19 @@ export class TextReporter {
   }
 
   /**
-   * One octo resource and the terraform addresses under it, with the arguments each one moves.
+   * One octo resource and, after a plan, the terraform addresses under it, with the arguments each
+   * one moves. A commit has no plan, so its resource shows only itself.
    */
-  private static resourceLines(resource: ReportResource, indent: string): string[] {
+  private static resourceLines(resource: ReportResource, indent: string, mode: OctoReport['mode']): string[] {
     const lines = [`${indent}${CHANGE_SYMBOLS[resource.kind]} ${resource.resourceId}`];
     const inner = `${indent}    `;
 
     if (resource.reason) {
       lines.push(`${inner}why: ${resource.reason}`);
+    }
+
+    if (mode === 'commit') {
+      return lines;
     }
 
     if (resource.terraform.length === 0) {
@@ -212,15 +217,11 @@ export class TextReporter {
       lines.push(`      why: ${story.reason}`);
     }
     if (story.terraformPlannedNothing) {
-      lines.push(
-        mode === 'commit'
-          ? `      octo wanted this changed, but terraform changed none of its addresses`
-          : `      octo wants this changed, but terraform's plan touches none of its addresses`,
-      );
+      lines.push(`      octo wants this changed, but terraform's plan touches none of its addresses`);
     }
 
     for (const resource of story.resources) {
-      lines.push(...TextReporter.resourceLines(resource, '      '));
+      lines.push(...TextReporter.resourceLines(resource, '      ', mode));
     }
 
     return lines;

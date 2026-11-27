@@ -484,7 +484,7 @@ describe('ReportBuilder UT', () => {
     });
 
     describe('in commit mode', () => {
-      it("describes what was applied from commit's own record, since there is no plan", () => {
+      it("should describe what was applied from commit's own record, with no addresses, since there is no plan", () => {
         const report = ReportBuilder.buildReport(
           observation({
             commit: {
@@ -493,11 +493,8 @@ describe('ReportBuilder UT', () => {
                 {
                   action: DiffAction.ADD,
                   moduleId: 'website-module',
-                  previousTerraformAddresses: [],
                   resourceContext: '@octo/s3-website=bucket-site',
                   resourceId: 'bucket-site',
-                  terraformAddresses: ['aws_s3_bucket.site'],
-                  unchangedTerraformAddresses: [],
                 },
               ],
               responses: [
@@ -526,88 +523,12 @@ describe('ReportBuilder UT', () => {
 
         expect(report.mode).toBe('commit');
         expect(report.stories[0].title).toBe('added service=my-site');
-        expect(report.stories[0].resources[0].terraform).toEqual([
-          { address: 'aws_s3_bucket.site', changedFields: [], kind: 'create' },
-        ]);
+        expect(report.stories[0].resources[0].terraform).toEqual([]);
+        expect(report.stories[0].terraformPlannedNothing).toBe(false);
+        expect(report.stories[0].totals.create).toBe(1);
+        expect(report.totals.create).toBe(1);
         expect(report.headline).toContain('That created 1 new thing.');
         expect(report.commit?.responses).toHaveLength(1);
-      });
-
-      it('should mark what an updated resource gained or lost since the last commit', () => {
-        const report = ReportBuilder.buildReport(
-          observation({
-            commit: {
-              emptiedModuleIds: [],
-              resources: [
-                {
-                  action: DiffAction.UPDATE,
-                  moduleId: 'server-module',
-                  previousTerraformAddresses: ['aws_iam_role.role', 'aws_iam_policy.old'],
-                  resourceContext: '@octo/iam-role=role',
-                  resourceId: 'role',
-                  terraformAddresses: ['aws_iam_role.role', 'aws_iam_policy.logs'],
-                  unchangedTerraformAddresses: [],
-                },
-              ],
-              responses: [],
-              warnings: [],
-            },
-            mode: 'commit',
-            modelTransaction: [
-              [
-                modelDiff({
-                  action: DiffAction.ADD,
-                  nodeContext: 'server=api,app=test-app',
-                  outputs: ['@octo/iam-role=role'],
-                }),
-              ],
-            ],
-          }),
-        );
-
-        expect(report.stories[0].resources[0].terraform).toEqual([
-          { address: 'aws_iam_role.role', changedFields: [], kind: 'update' },
-          { address: 'aws_iam_policy.logs', changedFields: [], kind: 'create' },
-          { address: 'aws_iam_policy.old', changedFields: [], kind: 'delete' },
-        ]);
-      });
-
-      it('should leave out an address the apply did not change', () => {
-        const report = ReportBuilder.buildReport(
-          observation({
-            commit: {
-              emptiedModuleIds: [],
-              resources: [
-                {
-                  action: DiffAction.UPDATE,
-                  moduleId: 'site-module',
-                  previousTerraformAddresses: ['aws_cloudfront_distribution.site', 'aws_s3_object.index'],
-                  resourceContext: '@octo/cloudfront=site',
-                  resourceId: 'site',
-                  terraformAddresses: ['aws_cloudfront_distribution.site', 'aws_s3_object.index'],
-                  unchangedTerraformAddresses: ['aws_s3_object.index'],
-                },
-              ],
-              responses: [],
-              warnings: [],
-            },
-            mode: 'commit',
-            modelTransaction: [
-              [
-                modelDiff({
-                  action: DiffAction.UPDATE,
-                  nodeContext: 'service=site,app=test-app',
-                  outputs: ['@octo/cloudfront=site'],
-                }),
-              ],
-            ],
-          }),
-        );
-
-        expect(report.stories[0].resources[0].terraform).toEqual([
-          { address: 'aws_cloudfront_distribution.site', changedFields: [], kind: 'update' },
-        ]);
-        expect(report.totals.update).toBe(1);
       });
     });
 

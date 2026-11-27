@@ -110,12 +110,24 @@ describe('TextReporter UT', () => {
       expect(text).toContain("terraform's plan touches none of its addresses");
     });
 
-    it('should say terraform changed none of its addresses after a commit, which has no plan', () => {
+    it('should show a committed resource alone, with no addresses and no plan wording', () => {
       const text = TextReporter.renderReportText(
-        report({ mode: 'commit', stories: [story({ kind: 'update', terraformPlannedNothing: true })] }),
+        report({
+          mode: 'commit',
+          stories: [
+            story({
+              kind: 'update',
+              resources: [
+                { kind: 'update', resourceContext: 'bucket-1-context', resourceId: 'bucket-1', terraform: [] },
+              ],
+            }),
+          ],
+        }),
       );
 
-      expect(text).toContain('terraform changed none of its addresses');
+      expect(text).toContain('~ bucket-1');
+      expect(text).not.toContain('no infrastructure change');
+      expect(text).not.toContain('addresses');
     });
 
     it('should mark a story no intent change explained', () => {
