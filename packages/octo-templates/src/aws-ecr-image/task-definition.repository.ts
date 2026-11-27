@@ -20,19 +20,15 @@ export class TaskDefinitionRepository {
    * Returns the image each of the task definition's containers runs, in the order they are defined.
    *
    * @param taskDefinition The ARN of one revision, or a family name for its newest revision.
-   * @returns The images, or `null` when AWS holds no such task definition.
+   * @returns The images.
+   * @throws When AWS holds no such task definition, or does not describe it.
    */
-  async getContainerImages(taskDefinition: string): Promise<string[] | null> {
-    try {
-      const { taskDefinition: described } = await this.client.send(
-        new DescribeTaskDefinitionCommand({ taskDefinition }),
-      );
-      return described?.containerDefinitions?.map((containerDefinition) => containerDefinition.image ?? '') ?? null;
-    } catch (error) {
-      if (error.name === 'ClientException') {
-        return null;
-      }
-      throw error;
+  async getContainerImages(taskDefinition: string): Promise<string[]> {
+    const { taskDefinition: described } = await this.client.send(new DescribeTaskDefinitionCommand({ taskDefinition }));
+    if (!described) {
+      throw new Error(`Task definition "${taskDefinition}" was not described!`);
     }
+
+    return (described.containerDefinitions ?? []).map((containerDefinition) => containerDefinition.image ?? '');
   }
 }
