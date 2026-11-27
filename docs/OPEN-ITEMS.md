@@ -131,29 +131,13 @@ it, and nothing else is done. Two gaps, both needing a design before anything is
    (`FEATURE-REQUESTS.md` item 6,
    `aws-acm-https`).
 
-## 5. To fix: the first commit after a refresh reports updates Terraform did not make
-
-Reproduced 2026-11-26 on LocalStack with the `aws-s3-website` template: after changing only `website/index.html`, the
-apply changed one object, but the commit listed three in-place updates (the bucket and both objects).
-`CommitMode.commit`
-(`commit.mode.ts`, around L322) counts an address as updated when its state digest differs from the one the last commit
-recorded; the digest hashes each instance's attributes in the saved `.tfstate` (`getAddressDigests`,
-`terraform-state.service.ts`). The first commit recorded digests from the state as the first apply left it; the second
-apply's refresh then filled attributes the provider reads back (the bucket's `policy` and `website_*`, an object's
-`metadata` and `tags` from null to `{}`), so untouched resources' digests moved once. Each resource shows it once, on
-the commit after its first refresh.
-
-Ignoring refreshed attributes needs per-provider knowledge, which the standards rule out. A fix to weigh: record the
-digests from a refreshed state at commit (the commit already plans first), or take the updated addresses from the
-apply's own plan in the journal.
-
-## 6. To decide: delete the `octo build` job runner, or write it anew
+## 5. To decide: delete the `octo build` job runner, or write it anew
 
 `packages/octo-build/src/commands/build/`, the job runner that reads `build.yml`, is unreachable since 2026-11-26: the
 CLI does not register it and no export or command name names it. Rahul 2026-11-25: most likely not needed; if it is, it
 is written from scratch. The folder stays until that is decided.
 
-## 7. To decide: a nested schema's default is declared but never applied
+## 6. To decide: a nested schema's default is declared but never applied
 
 `getSchemaInstance` (`packages/octo/src/functions/schema/schema.ts`) applies only a module schema's own
 `Schema<T>(default)`.
@@ -163,31 +147,3 @@ Schema<number>(3)`, eight more on the CloudFront route schema), and each action 
 drift apart. Octo cannot apply them: at run time it does not know a field holds a nested schema class; the only link is
 `@Validate`'s `isSchema`, which validates and never fills. A fix needs a field to name its nested schema class at run
 time (a marker such as `@SchemaOf(RouteSchema)`, or `isSchema` that also applies defaults). Re-checked 2026-11-25.
-
-## 8. To fix: the rules logger counts everything as nodes
-
-`LoggingEventListener.onRulesEvaluated` logs `holds for 5 node(s)` for a rule selecting modules
-(`logging.event.listener.ts:211`). The rules POC was accepted 2026-11-22 (`packages/octo/src/services/rule/`).
-
-## 9. To check: the shop's second apply, which LocalStack cannot run
-
-The shop on the docs site was captured on LocalStack (2026-11-26). LocalStack Community has no ECR, so checkout's
-second apply and commit (publishing its image, then creating the function) were never run: `getting-started/shop-stack`
-shows those steps as commands without output, and `using-octo/destroying-infrastructure` removes the receipts bucket
-from the first-pass shop. Capture both against a real account when one is used for the docs.
-
-## 10. To fix: an agent does not look up a project's own modules
-
-The knowledge eval's `project-module-billing-app` request (2026-11-26, Haiku), answered by the project's own
-`AcmeBillingAppModule`, was not met: the agent searched only the docs' Modules and never the project's, which the
-project map lists as "Modules, 2 entries" with no line saying to look it up with `projectDirectory`, unlike the rules
-line beside it. Make the project map's code collections say how they are looked up, then ask the request again.
-
-## 11. To fix: a child app that imports only its parent's region fails with no hint
-
-Found 2026-11-26 proving `extends` on remote state: a child that `extends` a parent and imports only the
-parent's region module class (as `using-octo/building-on-other-apps` says is enough) fails `generate` with "No
-matching input found to process action!" for `child-bucket-module.metadata.awsAccountId`: the module's
-`registerMetadata` reads the account above the region, whose class is not imported, and `transaction.service.ts`
-(around L409) throws without naming the missing import. Importing the account module's class fixes it. Either the docs
-say to import every ancestor's module class, or octo reads them without it, or the error names the class to import.
