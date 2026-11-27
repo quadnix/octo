@@ -57,7 +57,7 @@ describe('KnowledgeEvalServerHelper UT', () => {
           {
             address: 'run:last',
             projectDirectory: PROJECT,
-            read: 'run:1795380726353-0b9b5b67',
+            read: 'run:1795750495932-5146b487',
             tool: 'read',
           },
         ]);

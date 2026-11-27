@@ -1,8 +1,9 @@
 /**
- * Records the project the knowledge eval reads: `history/` played on LocalStack, two commits, a validate that would
- * lose data and a command that fails, then its definition, rules file and state written to `project/`, replacing
- * what was there. The machine it ran on is named in what octo recorded; this host, the work directory and the
- * temporary directory are written as `laptop`, `/home/user/acme-billing` and `/tmp`, since the repository is public.
+ * Records the project the knowledge eval reads: `history/` played on LocalStack with the project's own code, built
+ * from `project/src`, two commits, a validate that would lose data and a command that fails, then its definition,
+ * rules file and state written to `project/`, replacing those there; its code is left as it is. The machine it ran on
+ * is named in what octo recorded; this host, the work directory and the temporary directory are written as `laptop`,
+ * `/home/user/acme-billing` and `/tmp`, since the repository is public.
  * Re-record when what octo records changes, then re-point `requests.json`'s project addresses.
  *
  * Usage: pnpm run knowledge-eval:record. Docker must run; no model is called.
@@ -19,6 +20,12 @@ const EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const HISTORY_DIRECTORY = join(EVAL_DIRECTORY, 'history');
 const PROJECT_DIRECTORY = join(EVAL_DIRECTORY, 'project');
 
+// The project's own code, which the history is played with and the recording leaves as it is.
+const CODE_PATHS = ['src', 'tsconfig.json'];
+
+// What the history leaves in the project.
+const RECORDED_PATHS = ['octo.yaml', 'rules.yaml', 'state'];
+
 // Each stage: the definition it plays, its commands, and whether they succeed.
 const stages: [string, string[][], boolean][] = [
   ['octo.1.yaml', [['lock'], ['generate'], ['validate'], ['apply', '--autoApprove'], ['commit']], true],
@@ -27,8 +34,12 @@ const stages: [string, string[][], boolean][] = [
   ['octo.4.yaml', [['generate']], false],
 ];
 
-// Play the history.
+// Play the history, with the project's own code built.
 const workDirectory = RecordProjectUtility.createWorkDirectory(HISTORY_DIRECTORY);
+for (const path of CODE_PATHS) {
+  cpSync(join(PROJECT_DIRECTORY, path), join(workDirectory, path), { recursive: true });
+}
+JourneyDirectoryUtility.buildProject(workDirectory);
 await RecordProjectUtility.startLocalstack();
 try {
   let lockId = '';
@@ -53,8 +64,8 @@ try {
 }
 
 // Keep the project as the history left it.
-rmSync(PROJECT_DIRECTORY, { force: true, recursive: true });
-for (const path of ['octo.yaml', 'rules.yaml', 'state']) {
+for (const path of RECORDED_PATHS) {
+  rmSync(join(PROJECT_DIRECTORY, path), { force: true, recursive: true });
   cpSync(join(workDirectory, path), join(PROJECT_DIRECTORY, path), { recursive: true });
 }
 

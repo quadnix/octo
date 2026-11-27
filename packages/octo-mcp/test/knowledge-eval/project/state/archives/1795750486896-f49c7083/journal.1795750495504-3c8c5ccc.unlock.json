@@ -1,0 +1,28 @@
+{
+  "command": "unlock",
+  "commandId": "1795750495504-3c8c5ccc",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795750495504,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "unlock"
+      },
+      "sequence": 0,
+      "time": 1795750495477,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "lockId": "e30bb104-64bd-46a2-8fd9-ad5653de3251"
+      },
+      "sequence": 13,
+      "time": 1795750495516,
+      "type": "AppUnlockingEvent"
+    }
+  ]
+}

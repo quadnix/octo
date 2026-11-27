@@ -1,0 +1,40 @@
+{
+  "command": "lock",
+  "commandId": "1795750460685-7a79c348",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795750460685,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "lock"
+      },
+      "sequence": 0,
+      "time": 1795750460659,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "commitId": "1795750460695-48a4d6c2",
+        "lockId": "28ff2cea-a7ec-444c-b728-9ceab79242e6",
+        "resumed": false
+      },
+      "sequence": 13,
+      "time": 1795750460696,
+      "type": "AppLockTakenEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "command": "lock",
+        "durationInMs": 37
+      },
+      "sequence": 14,
+      "time": 1795750460696,
+      "type": "CommandFinishedEvent"
+    }
+  ]
+}

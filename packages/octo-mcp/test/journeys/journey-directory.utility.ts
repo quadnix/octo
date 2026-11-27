@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +18,16 @@ export class JourneyDirectoryUtility {
   static readonly ROOT_DIRECTORY = resolve(this.JOURNEYS_DIRECTORY, '..', '..', '..', '..');
 
   /**
+   * Builds the project's own code in the work directory, from its `tsconfig.json` into the `dist/` its definition
+   * imports, as `npm run build` does in a project. What the compiler prints goes to stderr.
+   */
+  static buildProject(workDirectory: string): void {
+    // eslint-disable-next-line spellcheck/spell-checker
+    const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
+    execFileSync(process.execPath, [compiler, '-p', 'tsconfig.json'], { cwd: workDirectory, stdio: ['ignore', 2, 2] });
+  }
+
+  /**
    * A new folder outside the repository holding the journey's fixture, with octo installed as the journey says, and
    * its setup commands run.
    */
@@ -29,6 +41,9 @@ export class JourneyDirectoryUtility {
     // Install octo the way the journey says.
     if (journey.install === 'repository') {
       this.linkRepositoryPackages(workDirectory);
+      if (existsSync(join(workDirectory, 'tsconfig.json'))) {
+        this.buildProject(workDirectory);
+      }
     } else if (journey.install === 'manifest') {
       const manifest = JSON.parse(readFileSync(join(workDirectory, 'package.json'), 'utf8')) as {
         dependencies?: { [name: string]: string };
@@ -75,12 +90,12 @@ export class JourneyDirectoryUtility {
    * Runs one command of the repository's octo CLI in the work directory, whatever its exit code, stopping it after
    * `timeoutMs` when given.
    */
-  static runOcto(
-    workDirectory: string,
-    args: string[],
-    timeoutMs?: number,
-  ): ReturnType<typeof ProcessUtility.run> {
+  static runOcto(workDirectory: string, args: string[], timeoutMs?: number): ReturnType<typeof ProcessUtility.run> {
     const cli = join(this.ROOT_DIRECTORY, 'packages', 'octo-build', 'dist', 'index.js');
-    return ProcessUtility.run(process.execPath, [cli, ...args], { cwd: workDirectory, env: this.environment(), timeoutMs });
+    return ProcessUtility.run(process.execPath, [cli, ...args], {
+      cwd: workDirectory,
+      env: this.environment(),
+      timeoutMs,
+    });
   }
 }

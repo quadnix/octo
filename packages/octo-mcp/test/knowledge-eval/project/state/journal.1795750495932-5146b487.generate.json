@@ -1,0 +1,128 @@
+{
+  "command": "generate",
+  "commandId": "1795750495932-5146b487",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795750495933,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "generate"
+      },
+      "sequence": 0,
+      "time": 1795750495904,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "replaced": false
+      },
+      "sequence": 13,
+      "time": 1795750495942,
+      "type": "StateRefreshedEvent"
+    },
+    {
+      "name": "AcmeBillingAppModule",
+      "payload": {
+        "inputs": {
+          "costCenter": "finance",
+          "name": "acme-billing"
+        },
+        "moduleId": "app-module"
+      },
+      "sequence": 25,
+      "time": 1795750495972,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsLocalstackAccountModule",
+      "payload": {
+        "inputs": {
+          "app": "app=acme-billing",
+          "endpoints": {
+            "s3": "http://localhost:4577",
+            "sts": "http://localhost:4577"
+          }
+        },
+        "moduleId": "account-module"
+      },
+      "sequence": 26,
+      "time": 1795750495972,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsServerlessRegionModule",
+      "payload": {
+        "inputs": {
+          "account": "account=000000000000,app=acme-billing",
+          "name": "app-region-east",
+          "regionId": "aws-us-east-1"
+        },
+        "moduleId": "region-module"
+      },
+      "sequence": 27,
+      "time": 1795750495973,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-invoices-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "invoices-bucket-module"
+      },
+      "sequence": 28,
+      "time": 1795750495975,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-logs-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "logs-bucket-module"
+      },
+      "sequence": 29,
+      "time": 1795750495976,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "command": "generate",
+        "durationInMs": 72,
+        "error": {
+          "inputKey": "reports-bucket-module.input.region",
+          "className": "InputResolutionError",
+          "message": "Input \"reports-bucket-module.input.region\" refers to \"${{region-modul.model.region}}\", which does not exist!"
+        }
+      },
+      "sequence": 30,
+      "time": 1795750495976,
+      "type": "CommandFailedEvent"
+    }
+  ]
+}

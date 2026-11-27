@@ -303,7 +303,11 @@
         "className": "@octo/AwsLocalstackAccount",
         "model": {
           "accountId": "000000000000",
-          "accountType": "aws"
+          "accountType": "aws",
+          "endpoints": {
+            "s3": "http://localhost:4577",
+            "sts": "http://localhost:4577"
+          }
         },
         "moduleId": "account-module",
         "nodeName": "account"
@@ -371,7 +375,7 @@
     },
     "modules": {
       "app-module": {
-        "className": "@octo/SimpleAppModule",
+        "className": "@acme/AcmeBillingAppModule",
         "inputs": {
           "name": "acme-billing"
         }
@@ -430,6 +434,7 @@
         "providers": [
           {
             "accountId": "000000000000",
+            "alias": "_000000000000-us-east-1",
             "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
             "providerType": "aws",
             "regionId": "us-east-1",
@@ -446,6 +451,7 @@
         "providers": [
           {
             "accountId": "000000000000",
+            "alias": "_000000000000-us-east-1",
             "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
             "providerType": "aws",
             "regionId": "us-east-1",
@@ -462,6 +468,7 @@
         "providers": [
           {
             "accountId": "000000000000",
+            "alias": "_000000000000-us-east-1",
             "blockHcl": "provider \"aws\" {\n  alias = \"_000000000000-us-east-1\"\n  region = \"us-east-1\"\n  access_key = \"test\"\n  secret_key = \"test\"\n  endpoints {\n    s3 = \"http://localhost:4577\"\n    sts = \"http://localhost:4577\"\n  }\n  s3_use_path_style = true\n  skip_credentials_validation = true\n  skip_metadata_api_check = true\n  skip_requesting_account_id = true\n}",
             "providerType": "aws",
             "regionId": "us-east-1",

@@ -147,8 +147,11 @@ one per Guides page that teaches a task; and `users`, requests real users asked,
 request is asked in `test/knowledge-eval/project`, a project `pnpm run knowledge-eval:record` records from
 `test/knowledge-eval/history` on LocalStack (Docker must run; no model is called): two commits, a validate that would
 lose data, and a generate that fails, with a rules file. The recording names the machine as no one's. Its `src/` holds
-one module of its own, which the eval indexes once, as `index_modules` does, so a request answered from it is asked
-too. Re-record when what octo records changes, and re-point the project addresses in `requests.json`.
+one module of its own, `AcmeBillingAppModule`, which builds its app: the recorder builds it into `dist/` for the
+definition to import, as `npm run build` does, and leaves `src/` as it is; the eval indexes it once, as
+`index_modules` does, so a request answered from it is asked too. A journey on the project with `install:
+'repository'` builds it the same way. Re-record when what octo records changes, and re-point the project addresses in
+`requests.json` and `test/journeys/journeys.ts`.
 
 `knowledge-eval.spec.ts`, in `pnpm run test`, refuses a request set with an id twice, an answer address holding no entry
 in the built `knowledge.json` or the recorded project, or a collection of either no request is answered in;

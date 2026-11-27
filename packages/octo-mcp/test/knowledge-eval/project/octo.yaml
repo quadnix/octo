@@ -10,8 +10,8 @@ settings:
     statePath: state
 
 imports:
-  - className: SimpleAppModule
-    importPath: '@quadnix/octo-aws-cdk/modules/app/simple-app'
+  - className: AcmeBillingAppModule
+    importPath: './dist/index.js'
   - className: AwsLocalstackAccountModule
     importPath: '@quadnix/octo-aws-cdk/modules/account/aws-localstack-account'
   - className: AwsServerlessRegionModule
@@ -21,7 +21,7 @@ imports:
 
 modules:
   - moduleId: app-module
-    moduleClass: SimpleAppModule
+    moduleClass: AcmeBillingAppModule
     moduleInputs:
       name: acme-billing
   - moduleId: account-module

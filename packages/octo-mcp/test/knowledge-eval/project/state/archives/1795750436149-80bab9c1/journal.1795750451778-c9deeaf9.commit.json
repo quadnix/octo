@@ -1,0 +1,701 @@
+{
+  "command": "commit",
+  "commandId": "1795750451778-c9deeaf9",
+  "host": "laptop",
+  "octoVersion": "0.2.3",
+  "startedAt": 1795750451778,
+  "version": 1,
+  "entries": [
+    {
+      "name": "",
+      "payload": {
+        "command": "commit"
+      },
+      "sequence": 0,
+      "time": 1795750451741,
+      "type": "CommandStartedEvent"
+    },
+    {
+      "name": "AcmeBillingAppModule",
+      "payload": {
+        "inputs": {
+          "costCenter": "finance",
+          "name": "acme-billing"
+        },
+        "moduleId": "app-module"
+      },
+      "sequence": 24,
+      "time": 1795750451791,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsLocalstackAccountModule",
+      "payload": {
+        "inputs": {
+          "app": "app=acme-billing",
+          "endpoints": {
+            "s3": "http://localhost:4577",
+            "sts": "http://localhost:4577"
+          }
+        },
+        "moduleId": "account-module"
+      },
+      "sequence": 25,
+      "time": 1795750451791,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsServerlessRegionModule",
+      "payload": {
+        "inputs": {
+          "account": "account=000000000000,app=acme-billing",
+          "name": "app-region-east",
+          "regionId": "aws-us-east-1"
+        },
+        "moduleId": "region-module"
+      },
+      "sequence": 26,
+      "time": 1795750451791,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-invoices-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "invoices-bucket-module"
+      },
+      "sequence": 27,
+      "time": 1795750451792,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-uploads-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "uploads-bucket-module"
+      },
+      "sequence": 28,
+      "time": 1795750451793,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "AwsS3StorageServiceModule",
+      "payload": {
+        "inputs": {
+          "blockPublicAccess": true,
+          "accessPrefixes": [],
+          "bucketName": "acme-logs-knowledge-eval",
+          "corsRules": [],
+          "directoryPath": null,
+          "filter": null,
+          "lifecycleRules": [],
+          "region": "region=app-region-east,account=000000000000,app=acme-billing",
+          "subDirectoryOrFilePath": null,
+          "transform": null
+        },
+        "moduleId": "logs-bucket-module"
+      },
+      "sequence": 29,
+      "time": 1795750451793,
+      "type": "ModuleEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "eefa19c72c0087f50b944bd8b1ab2a15",
+            "stateFileName": "invoices-bucket-module.tfstate"
+          },
+          {
+            "md5": "011917bea7f957e493c601c9e425ddf7",
+            "stateFileName": "logs-bucket-module.tfstate"
+          },
+          {
+            "md5": "601766ea6c636d79449072a806d72b07",
+            "stateFileName": "uploads-bucket-module.tfstate"
+          }
+        ]
+      },
+      "sequence": 31,
+      "time": 1795750451801,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "plan",
+      "payload": {
+        "command": "plan",
+        "dir": "/home/user/acme-billing/.octo-tf"
+      },
+      "sequence": 32,
+      "time": 1795750451802,
+      "type": "TerraformCommandStartedEvent"
+    },
+    {
+      "name": "plan",
+      "payload": {
+        "args": [
+          "--non-interactive",
+          "--no-color",
+          "--working-dir",
+          "/home/user/acme-billing/.octo-tf",
+          "run",
+          "--all",
+          "--queue-ignore-errors",
+          "--json-out-dir",
+          "/tmp/octo-tfplan-xp52DC/plans",
+          "--report-file",
+          "/tmp/octo-report-sOlrzM/report.json",
+          "--",
+          "plan",
+          "-input=false"
+        ],
+        "binary": "terragrunt",
+        "dir": "/home/user/acme-billing/.octo-tf",
+        "processId": 1
+      },
+      "sequence": 33,
+      "time": 1795750451803,
+      "type": "TerraformProcessStartedEvent"
+    },
+    {
+      "name": "plan",
+      "payload": {
+        "exitCode": 0,
+        "processId": 1
+      },
+      "sequence": 69,
+      "time": 1795750458201,
+      "type": "TerraformProcessExitedEvent"
+    },
+    {
+      "name": "plan",
+      "payload": {
+        "command": "plan",
+        "dir": "/home/user/acme-billing/.octo-tf",
+        "durationInMs": 6400,
+        "exitCode": 0
+      },
+      "sequence": 70,
+      "time": 1795750458202,
+      "type": "TerraformCommandFinishedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "eefa19c72c0087f50b944bd8b1ab2a15",
+            "stateFileName": "invoices-bucket-module.tfstate"
+          },
+          {
+            "md5": "011917bea7f957e493c601c9e425ddf7",
+            "stateFileName": "logs-bucket-module.tfstate"
+          },
+          {
+            "md5": "601766ea6c636d79449072a806d72b07",
+            "stateFileName": "uploads-bucket-module.tfstate"
+          }
+        ]
+      },
+      "sequence": 72,
+      "time": 1795750458204,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "commit",
+      "payload": {
+        "appName": "acme-billing",
+        "mode": "commit"
+      },
+      "sequence": 73,
+      "time": 1795750458205,
+      "type": "ModeStartedEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-invoices-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-invoices-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-uploads-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-uploads-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-logs-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-logs-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "regionId",
+            "node": "region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "app-region-east",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 2
+          },
+          {
+            "action": "add",
+            "field": "accountId",
+            "node": "account=000000000000,app=acme-billing",
+            "value": "000000000000",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 1
+          },
+          {
+            "action": "add",
+            "field": "name",
+            "node": "app=acme-billing",
+            "value": "acme-billing",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 0
+          }
+        ]
+      ],
+      "sequence": 74,
+      "time": 1795750458206,
+      "type": "ModelDiffsTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "name",
+        "node": "app=acme-billing",
+        "value": "acme-billing",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 0
+      },
+      "sequence": 75,
+      "time": 1795750458206,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "accountId",
+        "node": "account=000000000000,app=acme-billing",
+        "value": "000000000000",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 1
+      },
+      "sequence": 76,
+      "time": 1795750458206,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "CreatesNothingModelAction",
+      "payload": {
+        "action": "add",
+        "field": "regionId",
+        "node": "region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "app-region-east",
+        "actions": [
+          "CreatesNothingModelAction"
+        ],
+        "applyOrder": 2
+      },
+      "sequence": 77,
+      "time": 1795750458206,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "AddAwsS3StorageServiceModelAction",
+      "payload": {
+        "action": "add",
+        "field": "serviceId",
+        "node": "service=acme-invoices-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "acme-invoices-knowledge-eval-s3-storage",
+        "actions": [
+          "AddAwsS3StorageServiceModelAction"
+        ],
+        "applyOrder": 3
+      },
+      "sequence": 78,
+      "time": 1795750458207,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "AddAwsS3StorageServiceModelAction",
+      "payload": {
+        "action": "add",
+        "field": "serviceId",
+        "node": "service=acme-uploads-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "acme-uploads-knowledge-eval-s3-storage",
+        "actions": [
+          "AddAwsS3StorageServiceModelAction"
+        ],
+        "applyOrder": 3
+      },
+      "sequence": 79,
+      "time": 1795750458207,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "AddAwsS3StorageServiceModelAction",
+      "payload": {
+        "action": "add",
+        "field": "serviceId",
+        "node": "service=acme-logs-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+        "value": "acme-logs-knowledge-eval-s3-storage",
+        "actions": [
+          "AddAwsS3StorageServiceModelAction"
+        ],
+        "applyOrder": 3
+      },
+      "sequence": 80,
+      "time": 1795750458207,
+      "type": "ModelActionTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          {
+            "action": "add",
+            "field": "name",
+            "node": "app=acme-billing",
+            "value": "acme-billing",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 0
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "accountId",
+            "node": "account=000000000000,app=acme-billing",
+            "value": "000000000000",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 1
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "regionId",
+            "node": "region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "app-region-east",
+            "actions": [
+              "CreatesNothingModelAction"
+            ],
+            "applyOrder": 2
+          }
+        ],
+        [
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-invoices-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-invoices-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-uploads-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-uploads-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          },
+          {
+            "action": "add",
+            "field": "serviceId",
+            "node": "service=acme-logs-knowledge-eval-s3-storage,region=app-region-east,account=000000000000,app=acme-billing",
+            "value": "acme-logs-knowledge-eval-s3-storage",
+            "actions": [
+              "AddAwsS3StorageServiceModelAction"
+            ],
+            "applyOrder": 3
+          }
+        ]
+      ],
+      "sequence": 81,
+      "time": 1795750458207,
+      "type": "ModelTransactionTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": [
+        [
+          [
+            {
+              "action": "add",
+              "field": "resourceId",
+              "node": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+              "value": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+              "actions": [
+                "TerraformNoopResourceAction"
+              ],
+              "applyOrder": 0
+            },
+            {
+              "action": "add",
+              "field": "resourceId",
+              "node": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+              "value": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+              "actions": [
+                "TerraformNoopResourceAction"
+              ],
+              "applyOrder": 0
+            },
+            {
+              "action": "add",
+              "field": "resourceId",
+              "node": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+              "value": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+              "actions": [
+                "TerraformNoopResourceAction"
+              ],
+              "applyOrder": 0
+            }
+          ]
+        ],
+        [
+          []
+        ]
+      ],
+      "sequence": 82,
+      "time": 1795750458208,
+      "type": "ResourceDiffsTransactionEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "36813883926fcf1115c4db571e83d69e",
+            "stateFileName": "models.json"
+          }
+        ]
+      },
+      "sequence": 85,
+      "time": 1795750458210,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "9c5eab120dbc2d46d8dde98882f836e4",
+            "stateFileName": "resources-actual.json"
+          }
+        ]
+      },
+      "sequence": 88,
+      "time": 1795750458211,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "92a629251a71b58c34fcec608125f4a4",
+            "stateFileName": "resources-old.json"
+          }
+        ]
+      },
+      "sequence": 91,
+      "time": 1795750458212,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "emptiedModuleIds": [],
+        "resources": [
+          {
+            "action": "add",
+            "moduleId": "invoices-bucket-module",
+            "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+            "resourceId": "bucket-acme-invoices-knowledge-eval-2d6a21"
+          },
+          {
+            "action": "add",
+            "moduleId": "uploads-bucket-module",
+            "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+            "resourceId": "bucket-acme-uploads-knowledge-eval-2d6a21"
+          },
+          {
+            "action": "add",
+            "moduleId": "logs-bucket-module",
+            "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+            "resourceId": "bucket-acme-logs-knowledge-eval-2d6a21"
+          }
+        ],
+        "responses": [
+          {
+            "key": "Arn",
+            "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+            "value": "arn:aws:s3:::acme-invoices-knowledge-eval"
+          },
+          {
+            "key": "awsRegionId",
+            "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+            "value": "us-east-1"
+          },
+          {
+            "key": "Bucket",
+            "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+            "value": "acme-invoices-knowledge-eval"
+          },
+          {
+            "key": "RegionalDomainName",
+            "resourceContext": "@octo/s3-storage=bucket-acme-invoices-knowledge-eval-2d6a21",
+            "value": "acme-invoices-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          {
+            "key": "Arn",
+            "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+            "value": "arn:aws:s3:::acme-uploads-knowledge-eval"
+          },
+          {
+            "key": "awsRegionId",
+            "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+            "value": "us-east-1"
+          },
+          {
+            "key": "Bucket",
+            "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+            "value": "acme-uploads-knowledge-eval"
+          },
+          {
+            "key": "RegionalDomainName",
+            "resourceContext": "@octo/s3-storage=bucket-acme-uploads-knowledge-eval-2d6a21",
+            "value": "acme-uploads-knowledge-eval.s3.us-east-1.amazonaws.com"
+          },
+          {
+            "key": "Arn",
+            "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+            "value": "arn:aws:s3:::acme-logs-knowledge-eval"
+          },
+          {
+            "key": "awsRegionId",
+            "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+            "value": "us-east-1"
+          },
+          {
+            "key": "Bucket",
+            "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+            "value": "acme-logs-knowledge-eval"
+          },
+          {
+            "key": "RegionalDomainName",
+            "resourceContext": "@octo/s3-storage=bucket-acme-logs-knowledge-eval-2d6a21",
+            "value": "acme-logs-knowledge-eval.s3.us-east-1.amazonaws.com"
+          }
+        ],
+        "warnings": []
+      },
+      "sequence": 93,
+      "time": 1795750458213,
+      "type": "CommitModeCompletedEvent"
+    },
+    {
+      "name": "commit",
+      "payload": {
+        "appName": "acme-billing",
+        "mode": "commit",
+        "durationInMs": 8
+      },
+      "sequence": 94,
+      "time": 1795750458213,
+      "type": "ModeFinishedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "stateFiles": [
+          {
+            "md5": "eefa19c72c0087f50b944bd8b1ab2a15",
+            "stateFileName": "invoices-bucket-module.tfstate"
+          },
+          {
+            "md5": "011917bea7f957e493c601c9e425ddf7",
+            "stateFileName": "logs-bucket-module.tfstate"
+          },
+          {
+            "md5": "601766ea6c636d79449072a806d72b07",
+            "stateFileName": "uploads-bucket-module.tfstate"
+          }
+        ]
+      },
+      "sequence": 96,
+      "time": 1795750458218,
+      "type": "StateFilesSavedEvent"
+    },
+    {
+      "name": "",
+      "payload": {
+        "lockId": "e6c1cb8b-6a54-4482-8bb1-481dd2282108"
+      },
+      "sequence": 97,
+      "time": 1795750458218,
+      "type": "AppUnlockingEvent"
+    }
+  ]
+}

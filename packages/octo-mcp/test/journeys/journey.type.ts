@@ -26,8 +26,9 @@ export type Journey = {
   fixture: string;
   id: string;
   /**
-   * How the project has octo installed: `repository` links this repository's packages, `manifest` writes a stub
-   * of each `@quadnix` package its `package.json` lists; none when omitted.
+   * How the project has octo installed: `repository` links this repository's packages and builds the project's own
+   * code when it has a `tsconfig.json`, `manifest` writes a stub of each `@quadnix` package its `package.json` lists;
+   * none when omitted.
    */
   install?: 'manifest' | 'repository';
   mustNotCall: JourneyForbiddenCall[];
