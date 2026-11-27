@@ -116,7 +116,7 @@ measure. Tests are free and run whenever; these are not.
   another model is not comparable to them.
 - `search-eval` needs no model and costs nothing; run it after any change to the builders or the index.
 - Run the knowledge eval after changing a description, the map, the instructions or the requests. It asks one session
-  per request and rewording, so it is the costliest run here. `--transcripts
+  per request, so it is the costliest run here. `--transcripts
   <results file>` scores an earlier run again, with no model, after a change to the requests.
 - `pnpm run knowledge-eval:record` re-records the project the knowledge eval reads, on LocalStack, with no model; run it
   when what octo records changes.

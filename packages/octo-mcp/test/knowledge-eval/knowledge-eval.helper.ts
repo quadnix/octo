@@ -6,8 +6,9 @@ import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/mod
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
 
 /**
- * One request: what a user asks in our words, optionally the same request reworded by someone else, and the entries
- * that answer it. Each group of `answers` must be met by a read of one of its addresses.
+ * One request: what a user asks in our words, optionally the same request in a user's words, and the entries that
+ * answer it. Each group of `answers` must be met by a read of one of its addresses. The agent is asked it once, in
+ * the user's words when the request has them, else in ours.
  */
 export type KnowledgeEvalRequest = { answers: string[][]; id: string; request: string; reworded?: string };
 
@@ -20,8 +21,8 @@ export type KnowledgeEvalCall =
   | { address: string; projectDirectory?: string; read?: string; tool: 'read' };
 
 /**
- * One wording of one request as the agent worked it: its id (`<request id>` or `<request id>~reworded`), every call
- * it made in order, whether its session ended on its own, and what the session cost.
+ * One request as the agent worked it: its id (`<request id>~reworded` when asked in its rewording, else
+ * `<request id>`), every call it made in order, whether its session ended on its own, and what the session cost.
  */
 export type KnowledgeEvalTranscript = {
   calls: KnowledgeEvalCall[];
@@ -66,8 +67,9 @@ export type KnowledgeEvalScore = {
 export type KnowledgeEvalShare = { met: number; requests: number };
 
 /**
- * The knowledge eval: for each request, an agent with the server's instructions, both maps and its `search` and
- * `read` looks up and reads entries; what it read is scored against the request's answers, with no model.
+ * The knowledge eval: for each request, in its rewording when it has one, an agent with the server's instructions,
+ * both maps and only `search` and `read` looks up and reads entries; what it read is scored against the request's
+ * answers, with no model. A miss is read for its cause: an unclear instruction, an unclear tool, or a bug.
  */
 export class KnowledgeEvalHelper {
   static readonly EVAL_DIRECTORY = dirname(fileURLToPath(import.meta.url));
@@ -119,14 +121,16 @@ export class KnowledgeEvalHelper {
   }
 
   /**
-   * Every wording of every request, by id: `<request id>` for the request, `<request id>~reworded` for its rewording.
+   * The one wording each request is asked in, by id: its rewording at `<request id>~reworded` when it has one, else
+   * our words at `<request id>`.
    */
   static wordings(requests: KnowledgeEvalRequest[]): Map<string, { answers: string[][]; request: string }> {
     const wordings = new Map<string, { answers: string[][]; request: string }>();
     for (const { answers, id, request, reworded } of requests) {
-      wordings.set(id, { answers, request });
       if (reworded) {
         wordings.set(`${id}~reworded`, { answers, request: reworded });
+      } else {
+        wordings.set(id, { answers, request });
       }
     }
     return wordings;

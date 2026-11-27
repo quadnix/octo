@@ -1,15 +1,18 @@
 /**
- * Measures target 2: for every request in `requests.json`, in our words, an agent looks up and reads octo's docs and
- * the recorded project, and is scored on reading an entry of every answer group; `--reworded` asks each rewording too.
- * Checks the request set first, and asks no model when it is unfit. Each run's transcripts land in
- * `results/<time>.json`; `--transcripts` scores such a file again, against the request set as it is now, with no model,
- * and `--replay` does so after looking each recorded search up again in the docs as they are now. Prints the share met
- * against `baseline.json`, then per collection, then every miss with its searches and reads.
+ * Measures whether a model finds octo's knowledge from a request: for every request in `requests.json`, asked once,
+ * in its rewording (a user's words) when it has one and in our words otherwise, an agent with only `search` and
+ * `read` looks up and reads octo's docs and the recorded project, and is scored on reading an entry of every answer
+ * group. There is no target: each miss is read for its cause (an unclear instruction, an unclear tool, a bug), never
+ * met by rewording the request. Checks the request set first, and asks no model when it is unfit. Each run's
+ * transcripts land in `results/<time>.json`; `--transcripts` scores such a file again, against the request set as it
+ * is now, with no model, and `--replay` does so after looking each recorded search up again in the docs as they are
+ * now. Prints the share met against the last measured in `baseline.json`, then per collection, then every miss
+ * with its searches and reads.
  *
  * Usage: pnpm run knowledge-eval [--model claude-haiku-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
- * [--only id,id] [--reworded] [--transcripts <file>] [--replay <file>] [--baseline]. `--only` asks and scores only the
- * requests at those ids; `--baseline` writes this score as the last measured, and is refused with `--only` and
- * `--replay`. Every run without `--transcripts` or `--replay` costs usage.
+ * [--only id,id] [--transcripts <file>] [--replay <file>] [--baseline]. `--only` asks and scores only the requests at
+ * those ids; `--baseline` writes this score as the last measured, and is refused with `--only` and `--replay`. Every
+ * run without `--transcripts` or `--replay` costs usage.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -25,9 +28,8 @@ import { KnowledgeEvalHelper, type KnowledgeEvalScore, type KnowledgeEvalTranscr
 const BASELINE_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'baseline.json');
 
 /**
- * `baseline.json`: the target, and the last measured score, `null` until one is measured: the shares met, the reads
- * answering nothing (in all, and the wordings making any), the model, when the run asked it in Unix milliseconds,
- * and what it cost.
+ * `baseline.json`: the last measured score, `null` until one is measured: the shares met, the reads answering nothing
+ * (in all, and the wordings making any), the model, when the run asked it in Unix milliseconds, and what it cost.
  */
 type Baseline = {
   measured:
@@ -38,7 +40,6 @@ type Baseline = {
         model: string;
       })
     | null;
-  target: { met: number };
 };
 
 /**
@@ -54,7 +55,6 @@ const { values } = parseArgs({
     model: { default: 'claude-haiku-5-5', type: 'string' },
     only: { type: 'string' },
     replay: { type: 'string' },
-    reworded: { default: false, type: 'boolean' },
     transcripts: { type: 'string' },
   },
 });
@@ -82,10 +82,8 @@ if (only && values.baseline) {
   throw new Error('A baseline is measured on every request, not with --only!');
 }
 
-// Ask each request in our words only, unless `--reworded` asks the rewording too.
-const asked = (only ? requests.filter(({ id }) => only.includes(id)) : requests).map(({ reworded, ...request }) =>
-  values.reworded ? { ...request, reworded } : request,
-);
+// Ask the requests `--only` names, or every one, each in one wording.
+const asked = only ? requests.filter(({ id }) => only.includes(id)) : requests;
 
 // Read the transcripts given, or ask the agent every wording and keep what it did.
 let results: Results;
@@ -169,10 +167,10 @@ if (values.baseline) {
   writeFileSync(BASELINE_PATH, JSON.stringify({ ...baseline, measured }, sortKeys, 2) + '\n');
 }
 
-// Report against the target and the last measured, then each collection, then each miss.
+// Report against the last measured, then each collection, then each miss.
 const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
 const measured = baseline.measured ? `last measured ${percent(baseline.measured.met)}` : 'not yet measured';
-console.log(`Met: ${percent(score.met)} of ${score.requests} (target ${percent(baseline.target.met)}, ${measured})`);
+console.log(`Met: ${percent(score.met)} of ${score.requests} (${measured})`);
 for (const [knowledge, shares] of Object.entries(score.collections)) {
   for (const [collection, share] of Object.entries(shares)) {
     const before = baseline.measured?.collections[knowledge as keyof KnowledgeEvalScore['collections']][collection];

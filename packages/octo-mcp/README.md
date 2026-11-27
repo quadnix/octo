@@ -126,20 +126,25 @@ A chunk's address is its docs-site path (`/docs/…`, `/sdk/<package>/class/X`),
 
 ## Measuring
 
-Finding and reading what answers a request is measured by `knowledge-eval`: for each request, a real agent (`claude -p`,
-on Haiku, with a one-line system prompt in place of Claude Code's own, about $0.004 a request) with the server's
-instructions, both maps in its prompt, and no tool but `search` and `read`, served by the real tools from the eval's own
-process, chooses a collection and words, looks up, and reads entries. The model is the only paid part; scoring is
-deterministic. A request is **met** when the agent read an address of every answer group; each result also keeps the
-lookups it made (collection, words), its reads, and the reads that answer nothing. The score is the share met across
-every request, in our words; `--reworded` asks each rewording too, for a pre-release run, and the same share per
-collection an answer is in. A miss is a description to correct or a request to add; never a keyword.
+We do not control the agent: no test proves that a wording makes a model think of a source, since another model, or
+the same one elsewhere, reads it differently. What is tested is our tools, offline and deterministically, and whether
+an agent gets a job done; a miss is read for its cause (an unclear instruction, an unclear tool, a bug), never fixed by
+rewording the request. No suite has a pass rate to reach.
 
-| Eval                      | Requests                                                                            | Baseline                            |
-| ------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
-| `pnpm run knowledge-eval` | `test/knowledge-eval/requests.json`, in our words; `--reworded` adds the rewordings | `test/knowledge-eval/baseline.json` |
-| `pnpm run journeys`       | thirteen tasks a real agent does end to end, three runs each, on Haiku              | `test/journeys/baseline.json`       |
-| `pnpm run search-eval`    | every entry of `knowledge.json`, by its own name                                    | `test/search-eval/baseline.json`    |
+| Eval                      | Tests                                                                                      | Baseline                            |
+| ------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `pnpm run search-eval`    | our tools, offline: every entry of `knowledge.json` by its own name                        | `test/search-eval/baseline.json`    |
+| `pnpm run knowledge-eval` | a model finding knowledge from each request, with only `search` and `read`                 | `test/knowledge-eval/baseline.json` |
+| `pnpm run journeys`       | realistic tasks a real agent does end to end, three runs each, on Haiku, judged on outcome | `test/journeys/baseline.json`       |
+
+`knowledge-eval` asks each request once: in its rewording, a user's words for it, when it has one, and in our words
+otherwise. A real agent (`claude -p`, on Haiku, with a one-line system prompt in place of Claude Code's own, about
+$0.004 a request) with the server's instructions, both maps in its prompt, and no tool but `search` and `read`, served
+by the real tools from the eval's own process, chooses a collection and words, looks up, and reads entries. The model
+is the only paid part; scoring is deterministic. A request is **met** when the agent read an address of every answer
+group; each result also keeps the lookups it made (collection, words), its reads, and the reads that answer nothing.
+The score is the share met, and the same share per collection an answer is in; it is compared with the last measured,
+never with a target.
 
 `requests.json` holds one shape, a request, its answer groups of whole-entry addresses and optionally a rewording, in
 three lists: `collections`, at least one request answered in each collection of the docs and of the project; `guides`,
@@ -161,8 +166,8 @@ found, to `test/knowledge-eval/results/<time>.json`, which is ignored; a run sto
 <file>` scores one again against the request set as it is now, with no model; `--replay <file>` does the same after
 looking each recorded search up again in the docs as they are now, counting what a search finds as read: an upper bound,
 free, for checking a docs fix between paid runs; `--only <id,id>` asks and scores only those requests. `baseline.json`
-holds the target, met at 0.95, and the last measured score: the share met, overall and per collection, the reads
-answering nothing, the model, when it was asked and its cost. `--baseline` writes a run's score there.
+holds the last measured score: the share met, overall and per collection, the reads answering nothing, the model, when
+it was asked and its cost. `--baseline` writes a run's score there.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
 name, and every page by its full title. It must score 100%; it lists each miss and fails on one. A miss is a docs fact
@@ -198,7 +203,7 @@ address is not in the built `knowledge.json`.
 | Sizes of what an agent is handed                            | the ceilings in `shipped-knowledge.spec.ts`                 |
 | The request set fits the knowledge                          | `knowledge-eval.spec.ts` in `pnpm run test`                 |
 | The journeys fit the fixtures and the knowledge             | `journeys.spec.ts` in `pnpm run test`                       |
-| Finding and reading what answers a request                  | `knowledge-eval`: the share of requests met                 |
+| Finding knowledge from a request                            | `knowledge-eval`: the share met; misses read for cause      |
 | The whole agent                                             | the journeys: passes out of the runs, and cost              |
 
 ## Changing it
