@@ -2605,8 +2605,8 @@
         ]
       ],
       "id": "project-module-billing-app",
-      "request": "how long can the name of our billing app be, and what does renaming it change",
-      "reworded": "the module in this project that names the billing app"
+      "request": "the billing app module we wrote ourselves: how long can its name be, and what does renaming it change",
+      "reworded": "the app module defined in this project's own code"
     }
   ],
   "guides": [
