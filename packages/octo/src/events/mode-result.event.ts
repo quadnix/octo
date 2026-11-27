@@ -56,19 +56,15 @@ export class CommitModeCompletedEvent extends ModeResultEvent<{
   emptiedModuleIds: string[];
 
   /**
-   * Each octo resource this commit applied, with the terraform addresses it renders now, the ones
-   * the last commit recorded for it, and those of its addresses terraform's state holds unchanged
-   * since. Carries no terraform actions - `commit` runs after the apply, so it has no plan to read.
+   * Each octo resource this commit applied. Carries no terraform addresses or actions - `commit` runs
+   * after the apply, so it has no plan to read.
    */
   resources: {
     action: AggregatedResourceAction['action'];
     moduleId?: string;
-    previousTerraformAddresses: string[];
     reason?: string;
     resourceContext: string;
     resourceId: string;
-    terraformAddresses: string[];
-    unchangedTerraformAddresses: string[];
   }[];
 
   /**

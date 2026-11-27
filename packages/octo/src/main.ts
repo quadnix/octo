@@ -179,21 +179,14 @@ export class Octo {
       // Build the transaction unless a single-process driver already built it and passed it in.
       const resolvedTransaction = transaction ?? (await ApplyTransaction.applyModelTransaction(app));
 
-      // What each module's terraform state holds now, so the commit can tell what the apply changed.
-      const terraformStateService = await Container.getInstance().get(TerraformStateService);
-      const addressDigests = new Map<string, Map<string, string>>();
-      for (const moduleId of this.terraformService.getModuleIds()) {
-        addressDigests.set(moduleId, await terraformStateService.getAddressDigests(moduleId));
-      }
+      const { externalResourceIds, modelTransaction, retainedMappings, ...completed } = await CommitMode.commit({
+        ...options,
+        previousFolders: userData.terraformFolders ?? [],
+        previousMappings: userData.terraformResources ?? [],
+        transaction: resolvedTransaction,
+      });
 
-      const { addressDigestsByContext, externalResourceIds, modelTransaction, retainedMappings, ...completed } =
-        await CommitMode.commit({
-          ...options,
-          addressDigests,
-          previousFolders: userData.terraformFolders ?? [],
-          previousMappings: userData.terraformResources ?? [],
-          transaction: resolvedTransaction,
-        });
+      const terraformStateService = await Container.getInstance().get(TerraformStateService);
 
       // Record each folder with every provider the last commit recorded that its terraform state still
       // binds a resource to, and an emptied folder while its state holds anything, so the next generate
@@ -224,14 +217,7 @@ export class Octo {
         terraformFolders.push({ ...folder, providers: [...folder.providers, ...retainedProviders] });
       }
 
-      await this.commitTransaction(
-        app,
-        modelTransaction,
-        [],
-        terraformFolders,
-        addressDigestsByContext,
-        retainedMappings,
-      );
+      await this.commitTransaction(app, modelTransaction, [], terraformFolders, retainedMappings);
 
       // The committed graph now carries everything an external resource's actions made of it, so the
       // records they wrote mid-apply are cleared. Done after the state is persisted, so a failure
@@ -703,7 +689,6 @@ export class Octo {
     modelTransaction: DiffMetadata[][],
     resourceTransaction: DiffMetadata[][] = [],
     terraformFolders: TerraformFolderOutput[] = this.terraformService.getFolderRecords(),
-    addressDigestsByContext: Map<string, Record<string, string>> = new Map(),
     retainedMappings: TerraformResourceOutput[] = [],
   ): Promise<void> {
     // `modelTransaction` and `resourceTransaction` is used by hooks of type CommitHook.
@@ -712,7 +697,7 @@ export class Octo {
 
     // Save the state of the new app and its resources.
     await this.saveModelState(app);
-    await this.saveResourceState(terraformFolders, addressDigestsByContext, retainedMappings);
+    await this.saveResourceState(terraformFolders, retainedMappings);
 
     // Reset the runtime environment with the latest state.
     await this.importReaderService.retrieveResourceState();
@@ -783,7 +768,6 @@ export class Octo {
    */
   private async saveResourceState(
     terraformFolders: TerraformFolderOutput[],
-    addressDigestsByContext: Map<string, Record<string, string>>,
     retainedMappings: TerraformResourceOutput[],
   ): Promise<void> {
     const actualSerializedOutput = await this.resourceSerializationService.serializeActualResources();
@@ -800,9 +784,6 @@ export class Octo {
               moduleId: m.moduleId,
               resourceContext: m.resourceContext,
               resourceId: m.resourceId,
-              ...(Object.keys(addressDigestsByContext.get(m.resourceContext) ?? {}).length > 0
-                ? { terraformAddressDigests: addressDigestsByContext.get(m.resourceContext) }
-                : {}),
               terraformAddresses: m.terraformAddresses,
             }),
           ),

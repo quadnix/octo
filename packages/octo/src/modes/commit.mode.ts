@@ -43,29 +43,23 @@ export class CommitMode {
    * plus a description of what was committed for the caller to emit and surface.
    *
    * `previousMappings` is the octo→terraform mapping persisted by the last commit. It supplies the
-   * module and addresses of resources being deleted, which this run's sweep no longer renders.
-   * `addressDigests` is what each module's terraform state now holds, by address: an address whose
-   * digest matches the one the last commit recorded is reported unchanged, and each resource's
-   * digests are returned for the next commit, its last committed ones where it stays uncommitted.
+   * module of resources being deleted, which this run's sweep no longer renders.
    *
    * @internal
    */
   static async commit({
-    addressDigests = new Map(),
     outputs,
     partial = false,
     previousFolders = [],
     previousMappings = [],
     transaction,
   }: {
-    addressDigests?: Map<string, Map<string, string>>;
     outputs: Map<string, TerraformOutputs>;
     partial?: boolean;
     previousFolders?: TerraformFolderOutput[];
     previousMappings?: TerraformResourceOutput[];
     transaction: ModelTransactionResult;
   }): Promise<{
-    addressDigestsByContext: Map<string, Record<string, string>>;
     emptiedModuleIds: string[];
     externalResourceIds: string[];
     modelTransaction: DiffMetadata[][];
@@ -300,7 +294,7 @@ export class CommitMode {
       }
     }
 
-    // Describe what was committed. Addresses come from this run's sweep, falling back to the last
+    // Describe what was committed. A module comes from this run's sweep, falling back to the last
     // commit's mapping for deleted resources, which the sweep no longer renders.
     const mappingByContext = new Map(mappings.map((mapping) => [mapping.resourceContext, mapping]));
     const previousByContext = new Map(previousMappings.map((mapping) => [mapping.resourceContext, mapping]));
@@ -318,13 +312,6 @@ export class CommitMode {
       ...[...successors.values()].map((r) => r.resourceId),
     ]);
 
-    // An address is unchanged where terraform's state holds what it held at the last commit, which
-    // needs the digest that commit recorded.
-    const isUnchanged = (resourceContext: string, moduleId: string | undefined, address: string): boolean => {
-      const previousDigest = previousByContext.get(resourceContext)?.terraformAddressDigests?.[address];
-      return previousDigest !== undefined && addressDigests.get(moduleId ?? '')?.get(address) === previousDigest;
-    };
-
     const resources = [...aggregateResourceActions(transaction.resourceDiffs.flat()).entries()]
       .filter(
         ([resourceContext, action]) =>
@@ -340,35 +327,11 @@ export class CommitMode {
               ? DiffAction.UPDATE
               : action.action,
           moduleId: mapping?.moduleId,
-          previousTerraformAddresses: previousByContext.get(resourceContext)?.terraformAddresses ?? [],
           reason: action.reason,
           resourceContext,
           resourceId: action.resourceId,
-          terraformAddresses: mapping?.terraformAddresses ?? [],
-          unchangedTerraformAddresses: (mapping?.terraformAddresses ?? []).filter((address) =>
-            isUnchanged(resourceContext, mapping?.moduleId, address),
-          ),
         };
       });
-
-    // Record what terraform's state holds for each committed resource's addresses, and keep the last
-    // commit's record for one left uncommitted.
-    const addressDigestsByContext = new Map<string, Record<string, string>>();
-    for (const mapping of mappings) {
-      const isCommitted =
-        !unresolvedResourceContexts.has(mapping.resourceContext) &&
-        !deferredResourceContexts.has(mapping.resourceContext);
-      const digests: Record<string, string> = {};
-      for (const address of mapping.terraformAddresses) {
-        const digest = isCommitted
-          ? addressDigests.get(mapping.moduleId)?.get(address)
-          : previousByContext.get(mapping.resourceContext)?.terraformAddressDigests?.[address];
-        if (digest !== undefined) {
-          digests[address] = digest;
-        }
-      }
-      addressDigestsByContext.set(mapping.resourceContext, digests);
-    }
 
     const writtenModuleIds = terraformService.getModuleIds();
     const emptiedModuleIds = previousFolders
@@ -399,7 +362,6 @@ export class CommitMode {
     );
 
     return {
-      addressDigestsByContext,
       emptiedModuleIds,
       externalResourceIds,
       modelTransaction,
