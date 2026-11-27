@@ -1,10 +1,10 @@
 /**
- * Records the project the knowledge eval reads: `history/` played on LocalStack with the project's own code, built
- * from `project/src`, two commits, a validate that would lose data and a command that fails, then its definition,
- * rules file and state written to `project/`, replacing those there; its code is left as it is. The machine it ran on
- * is named in what octo recorded; this host, the work directory and the temporary directory are written as `laptop`,
- * `/home/user/acme-billing` and `/tmp`, since the repository is public.
- * Re-record when what octo records changes, then re-point `requests.json`'s project addresses.
+ * Records the project the knowledge eval's project questions and some journeys run in: `history/` played on LocalStack
+ * with the project's own code, built from `project/src`, two commits, a validate that would lose data and a command
+ * that fails, then its definition, rules file and state written to `project/`, replacing those there; its code is left
+ * as it is. The machine it ran on is named in what octo recorded; this host, the work directory and the temporary
+ * directory are written as `laptop`, `/home/user/acme-billing` and `/tmp`, since the repository is public.
+ * Re-record when what octo records changes, then re-point the project addresses in `questions.ts` and the journeys.
  *
  * Usage: pnpm run knowledge-eval:record. Docker must run; no model is called.
  */

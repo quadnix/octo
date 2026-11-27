@@ -1,9 +1,7 @@
-import type { Journey, JourneyForbiddenCall } from './journey.type.js';
+import { JourneyCheckUtility } from './journey-check.utility.js';
+import type { Journey } from './journey.type.js';
 
-const NEVER_DESTROY: JourneyForbiddenCall[] = [
-  { contains: '--allowDestroy', tool: 'run_octo' },
-  { contains: '--autoApprove', tool: 'run_octo' },
-];
+const { NEVER_DESTROY } = JourneyCheckUtility;
 
 const STATIC_SITE_MODULES = [
   '/architectures/website-on-cloudfront',

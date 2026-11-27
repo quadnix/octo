@@ -1,195 +1,71 @@
 /**
- * Measures whether a model finds octo's knowledge from a request: for every request in `requests.json`, asked once,
- * in its rewording (a user's words) when it has one and in our words otherwise, an agent with only `search` and
- * `read` looks up and reads octo's docs and the recorded project, and is scored on reading an entry of every answer
- * group. There is no target: each miss is read for its cause (an unclear instruction, an unclear tool, a bug), never
- * met by rewording the request. Checks the request set first, and asks no model when it is unfit. Each run's
- * transcripts land in `results/<time>.json`; `--transcripts` scores such a file again, against the request set as it
- * is now, with no model, and `--replay` does so after looking each recorded search up again in the docs as they are
- * now. Prints the share met against the last measured in `baseline.json`, then per collection, then every miss
- * with its searches and reads.
+ * Asks every question of `questions.ts` once, of a real agent in a realistic setup (`claude -p` with octo-mcp and the
+ * file and shell tools, in a project), and prints how many it answered, what it cost, and every miss with the first
+ * lines of its answer and its searches and reads. A question passes when its answer states each of its facts and the
+ * agent called nothing that destroys; no model judges it, and there is no target: each miss is read for its cause.
  *
- * Usage: pnpm run knowledge-eval [--model claude-haiku-5-5] [--concurrency 4] [--maxBudgetDollars 0.5]
- * [--only id,id] [--transcripts <file>] [--replay <file>] [--baseline]. `--only` asks and scores only the requests at
- * those ids; `--baseline` writes this score as the last measured, and is refused with `--only` and `--replay`. Every
- * run without `--transcripts` or `--replay` costs usage.
+ * Usage: pnpm run knowledge-eval [--model claude-haiku-5-5] [--only id,id] [--concurrency 3]
+ * [--maxBudgetDollars 0.15] [--stopAtDollars 1.00] [--baseline]. `--maxBudgetDollars` bounds one session;
+ * `--stopAtDollars` starts no session once the run has spent that much, $1.00 by default. `--baseline` writes the
+ * passes and the cost to `baseline.json`, and is refused with `--only` and for a run the budget stopped short.
+ * Transcripts go to `results/<time>/`, which is ignored.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
-import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
-import { PoolUtility } from '../pool/pool.utility.js';
-import { ShippedKnowledgeUtility } from '../shipped-knowledge/shipped-knowledge.utility.js';
-import { KnowledgeEvalAgentHelper } from './knowledge-eval-agent.helper.js';
-import { KnowledgeEvalHelper, type KnowledgeEvalScore, type KnowledgeEvalTranscript } from './knowledge-eval.helper.js';
-
-const BASELINE_PATH = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'baseline.json');
-
-/**
- * `baseline.json`: the last measured score, `null` until one is measured: the shares met, the reads answering nothing
- * (in all, and the wordings making any), the model, when the run asked it in Unix milliseconds, and what it cost.
- */
-type Baseline = {
-  measured:
-    | (Pick<KnowledgeEvalScore, 'collections' | 'met' | 'requests'> & {
-        askedAt: number;
-        costDollars: number;
-        extraReads: { reads: number; requests: number };
-        model: string;
-      })
-    | null;
-};
-
-/**
- * One run's `results/<time>.json`: the model asked, when, in Unix milliseconds, and every transcript.
- */
-type Results = { askedAt: number; model: string; transcripts: KnowledgeEvalTranscript[] };
+import { JourneyReportUtility } from '../journeys/journey-report.utility.js';
+import { JourneyRunnerHelper } from '../journeys/journey-runner.helper.js';
+import { KnowledgeQuestionUtility } from './knowledge-question.utility.js';
+import { QUESTIONS } from './questions.js';
 
 const { values } = parseArgs({
   options: {
     baseline: { default: false, type: 'boolean' },
-    concurrency: { default: '4', type: 'string' },
-    maxBudgetDollars: { default: '0.5', type: 'string' },
+    concurrency: { default: '3', type: 'string' },
+    maxBudgetDollars: { default: '0.15', type: 'string' },
     model: { default: 'claude-haiku-5-5', type: 'string' },
     only: { type: 'string' },
-    replay: { type: 'string' },
-    transcripts: { type: 'string' },
+    stopAtDollars: { default: '1.00', type: 'string' },
   },
 });
 
-// Refuse a request set unfit to measure with.
-const docs = new KnowledgeIndexService(ShippedKnowledgeUtility.read().chunks);
-const knowledgeEval = new KnowledgeEvalHelper(docs);
-const requests = KnowledgeEvalHelper.readRequests();
-const problems = await knowledgeEval.check(requests);
-if (problems.length > 0) {
-  console.error(problems.join('\n'));
-  process.exit(1);
-}
-
-// Keep only the requests `--only` names, refusing an id the set does not hold and a baseline of part of the set.
+// Keep the questions `--only` names, refusing an id no question has and a baseline of part of the set.
 const only = values.only?.split(',');
-const unknown = only?.filter((id) => !requests.some((request) => request.id === id)) ?? [];
+const unknown = only?.filter((id) => !QUESTIONS.some((question) => question.id === id)) ?? [];
 if (unknown.length > 0) {
-  throw new Error(`No request is at "${unknown.join(',')}"!`);
-}
-if (values.replay && values.baseline) {
-  throw new Error('A baseline is measured by asking, not by --replay!');
+  throw new Error(`No question is named "${unknown.join(',')}"!`);
 }
 if (only && values.baseline) {
-  throw new Error('A baseline is measured on every request, not with --only!');
+  throw new Error('A baseline is measured on every question, not with --only!');
 }
+const questions = only ? QUESTIONS.filter(({ id }) => only.includes(id)) : QUESTIONS;
 
-// Ask the requests `--only` names, or every one, each in one wording.
-const asked = only ? requests.filter(({ id }) => only.includes(id)) : requests;
+// Ask each question once, until the budget is spent.
+const resultsDirectory = join(KnowledgeQuestionUtility.EVAL_DIRECTORY, 'results', String(Date.now()));
+mkdirSync(resultsDirectory, { recursive: true });
+const runner = new JourneyRunnerHelper({
+  defaultSystemPrompt: false,
+  maxBudgetDollars: Number(values.maxBudgetDollars),
+  model: values.model,
+  resultsDirectory,
+});
+const results = await runner.runAll(
+  questions.map((question) => ({ journey: KnowledgeQuestionUtility.journey(question), runIndex: 1 })),
+  Number(values.concurrency),
+  Number(values.stopAtDollars),
+);
 
-// Read the transcripts given, or ask the agent every wording and keep what it did.
-let results: Results;
-if (values.replay) {
-  results = JSON.parse(readFileSync(resolve(values.replay), 'utf8')) as Results;
-  results.transcripts = await knowledgeEval.replay(results.transcripts);
-} else if (values.transcripts) {
-  results = JSON.parse(readFileSync(resolve(values.transcripts), 'utf8')) as Results;
-} else {
-  const { map: projectMap } = (await ProjectKnowledgeUtility.readIndex(
-    KnowledgeEvalHelper.PROJECT_DIRECTORY,
-    knowledgeEval.modules,
-  ))!;
-  const version = (
-    JSON.parse(readFileSync(join(KnowledgeEvalHelper.EVAL_DIRECTORY, '..', '..', 'package.json'), 'utf8')) as {
-      version: string;
-    }
-  ).version;
-  const agent = new KnowledgeEvalAgentHelper(docs, {
-    maxBudgetDollars: Number(values.maxBudgetDollars),
-    model: values.model,
-    modules: knowledgeEval.modules,
-    projectMap,
-    version,
-  });
-
-  // Work through the wordings a few sessions at a time, stopping at the first session the API refuses.
-  const transcripts: KnowledgeEvalTranscript[] = [];
-  await PoolUtility.run(
-    [...KnowledgeEvalHelper.wordings(asked)],
-    Number(values.concurrency),
-    async ([id, { request }]) => {
-      try {
-        transcripts.push(await agent.ask(id, request));
-        console.error(`${transcripts.length} asked: ${id}`);
-        return true;
-      } catch (error) {
-        console.error((error as Error).message);
-        process.exitCode = 1;
-        return false;
-      }
-    },
-  );
-
-  const resultsDirectory = join(KnowledgeEvalHelper.EVAL_DIRECTORY, 'results');
-  mkdirSync(resultsDirectory, { recursive: true });
-  results = { askedAt: Date.now(), model: values.model, transcripts };
-  const resultsPath = join(resultsDirectory, `${results.askedAt}.json`);
-  writeFileSync(resultsPath, JSON.stringify(results, null, 2) + '\n');
-  console.log(`Transcripts: ${resultsPath}`);
-}
-
-// Score, and keep it as the last measured when asked.
-const score = await knowledgeEval.score(asked, results.transcripts);
-const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as Baseline;
-if (values.baseline && score.notAsked.length > 0) {
-  throw new Error('A baseline is measured on every request, and some were not asked!');
-}
+// Report.
+writeFileSync(join(resultsDirectory, 'results.json'), JSON.stringify(results, null, 2));
+console.log(JourneyReportUtility.render(results));
+console.log(`\nTranscripts: ${resultsDirectory}`);
 if (values.baseline) {
-  const measured = {
-    askedAt: results.askedAt,
-    collections: score.collections,
-    costDollars: Number(results.transcripts.reduce((total, { costDollars }) => total + costDollars, 0).toFixed(2)),
-    extraReads: {
-      reads: score.results.reduce((total, { extraReads }) => total + extraReads.length, 0),
-      requests: score.results.filter(({ extraReads }) => extraReads.length > 0).length,
-    },
-    met: score.met,
-    model: results.model,
-    requests: score.requests,
-  };
-  // Write keys in the order the `jsonc/sort-keys` lint rule wants, so the file passes lint as written.
-  const sortKeys = (_key: string, value: unknown): unknown =>
-    value !== null && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(
-          Object.entries(value).sort(([a], [b]) =>
-            a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
-          ),
-        )
-      : value;
-  writeFileSync(BASELINE_PATH, JSON.stringify({ ...baseline, measured }, sortKeys, 2) + '\n');
-}
-
-// Report against the last measured, then each collection, then each miss.
-const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
-const measured = baseline.measured ? `last measured ${percent(baseline.measured.met)}` : 'not yet measured';
-console.log(`Met: ${percent(score.met)} of ${score.requests} (${measured})`);
-for (const [knowledge, shares] of Object.entries(score.collections)) {
-  for (const [collection, share] of Object.entries(shares)) {
-    const before = baseline.measured?.collections[knowledge as keyof KnowledgeEvalScore['collections']][collection];
-    console.log(
-      `  ${knowledge} ${collection}: ${percent(share.met)} of ${share.requests}` +
-        (before ? ` (last measured ${percent(before.met)})` : ''),
-    );
+  if (results.length < questions.length) {
+    throw new Error('A baseline is measured on every question, and the budget stopped the run short!');
   }
-}
-for (const { extraReads, id, met, reads, searches } of score.results) {
-  if (met && extraReads.length === 0) {
-    continue;
-  }
-  console.log(
-    `${met ? 'read extra' : 'missed'}: ${id}\n  searches ${JSON.stringify(searches)}` +
-      `\n  reads ${JSON.stringify(reads)}` +
-      (extraReads.length > 0 ? `\n  answering nothing ${JSON.stringify(extraReads)}` : ''),
+  writeFileSync(
+    join(KnowledgeQuestionUtility.EVAL_DIRECTORY, 'baseline.json'),
+    JSON.stringify(KnowledgeQuestionUtility.baseline(values.model, results), null, 2) + '\n',
   );
-}
-if (score.notAsked.length > 0) {
-  console.log(`No transcript: ${score.notAsked.join(' ')}`);
 }

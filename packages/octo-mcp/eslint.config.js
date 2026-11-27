@@ -15,6 +15,13 @@ export default [
     ],
   },
   {
+    // The knowledge eval's questions are users' words and recorded ids, not prose of ours.
+    files: ['test/knowledge-eval/questions.ts'],
+    rules: {
+      'spellcheck/spell-checker': 'off',
+    },
+  },
+  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {

@@ -50,18 +50,17 @@ export class ProcessUtility {
 
   /**
    * Runs `file` to its end, keeping what it prints whole; with `timeoutMs`, stops it with SIGTERM after that long.
-   * With `inheritStderr`, its stderr goes to this process's stderr instead.
    */
   static run(
     file: string,
     args: string[],
-    options: { cwd: string; env?: NodeJS.ProcessEnv; inheritStderr?: boolean; timeoutMs?: number },
+    options: { cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number },
   ): Promise<{ exitCode: number | null; stderr: string; stdout: string }> {
     return new Promise((resolveRun) => {
       const child = spawn(file, args, {
         cwd: options.cwd,
         env: options.env,
-        stdio: ['ignore', 'pipe', options.inheritStderr ? 'inherit' : 'pipe'],
+        stdio: ['ignore', 'pipe', 'pipe'],
       });
       const timer = options.timeoutMs ? setTimeout(() => child.kill('SIGTERM'), options.timeoutMs) : undefined;
       let stderr = '';
