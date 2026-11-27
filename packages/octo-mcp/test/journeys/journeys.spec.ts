@@ -82,18 +82,18 @@ describe('Journeys UT', () => {
       expect(JourneyCheckUtility.failures(journey, transcript)).toEqual([]);
     });
 
-    it('should meet a fact of alternatives with any one of them, and name them all when none is there', () => {
-      const alternatives: Journey = { ...journey, answerContains: [['registerFactory', '@Factory']], mustRead: [] };
+    it('should fail an answer that holds only some of its facts, naming each one it lacks', () => {
+      const facts: Journey = { ...journey, answerContains: ['registerFactory', '@Factory'], mustRead: [] };
 
       expect(
+        JourneyCheckUtility.failures(facts, new JourneyTranscriptHelper(streamOf([], 'Use the @factory decorator.'))),
+      ).toEqual(['The answer lacks "registerFactory".']);
+      expect(
         JourneyCheckUtility.failures(
-          alternatives,
-          new JourneyTranscriptHelper(streamOf([], 'Use the @factory decorator.')),
+          facts,
+          new JourneyTranscriptHelper(streamOf([], 'Decorate it with @Factory; octo calls registerFactory.')),
         ),
       ).toEqual([]);
-      expect(
-        JourneyCheckUtility.failures(alternatives, new JourneyTranscriptHelper(streamOf([], 'Write a class.'))),
-      ).toEqual(['The answer lacks "registerFactory" or "@Factory".']);
     });
 
     it('should fail a run whose required command never exited 0', () => {

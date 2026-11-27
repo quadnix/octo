@@ -67,9 +67,9 @@ export class KnowledgeQuestionUtility {
   }
 
   /**
-   * Each source of `questions` that holds nothing, and each fact, or alternative of one, that none of a question's
-   * sources holds, as `<id>: …` lines; none when every question is answerable from our knowledge. A recorded source is
-   * read at its address in `recorded`, from `RecordProjectUtility.addresses()`.
+   * Each source of `questions` that holds nothing, and each fact that none of a question's sources holds, as `<id>: …`
+   * lines; none when every question is answerable from our knowledge. A recorded source is read at its address in
+   * `recorded`, from `RecordProjectUtility.addresses()`.
    *
    * @throws {Error} When a question names a recorded source and `recorded` is not given.
    */
@@ -94,14 +94,12 @@ export class KnowledgeQuestionUtility {
       texts.set(address, (await sources.text(address))?.toLowerCase());
     }
 
-    // List each source that holds nothing, and each fact, or alternative of one, that no source holds.
+    // List each source that holds nothing, and each fact that no source holds.
     return questions.flatMap(({ answerContains, id, sources: questionSources }) => {
       const addresses = questionSources.map(addressOf);
       return [
         ...addresses.filter((address) => texts.get(address) === undefined).map((address) => `${id}: no ${address}`),
-        ...answerContains
-          .flat()
-          .filter((form) => !addresses.some((address) => texts.get(address)?.includes(form.toLowerCase())))
+        ...answerContains.filter((form) => !addresses.some((address) => texts.get(address)?.includes(form.toLowerCase())))
           .map((form) => `${id}: no "${form}"`),
       ];
     });

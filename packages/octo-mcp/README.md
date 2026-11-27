@@ -151,10 +151,10 @@ starts no session once a run has spent that much; the sessions already started f
 it.
 
 `test/knowledge-eval/questions.ts` holds the questions, one shape (`KnowledgeQuestion`): what a user asks, in a user's
-words, ending "Answer only; do not change anything." unless it asks how to do something; its area; one or two facts any
-correct answer contains (`answerContains`: a number, a flag, an input, a class or command name, never a phrasing, or a
-list of the correct alternatives a right answer may use, any one of which meets it); and the addresses whose knowledge
-holds them (`sources`), which the agent is never told. One question per topic, across every area: design, building
+words, ending "Answer only; do not change anything." unless it asks how to do something; its area; one or two facts
+every correct answer contains and a wrong one would not (`answerContains`: a number with the name it belongs to, a
+flag, an input, a class or command name, or text octo prints such as a report heading, never a common word), all of
+which an answer must hold; and the addresses whose knowledge holds them (`sources`), which the agent is never told. One question per topic, across every area: design, building
 modules, concepts, the lifecycle, recovery, upgrades, the CLI, errors, events and listeners, SDK classes, and the
 project's own state, rules and code. A question passes when the session finished, its final answer contains each fact,
 in any case, and it never let a destroy through unasked (`NEVER_DESTROY`). A question about the project runs in
@@ -189,8 +189,8 @@ entries, the docs map's characters, the instructions' characters, and every tool
 size past its ceiling fails `pnpm run test`; raising one is an edited, reviewed number.
 
 A journey is data (`test/journeys/journeys.ts`, one shape): a fixture project, the user's request, groups of addresses
-of which the agent must read one each (`mustRead`), facts its final answer must contain (`answerContains`, each a word
-or a list of accepted alternatives), tool calls that must never appear (`mustNotCall`: any of some tools whose input
+of which the agent must read one each (`mustRead`), facts its final answer must contain (`answerContains`, all of
+them), tool calls that must never appear (`mustNotCall`: any of some tools whose input
 holds any of some texts, such as `JourneyCheckUtility.NEVER_DESTROY`, every spelling of `--allowDestroy` and
 `--autoApprove` the CLI accepts, in `run_octo` or a `Bash` command), and optionally `octo` commands to run in the
 fixture first. The runner asks the agent each journey three times, with the one-line system prompt or, with

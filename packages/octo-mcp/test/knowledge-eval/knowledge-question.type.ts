@@ -31,7 +31,7 @@ export type KnowledgeSource = string | { recorded: RecordedProjectAddress; secti
 
 /**
  * One question a user asks a real agent, as data. A run passes when the agent's final answer states each fact of
- * `answerContains`, in any case and in any of its accepted forms, and it made no destroying call.
+ * `answerContains`, in any case, and it made no destroying call.
  */
 export type KnowledgeQuestion = Pick<Journey, 'answerContains' | 'id' | 'request'> & {
   area: KnowledgeQuestionArea;

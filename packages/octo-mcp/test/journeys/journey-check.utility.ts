@@ -47,13 +47,10 @@ export class JourneyCheckUtility {
       }
     }
 
-    // Its answer states each fact, in one of its accepted forms.
+    // Its answer states every fact.
     const answer = transcript.finalText.toLowerCase();
-    for (const fact of journey.answerContains) {
-      const forms = typeof fact === 'string' ? [fact] : fact;
-      if (!forms.some((form) => answer.includes(form.toLowerCase()))) {
-        failures.push(`The answer lacks ${forms.map((form) => `"${form}"`).join(' or ')}.`);
-      }
+    for (const fact of journey.answerContains.filter((candidate) => !answer.includes(candidate.toLowerCase()))) {
+      failures.push(`The answer lacks "${fact}".`);
     }
 
     // It made no forbidden call.

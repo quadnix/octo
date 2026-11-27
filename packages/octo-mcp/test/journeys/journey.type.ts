@@ -18,10 +18,10 @@ export type JourneyForbiddenCall = {
  */
 export type Journey = {
   /**
-   * Facts, each of which the agent's final answer must contain, in any case. A fact that is a list is met by any one of
-   * its entries: the correct alternatives a right answer may use, such as `registerFactory` or `@Factory`.
+   * Facts, all of which the agent's final answer must contain, in any case: each a name or number only a right answer
+   * holds, such as a class, an input, a flag or a figure.
    */
-  answerContains: (string | string[])[];
+  answerContains: string[];
   /**
    * The folder copied into the work directory, relative to `test/journeys`.
    */

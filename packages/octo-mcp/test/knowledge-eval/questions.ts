@@ -17,6 +17,14 @@ const OCTO_VERSION = (
 ).version;
 
 /**
+ * The newest version the changelog describes, its first heading.
+ */
+const NEWEST_RELEASE = readFileSync(
+  join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'apps', 'octo-docs', 'docs', 'reference', 'changelog.mdx'),
+  'utf8',
+).match(/^## (\S+)$/m)![1];
+
+/**
  * Every question the knowledge eval asks, one per topic.
  */
 export const QUESTIONS: KnowledgeQuestion[] = [
@@ -77,7 +85,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/architectures/website-on-cloudfront', '/sdk/octo-aws-cdk/class/AwsCloudFrontServiceModule'],
   },
   {
-    answerContains: ['0.20'],
+    answerContains: ['0.20', 'AwsLambdaExecutionModule'],
     area: 'design',
     id: 'design-lambda-cost',
     request: `What is the pricing for running a serverless function? ${ANSWER_ONLY}`,
@@ -140,7 +148,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo-aws-cdk/class/AwsEcsAlbServiceModule'],
   },
   {
-    answerContains: ['60'],
+    answerContains: ['60', 'timeoutInSeconds'],
     area: 'design',
     id: 'spec-cloudfront-function-timeout',
     request: `What is the CloudFront timeout for a Lambda function behind it? ${ANSWER_ONLY}`,
@@ -189,7 +197,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo-aws-cdk/class/AwsServerModule', '/sdk/octo-aws-cdk/class/AwsServerDynamoDBAccessSchema'],
   },
   {
-    answerContains: ['300'],
+    answerContains: ['300', 'AwsEcsExecutionModule'],
     area: 'design',
     id: 'spec-how-long-does-an-ecs-deploy-take',
     request: `How long does an ECS deploy take, and does the service keep serving meanwhile? ${ANSWER_ONLY}`,
@@ -203,7 +211,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo-aws-cdk/class/AwsEcsEnvironmentModule'],
   },
   {
-    answerContains: ['CloudFront', 'AwsLambdaExecutionModule'],
+    answerContains: ['AwsCloudFrontServiceModule', 'AwsLambdaExecutionModule'],
     area: 'design',
     id: 'spec-an-api-on-lambda-that-costs-nothing',
     request: `I want an API on Lambda that costs nothing when idle. What does the setup look like? ${ANSWER_ONLY}`,
@@ -414,7 +422,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/getting-started/installation', '/sdk/octo-build#createAppCommand'],
   },
   {
-    answerContains: ['stores', 'extends'],
+    answerContains: ['stores', 'statePath'],
     area: 'modules',
     id: 'build-other-app',
     request: `How do I read from a database table that belongs to a different project? ${ANSWER_ONLY}`,
@@ -428,14 +436,14 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/techniques/validation'],
   },
   {
-    answerContains: ['anchor', 'overlay'],
+    answerContains: ['AOverlay', 'getAnchorsMatchingSchema'],
     area: 'modules',
     id: 'spec-connect-two-models',
     request: `How do I connect two models from different modules? ${ANSWER_ONLY}`,
     sources: ['/docs/building-modules/create-an-overlay', '/docs/fundamentals/overlays'],
   },
   {
-    answerContains: [['AAnchor', 'BaseAnchorSchema', 'create-anchor', 'getAnchorsMatchingSchema']],
+    answerContains: ['AAnchor', 'BaseAnchorSchema'],
     area: 'modules',
     id: 'h-anchor-write',
     request: `How do I make information from one of my components available for other components to use? ${ANSWER_ONLY}`,
@@ -458,7 +466,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/building-modules/create-an-external-resource'],
   },
   {
-    answerContains: [['moduleId', 'loadModule']],
+    answerContains: ['moduleId', 'moduleClass'],
     area: 'modules',
     id: 'h-same-module-twice',
     request: `Can I reuse one component definition to create two database tables? ${ANSWER_ONLY}`,
@@ -511,7 +519,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
 
   // Concepts.
   {
-    answerContains: ['Terragrunt'],
+    answerContains: ['Terragrunt', '.octo-tf'],
     area: 'concepts',
     id: 'explain-how',
     request: `How does the tool convert my declarative descriptions into Terraform code? ${ANSWER_ONLY}`,
@@ -534,7 +542,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
 
   // The lifecycle.
   {
-    answerContains: ['validate', 'commit'],
+    answerContains: ['lock', 'commit'],
     area: 'lifecycle',
     id: 'run-order',
     request: `What sequence of commands do I type to roll out my infrastructure? ${ANSWER_ONLY}`,
@@ -548,7 +556,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/getting-started/the-lifecycle', '/sdk/octo-build#generateCommand'],
   },
   {
-    answerContains: [['octo lock', 'octo:lock', 'lockId']],
+    answerContains: ['lockId'],
     area: 'lifecycle',
     id: 'run-lock',
     request: `What is the identifier that guards a deployment between the apply step and the commit step? ${ANSWER_ONLY}`,
@@ -601,8 +609,8 @@ export const QUESTIONS: KnowledgeQuestion[] = [
   {
     answerContains: ['.octo-tf'],
     area: 'lifecycle',
-    id: 'h2-gitignore',
-    request: `What should I commit to git? ${ANSWER_ONLY}`,
+    id: 'h2-regenerated-folder',
+    request: `Which folder of my project can I delete and get back the same by running a command? ${ANSWER_ONLY}`,
     sources: ['/docs/getting-started/project-structure'],
   },
   {
@@ -620,7 +628,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/using-octo/writing-rules'],
   },
   {
-    answerContains: ['octo-mcp'],
+    answerContains: ['@quadnix/octo-mcp'],
     area: 'lifecycle',
     id: 'h-agent',
     request: `How do I hook this tool up to my AI coding assistant? ${ANSWER_ONLY}`,
@@ -672,21 +680,21 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/using-octo/troubleshooting'],
   },
   {
-    answerContains: ['moduleId'],
+    answerContains: ['moved between module folders'],
     area: 'recovery',
     id: 'spec-rename-a-module',
-    request: `Can I rename a module without recreating its resources? ${ANSWER_ONLY}`,
-    sources: ['/docs/fundamentals/resources', '/docs/using-octo/destroying-infrastructure'],
+    request: `I renamed a module's moduleId. What will validate say happens to its resources? ${ANSWER_ONLY}`,
+    sources: ['/docs/using-octo/reading-a-validate-report'],
   },
   {
-    answerContains: ['lockId'],
+    answerContains: ['unlock', 'lockId'],
     area: 'recovery',
     id: 'spec-release-a-stuck-lock',
     request: `How do I release a stuck lock? ${ANSWER_ONLY}`,
     sources: ['/sdk/octo-build#unlockCommand', '/docs/using-octo/recovering-a-failed-run'],
   },
   {
-    answerContains: ['moduleId'],
+    answerContains: ['moduleId', 'does not exist'],
     area: 'recovery',
     id: 'h-compose-error',
     request:
@@ -695,7 +703,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/using-octo/troubleshooting'],
   },
   {
-    answerContains: ['lockId'],
+    answerContains: ['--partial', 'lockId'],
     area: 'recovery',
     id: 'spec-ci-job-stopped-in-apply',
     request: `My CI job got cancelled in the middle of apply. How do I get back to a clean state? ${ANSWER_ONLY}`,
@@ -704,7 +712,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
 
   // Upgrading.
   {
-    answerContains: ['0.2.4'],
+    answerContains: [NEWEST_RELEASE],
     area: 'upgrade',
     id: 'upgrade-what',
     request: `What is new or different in the most recent version of octo? ${ANSWER_ONLY}`,
@@ -727,7 +735,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/docs/techniques/events-and-listeners'],
   },
   {
-    answerContains: ['archives'],
+    answerContains: ['.octo/archives'],
     area: 'events',
     id: 'h-journal',
     request: `Where is the history of earlier runs stored? ${ANSWER_ONLY}`,
@@ -785,7 +793,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo/class/AModel'],
   },
   {
-    answerContains: ['bucketName'],
+    answerContains: ['AwsS3StorageServiceAnchor', 'bucketName'],
     area: 'sdk',
     id: 'anchors-s3',
     request: `Which anchor does an S3 bucket module expose, and what does it hold? ${ANSWER_ONLY}`,
@@ -799,7 +807,7 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo-aws-cdk/class/AwsRegionAnchorSchema'],
   },
   {
-    answerContains: [['ModelSerializedOutput', 'ModelStateFile']],
+    answerContains: ['ModelStateFile'],
     area: 'sdk',
     id: 'types-models-json',
     request: `I want to read octo's models.json from my own code. Which type describes its shape? ${ANSWER_ONLY}`,
@@ -820,14 +828,14 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: ['/sdk/octo/function/Schema'],
   },
   {
-    answerContains: [['registerFactory', '@Factory']],
+    answerContains: ['registerFactory', '@Factory'],
     area: 'sdk',
     id: 'functions-container',
     request: `Where do I register a factory so octo can resolve it? ${ANSWER_ONLY}`,
     sources: ['/sdk/octo/class/Container', '/sdk/octo/function/Factory'],
   },
   {
-    answerContains: ['REPLACE', 'VALIDATE'],
+    answerContains: ['DiffAction', 'REPLACE'],
     area: 'sdk',
     id: 'functions-diff-action',
     request: `What can the action of a diff be, and what does each mean? ${ANSWER_ONLY}`,
@@ -945,28 +953,28 @@ export const QUESTIONS: KnowledgeQuestion[] = [
 
   // The project's own state, rules and code.
   {
-    answerContains: ['invoices', 'logs'],
+    answerContains: ['invoices-bucket-module', 'logs-bucket-module'],
     area: 'project',
     id: 'project-which-modules',
     request: `List everything octo manages in this project. ${ANSWER_ONLY}`,
     sources: [{ recorded: 'newestGraph' }],
   },
   {
-    answerContains: [['us-east-1', 'app-region-east']],
+    answerContains: ['us-east-1', 'app-region-east'],
     area: 'project',
     id: 'project-region',
     request: `Where in the world do my buckets live? ${ANSWER_ONLY}`,
     sources: [{ recorded: 'newestGraph', section: 'region=app-region-east,account=000000000000,app=acme-billing' }],
   },
   {
-    answerContains: ['reports-bucket-module'],
+    answerContains: ['reports-bucket-module', 'region-modul'],
     area: 'project',
     id: 'project-last-failed',
     request: `Octo just errored. What went wrong? ${ANSWER_ONLY}`,
     sources: [{ recorded: 'failedGenerate' }],
   },
   {
-    answerContains: ['uploads'],
+    answerContains: ['acme-uploads-knowledge-eval'],
     area: 'project',
     id: 'project-data-loss',
     request: `Is anything deleted by the change I validated? ${ANSWER_ONLY}`,
@@ -980,14 +988,14 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     sources: [{ recorded: 'newestApply' }],
   },
   {
-    answerContains: ['reports'],
+    answerContains: ['reports-bucket-module'],
     area: 'project',
     id: 'project-newest-archive',
     request: `Show me the state octo recorded last time. ${ANSWER_ONLY}`,
     sources: [{ recorded: 'newestGraph' }],
   },
   {
-    answerContains: ['uploads'],
+    answerContains: ['uploads-bucket-module'],
     area: 'project',
     id: 'project-first-archive',
     request: `Show me the earliest recorded state. ${ANSWER_ONLY}`,
