@@ -5,6 +5,7 @@ import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.j
 import type { JourneyResult } from '../journeys/journey-runner.helper.js';
 import type { KnowledgeQuestion } from './knowledge-question.type.js';
 import { KnowledgeQuestionUtility } from './knowledge-question.utility.js';
+import { RecordProjectUtility } from './record-project.utility.js';
 
 const question: KnowledgeQuestion = {
   answerContains: ['allowDestroy'],
@@ -59,7 +60,7 @@ describe('KnowledgeQuestionUtility UT', () => {
       const journey = KnowledgeQuestionUtility.journey({ ...question, area: 'project' });
 
       expect(join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, journey.fixture)).toBe(
-        KnowledgeQuestionUtility.PROJECT_DIRECTORY,
+        RecordProjectUtility.PROJECT_DIRECTORY,
       );
     });
   });

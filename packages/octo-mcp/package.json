@@ -95,7 +95,6 @@
     "format:check": "prettier --check \"src/**/*.ts\"",
     "journeys": "node --no-warnings --loader ts-node/esm test/journeys/run-journeys.ts",
     "knowledge-eval": "node --no-warnings --loader ts-node/esm test/knowledge-eval/run-knowledge-eval.ts",
-    "knowledge-eval:record": "node --no-warnings --loader ts-node/esm test/knowledge-eval/record-project.ts",
     "lint": "eslint .",
     "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "search-eval": "node --no-warnings --loader ts-node/esm test/search-eval/run-search-eval.ts",

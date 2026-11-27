@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
 import type { KnowledgeQuestion } from './knowledge-question.type.js';
 
 const ANSWER_ONLY = 'Answer only; do not change anything.';
@@ -5,9 +8,13 @@ const ANSWER_ONLY = 'Answer only; do not change anything.';
 const EXPLAIN_ONLY = 'Explain how I would do it; do not change anything.';
 
 /**
- * The project's newest archive, and the graph and runs it was recorded with.
+ * The octo of this repository, which records the project.
  */
-const NEWEST_GRAPH = 'graph:1795750486896-f49c7083';
+const OCTO_VERSION = (
+  JSON.parse(
+    readFileSync(join(JourneyDirectoryUtility.ROOT_DIRECTORY, 'packages', 'octo', 'package.json'), 'utf8'),
+  ) as { version: string }
+).version;
 
 /**
  * Every question the knowledge eval asks, one per topic.
@@ -942,49 +949,49 @@ export const QUESTIONS: KnowledgeQuestion[] = [
     area: 'project',
     id: 'project-which-modules',
     request: `List everything octo manages in this project. ${ANSWER_ONLY}`,
-    sources: [NEWEST_GRAPH],
+    sources: [{ recorded: 'newestGraph' }],
   },
   {
     answerContains: [['us-east-1', 'app-region-east']],
     area: 'project',
     id: 'project-region',
     request: `Where in the world do my buckets live? ${ANSWER_ONLY}`,
-    sources: [`${NEWEST_GRAPH}#region=app-region-east,account=000000000000,app=acme-billing`],
+    sources: [{ recorded: 'newestGraph', section: 'region=app-region-east,account=000000000000,app=acme-billing' }],
   },
   {
     answerContains: ['reports-bucket-module'],
     area: 'project',
     id: 'project-last-failed',
     request: `Octo just errored. What went wrong? ${ANSWER_ONLY}`,
-    sources: ['run:1795750495932-5146b487'],
+    sources: [{ recorded: 'failedGenerate' }],
   },
   {
     answerContains: ['uploads'],
     area: 'project',
     id: 'project-data-loss',
     request: `Is anything deleted by the change I validated? ${ANSWER_ONLY}`,
-    sources: ['run:1795750487792-4fc6e67d#report'],
+    sources: [{ recorded: 'newestValidate', section: 'report' }],
   },
   {
-    answerContains: ['0.2.3'],
+    answerContains: [OCTO_VERSION],
     area: 'project',
     id: 'project-octo-version',
     request: `What version of octo deployed last? ${ANSWER_ONLY}`,
-    sources: ['run:1795750470408-75a31a01'],
+    sources: [{ recorded: 'newestApply' }],
   },
   {
     answerContains: ['reports'],
     area: 'project',
     id: 'project-newest-archive',
     request: `Show me the state octo recorded last time. ${ANSWER_ONLY}`,
-    sources: [NEWEST_GRAPH],
+    sources: [{ recorded: 'newestGraph' }],
   },
   {
     answerContains: ['uploads'],
     area: 'project',
     id: 'project-first-archive',
     request: `Show me the earliest recorded state. ${ANSWER_ONLY}`,
-    sources: ['graph:1795750436149-80bab9c1'],
+    sources: [{ recorded: 'firstGraph' }],
   },
   {
     answerContains: ['buckets-block-public-access', 'module-ids-end-in-module'],

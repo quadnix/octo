@@ -6,12 +6,14 @@
  * [--stopAtDollars 0.50] [--defaultSystemPrompt] [--baseline]. `--defaultSystemPrompt` leaves out the one-line system
  * prompt, so Claude Code's own applies. `--stopAtDollars` starts no run once the sessions have spent that much, $0.50
  * by default. `--baseline` writes the passes and the cost to `baseline.json`. Transcripts go to `results/<time>/`,
- * which is ignored.
+ * which is ignored. A run of a journey in the knowledge eval's project first records it
+ * (`RecordProjectUtility.record()`; Docker must run).
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { RecordProjectUtility } from '../knowledge-eval/record-project.utility.js';
 import { JourneyDirectoryUtility } from './journey-directory.utility.js';
 import { JourneyReportUtility } from './journey-report.utility.js';
 import { JourneyRunnerHelper } from './journey-runner.helper.js';
@@ -34,6 +36,16 @@ const { values } = parseArgs({
 const journeys = JOURNEYS.filter((journey) => !values.only || values.only.split(',').includes(journey.id));
 if (journeys.length === 0) {
   throw new Error(`No journey is named "${values.only}"!`);
+}
+
+// Record the knowledge eval's project, when a journey runs in it.
+if (
+  journeys.some(
+    ({ fixture }) =>
+      resolve(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, fixture) === RecordProjectUtility.PROJECT_DIRECTORY,
+  )
+) {
+  await RecordProjectUtility.record();
 }
 
 const resultsDirectory = join(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, 'results', String(Date.now()));

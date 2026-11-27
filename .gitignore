@@ -29,6 +29,9 @@ lerna-debug.log*
 /.nyc_output
 /packages/octo-mcp/test/journeys/results
 /packages/octo-mcp/test/knowledge-eval/results
+/packages/octo-mcp/test/knowledge-eval/project/octo.yaml
+/packages/octo-mcp/test/knowledge-eval/project/rules.yaml
+/packages/octo-mcp/test/knowledge-eval/project/state
 
 # Terraform & Terragrunt outputs
 .terraform.lock.hcl

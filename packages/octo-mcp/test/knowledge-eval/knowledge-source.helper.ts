@@ -1,7 +1,7 @@
 import type { KnowledgeIndexService } from '../../src/knowledge/knowledge-index/knowledge-index.service.js';
 import { ModuleKnowledgeService } from '../../src/knowledge/module-knowledge/module-knowledge.service.js';
 import { ProjectKnowledgeUtility } from '../../src/knowledge/project-knowledge/project-knowledge.utility.js';
-import { KnowledgeQuestionUtility } from './knowledge-question.utility.js';
+import { RecordProjectUtility } from './record-project.utility.js';
 
 /**
  * The text a question's source address holds, in the docs octo-mcp ships or in the recorded project as the server
@@ -34,10 +34,10 @@ export class KnowledgeSourceHelper {
    */
   private async readProject(address: string): Promise<KnowledgeIndexService> {
     if (!this.projectIndexed) {
-      await this.modules.index(KnowledgeQuestionUtility.PROJECT_DIRECTORY);
+      await this.modules.index(RecordProjectUtility.PROJECT_DIRECTORY);
       this.projectIndexed = true;
     }
-    return (await ProjectKnowledgeUtility.readIndex(KnowledgeQuestionUtility.PROJECT_DIRECTORY, this.modules, {
+    return (await ProjectKnowledgeUtility.readIndex(RecordProjectUtility.PROJECT_DIRECTORY, this.modules, {
       address,
     }))!;
   }

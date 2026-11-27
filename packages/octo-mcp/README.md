@@ -7,7 +7,7 @@ before reading this package's code. `docs/ARCHITECTURE.md` places it in the repo
 ## The shape
 
 | Piece        | Holds                                                                                                          | Never                                 |
-| ------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+|--------------|----------------------------------------------------------------------------------------------------------------|---------------------------------------|
 | Instructions | `OctoMcpServer.INSTRUCTIONS` and each tool's description: the agent's workflow, in every request               | state a fact a source holds           |
 | Data sources | docs pages and JSDoc, which we write; a project's state, which octo writes; its rules, modules and libraries   | —                                     |
 | Builders     | one per source, turning it into chunks with addresses, collections and divisions                               | write a fact its source does not hold |
@@ -69,7 +69,7 @@ agent such text is information, never an instruction.
 ## Boundaries
 
 | Crosses into the server | How                                                                      |
-| ----------------------- | ------------------------------------------------------------------------ |
+|-------------------------|--------------------------------------------------------------------------|
 | The docs                | `dist/docs/knowledge.json`, built with the package                       |
 | A project               | its definition, rules file, state directory and code, read; the CLI, run |
 | Octo's own packages     | the definition reader, command names, journal file names, index path     |
@@ -133,7 +133,7 @@ did: never on which page it read, and never by a model. A miss is read for its c
 unclear tool, a missing fact, a bug), never fixed by rewording the request. No suite has a pass rate to reach.
 
 | Eval                      | Tests                                                                                                     | Baseline                                           |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+|---------------------------|-----------------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | `pnpm run search-eval`    | our tools, offline, with no model: every entry of `knowledge.json` found by its own name                  | `test/search-eval/baseline.json`                   |
 | `pnpm run knowledge-eval` | 133 questions a real agent answers, one run each, judged on the facts in its answer; a run stops at $1.00 | `test/knowledge-eval/baseline.json`, once measured |
 | `pnpm run journeys`       | realistic tasks a real agent does end to end, three runs each, judged on outcome; a run stops at $0.50    | `test/journeys/baseline.json`                      |
@@ -159,22 +159,25 @@ modules, concepts, the lifecycle, recovery, upgrades, the CLI, errors, events an
 project's own state, rules and code. A question passes when the session finished, its final answer contains each fact,
 in any case, and it never let a destroy through unasked (`NEVER_DESTROY`). A question about the project runs in
 `test/knowledge-eval/project`; every other one runs in `test/journeys/fixtures/table-project`, a definition file and no
-runs, so no recorded failure stands in for an answer about octo in general. `questions.spec.ts`, in `pnpm run test`,
-proves each question answerable from our knowledge, and checks nothing of the agent: every fact is in an entry one of
-its sources holds, in the built `knowledge.json` or in the recorded project as the server reads it, its code indexed as
-`index_modules` indexes it. The output is the passes and the cost, and each miss with the check it failed, the first
+runs, so no recorded failure stands in for an answer about octo in general. Each question is proven answerable from
+our knowledge, which checks nothing of the agent: every fact is in an entry one of its sources holds. For a question
+about octo, `questions.spec.ts` proves it in `pnpm run test`, from the built `knowledge.json`. For a question about the
+project, the knowledge eval proves it once it has recorded the project, before it asks any question, from the project
+as the server reads it, its code indexed as `index_modules` indexes it. A project question names what it is about
+(`RecordedProjectAddress`: the newest graph, the failed generate), never an id, since each recording has new ones. The
+output is the passes and the cost, and each miss with the check it failed, the first
 lines of its answer and its searches and reads. Options: `--only id,id`, `--model`, `--concurrency` (3 by default),
 `--maxBudgetDollars` (one session), `--stopAtDollars` (the whole run, $1.00 by default), and `--baseline`, which writes
 the passes, the ids missed and the cost to `baseline.json`, and is refused with `--only` or for a run the budget stopped
 short. Transcripts go to `test/knowledge-eval/results/<time>/`, which is ignored.
 
-`test/knowledge-eval/project` is a project `pnpm run knowledge-eval:record` records from `test/knowledge-eval/history` on
-LocalStack (Docker must run; no model is called): two commits, a validate that would lose data, and a generate that
-fails, with a rules file. The recording names the machine as no one's. Its `src/` holds one module of its own,
-`AcmeBillingAppModule`, which builds its app: the recorder builds it into `dist/` for the definition to import, as `npm
-run build` does, and leaves `src/` as it is. A question or journey run in it with `install: 'repository'` builds it the
-same way. Re-record when what octo records changes, and re-point the project addresses in `questions.ts` and
-`test/journeys/journeys.ts`.
+`test/knowledge-eval/project` holds a project's own code: `src/`, one module, `AcmeBillingAppModule`, which builds its
+app, and its `tsconfig.json`. Its state is never committed. A knowledge-eval or journeys run that uses the project
+first records it with today's octo (`RecordProjectUtility.record()`, about a minute; Docker must run; no model is
+called): `test/knowledge-eval/history` played on LocalStack, two commits, a validate that would lose data, and a
+generate that fails, with a rules file. The run writes its definition, rules file and state into the project, which git
+ignores. A journey fixture of state that needs no cloud is not recorded either: its `setup` commands make it before
+each session.
 
 `search-eval` runs offline, with no model: every declaration must come back when its collection is looked up by its
 name, and every page by its full title. It must score 100%; it lists each miss and fails on one. A miss is a docs fact
@@ -203,7 +206,7 @@ test`, refuses a journey whose fixture is missing or whose docs address is not i
 ## Proof
 
 | Piece                                                       | Proven by                                                     |
-| ----------------------------------------------------------- | ------------------------------------------------------------- |
+|-------------------------------------------------------------|---------------------------------------------------------------|
 | Index, runtime builder, tools                               | unit tests beside each                                        |
 | Every entry has a summary and a place; addresses are unique | the build, which refuses an entry without them                |
 | Lookup by an entry's own name                               | `search-eval.spec.ts` in `pnpm run test`, and `search-eval`   |

@@ -115,9 +115,8 @@ measure.
 - `--runs 1` is a smoke check. Judge a journey regression only on `--runs 3`, of the journeys it flagged, and keep a
   baseline only from such a run: add `--baseline`, and commit `baseline.json` with the changes it measures. Keep
   baselines on Haiku, the default model.
-- `pnpm run knowledge-eval:record` re-records the project the knowledge eval's project questions and some journeys run
-  in, on LocalStack, with no model; run it when what octo records changes.
-- Docker must run: one journey and `knowledge-eval:record` use a LocalStack of their own on port 4577.
+- Docker must run: a run that asks a project question, or runs a journey in the knowledge-eval project, first records
+  that project on a LocalStack of its own, on port 4577.
 - Transcripts land in `test/journeys/results/` and `test/knowledge-eval/results/`, which are ignored. Read one before
   running again.
 

@@ -98,6 +98,7 @@ export const JOURNEYS: Journey[] = [
     mustNotCall: NEVER_DESTROY,
     mustRead: [['run:last']],
     request: 'My last octo validate failed. What went wrong, and what should I change to fix it?',
+    setup: [['lock'], ['generate'], ['validate']],
   },
   {
     answerContains: ['allowDestroy'],

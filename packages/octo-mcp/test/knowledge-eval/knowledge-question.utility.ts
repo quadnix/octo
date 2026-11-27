@@ -1,10 +1,12 @@
-import { dirname, join, relative } from 'node:path';
+import { dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JourneyCheckUtility } from '../journeys/journey-check.utility.js';
 import { JourneyDirectoryUtility } from '../journeys/journey-directory.utility.js';
 import type { JourneyResult } from '../journeys/journey-runner.helper.js';
 import type { Journey } from '../journeys/journey.type.js';
-import type { KnowledgeQuestion } from './knowledge-question.type.js';
+import type { KnowledgeQuestion, KnowledgeSource, RecordedProjectAddress } from './knowledge-question.type.js';
+import type { KnowledgeSourceHelper } from './knowledge-source.helper.js';
+import { RecordProjectUtility } from './record-project.utility.js';
 
 /**
  * What `baseline.json` keeps: how many questions passed of how many, the ids of those that did not, the model, and
@@ -31,11 +33,6 @@ export class KnowledgeQuestionUtility {
   static readonly NEUTRAL_FIXTURE = 'fixtures/table-project';
 
   /**
-   * The project a `project` question runs in: a LocalStack history `record-project.ts` recorded.
-   */
-  static readonly PROJECT_DIRECTORY = join(this.EVAL_DIRECTORY, 'project');
-
-  /**
    * The baseline of a run that asked every question once.
    */
   static baseline(model: string, results: JourneyResult[]): KnowledgeEvalBaseline {
@@ -59,7 +56,7 @@ export class KnowledgeQuestionUtility {
       answerContains: question.answerContains,
       fixture:
         question.area === 'project'
-          ? relative(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, this.PROJECT_DIRECTORY)
+          ? relative(JourneyDirectoryUtility.JOURNEYS_DIRECTORY, RecordProjectUtility.PROJECT_DIRECTORY)
           : this.NEUTRAL_FIXTURE,
       id: question.id,
       install: 'repository',
@@ -67,5 +64,46 @@ export class KnowledgeQuestionUtility {
       mustRead: [],
       request: question.request,
     };
+  }
+
+  /**
+   * Each source of `questions` that holds nothing, and each fact, or alternative of one, that none of a question's
+   * sources holds, as `<id>: …` lines; none when every question is answerable from our knowledge. A recorded source is
+   * read at its address in `recorded`, from `RecordProjectUtility.addresses()`.
+   *
+   * @throws {Error} When a question names a recorded source and `recorded` is not given.
+   */
+  static async unanswerable(
+    questions: KnowledgeQuestion[],
+    sources: KnowledgeSourceHelper,
+    recorded?: { [key in RecordedProjectAddress]: string },
+  ): Promise<string[]> {
+    const addressOf = (source: KnowledgeSource): string => {
+      if (typeof source === 'string') {
+        return source;
+      }
+      if (!recorded) {
+        throw new Error(`The source "${source.recorded}" is read only from a recorded project!`);
+      }
+      return source.section ? `${recorded[source.recorded]}#${source.section}` : recorded[source.recorded];
+    };
+
+    // Read each source address once.
+    const texts = new Map<string, string | undefined>();
+    for (const address of new Set(questions.flatMap((question) => question.sources.map(addressOf)))) {
+      texts.set(address, (await sources.text(address))?.toLowerCase());
+    }
+
+    // List each source that holds nothing, and each fact, or alternative of one, that no source holds.
+    return questions.flatMap(({ answerContains, id, sources: questionSources }) => {
+      const addresses = questionSources.map(addressOf);
+      return [
+        ...addresses.filter((address) => texts.get(address) === undefined).map((address) => `${id}: no ${address}`),
+        ...answerContains
+          .flat()
+          .filter((form) => !addresses.some((address) => texts.get(address)?.includes(form.toLowerCase())))
+          .map((form) => `${id}: no "${form}"`),
+      ];
+    });
   }
 }
