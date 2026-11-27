@@ -9,6 +9,7 @@ import axios from 'axios';
 import { AwsLiveResourcesUtility } from '../utilities/aws/live-resources/aws-live-resources.utility.js';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -198,10 +199,12 @@ describe('Main E2E', () => {
     const report = await OctoCliUtility.lifecycle(__dirname, 'octo.yaml', { ...environment, GREETING: 'hello again' });
 
     // The environment is every function's, and each one is updated in place: same name, same URL.
-    expect(report.changes.map((change) => `${change.action} ${change.address}`).sort()).toEqual([
-      expect.stringMatching(/^update aws_lambda_function\.lambda-function-octo-lambda-api-greeter-[0-9a-f]+$/),
-      expect.stringMatching(/^update aws_lambda_function\.lambda-function-octo-lambda-api-private-[0-9a-f]+$/),
-      expect.stringMatching(/^update aws_lambda_function\.lambda-function-octo-lambda-api-streamer-[0-9a-f]+$/),
+    const changes = TerraformChangesUtility.of(report).sort((a, b) => a.address.localeCompare(b.address));
+    expect(changes.map((change) => change.tfActions)).toEqual([['update'], ['update'], ['update']]);
+    expect(changes.map((change) => change.address)).toEqual([
+      expect.stringMatching(/^aws_lambda_function\.lambda-function-octo-lambda-api-greeter-[0-9a-f]+$/),
+      expect.stringMatching(/^aws_lambda_function\.lambda-function-octo-lambda-api-private-[0-9a-f]+$/),
+      expect.stringMatching(/^aws_lambda_function\.lambda-function-octo-lambda-api-streamer-[0-9a-f]+$/),
     ]);
     const functionResponses = await OctoCliUtility.readCommittedResponsesOf(__dirname, '@octo/lambda-function');
     expect(functionResponses.find((r) => r.FunctionName === 'octo-lambda-api-greeter')!.FunctionUrl).toBe(greeterUrl);

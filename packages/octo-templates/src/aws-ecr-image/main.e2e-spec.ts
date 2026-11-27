@@ -6,6 +6,7 @@ import { AwsEcsUtility } from '../utilities/aws/ecs/aws-ecs.utility.js';
 import { AwsLiveResourcesUtility } from '../utilities/aws/live-resources/aws-live-resources.utility.js';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility, type OctoDefinition } from '../utilities/octo/octo-cli.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { config } from './app.config.js';
 import { ImageRepository } from './image.repository.js';
 import { TaskDefinitionRepository } from './task-definition.repository.js';
@@ -167,7 +168,7 @@ describe('Main E2E', () => {
   it('should record no change when nothing moved', async () => {
     const report = await OctoCliUtility.lifecycle(__dirname, 'octo.yaml', { ...environment, AWS_IMAGE_TAG: '0.0.1' });
 
-    expect(report.changes).toEqual([]);
+    expect(TerraformChangesUtility.of(report)).toEqual([]);
     expect(report.drift).toEqual([]);
 
     expect(Object.keys(await readCommittedResponses())).toEqual(['0.0.1']);

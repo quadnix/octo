@@ -2,10 +2,16 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { JournalEventListener } from '@quadnix/octo-event-listeners/journal';
+import type { EventPayloads, JournalFile } from '@quadnix/octo-event-listeners/types';
 import { dump, load } from 'js-yaml';
-import { type ValidateReport, ValidateReportUtility } from './validate-report.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The report `validate` journals, as the journal holds it.
+ */
+type ValidateReport = EventPayloads['ValidateModeCompletedEvent']['report'];
 
 const BIN_DIRECTORY = resolve(__dirname, '..', '..', '..', 'node_modules', '.bin');
 
@@ -25,8 +31,8 @@ export interface OctoDefinition {
 
 /**
  * Drives a template through the `octo` CLI and its `octo.yaml`, the way a user does. A suite asserts
- * on what `validate` printed, through {@link ValidateReportUtility.parse}, and a case changes one input
- * through {@link OctoCliUtility.writeDefinition}.
+ * on the report `validate` recorded in its journal, and a case changes one input through
+ * {@link OctoCliUtility.writeDefinition}.
  *
  * The CLI's own bin directory is prepended to `PATH`, because terraform shells back out to
  * `octo run-action` and `octo get-response` by bare name.
@@ -34,7 +40,7 @@ export interface OctoDefinition {
 export class OctoCliUtility {
   /**
    * Runs the full lifecycle against the given definition: lock, generate, validate, apply, commit.
-   * Returns the report validate printed, the one a user reviews before the apply.
+   * Returns the report validate recorded in its journal, the one a user reviews before the apply.
    *
    * Apply and commit find the run's lock themselves, as they do for a user. The apply approves every
    * destroy, unless `allowDestroy` names the ones to let through, each as `<folder>/<address>`.
@@ -60,7 +66,8 @@ export class OctoCliUtility {
     let report: ValidateReport;
     try {
       await run(['generate', '--outputDir', OUTPUT_DIRECTORY]);
-      report = ValidateReportUtility.parse((await run(['validate', '--terragruntDir', OUTPUT_DIRECTORY])).stderr);
+      await run(['validate', '--terragruntDir', OUTPUT_DIRECTORY]);
+      report = await OctoCliUtility.readValidateReport(projectDirectory, definitionFilePath);
     } catch (error) {
       await unlock();
       throw error;
@@ -164,7 +171,7 @@ export class OctoCliUtility {
 
   /**
    * Generates and validates the given definition, applying nothing, and returns the report validate
-   * printed. Takes no lock, as neither command needs one.
+   * recorded in its journal. Takes no lock, as neither command needs one.
    */
   static async validate(
     projectDirectory: string,
@@ -177,13 +184,13 @@ export class OctoCliUtility {
       ['generate', '--outputDir', OUTPUT_DIRECTORY],
       environment,
     );
-    const { stderr } = await this.execute(
+    await this.execute(
       projectDirectory,
       definitionFilePath,
       ['validate', '--terragruntDir', OUTPUT_DIRECTORY],
       environment,
     );
-    return ValidateReportUtility.parse(stderr);
+    return this.readValidateReport(projectDirectory, definitionFilePath);
   }
 
   /**
@@ -261,5 +268,35 @@ export class OctoCliUtility {
     data: { resources: { [context: string]: { resource: { response: Record<string, string> } } } };
   }> {
     return JSON.parse(await readFile(join(projectDirectory, STATE_DIRECTORY, 'resources-actual.json'), 'utf8'));
+  }
+
+  /**
+   * The report of the newest validate journal in the state directory the definition names. The journal
+   * of the command that just ran is the newest, as command ids start with the time they were made.
+   *
+   * @throws If the state directory holds no validate journal, or the newest one holds no report.
+   */
+  private static async readValidateReport(
+    projectDirectory: string,
+    definitionFilePath: string,
+  ): Promise<ValidateReport> {
+    const resolvedDefinitionFilePath = resolve(projectDirectory, definitionFilePath);
+    const definition = load(await readFile(resolvedDefinitionFilePath, 'utf8')) as OctoDefinition;
+    const stateDirectory = resolve(dirname(resolvedDefinitionFilePath), definition.settings.stateProvider.statePath);
+
+    const [newestJournalName] = (await readdir(stateDirectory))
+      .filter((name) => JournalEventListener.readJournalFileName(name)?.command === 'validate')
+      .sort()
+      .reverse();
+    if (!newestJournalName) {
+      throw new Error(`State holds no validate journal in "${stateDirectory}"!`);
+    }
+
+    const journal = JSON.parse(await readFile(join(stateDirectory, newestJournalName), 'utf8')) as JournalFile;
+    const completed = journal.entries.find((entry) => entry.type === 'ValidateModeCompletedEvent');
+    if (!completed?.payload) {
+      throw new Error(`Journal "${newestJournalName}" holds no ValidateModeCompletedEvent!`);
+    }
+    return completed.payload.report;
   }
 }

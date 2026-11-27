@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 import { jest } from '@jest/globals';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
-import type { ValidateReport } from '../utilities/octo/validate-report.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { AccountRepository } from './account.repository.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+type Report = Awaited<ReturnType<typeof OctoCliUtility.validate>>;
 
 const AWS_REGION_ID = 'us-east-1';
 
@@ -61,28 +63,31 @@ describe('Main E2E', () => {
   /**
    * Asserts the report updates the table in place, which keeps its items, and touches nothing else.
    */
-  const expectTableUpdatedInPlace = (report: ValidateReport): void => {
+  const expectTableUpdatedInPlace = (report: Report): void => {
     expect(report.failures).toEqual([]);
     expect(report.drift).toEqual([]);
     expect(report.dataLoss).toEqual([]);
-    expect(report.changes).toEqual([
-      { action: 'update', address: expect.stringMatching(TABLE_ADDRESS), fields: expect.any(Array) },
+    const changes = TerraformChangesUtility.of(report);
+    expect(changes).toEqual([
+      { address: expect.stringMatching(TABLE_ADDRESS), changedFields: expect.any(Array), tfActions: ['update'] },
     ]);
-    expect(report.changes[0].fields).toContain('global_secondary_index');
+    expect(changes[0].changedFields.map(({ field }) => field)).toContain('global_secondary_index');
   };
 
   it('should create the table', async () => {
     const report = await OctoCliUtility.lifecycle(__dirname, 'octo.yaml', environment);
 
     expect(report.failures).toEqual([]);
-    expect(report.changes).toEqual([{ action: 'create', address: expect.stringMatching(TABLE_ADDRESS), fields: [] }]);
+    expect(TerraformChangesUtility.of(report)).toEqual([
+      { address: expect.stringMatching(TABLE_ADDRESS), changedFields: [], tfActions: ['create'] },
+    ]);
   });
 
   it('should plan nothing when the applied intent is planned again', async () => {
     const report = await OctoCliUtility.validate(__dirname, 'octo.yaml', environment);
 
     expect(report.confidence).toBe('exact');
-    expect(report.changes).toEqual([]);
+    expect(TerraformChangesUtility.of(report)).toEqual([]);
     expect(report.drift).toEqual([]);
   });
 
@@ -161,7 +166,7 @@ describe('Main E2E', () => {
       allowDestroy: [`dynamodb-service-module/${tableAddress}`],
     });
 
-    expect(report.dataLoss).toEqual([expect.stringContaining(tableAddress)]);
+    expect(report.dataLoss).toEqual([expect.objectContaining({ address: tableAddress })]);
     expect(await new AwsTagsUtility(AWS_REGION_ID).getResourceArnsByTags(E2E_TAGS)).toEqual([]);
   });
 });

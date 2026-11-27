@@ -10,10 +10,12 @@ import { AwsEcsUtility } from '../utilities/aws/ecs/aws-ecs.utility.js';
 import { AwsLiveResourcesUtility } from '../utilities/aws/live-resources/aws-live-resources.utility.js';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
-import type { ValidateReport } from '../utilities/octo/validate-report.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+type Report = Awaited<ReturnType<typeof OctoCliUtility.validate>>;
 
 const AWS_REGION_ID = 'us-east-1';
 
@@ -57,7 +59,7 @@ describe('Main E2E', () => {
   /**
    * Plans `octo.yaml` with one edit and applies nothing.
    */
-  const planChange = async (name: string, edit: (inputs: ModuleInputs) => void): Promise<ValidateReport> => {
+  const planChange = async (name: string, edit: (inputs: ModuleInputs) => void): Promise<Report> => {
     const definitionFilePath = await OctoCliUtility.writeDefinition(__dirname, name, (definition) =>
       edit(Object.fromEntries(definition.modules.map((module) => [module.moduleId, module.moduleInputs]))),
     );
@@ -67,18 +69,23 @@ describe('Main E2E', () => {
   /**
    * The report's changes as `<action> <address>`, sorted, after checking it holds nothing else.
    */
-  const changesOf = (report: ValidateReport): string[] => {
+  const changesOf = (report: Report): string[] => {
     expect(report.failures).toEqual([]);
     expect(report.drift).toEqual([]);
     expect(report.uncertain).toEqual([]);
-    return report.changes.map((change) => `${change.action} ${change.address}`).sort();
+    return TerraformChangesUtility.of(report)
+      .map((change) => `${change.tfActions.length > 1 ? 'replace' : change.tfActions[0]} ${change.address}`)
+      .sort();
   };
 
   /**
    * The fields the plan moves on one address.
    */
-  const fieldsOf = (report: ValidateReport, address: string): string[] =>
-    report.changes.find((change) => change.address === address)?.fields.sort() ?? [];
+  const fieldsOf = (report: Report, address: string): string[] =>
+    TerraformChangesUtility.of(report)
+      .find((change) => change.address === address)
+      ?.changedFields.map(({ field }) => field)
+      .sort() ?? [];
 
   it('should serve the echo server through the load balancer', async () => {
     const report = await OctoCliUtility.lifecycle(__dirname, 'octo.yaml', environment);
@@ -127,12 +134,12 @@ describe('Main E2E', () => {
 
       // Intent did not move, so nothing was mocked, and a drift claim can be believed.
       expect(report.confidence).toBe('exact');
-      expect(report.changes).toEqual([]);
+      expect(TerraformChangesUtility.of(report)).toEqual([]);
       expect(report.drift).toEqual([
         {
-          action: 'create',
           address: `aws_route_table_association.rt-${PUBLIC_SUBNET}_assoc`,
           moduleId: 'public-subnet-module',
+          tfActions: ['create'],
         },
       ]);
     });

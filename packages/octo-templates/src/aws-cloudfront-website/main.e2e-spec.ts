@@ -6,6 +6,7 @@ import axios from 'axios';
 import { AwsCloudFrontUtility } from '../utilities/aws/cloudfront/aws-cloudfront.utility.js';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -117,7 +118,7 @@ describe('Main E2E', () => {
 
     const report = await OctoCliUtility.lifecycle(__dirname, 'octo.yaml', environment);
 
-    expect(report.changes).toEqual([]);
+    expect(TerraformChangesUtility.of(report)).toEqual([]);
     expect(report.drift).toEqual([]);
 
     // Every response octo committed is the one it committed before, which is the whole of what a
@@ -163,8 +164,12 @@ describe('Main E2E', () => {
     });
     const report = await OctoCliUtility.lifecycle(__dirname, definitionFilePath, environment);
 
-    expect(report.changes).toEqual([
-      { action: 'update', address: expect.stringMatching(/^aws_cloudfront_distribution\./), fields: ['price_class'] },
+    expect(TerraformChangesUtility.of(report)).toEqual([
+      {
+        address: expect.stringMatching(/^aws_cloudfront_distribution\./),
+        changedFields: [expect.objectContaining({ field: 'price_class' })],
+        tfActions: ['update'],
+      },
     ]);
 
     // Nothing on a distribution is force-new, so this is an update rather than a replacement. A

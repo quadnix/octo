@@ -4,6 +4,7 @@ import { jest } from '@jest/globals';
 import axios from 'axios';
 import { DockerComposeEnvironment, type StartedDockerComposeEnvironment, Wait } from 'testcontainers';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -67,7 +68,7 @@ describe('Main IT', () => {
   it('should plan nothing when the applied intent is planned again', async () => {
     const report = await OctoCliUtility.validate(__dirname, definitionFilePath, environment);
 
-    expect(report.changes).toEqual([]);
+    expect(TerraformChangesUtility.of(report)).toEqual([]);
     expect(report.drift).toEqual([]);
   });
 
@@ -84,10 +85,10 @@ describe('Main IT', () => {
     );
     const report = await OctoCliUtility.lifecycle(__dirname, teardownFilePath, environment);
 
-    expect(report.changes).toContainEqual({
-      action: 'delete',
+    expect(TerraformChangesUtility.of(report)).toContainEqual({
       address: expect.stringMatching(/^aws_s3_bucket\./),
-      fields: [],
+      changedFields: [],
+      tfActions: ['delete'],
     });
     await expect(axios.get(`${LOCALSTACK_ENDPOINT}/${BUCKET_NAME}/index.html`)).rejects.toThrow();
   });

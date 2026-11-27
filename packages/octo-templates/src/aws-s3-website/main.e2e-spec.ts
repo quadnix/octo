@@ -5,6 +5,7 @@ import { jest } from '@jest/globals';
 import axios from 'axios';
 import { AwsTagsUtility } from '../utilities/aws/tags/aws-tags.utility.js';
 import { OctoCliUtility } from '../utilities/octo/octo-cli.utility.js';
+import { TerraformChangesUtility } from '../utilities/octo/terraform-changes.utility.js';
 import { config } from './app.config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -57,7 +58,7 @@ describe('Main E2E', () => {
     const report = await OctoCliUtility.validate(__dirname, definitionFilePath, environment);
 
     expect(report.confidence).toBe('exact');
-    expect(report.changes).toEqual([]);
+    expect(TerraformChangesUtility.of(report)).toEqual([]);
     expect(report.drift).toEqual([]);
   });
 
@@ -67,14 +68,15 @@ describe('Main E2E', () => {
     const report = await OctoCliUtility.lifecycle(__dirname, definitionFilePath, environment);
 
     expect(report.failures).toEqual([]);
-    expect(report.changes).toEqual([
+    const changes = TerraformChangesUtility.of(report);
+    expect(changes).toEqual([
       {
-        action: 'update',
         address: expect.stringMatching(/^aws_s3_object\.\S+_file_indexhtml$/),
-        fields: expect.any(Array),
+        changedFields: expect.any(Array),
+        tfActions: ['update'],
       },
     ]);
-    expect(report.changes[0].fields).toContain('etag');
+    expect(changes[0].changedFields.map(({ field }) => field)).toContain('etag');
     expect((await axios.get(`${WEBSITE_URL}/index.html`)).data).toContain('This website was published again!');
   });
 
