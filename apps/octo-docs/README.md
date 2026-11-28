@@ -39,8 +39,8 @@ The hook and CI run `pnpm run check:docs-code` (every TypeScript block parses) a
 (no account number, credential or provider id). The rest is by hand:
 
 ```sh
-# prose wraps at 100; code blocks and table rows excluded
-awk '/^```/{c=!c} !c && length>100 && $0 !~ /^\|/ {print FNR": "length}' <page>
+# prose wraps at 120; code blocks and table rows excluded
+awk '/^```/{c=!c} !c && length>120 && $0 !~ /^\|/ {print FNR": "length}' <page>
 
 # em and en dashes, allowed only inside captured output
 grep -n '—\|–' <page>
