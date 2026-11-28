@@ -106,14 +106,14 @@ jobs:
       OCTO_ENV_AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
       OCTO_ENV_STATE_SESSION_ID: ${{ secrets.OCTO_SESSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.6.0
           terraform_wrapper: false      # the wrapper intercepts stdout
@@ -124,7 +124,7 @@ jobs:
           sudo install -m 0755 terragrunt_linux_amd64 /usr/local/bin/terragrunt
           terragrunt --version
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-region: eu-west-1
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}   # read-only
@@ -211,16 +211,16 @@ jobs:
 
           echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ steps.pr.outputs.head_sha }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.6.0
           terraform_wrapper: false
@@ -231,7 +231,7 @@ jobs:
           sudo install -m 0755 terragrunt_linux_amd64 /usr/local/bin/terragrunt
           terragrunt --version
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-region: eu-west-1
           role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}   # can create and change things
