@@ -27,7 +27,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.branch }}
-          token: ${{ secrets.GH_TOKEN }}
+          token: ${{ secrets.OCTO_GH_TOKEN }}
       - name: Setup Git
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
@@ -56,7 +56,7 @@ jobs:
       - name: Check Changelog
         run: pnpm run check:changelog
       - env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.OCTO_GH_TOKEN }}
         name: Version & GitHub Release
         run: |
           ./node_modules/.bin/nx release --skip-publish
@@ -68,7 +68,7 @@ jobs:
             cp README.md packages/$package/README.md
           done
       - env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GH_TOKEN: ${{ secrets.OCTO_GH_TOKEN }}
         name: Release
         run: |
           ./node_modules/.bin/nx release publish --verbose
