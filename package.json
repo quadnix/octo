@@ -74,7 +74,7 @@
     "lint:root": "eslint . --ignore-pattern \"apps\" --ignore-pattern \"packages\"",
     "lockfile:registry": "rimraf node_modules/.pnpm-workspace-state-v1.json && env -u OCTO_BACKEND_PATH pnpm install --lockfile-only",
     "ollama:dev": "OLLAMA_HOST=0.0.0.0 ollama serve",
-    "prepare": "husky install",
+    "prepare": "husky",
     "test": "nx run-many -t test",
     "test:cov": "nx run-many -t test:cov",
     "test:e2e": "nx run-many -t test:e2e",

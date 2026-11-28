@@ -1,8 +1,8 @@
 name: 'Pull Request Workflow'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
 
 on:
   pull_request:
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Validate PR Title
         run: |-
           .github/jobs/validate-pr-title.job.sh "${{ github.event.pull_request.title }}"
@@ -34,11 +34,11 @@ jobs:
     name: Restore Cache
     needs: [pr-quality-check]
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Restore Cache
         uses: ./.github/actions/restore-cache
       - id: restore-cache-install-dependencies
@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Restore Cache
         uses: ./.github/actions/restore-cache
       - name: Install Dependencies
@@ -78,11 +78,11 @@ jobs:
     name: Build Check
     needs: [restore-cache]
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Restore Cache
         uses: ./.github/actions/restore-cache
       - name: Install Dependencies
