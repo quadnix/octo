@@ -5,11 +5,11 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "~1.32.2",
     "@napi-rs/keyring": "~2.1.2",
-    "@quadnix/octo": "~0.2.2",
+    "@quadnix/octo": "~0.2.4",
     "@quadnix/octo-backend-account-service-sdk": "~0.0.3",
     "@quadnix/octo-backend-state-management-service-sdk": "~0.0.3",
-    "@quadnix/octo-build": "~0.2.2",
-    "@quadnix/octo-event-listeners": "~0.2.2",
+    "@quadnix/octo-build": "~0.2.4",
+    "@quadnix/octo-event-listeners": "~0.2.4",
     "axios": "~1.12.2",
     "zod": "~4.6.7"
   },
@@ -107,5 +107,5 @@
   },
   "type": "module",
   "types": "./dist/index.d.ts",
-  "version": "0.2.3"
+  "version": "0.2.4"
 }

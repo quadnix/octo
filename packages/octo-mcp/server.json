@@ -7,9 +7,9 @@
       "identifier": "@quadnix/octo-mcp",
       "registryType": "npm",
       "transport": { "type": "stdio" },
-      "version": "0.2.3"
+      "version": "0.2.4"
     }
   ],
   "repository": { "source": "github", "subfolder": "packages/octo-mcp", "url": "https://github.com/quadnix/octo" },
-  "version": "0.2.3"
+  "version": "0.2.4"
 }
