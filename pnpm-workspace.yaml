@@ -6,6 +6,9 @@ allowBuilds:
   unrs-resolver: true # Native resolver used by `eslint-import-resolver-typescript`.
 autoInstallPeers: true
 linkWorkspacePackages: true
+minimumReleaseAgeExclude:
+  - '@quadnix/octo-backend-account-service-sdk@0.0.3'
+  - '@quadnix/octo-backend-state-management-service-sdk@0.0.3'
 nodeLinker: hoisted
 packages:
   - 'packages/*' # Shares local builds.

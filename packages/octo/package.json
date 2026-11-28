@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@marcbachmann/cel-js": "~8.0.0",
-    "@quadnix/octo-backend-state-management-service-sdk": "~0.0.2",
+    "@quadnix/octo-backend-state-management-service-sdk": "~0.0.3",
     "axios": "~1.12.2"
   },
   "description": "Octo is an opinionated interface of a cloud infrastructure.",
