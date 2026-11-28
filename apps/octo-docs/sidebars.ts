@@ -275,6 +275,11 @@ const sidebars: SidebarsConfig = {
           type: 'doc',
         },
         {
+          id: 'reference/backend-sdk',
+          label: 'Backend SDK',
+          type: 'doc',
+        },
+        {
           id: 'reference/changelog',
           label: 'Changelog',
           type: 'doc',
@@ -282,7 +287,7 @@ const sidebars: SidebarsConfig = {
       ],
       label: 'Reference',
       link: {
-        description: 'The templates to start from, and what changed in each release.',
+        description: 'The templates to start from, the backend SDK, and what changed in each release.',
         type: 'generated-index',
       },
       type: 'category',
