@@ -3,25 +3,46 @@ title: Changelog
 description: "What changed in each release of Octo, and the steps to follow when upgrading to it."
 ---
 
-What changed in each release of Octo, newest first, and what to do when you upgrade to it. Every
-`@quadnix` package is released together under one version, so an entry covers all of them. When you
-upgrade across several releases, follow the steps of each one in between, oldest first.
+What changed in each release of Octo, newest first, and what to do when you upgrade to it. Every `@quadnix` package is
+released together under one version, so an entry covers all of them. When you upgrade across several releases, follow
+the steps of each one in between, oldest first.
 
 ## 0.2.4
 
-Your agent can work with Octo, a remote state provider names its Octo environment, and Octo needs
-Node 20 or newer.
+Your agent can work with Octo, rules check your app before every `generate`, and seven modules give the resources
+beneath them new ids.
 
 ### What changed
 
-- Your agent can work with Octo. The new `@quadnix/octo-mcp` package is an MCP server that gives the
-  agent Octo's documentation, signs it in to Octo, and runs your project's CLI.
+- Your agent can work with Octo. The new `@quadnix/octo-mcp` package is an MCP server that gives the agent Octo's
+  documentation and your project's state, signs it in to Octo, and runs your project's CLI.
   [Working with an Agent](/docs/using-octo/working-with-an-agent) sets it up.
-- A remote state provider names the Octo environment it uses, not the address of a service.
+- Rules check your app. A `rules.yaml` beside `octo.yaml` holds rules written in CEL; `generate` refuses a change that
+  breaks one, and `octo check-rules` prints what each rule found as JSON.
+  [Writing Rules](/docs/using-octo/writing-rules) teaches them.
+- Seven modules build their overlays' ids from a hash of their keys: `AwsCloudFrontServiceModule`,
+  `AwsCloudFrontInvalidationServiceModule`, `AwsEcrImageTagModule`, `AwsEcsAlbServiceModule`, `AwsEcsExecutionModule`,
+  `AwsLambdaExecutionModule` and `AwsSimpleSubnetModule`. On a deployed app, every resource beneath those overlays gets
+  a new id.
+- A `RemoteStateProvider` takes no `stateManagementServiceUrl`: it always keeps state in Octo's own service.
+- `create-app` writes a bare project (`package.json`, its configs and an `octo.yaml` with an app, an account and a
+  region), and takes no `--template`.
+- `validate`, `apply` and `commit` need credentials that are valid when they start, not 5 or 15 minutes of them left.
+- A failed Terraform run names each unit's own error, and `apply` warns of data loss only for the destroys of resources
+  that hold data.
+- A commit reports the Octo resources it changed, not Terraform addresses.
+- The region modules offer `eu-west-1`.
+- An app that extends or stores a LocalStack or moto account reaches that account's endpoints.
+- A module author gets an error class for each failure: `SchemaValidationError`, one `TerraformError` family, and errors
+  of their own for the decorators and transactions.
+- The `octo` command refuses to run on Windows; use WSL.
 - Octo needs Node 20 or newer.
 
 ### How to upgrade
 
 1. Upgrade to Node 20 or newer.
-2. In `octo.yaml`, delete `stateManagementServiceUrl` from a `RemoteStateProvider`. Octo's own
-   service is used without it.
+2. Install every `@quadnix` package at `0.2.4`, `@quadnix/octo-mcp` included if you use it.
+3. Where a script runs `create-app -t <template>`, run `create-app -n <name>` instead, then copy the template's modules
+   from [Templates](/docs/reference/templates) into the new `octo.yaml`.
+4. Run `generate` and `validate` before your next `apply`, and read every replacement and delete in the report: an app
+   using one of the seven modules above shows the resources beneath its overlays under new ids.
