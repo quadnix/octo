@@ -6,6 +6,9 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "name": "cloudfront-test-distribution_cache_policy_languageaware",
     "spec": {
       "default_ttl": 3600,
+      "lifecycle": {
+        "create_before_destroy": true,
+      },
       "max_ttl": 86400,
       "min_ttl": 0,
       "name": "language-aware",
@@ -44,6 +47,9 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
           ],
         },
       },
+      "lifecycle": {
+        "create_before_destroy": true,
+      },
       "name": "api-forwarding",
       "query_strings_config": {
         "query_string_behavior": "all",
@@ -74,6 +80,9 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
         },
         "access_control_max_age_sec": 600,
         "origin_override": true,
+      },
+      "lifecycle": {
+        "create_before_destroy": true,
       },
       "name": "site-headers",
       "security_headers_config": {
@@ -117,6 +126,9 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
   {
     "name": "cloudfront-test-distribution_origin_access_control_website",
     "spec": {
+      "lifecycle": {
+        "create_before_destroy": true,
+      },
       "name": "cloudfront-test-distribution-website",
       "origin_access_control_origin_type": "s3",
       "signing_behavior": "always",

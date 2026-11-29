@@ -46,6 +46,17 @@ const CLOUD_FRONT_GLOBAL_REGION = 'us-east-1';
 const ORIGIN_ACCESS_CONTROL_NAME_MAX_LENGTH = 64;
 
 /**
+ * The lifecycle of each policy and origin access control the distribution uses. CloudFront refuses to
+ * delete one a distribution still uses, so terraform has to move the distribution off it first, and
+ * deletes it after. Terraform reads this from the state of a resource gone from the configuration, so
+ * it holds only for a resource created or applied with it. CloudFront updates every field of these
+ * in place, so creating the new one first never collides on a name.
+ *
+ * @internal
+ */
+const DELETE_AFTER_DISTRIBUTION_MOVES = { create_before_destroy: true } as const;
+
+/**
  * What an unset optional field means at render time.
  *
  * A schema default only fires for a value octo instantiated through the schema, and the nested
@@ -528,6 +539,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
         'aws_cloudfront_origin_access_control',
         `${this.resourceId}_origin_access_control_${label}`,
         {
+          lifecycle: DELETE_AFTER_DISTRIBUTION_MOVES,
           name: StringUtility.boundedName(
             `${this.localResourceId}-${origin.originId}`,
             ORIGIN_ACCESS_CONTROL_NAME_MAX_LENGTH,
@@ -568,6 +580,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
         `${this.resourceId}_cache_policy_${PolicyUtility.getSafeSid(cachePolicy.name)}`,
         {
           default_ttl: cachePolicy.defaultTtl ?? RENDER_DEFAULTS.policies.cache.defaultTtl,
+          lifecycle: DELETE_AFTER_DISTRIBUTION_MOVES,
           max_ttl: cachePolicy.maxTtl ?? RENDER_DEFAULTS.policies.cache.maxTtl,
           min_ttl: cachePolicy.minTtl ?? RENDER_DEFAULTS.policies.cache.minTtl,
           name: cachePolicy.name,
@@ -593,6 +606,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
         {
           cookies_config: renderCookiesConfig(originRequestPolicy.cookies),
           headers_config: renderHeadersConfig(originRequestPolicy.headers),
+          lifecycle: DELETE_AFTER_DISTRIBUTION_MOVES,
           name: originRequestPolicy.name,
           query_strings_config: renderQueryStringsConfig(originRequestPolicy.queryStrings),
         },
@@ -607,7 +621,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
       const tfResource = distributionOctoResource.addTerraformResource(
         'aws_cloudfront_response_headers_policy',
         `${this.resourceId}_response_headers_policy_${PolicyUtility.getSafeSid(responseHeadersPolicy.name)}`,
-        renderResponseHeadersPolicy(responseHeadersPolicy),
+        { ...renderResponseHeadersPolicy(responseHeadersPolicy), lifecycle: DELETE_AFTER_DISTRIBUTION_MOVES },
       );
       policyIdByReference.set(
         CloudFrontDistribution.policyKey('responseHeaders', { kind: 'custom', name: responseHeadersPolicy.name }),

@@ -681,6 +681,35 @@ describe('CloudFrontDistribution UT', () => {
       `);
     });
 
+    it('should delete a policy or origin access control only after the distribution moves off it', async () => {
+      const distribution = createDistribution({
+        behaviors: [
+          {
+            ...properties().behaviors[0],
+            cachePolicy: { kind: 'custom', name: 'site-cache' },
+            originRequestPolicy: { kind: 'custom', name: 'site-forwarding' },
+            responseHeadersPolicy: { kind: 'custom', name: 'site-headers' },
+          },
+        ],
+        cachePolicies: [{ name: 'site-cache' }],
+        originRequestPolicies: [{ name: 'site-forwarding' }],
+        responseHeadersPolicies: [{ name: 'site-headers' }],
+      });
+
+      const { emitted, terraform } = createRecordingScope();
+      await distribution.toHCL(terraform);
+
+      const lifecycleByType = emitted
+        .filter((e) => e.type.startsWith('resource') && !e.type.endsWith('aws_cloudfront_distribution'))
+        .map((e) => [e.type, (e.spec as { lifecycle?: unknown }).lifecycle]);
+      expect(lifecycleByType).toEqual([
+        ['resource aws_cloudfront_cache_policy', { create_before_destroy: true }],
+        ['resource aws_cloudfront_origin_request_policy', { create_before_destroy: true }],
+        ['resource aws_cloudfront_response_headers_policy', { create_before_destroy: true }],
+        ['resource aws_cloudfront_origin_access_control', { create_before_destroy: true }],
+      ]);
+    });
+
     it('should keep an origin access control name within what AWS accepts', async () => {
       const longOriginId = 'a-very-long-origin-name-that-nobody-would-shorten-on-purpose';
       const distribution = new CloudFrontDistribution(

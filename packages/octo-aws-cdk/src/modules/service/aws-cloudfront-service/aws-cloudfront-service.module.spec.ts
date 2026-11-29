@@ -320,6 +320,9 @@ describe('AwsCloudFrontServiceModule UT', () => {
 
      resource "aws_cloudfront_origin_access_control" "cloudfront-test-distribution-b1f33b_origin_access_control_site" {
        provider = aws._123-us-east-1
+       lifecycle {
+         create_before_destroy = true
+       }
        name = "cloudfront-test-distribution-site"
        origin_access_control_origin_type = "s3"
        signing_behavior = "always"
