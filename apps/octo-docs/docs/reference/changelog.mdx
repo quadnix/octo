@@ -7,6 +7,25 @@ What changed in each release of Octo, newest first, and what to do when you upgr
 released together under one version, so an entry covers all of them. When you upgrade across several releases, follow
 the steps of each one in between, oldest first.
 
+## 0.2.5
+
+A CloudFront distribution moves off a policy before Terraform deletes it.
+
+### What changed
+
+- A cache, origin request or response headers policy, or an origin access control, that a distribution stops using is
+  deleted after the distribution moves off it. Terraform used to delete it first, and CloudFront refused because the
+  distribution still used it, which failed the apply.
+
+### How to upgrade
+
+1. Install every `@quadnix` package at `0.2.5`.
+2. Run `generate`, `validate`, `apply` and `commit` with nothing else changed. The report shows no change to your
+   infrastructure; the apply records in Terraform's state that each policy and origin access control is deleted last.
+   A policy that already exists is deleted in the right order only after this run.
+3. If an apply failed because CloudFront refused to delete a policy still in use, put that policy back in your
+   `octo.yaml` as it was, and run step 2. Then remove it again and deploy as usual.
+
 ## 0.2.4
 
 Your agent can work with Octo, rules check your app before every `generate`, and seven modules give the resources
