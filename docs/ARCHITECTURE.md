@@ -205,4 +205,5 @@ Changelog collection.
 - **Pull Request Workflow**: title check, format check, lint, the secrets spec, the docs code-block check, build with
   its type check, circular-dependency check, unit tests. No integration or e2e suite runs in CI.
 - **Manual Release**, with hooks off: build the packages, the site, then `octo-mcp`; refuse a next version the changelog
-  has no entry for, version and tag (`server.json` included), publish to npm. Dependents' ranges are rewritten.
+  has no entry for, version and tag (`server.json` included), publish to npm, then publish `octo-mcp`'s `server.json` to
+  the MCP Registry. Dependents' ranges are rewritten.

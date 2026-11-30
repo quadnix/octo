@@ -1070,3 +1070,10 @@ connects.
 
 A user can upload an app's local state to the web app. There is no path for it today, and
 `octo-frontend-web`'s coding standards say the app never uploads a state file; this feature changes that rule.
+
+## 107. To do: list octo-mcp in the assistants' directories
+
+`@quadnix/octo-mcp` is on npm and the MCP Registry (`io.github.quadnix/octo`), which the release publishes. It is in
+no assistant's own directory of MCP servers (Claude's, Cursor's, GitHub's for VS Code), where a user finds and adds a
+server without typing its command. Wanted: a listing in each, after checking which of them read the MCP Registry and
+which take a submission of their own.

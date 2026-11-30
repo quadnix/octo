@@ -72,3 +72,9 @@ jobs:
         name: Release
         run: |
           ./node_modules/.bin/nx release publish --verbose
+      - name: Publish to the MCP Registry
+        run: |
+          curl -sL "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+        working-directory: packages/octo-mcp
