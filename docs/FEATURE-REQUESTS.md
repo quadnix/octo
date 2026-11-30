@@ -1011,7 +1011,7 @@ one, and `techniques/schema.mdx` teaches the declaration instead of naming the g
 ## 99. To do: switch state providers safely
 
 Rahul 2026-10-11: a user must be able to move between state providers (local, remote, and back) safely. There is no path
-for it today. Also wanted: uploading a local state to the web app.
+for it today.
 
 ## 100. To do: read an app's state to answer questions
 
@@ -1065,3 +1065,8 @@ only on anchors, so "no production server is granted a staging table" cannot be 
 
 An overlay has no link to the models it joins, so a rule on a grant overlay cannot reach the server and the table it
 connects.
+
+## 106. To do: upload a local state to the web app
+
+A user can upload an app's local state to the web app. There is no path for it today, and
+`octo-frontend-web`'s coding standards say the app never uploads a state file; this feature changes that rule.

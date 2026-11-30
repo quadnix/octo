@@ -147,3 +147,45 @@ Schema<number>(3)`, eight more on the CloudFront route schema), and each action 
 drift apart. Octo cannot apply them: at run time it does not know a field holds a nested schema class; the only link is
 `@Validate`'s `isSchema`, which validates and never fills. A fix needs a field to name its nested schema class at run
 time (a marker such as `@SchemaOf(RouteSchema)`, or `isSchema` that also applies defaults). Re-checked 2026-11-25.
+
+## 7. To check: which resources are deleted while something still uses them
+
+Terraform deletes a resource before it updates the resource using it, unless the deleted one sets
+`lifecycle { create_before_destroy = true }`. On 2026-11-29 `octo-frontend-web` renamed two CloudFront response headers
+policies; terraform destroyed the old policy before it updated the distribution, CloudFront answered 409 because the
+distribution still used it, and the apply failed with every later unit skipped. `CloudFrontDistribution`
+(`packages/octo-aws-cdk/src/resources/cloudfront-distribution/cloudfront-distribution.resource.ts`) now sets it on its
+cache, origin request and response headers policies and its origin access controls; its docblock on
+`DELETE_AFTER_DISTRIBUTION_MOVES` says why. No other resource class has been checked.
+
+The defect has two forms:
+
+1. **Removed while in use.** The resource leaves the configuration while another, only updated, still references it:
+   the CloudFront case, or a security group still attached to a load balancer.
+2. **Replaced while in use.** A property AWS cannot change in place changes, so terraform replaces the resource while
+   its user is only updated: a target group whose port changes while a listener still forwards to it.
+
+What a fix must respect, each verified:
+
+- Terraform reads `create_before_destroy` for a resource gone from the configuration from its state, so the setting
+  holds only for resources created or applied with it. An existing stack needs one apply with no other change before
+  it takes effect (verified with `terraform_data` on terraform 1.15.6: adding the setting alone plans "No changes" and
+  still writes it to the state).
+- With the setting, the old and new copies exist together for a moment, so a resource replaced under the same fixed
+  name collides. The CloudFront policies are safe only because every one of their attributes updates in place.
+- It orders blocks inside one terraform folder only. Between folders, octo's behaviors order them
+  (`docs/CODING-STANDARDS.md`, "Behaviors").
+- It is the resource author's choice, per resource class. Octo never sets it globally.
+
+For each resource class under `packages/octo-aws-cdk/src/resources/`, answer from sources, never from memory:
+
+- what references it, in the same folder or another;
+- which of its attributes force replacement: `ForceNew` or `RequiresReplace` in
+  `hashicorp/terraform-provider-aws`, `internal/service/<service>/<resource>.go`;
+- whether AWS refuses or breaks a delete while it is in use (`DependencyViolation`, `ResourceInUse`, a 409);
+- whether two copies can exist at once (a fixed name, or a uniqueness limit).
+
+The outcome is a table, one row per class, with a proposed fix (the setting, another fix such as a generated name, or
+none), to decide with the owner before any code. A stack already stuck on this gets out with a targeted apply in the
+failing unit (`terragrunt plan -target=<the referencing resource> -out=<file>`, then `terragrunt apply <file>`), then
+`octo apply` and `octo commit`.
