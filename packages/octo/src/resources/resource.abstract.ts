@@ -5,7 +5,8 @@ import { Diff, DiffAction } from '../functions/diff/diff.js';
 import { ANode } from '../functions/node/node.abstract.js';
 import type { TerraformModuleScope } from '../services/terraform/terraform.service.js';
 import { DiffUtility } from '../utilities/diff/diff.utility.js';
-import { StringUtility } from '../utilities/string/string.utility.js';
+import type { IdentityPart } from '../utilities/identity/identity.type.js';
+import { IdentityUtility } from '../utilities/identity/identity.utility.js';
 import type { IResource, IResourceReference } from './resource.interface.js';
 import type { BaseResourceSchema } from './resource.schema.js';
 
@@ -17,9 +18,9 @@ import type { BaseResourceSchema } from './resource.schema.js';
  * committed one to decide what to create, update, or destroy.
  *
  * A resource is identified by its `resourceId`, configured by its `properties`, and reports back
- * through its `response` once the infrastructure exists. The ID it is created with is its
- * `localResourceId`, which only has to be unique within its `scope`: where the node creating the
- * resource sits in the model graph. Octo makes the `resourceId` from the two.
+ * through its `response` once the infrastructure exists. Octo builds the `resourceId` from the
+ * resource's kind, the node whose action created it, and what its class is distinguished and located by
+ * (see {@link Resource}), so a rename of a model moves the resource rather than replacing it.
  *
  * Most resources extend {@link ATerraformResource} rather than this class.
  *
@@ -40,18 +41,32 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
   static readonly DESTROY_LOSES_DATA: string[];
 
   /**
-   * The names this class declares unique, each by the properties whose values form its domain. Set by
+   * The properties naming the account and region a resource of this class lives in. Set by
    * {@link Resource}.
    *
    * @internal
    */
-  static readonly UNIQUE_PROPERTIES: { path: string; within: string[] }[];
+  static readonly PROVIDER: { accountId: string; regionId?: string } | undefined;
 
   /**
-   * The scope every resource constructed now is created in. The transaction sets it around each model
-   * action.
+   * What makes a resource of this class different from every other of its class, with its provider's
+   * values: dot paths through its properties, and parent kinds. Set by {@link Resource}.
+   *
+   * @internal
    */
-  private static constructionScope: string[] = [];
+  static readonly UNIQUE_BY: (string | { parent: string })[];
+
+  /**
+   * The identity of the node whose action creates every resource constructed now. The transaction sets
+   * it around each model action.
+   */
+  private static constructionScope: IdentityPart | undefined = undefined;
+
+  /**
+   * The id and identity the next constructed resource takes instead of building its own: one read from
+   * state, or a test resource's fixed id.
+   */
+  private static nextIdentity: { identity?: IdentityPart; resourceId: string } | undefined = undefined;
 
   /**
    * The resources this one is built on top of. A parent is always created before its children,
@@ -67,44 +82,52 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
   readonly response: S['response'] = {};
 
   /**
-   * The contexts of the models this resource is placed under, sorted. Octo derives it from the node
-   * whose action created the resource; a resource created outside a model action has an empty scope.
-   */
-  readonly scope: string[] = [...AResource.constructionScope];
-
-  /**
    * The tags applied to this resource. See {@link Octo.registerTags} to set them in bulk.
    */
   readonly tags: S['tags'] = {};
 
   /**
-   * The ID of the resource, unique across the infrastructure: its `localResourceId`, followed by a
-   * hash of its scope when it has one.
+   * What the resource is: its kind, the identity of the node whose action created it, and the values
+   * and parents its class is distinguished and located by.
+   */
+  get identity(): IdentityPart {
+    return this._identity;
+  }
+
+  /**
+   * The ID of the resource, unique across the infrastructure: its node name, followed by a hash of its
+   * identity.
    */
   get resourceId(): S['resourceId'] {
-    if (this.scope.length === 0) {
-      return this.localResourceId;
-    }
-    return `${this.localResourceId}-${StringUtility.deterministicHash(this.scope).substring(0, 6)}`;
+    return this._resourceId;
   }
 
   private _deleteMarker = false;
+  private readonly _identity: IdentityPart;
+  private readonly _resourceId: string;
 
   /**
-   * @param localResourceId The ID of the resource, unique within its scope.
    * @param properties The desired configuration of the resource.
    * @param parents The resources this one is built on top of.
-   * @throws {@link ResourceError} If the resource ID is not alphanumeric with `-`, `_`, or `/`.
+   * @throws {@link ResourceError} If a property the class's `provider` names holds no plain value, or
+   * the class is `uniqueBy` a parent the resource has not exactly one of.
    */
   protected constructor(
-    readonly localResourceId: S['localResourceId'],
     readonly properties: S['properties'],
     parents: (MatchingResource<BaseResourceSchema> | UnknownResource)[] = [],
   ) {
     super();
 
-    if (!/^[\w-/]+$/.test(localResourceId)) {
-      throw new ResourceError('Invalid resource ID!', this);
+    // Take the identity given, or build it.
+    const nextIdentity = AResource.nextIdentity;
+    AResource.nextIdentity = undefined;
+    const resourceClass = this.constructor as typeof AResource;
+    if (nextIdentity) {
+      this._identity = nextIdentity.identity ?? { ...this.buildIdentity(parents), label: nextIdentity.resourceId };
+      this._resourceId = nextIdentity.resourceId;
+    } else {
+      this._identity = this.buildIdentity(parents);
+      this._resourceId = IdentityUtility.id(resourceClass.NODE_NAME, this._identity);
     }
 
     for (const parent of parents) {
@@ -124,29 +147,13 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
   }
 
   /**
-   * Constructs resources in the given scope. Wrap only a synchronous `new`, never an `await`: another
-   * construction running meanwhile would take this scope.
-   *
-   * @internal
-   */
-  static constructInScope<R>(scope: string[], construct: () => R): R {
-    const previousScope = AResource.constructionScope;
-    AResource.constructionScope = scope;
-    try {
-      return construct();
-    } finally {
-      AResource.constructionScope = previousScope;
-    }
-  }
-
-  /**
-   * Runs a model action, so every resource it constructs is created in the given scope.
+   * Runs a model action, so every resource it constructs is created by the node of the given identity.
    * Model actions run one at a time, which is what makes the scope safe to hold statically; two at
    * once would give the first one's resources the second one's scope, and so the wrong `resourceId`.
    *
    * @internal
    */
-  static async runInScope<R>(scope: string[], run: () => Promise<R>): Promise<R> {
+  static async runInScope<R>(scope: IdentityPart | undefined, run: () => Promise<R>): Promise<R> {
     const previousScope = AResource.constructionScope;
     AResource.constructionScope = scope;
     try {
@@ -176,10 +183,8 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
       }
     });
 
-    const newResource = AResource.constructInScope(
-      resource.scope || [],
-      () => new deserializationClass(resource.localResourceId, resource.properties, resourceInlineParents),
-    );
+    AResource.withIdentity(resource.resourceId, resource.identity);
+    const newResource = deserializationClass.instantiate(deserializationClass, resource, resourceInlineParents);
     for (const key of Object.keys(resource.response)) {
       newResource.response[key] = resource.response[key];
     }
@@ -187,6 +192,34 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
       newResource.tags[key] = resource.tags[key];
     }
     return newResource;
+  }
+
+  /**
+   * Gives the next constructed resource a fixed id and identity: one read from state, or, with no
+   * identity, a test resource's id, which keeps an identity already given to that id. Call it right
+   * before a synchronous `new`.
+   *
+   * @internal
+   */
+  static withIdentity(resourceId: string, identity?: IdentityPart): void {
+    if (identity === undefined && AResource.nextIdentity?.resourceId === resourceId) {
+      return;
+    }
+    AResource.nextIdentity = { identity, resourceId };
+  }
+
+  /**
+   * Constructs a resource read from state, its id and identity already given. A class whose constructor
+   * takes other arguments than `(properties, parents)` overrides it.
+   *
+   * @internal
+   */
+  protected static instantiate(
+    deserializationClass: any,
+    resource: BaseResourceSchema,
+    parents: (MatchingResource<BaseResourceSchema> | UnknownResource)[],
+  ): UnknownResource {
+    return new deserializationClass(resource.properties, parents);
   }
 
   /**
@@ -692,7 +725,7 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
    */
   override synth(): S {
     const resourceSynth: BaseResourceSchema = {
-      localResourceId: this.localResourceId,
+      identity: JSON.parse(JSON.stringify(this.identity)),
       parents: this.parents.map((p) => {
         const parentReference: IResourceReference = {
           context: p instanceof MatchingResource ? p.getActual().getContext() : p.getContext(),
@@ -707,7 +740,6 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
       properties: JSON.parse(JSON.stringify(this.properties)),
       resourceId: this.resourceId,
       response: JSON.parse(JSON.stringify(this.response)),
-      scope: [...this.scope],
       tags: JSON.parse(JSON.stringify(this.tags)),
     };
     return resourceSynth as S;
@@ -718,4 +750,58 @@ export abstract class AResource<S extends BaseResourceSchema, T extends UnknownR
    * `terraform.addExternalPresenceCheck()`. Declares nothing by default.
    */
   async toExternalPresenceHCL(_terraform: TerraformModuleScope): Promise<void> {}
+
+  /**
+   * Builds the identity of a resource of this class: its kind and the values it is unique by, under the
+   * identity of the node creating it and of each parent it is unique by, located at its provider.
+   */
+  private buildIdentity(parents: (MatchingResource<BaseResourceSchema> | UnknownResource)[]): IdentityPart {
+    const resourceClass = this.constructor as typeof AResource;
+
+    // Locate at the provider's values, each plain.
+    const providerProperties = resourceClass.PROVIDER
+      ? [
+          resourceClass.PROVIDER.accountId,
+          ...(resourceClass.PROVIDER.regionId ? [resourceClass.PROVIDER.regionId] : []),
+        ]
+      : [];
+    const location = providerProperties.map((property) => {
+      const value = this.properties[property];
+      if (!['boolean', 'number', 'string'].includes(typeof value)) {
+        throw new ResourceError(
+          `Resource property "${property}" its provider names holds no plain value!`,
+          resourceClass,
+        );
+      }
+      return value;
+    });
+
+    // Label by the values at each path, and sit under each parent named.
+    const values: unknown[] = [];
+    const parentParts: IdentityPart[] = AResource.constructionScope ? [AResource.constructionScope] : [];
+    for (const entry of resourceClass.UNIQUE_BY ?? []) {
+      if (typeof entry === 'string') {
+        const valuesAtPath = IdentityUtility.valuesAt(this.properties, entry);
+        values.push(entry.includes('[]') || valuesAtPath.length === 0 ? valuesAtPath : valuesAtPath[0]);
+        continue;
+      }
+      const matchingParents = parents
+        .map((p) => (p instanceof MatchingResource ? p.getActual() : p))
+        .filter((p) => (p.constructor as typeof AResource).NODE_NAME === entry.parent);
+      if (matchingParents.length !== 1) {
+        throw new ResourceError(
+          `Resource must have exactly one "${entry.parent}" parent its uniqueBy names!`,
+          resourceClass,
+        );
+      }
+      parentParts.push(matchingParents[0].identity);
+    }
+
+    return {
+      kind: `${resourceClass.NODE_PACKAGE}/${resourceClass.NODE_NAME}`,
+      label: values.length === 0 ? '' : JSON.stringify(values),
+      ...(location.length > 0 ? { location: JSON.stringify(location) } : {}),
+      parents: parentParts,
+    };
+  }
 }

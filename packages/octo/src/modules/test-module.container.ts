@@ -9,6 +9,7 @@ import type {
   UnknownAnchor,
   UnknownModel,
   UnknownModule,
+  UnknownOverlay,
 } from '../app.type.js';
 import { TerraformError, TransactionError } from '../errors/index.js';
 import { type Container } from '../functions/container/container.js';
@@ -37,6 +38,7 @@ import { TerraformService } from '../services/terraform/terraform.service.js';
 import { TransactionService } from '../services/transaction/transaction.service.js';
 import { DiffUtility } from '../utilities/diff/diff.utility.js';
 import { HclUtility } from '../utilities/hcl/hcl.utility.js';
+import { IdentityUtility } from '../utilities/identity/identity.utility.js';
 import { TerraformUtility } from '../utilities/terraform/terraform.utility.js';
 import { TestAnchor } from '../utilities/test-helpers/test-classes.js';
 import { TestModels } from '../utilities/test-helpers/test-models.js';
@@ -152,6 +154,14 @@ export class TestModuleContainer {
   constructor(container: Container) {
     this.container = container;
     this.octo = new Octo();
+  }
+
+  /**
+   * To construct resources as the action of the given model or overlay would, so each takes the id that
+   * action gives it. Pass what it returns to {@link TestModuleContainer.createResources}.
+   */
+  async constructResourcesOf<T>(node: UnknownModel | UnknownOverlay, construct: () => T): Promise<T> {
+    return AResource.runInScope(IdentityUtility.ofNode(node), async () => construct());
   }
 
   /**

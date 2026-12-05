@@ -67,12 +67,11 @@ describe('StateManagementService UT', () => {
               models: [],
               moduleId: 'igw-module',
               resource: {
-                localResourceId: resourceId,
+                identity: { kind: '@octo/test-resource', label: resourceId, parents: [] },
                 parents: [],
                 properties: {},
                 resourceId,
                 response,
-                scope: [],
                 tags: {},
               },
             },

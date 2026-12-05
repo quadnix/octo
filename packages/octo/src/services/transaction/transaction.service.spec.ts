@@ -235,7 +235,7 @@ describe('TransactionService UT', () => {
       diffMetadata.applyOrder = 0;
 
       await expect(applyModels([diffMetadata])).rejects.toThrow(
-        'Resource "@octo/test-resource=resource1" already exists, and action "Object" created it again!',
+        'Resource "@octo/test-resource=resource1" already exists, and action "Object" created it again: list what tells them apart in its uniqueBy!',
       );
     });
 
@@ -636,115 +636,108 @@ describe('TransactionService UT', () => {
     });
   });
 
-  describe('ensureUniqueNames()', () => {
+  describe('ensureUniqueBy()', () => {
+    const TestDatabase = TestResources.createResource('test-database').setClassName('TestDatabase');
     const TestTable = TestResources.createResource('test-table').setClassName('TestTable');
     Object.assign(TestTable, {
-      UNIQUE_PROPERTIES: [
-        { path: 'tableName', within: ['accountId', 'regionId'] },
-        { path: 'policies[].name', within: ['accountId'] },
-        { path: 'bucketName', within: [] },
-      ],
+      PROVIDER: { accountId: 'accountId', regionId: 'regionId' },
+      UNIQUE_BY: ['tableName'],
     });
+    const TestCertificate = TestResources.createResource('test-certificate').setClassName('TestCertificate');
+    Object.assign(TestCertificate, { UNIQUE_BY: ['aliases[]'] });
+    const TestGrant = TestResources.createResource('test-grant').setClassName('TestGrant');
+    Object.assign(TestGrant, { UNIQUE_BY: [{ parent: 'test-database' }, 'grantee'] });
 
-    let ensureUniqueNames: TransactionService['ensureUniqueNames'];
+    let ensureUniqueBy: TransactionService['ensureUniqueBy'];
     let inputService: InputService;
 
-    const createTable = (
-      moduleId: string,
-      resourceId: string,
-      properties: Record<string, unknown>,
-    ): UnknownResource => {
-      const table = new TestTable(resourceId, properties);
-      inputService.registerResource(moduleId, table);
-      return table;
+    const register = <T extends UnknownResource>(moduleId: string, resource: T): T => {
+      inputService.registerResource(moduleId, resource);
+      return resource;
     };
+    const createTable = (moduleId: string, resourceId: string, properties: Record<string, unknown>): UnknownResource =>
+      register(moduleId, new TestTable(resourceId, { accountId: '123', regionId: 'us-east-1', ...properties }));
 
     beforeEach(async () => {
       const service = await container.get(TransactionService);
-      ensureUniqueNames = service['ensureUniqueNames'].bind(service);
+      ensureUniqueBy = service['ensureUniqueBy'].bind(service);
       inputService = await container.get(InputService);
     });
 
-    it('should throw error when two tables in one region share a name', () => {
+    it('should throw error when two resources share every value', () => {
       const tables = [
-        createTable('module-1', 'table-1', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' }),
-        createTable('module-2', 'table-2', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' }),
+        createTable('module-1', 'table-1', { tableName: 'accounts' }),
+        createTable('module-2', 'table-2', { tableName: 'accounts' }),
       ];
 
-      expect(() => ensureUniqueNames(tables)).toThrowErrorMatchingInlineSnapshot(
-        `""tableName" "accounts" is not unique within accountId, regionId: resource "@octo/test-table=table-1" of module "module-1" and resource "@octo/test-table=table-2" of module "module-2" both use it!"`,
+      expect(() => ensureUniqueBy(tables)).toThrowErrorMatchingInlineSnapshot(
+        `"["123","us-east-1","accounts"] of accountId, regionId, tableName is not unique: resource "@octo/test-table=table-1" of module "module-1" and resource "@octo/test-table=table-2" of module "module-2" both use it!"`,
       );
     });
 
-    it('should throw error when two policies of one resource share a name', () => {
-      const tables = [
-        createTable('module-1', 'table-1', {
-          accountId: '123',
-          policies: [{ name: 'read' }, { name: 'read' }],
-          regionId: 'us-east-1',
-        }),
+    it('should throw error when one resource holds an array element twice', () => {
+      const certificates = [
+        register(
+          'module-1',
+          new TestCertificate('certificate-1', { aliases: ['shop.example.com', 'shop.example.com'] }),
+        ),
       ];
 
-      expect(() => ensureUniqueNames(tables)).toThrowErrorMatchingInlineSnapshot(
-        `""policies[].name" "read" is not unique within accountId: resource "@octo/test-table=table-1" of module "module-1" and resource "@octo/test-table=table-1" of module "module-1" both use it!"`,
+      expect(() => ensureUniqueBy(certificates)).toThrowErrorMatchingInlineSnapshot(
+        `"["shop.example.com"] of aliases[] is not unique: resource "@octo/test-certificate=certificate-1" of module "module-1" and resource "@octo/test-certificate=certificate-1" of module "module-1" both use it!"`,
       );
     });
 
-    it('should throw error when two policies in two regions of one account share a name', () => {
-      const tables = [
-        createTable('module-1', 'table-1', { accountId: '123', policies: [{ name: 'read' }], regionId: 'us-east-1' }),
-        createTable('module-2', 'table-2', { accountId: '123', policies: [{ name: 'read' }], regionId: 'us-west-2' }),
+    it('should throw error when two resources of one parent share a value', () => {
+      const database = new TestDatabase('database-1');
+      const grants = [
+        register('module-1', new TestGrant('grant-1', { grantee: 'reader' }, [database])),
+        register('module-2', new TestGrant('grant-2', { grantee: 'reader' }, [database])),
       ];
 
-      expect(() => ensureUniqueNames(tables)).toThrow('"policies[].name" "read" is not unique within accountId');
-    });
-
-    it('should throw error when two resources in two accounts share a name unique across the app', () => {
-      const tables = [
-        createTable('module-1', 'table-1', { bucketName: 'receipts' }),
-        createTable('module-2', 'table-2', { bucketName: 'receipts' }),
-      ];
-
-      expect(() => ensureUniqueNames(tables)).toThrow('"bucketName" "receipts" is not unique across the app');
-    });
-
-    it('should throw error when a named resource is missing a domain value', () => {
-      const tables = [createTable('module-1', 'table-1', { accountId: '123', tableName: 'accounts' })];
-
-      expect(() => ensureUniqueNames(tables)).toThrowErrorMatchingInlineSnapshot(
-        `"resource "@octo/test-table=table-1" of module "module-1" has no "regionId", which its "tableName" is unique within!"`,
+      expect(() => ensureUniqueBy(grants)).toThrow(
+        '["database-1","reader"] of parent test-database, grantee is not unique',
       );
     });
 
-    it('should pass two tables of one name in two regions', () => {
-      const tables = [
-        createTable('module-1', 'table-1', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' }),
-        createTable('module-2', 'table-2', { accountId: '123', regionId: 'us-west-2', tableName: 'accounts' }),
+    it('should pass two resources of one value under two parents', () => {
+      const grants = [
+        register('module-1', new TestGrant('grant-1', { grantee: 'reader' }, [new TestDatabase('database-1')])),
+        register('module-2', new TestGrant('grant-2', { grantee: 'reader' }, [new TestDatabase('database-2')])),
       ];
 
-      expect(() => ensureUniqueNames(tables)).not.toThrow();
+      expect(() => ensureUniqueBy(grants)).not.toThrow();
     });
 
-    it('should pass a resource with no name, without asking for its domain', () => {
+    it('should pass two resources of one value at two providers', () => {
+      const tables = [
+        createTable('module-1', 'table-1', { tableName: 'accounts' }),
+        createTable('module-2', 'table-2', { regionId: 'us-west-2', tableName: 'accounts' }),
+      ];
+
+      expect(() => ensureUniqueBy(tables)).not.toThrow();
+    });
+
+    it('should pass resources with no value at a path', () => {
       const tables = [
         createTable('module-1', 'table-1', {}),
-        createTable('module-2', 'table-2', { accountId: '123', policies: [], regionId: 'us-east-1' }),
+        createTable('module-2', 'table-2', {}),
+        register('module-3', new TestCertificate('certificate-1', { aliases: [] })),
+        register('module-4', new TestCertificate('certificate-2', { aliases: [] })),
       ];
 
-      expect(() => ensureUniqueNames(tables)).not.toThrow();
+      expect(() => ensureUniqueBy(tables)).not.toThrow();
     });
 
     it('should not compare resources of two classes', () => {
       const OtherTable = TestResources.createResource('other-table').setClassName('OtherTable');
-      Object.assign(OtherTable, { UNIQUE_PROPERTIES: [{ path: 'tableName', within: ['accountId', 'regionId'] }] });
-      const otherTable = new OtherTable('table-2', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' });
-      inputService.registerResource('module-2', otherTable);
+      Object.assign(OtherTable, { UNIQUE_BY: ['tableName'] });
       const tables = [
-        createTable('module-1', 'table-1', { accountId: '123', regionId: 'us-east-1', tableName: 'accounts' }),
-        otherTable,
+        register('module-1', new OtherTable('table-1', { tableName: 'accounts' })),
+        createTable('module-2', 'table-2', { tableName: 'accounts' }),
       ];
 
-      expect(() => ensureUniqueNames(tables)).not.toThrow();
+      expect(() => ensureUniqueBy(tables)).not.toThrow();
     });
   });
 
@@ -822,10 +815,10 @@ describe('TransactionService UT', () => {
       await expect(generateTerraform()).rejects.toThrow('Resource "orphan-1" is not associated with any module!');
     });
 
-    it('should throw error when two resources share a unique property declared through @Resource', async () => {
+    it('should throw error when two resources share the uniqueBy values declared through @Resource', async () => {
       const TestTable = TestResources.createResource('test-table').setClassName('TestTable');
       Resource<UnknownResource>('@octo', 'test-table', BaseResourceSchema, {
-        uniqueProperties: [{ path: 'tableName', within: ['regionId'] }],
+        uniqueBy: ['tableName'],
       })(TestTable);
       const [inputService, resourceDataRepository] = await Promise.all([
         container.get(InputService),
@@ -840,7 +833,7 @@ describe('TransactionService UT', () => {
         inputService.registerResource(moduleId, table);
       }
 
-      await expect(generateTerraform()).rejects.toThrow('"tableName" "accounts" is not unique within regionId');
+      await expect(generateTerraform()).rejects.toThrow('["accounts"] of tableName is not unique');
     });
 
     it('should throw error when a resource renders no block of a type its destroyLosesData names', async () => {
@@ -862,129 +855,6 @@ describe('TransactionService UT', () => {
       Object.assign(igw.constructor, { DESTROY_LOSES_DATA: ['null_resource'] });
 
       await expect(generateTerraform()).resolves.not.toThrow();
-    });
-  });
-
-  describe('getResourceScope()', () => {
-    let getResourceScope: TransactionService['getResourceScope'];
-
-    beforeEach(async () => {
-      const service = await container.get(TransactionService);
-      getResourceScope = service['getResourceScope'].bind(service);
-    });
-
-    it('should scope a model to the models it sits under', () => {
-      const {
-        region: [region],
-        subnet: [subnet],
-      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
-
-      expect(getResourceScope(subnet)).toEqual([region.getContext()]);
-    });
-
-    it('should scope a model with several parents to each parent no other parent sits under', () => {
-      const {
-        deployment: [deployment],
-        environment: [environment],
-        execution: [execution],
-        subnet: [subnet],
-      } = TestModels.create({
-        account: ['aws,account'],
-        app: ['test'],
-        deployment: ['v1'],
-        environment: ['qa'],
-        execution: [':0:0:0'],
-        region: ['region-1'],
-        server: ['backend'],
-        subnet: ['subnet-1'],
-      });
-
-      expect(getResourceScope(execution)).toEqual(
-        [deployment.getContext(), environment.getContext(), subnet.getContext()].sort(),
-      );
-    });
-
-    it('should scope an overlay to what the models its own module created sit under', async () => {
-      const inputService = await container.get(InputService);
-      const {
-        region: [region1, region2],
-        subnet: [subnet2],
-      } = TestModels.create({
-        account: ['aws,account-1', 'aws,account-2:-1'],
-        app: ['test'],
-        region: ['region-1', 'region-2'],
-        subnet: ['subnet-2:1'],
-      });
-      const overlay = new TestOverlay('overlay-1', {}, [
-        new TestAnchor('anchor-1', {}, region1),
-        new TestAnchor('anchor-2', {}, subnet2),
-      ]);
-      inputService.registerModel('module-1', region1);
-      inputService.registerModel('module-2', subnet2);
-      inputService.registerOverlay('module-2', overlay);
-
-      expect(getResourceScope(overlay)).toEqual([region2.getContext()]);
-    });
-
-    it('should not move the scope of an overlay when it joins one more model of another module', async () => {
-      const inputService = await container.get(InputService);
-      const {
-        region: [region1, region2],
-        subnet: [subnet1],
-      } = TestModels.create({
-        account: ['aws,account-1', 'aws,account-2:-1'],
-        app: ['test'],
-        region: ['region-1', 'region-2'],
-        subnet: ['subnet-1'],
-      });
-      const overlay = new TestOverlay('overlay-1', {}, [new TestAnchor('anchor-1', {}, subnet1)]);
-      inputService.registerModel('module-1', subnet1);
-      inputService.registerModel('module-2', region2);
-      inputService.registerOverlay('module-1', overlay);
-      const scopeBefore = getResourceScope(overlay);
-
-      overlay.addAnchor(new TestAnchor('anchor-2', {}, region2));
-
-      expect(getResourceScope(overlay)).toEqual(scopeBefore);
-      expect(scopeBefore).toEqual([region1.getContext()]);
-    });
-
-    it('should scope an overlay that joins no model of its own module to what every model it joins sits under', async () => {
-      const inputService = await container.get(InputService);
-      const {
-        account: [account1],
-        region: [region1, region2],
-        subnet: [subnet2],
-      } = TestModels.create({
-        account: ['aws,account-1', 'aws,account-2:-1'],
-        app: ['test'],
-        region: ['region-1', 'region-2'],
-        subnet: ['subnet-2:1'],
-      });
-      const overlay = new TestOverlay('overlay-1', {}, [
-        new TestAnchor('anchor-1', {}, region1),
-        new TestAnchor('anchor-2', {}, subnet2),
-      ]);
-      inputService.registerModel('module-1', region1);
-      inputService.registerModel('module-2', subnet2);
-      inputService.registerOverlay('module-3', overlay);
-
-      expect(getResourceScope(overlay)).toEqual([account1.getContext(), region2.getContext()].sort());
-    });
-
-    it('should scope an overlay joining an overlay of its own module to where that overlay sits', async () => {
-      const inputService = await container.get(InputService);
-      const {
-        region: [region],
-        subnet: [subnet],
-      } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region-1'], subnet: ['subnet-1'] });
-      const innerOverlay = new TestOverlay('overlay-1', {}, [new TestAnchor('anchor-1', {}, subnet)]);
-      const outerOverlay = new TestOverlay('overlay-2', {}, [new TestAnchor('anchor-2', {}, innerOverlay)]);
-      inputService.registerModel('module-1', subnet);
-      inputService.registerOverlay('module-1', innerOverlay);
-      inputService.registerOverlay('module-1', outerOverlay);
-
-      expect(getResourceScope(outerOverlay)).toEqual([region.getContext()]);
     });
   });
 

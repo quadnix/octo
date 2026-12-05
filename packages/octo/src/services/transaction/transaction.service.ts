@@ -3,6 +3,7 @@ import {
   type Constructable,
   type IUnknownModelAction,
   type IUnknownResourceAction,
+  MatchingResource,
   NodeType,
   type TransactionOptions,
   type UnknownModel,
@@ -45,6 +46,7 @@ import { ResourceDataRepository } from '../../resources/resource-data.repository
 import { AResource } from '../../resources/resource.abstract.js';
 import { ATerraformResource } from '../../resources/terraform-resource.abstract.js';
 import { DiffUtility } from '../../utilities/diff/diff.utility.js';
+import { IdentityUtility } from '../../utilities/identity/identity.utility.js';
 import { EventService } from '../event/event.service.js';
 import { ImportService } from '../import/import.service.js';
 import { InputService } from '../input/input.service.js';
@@ -370,45 +372,13 @@ export class TransactionService {
   }
 
   /**
-   * Pairs each committed external resource this run deletes with its successor: the resource of its
-   * class in this run's graph holding one of its unique names, such as the same image tag under a
-   * renamed app.
+   * Pairs each committed external resource this run deletes with its successor: the external resource
+   * of this run that took its place, such as the same image tag under a renamed app.
    *
    * @internal
    */
   getExternalResourceSuccessors(): Map<UnknownResource, UnknownResource> {
-    const newResources = this.resourceDataRepository.getNewResourcesByProperties().filter((r) => !r.isMarkedDeleted());
-    const newContexts = new Set(newResources.map((r) => r.getContext()));
-
-    // Index the names of every external resource in this run's graph.
-    const holdersByName = new Map<string, UnknownResource>();
-    for (const resource of newResources) {
-      if (resource instanceof ATerraformResource) {
-        continue;
-      }
-      for (const { key } of this.getUniqueNames(resource)) {
-        holdersByName.set(key, resource);
-      }
-    }
-    if (holdersByName.size === 0) {
-      return new Map();
-    }
-
-    // Pair each deleted external resource with the holder of one of its names.
-    const successors = new Map<UnknownResource, UnknownResource>();
-    for (const resource of this.resourceDataRepository.getActualResourcesByProperties()) {
-      if (resource instanceof ATerraformResource || newContexts.has(resource.getContext())) {
-        continue;
-      }
-      const successor = this.getUniqueNames(resource)
-        .map(({ key }) => holdersByName.get(key))
-        .find((r) => r !== undefined);
-      if (successor) {
-        successors.set(resource, successor);
-      }
-    }
-
-    return successors;
+    return new Map([...this.getResourcePairs()].filter(([resource]) => !(resource instanceof ATerraformResource)));
   }
 
   /**
@@ -553,8 +523,9 @@ export class TransactionService {
           }
 
           // Apply all actions on the diff in the scope of the node, then update diff metadata with inputs and outputs.
-          const outputs = await AResource.runInScope(this.getResourceScope(diffToProcess.node as UnknownModel), () =>
-            a.handle(diffToProcess, inputs, {}),
+          const outputs = await AResource.runInScope(
+            IdentityUtility.ofNode(diffToProcess.node as UnknownModel | UnknownOverlay),
+            () => a.handle(diffToProcess, inputs, {}),
           );
           for (const resource of Object.values(outputs)) {
             const moduleId =
@@ -575,7 +546,7 @@ export class TransactionService {
             const existingResource = this.resourceDataRepository.getNewResourceByContext(resource.getContext());
             if (existingResource && existingResource !== resource) {
               throw new TransactionError(
-                `Resource "${resource.getContext()}" already exists, and action "${a.constructor.name}" created it again!`,
+                `Resource "${resource.getContext()}" already exists, and action "${a.constructor.name}" created it again: list what tells them apart in its uniqueBy!`,
               );
             } else if (existingResource) {
               continue;
@@ -790,24 +761,23 @@ export class TransactionService {
   }
 
   /**
-   * Refuses two names the `uniqueProperties` of one resource class say must differ: two values of its path,
-   * from two resources or from one, sharing the values of its domain.
+   * Refuses two equal tuples of the values the `uniqueBy` of one resource class makes unique, from two
+   * resources or from one.
    */
-  private ensureUniqueNames(resources: UnknownResource[]): void {
+  private ensureUniqueBy(resources: UnknownResource[]): void {
     const describeResource = (resource: UnknownResource): string =>
       `resource "${resource.getContext()}" of module "${this.inputService.getModuleIdFromResource(resource)}"`;
 
     const holders = new Map<string, UnknownResource>();
     for (const resource of resources) {
-      for (const uniqueName of this.getUniqueNames(resource)) {
-        const holder = holders.get(uniqueName.key);
+      for (const tuple of this.getUniqueByTuples(resource)) {
+        const holder = holders.get(tuple.key);
         if (holder) {
-          const domainName = uniqueName.within.length > 0 ? `within ${uniqueName.within.join(', ')}` : 'across the app';
           throw new TransactionError(
-            `"${uniqueName.path}" "${uniqueName.name}" is not unique ${domainName}: ${describeResource(holder)} and ${describeResource(resource)} both use it!`,
+            `${JSON.stringify(tuple.values)} of ${tuple.names.join(', ')} is not unique: ${describeResource(holder)} and ${describeResource(resource)} both use it!`,
           );
         }
-        holders.set(uniqueName.key, resource);
+        holders.set(tuple.key, resource);
       }
     }
   }
@@ -827,7 +797,7 @@ export class TransactionService {
   private async generateTerraform(): Promise<void> {
     const resources = this.resourceDataRepository.getNewResourcesByProperties().filter((r) => !r.isMarkedDeleted());
 
-    this.ensureUniqueNames(resources);
+    this.ensureUniqueBy(resources);
 
     for (const resource of resources) {
       // Every resource is produced by a model action inside a module, so it is always module-bound.
@@ -898,103 +868,81 @@ export class TransactionService {
   }
 
   /**
-   * The scope of the resources a node's actions create: the models the node sits under. An overlay
-   * sits where the nodes its own module created sit; the nodes it borrows from other modules are what
-   * it joins, so joining one more never moves what it created. An overlay joining only borrowed nodes
-   * sits where all of them sit. A model another member sits under is left out, since that member's
-   * context already names it.
+   * Pairs each committed resource this run no longer has with the resource of this run that took its
+   * place, by their identities. A resource whose model was renamed, or that another of its kind replaced
+   * where it stood, is the same infrastructure under a new id.
    */
-  private getResourceScope(node: UnknownModel | UnknownOverlay): string[] {
-    const members = new Map<string, UnknownModel>();
-    const placedNodeContexts = new Set<string>();
-    const collectMembers = (placedNode: UnknownModel | UnknownOverlay): void => {
-      if (placedNodeContexts.has(placedNode.getContext())) {
-        return;
-      }
-      placedNodeContexts.add(placedNode.getContext());
-
-      if (placedNode instanceof AOverlay) {
-        const moduleId = this.inputService.getModuleIdFromOverlay(placedNode);
-        const joinedNodes = placedNode.getAnchors().map((anchor) => anchor.getParent());
-        const ownNodes = joinedNodes.filter(
-          (joinedNode) =>
-            moduleId !== undefined &&
-            (joinedNode instanceof AOverlay
-              ? this.inputService.getModuleIdFromOverlay(joinedNode)
-              : this.inputService.getModuleIdFromModel(joinedNode)) === moduleId,
-        );
-        for (const placingNode of ownNodes.length > 0 ? ownNodes : joinedNodes) {
-          collectMembers(placingNode);
-        }
-        return;
-      }
-      for (const dependency of Object.values(placedNode.getParents()).flat()) {
-        members.set(dependency.to.getContext(), dependency.to as UnknownModel);
-      }
-    };
-    collectMembers(node);
-
-    // Find every model the members sit under.
-    const ancestorContexts = new Set<string>();
-    const collectAncestors = (model: UnknownModel): void => {
-      for (const dependency of Object.values(model.getParents()).flat()) {
-        if (!ancestorContexts.has(dependency.to.getContext())) {
-          ancestorContexts.add(dependency.to.getContext());
-          collectAncestors(dependency.to as UnknownModel);
-        }
-      }
-    };
-    for (const member of members.values()) {
-      collectAncestors(member);
+  private getResourcePairs(): Map<UnknownResource, UnknownResource> {
+    const newResources = this.resourceDataRepository.getNewResourcesByProperties().filter((r) => !r.isMarkedDeleted());
+    const newContexts = new Set(newResources.map((r) => r.getContext()));
+    const oldResources = this.resourceDataRepository.getActualResourcesByProperties();
+    const goneResources = oldResources.filter((r) => !newContexts.has(r.getContext()));
+    if (goneResources.length === 0) {
+      return new Map();
     }
 
-    return [...members.keys()].filter((context) => !ancestorContexts.has(context)).sort();
+    const renames = IdentityUtility.pair(
+      oldResources.map((r) => r.identity),
+      newResources.map((r) => r.identity),
+    );
+    const newResourcesByKey = new Map(newResources.map((r) => [IdentityUtility.key(r.identity), r]));
+    const pairs = new Map<UnknownResource, UnknownResource>();
+    for (const resource of goneResources) {
+      const successor = newResourcesByKey.get(renames.get(IdentityUtility.key(resource.identity)) ?? '');
+      if (successor) {
+        pairs.set(resource, successor);
+      }
+    }
+    return pairs;
   }
 
   /**
-   * The names a resource holds that the `uniqueProperties` of its class say the provider keeps unique,
-   * each keyed by its class, path and domain. A path with no value holds no name.
+   * Every tuple a resource holds of its provider's values and the values its class is `uniqueBy`, each
+   * keyed by its class: one per element of each array. A resource with no value at a path holds none.
    */
-  private getUniqueNames(resource: UnknownResource): { key: string; name: unknown; path: string; within: string[] }[] {
+  private getUniqueByTuples(resource: UnknownResource): { key: string; names: string[]; values: unknown[] }[] {
     const resourceClass = resource.constructor as typeof AResource;
-    const uniqueNames: { key: string; name: unknown; path: string; within: string[] }[] = [];
-
-    for (const { path, within } of resourceClass.UNIQUE_PROPERTIES ?? []) {
-      // Resolve every name at the path, skipping a branch with no value.
-      let names: unknown[] = [resource.properties];
-      for (const segment of path.split('.')) {
-        const isArray = segment.endsWith('[]');
-        const key = isArray ? segment.slice(0, -2) : segment;
-        names = names.flatMap((value) => {
-          const child = (value as Record<string, unknown> | undefined)?.[key];
-          if (child === undefined || child === null) {
-            return [];
-          }
-          return isArray ? (child as unknown[]) : [child];
-        });
-      }
-      if (names.length === 0) {
-        continue;
-      }
-
-      // Resolve the domain, which every named resource must have.
-      const domain = within.map((property) => {
-        const value = resource.properties[property];
-        if (value === undefined || value === null) {
-          throw new TransactionError(
-            `resource "${resource.getContext()}" of module "${this.inputService.getModuleIdFromResource(resource)}" has no "${property}", which its "${path}" is unique within!`,
-          );
-        }
-        return value;
-      });
-
-      for (const name of names) {
-        const key = JSON.stringify([resourceClass.NODE_PACKAGE, resourceClass.NODE_NAME, path, ...domain, name]);
-        uniqueNames.push({ key, name, path, within });
-      }
+    const uniqueBy = resourceClass.UNIQUE_BY ?? [];
+    if (uniqueBy.length === 0) {
+      return [];
     }
 
-    return uniqueNames;
+    // Resolve the choices for each position: the provider's values, each path's values, each parent's id.
+    const { accountId, regionId } = resourceClass.PROVIDER ?? {};
+    const names: string[] = [];
+    const choices: unknown[][] = [];
+    for (const property of [accountId, regionId].filter((p): p is string => p !== undefined)) {
+      names.push(property);
+      choices.push([resource.properties[property]]);
+    }
+    for (const entry of uniqueBy) {
+      if (typeof entry === 'string') {
+        names.push(entry);
+        choices.push(IdentityUtility.valuesAt(resource.properties, entry));
+        continue;
+      }
+      names.push(`parent ${entry.parent}`);
+      choices.push(
+        resource.parents
+          .map((p) => (p instanceof MatchingResource ? p.getActual() : p))
+          .filter((p) => (p.constructor as typeof AResource).NODE_NAME === entry.parent)
+          .map((p) => p.resourceId),
+      );
+    }
+    if (choices.some((c) => c.length === 0)) {
+      return [];
+    }
+
+    // Expand every combination of the choices.
+    let tuples: unknown[][] = [[]];
+    for (const choice of choices) {
+      tuples = tuples.flatMap((tuple) => choice.map((value) => [...tuple, value]));
+    }
+    return tuples.map((values) => ({
+      key: JSON.stringify([resourceClass.NODE_PACKAGE, resourceClass.NODE_NAME, ...values]),
+      names,
+      values,
+    }));
   }
 
   /**
@@ -1011,16 +959,12 @@ export class TransactionService {
   /**
    * Hands each committed resource's terraform state to the resource taking it over, so the two are one
    * piece of infrastructure, updated or replaced in place: a resource now rendered into another module's
-   * folder, and an added resource taking a name of a deleted resource of its class. Without it terraform
-   * creates the new one while the old one is destroyed, and the provider refuses a name still held.
+   * folder, and a resource that took a committed one's place ({@link getResourcePairs}). Without it
+   * terraform creates the new one while the old one is destroyed.
    * A renamed external resource is left out: octo runs its actions itself, and a move would skip them.
    * Its successor stands in for it instead ({@link getExternalResourceSuccessors}).
    */
   private moveResources(resources: UnknownResource[]): void {
-    const actualResources = this.resourceDataRepository.getActualResourcesByProperties();
-    const actualContexts = new Set(actualResources.map((r) => r.getContext()));
-    const newContexts = new Set(resources.map((r) => r.getContext()));
-
     // Move each resource whose folder changed.
     for (const resource of resources) {
       const moduleId = this.inputService.getModuleIdFromResource(resource)!;
@@ -1030,55 +974,14 @@ export class TransactionService {
       }
     }
 
-    // Index the names of every deleted terraform resource.
-    const deletedResourcesByName = new Map<string, UnknownResource>();
-    for (const resource of actualResources) {
-      if (!(resource instanceof ATerraformResource) || newContexts.has(resource.getContext())) {
+    // Move each committed terraform resource to the one that took its place.
+    for (const [resource, successor] of this.getResourcePairs()) {
+      if (!(resource instanceof ATerraformResource)) {
         continue;
       }
-      for (const { key } of this.getUniqueNames(resource)) {
-        deletedResourcesByName.set(key, resource);
-      }
-    }
-    if (deletedResourcesByName.size === 0) {
-      return;
-    }
-
-    // Pair each added terraform resource with the deleted resource holding one of its names.
-    const takenBy = new Map<UnknownResource, UnknownResource>();
-    for (const resource of resources) {
-      if (!(resource instanceof ATerraformResource) || actualContexts.has(resource.getContext())) {
-        continue;
-      }
-
-      const deletedResources = [
-        ...new Set(
-          this.getUniqueNames(resource)
-            .map(({ key }) => deletedResourcesByName.get(key))
-            .filter((r): r is UnknownResource => r !== undefined),
-        ),
-      ];
-      if (deletedResources.length === 0) {
-        continue;
-      }
-      if (deletedResources.length > 1) {
-        throw new TransactionError(
-          `Resource "${resource.getContext()}" takes the names of both "${deletedResources[0].getContext()}" and "${deletedResources[1].getContext()}", and can take over only one of them!`,
-        );
-      }
-
-      const [deletedResource] = deletedResources;
-      const otherResource = takenBy.get(deletedResource);
-      if (otherResource) {
-        throw new TransactionError(
-          `Resources "${otherResource.getContext()}" and "${resource.getContext()}" both take a name of "${deletedResource.getContext()}", and only one can take it over!`,
-        );
-      }
-      takenBy.set(deletedResource, resource);
-
-      const moduleId = this.inputService.getModuleIdFromResource(resource)!;
-      const deletedModuleId = this.resourceSerializationService.getActualResourceModuleId(deletedResource) ?? moduleId;
-      this.terraformService.moveResource(deletedModuleId, deletedResource.resourceId, moduleId, resource.resourceId);
+      const moduleId = this.inputService.getModuleIdFromResource(successor)!;
+      const fromModuleId = this.resourceSerializationService.getActualResourceModuleId(resource) ?? moduleId;
+      this.terraformService.moveResource(fromModuleId, resource.resourceId, moduleId, successor.resourceId);
     }
   }
 

@@ -12,6 +12,7 @@ import { Account } from './models/account/account.model.js';
 import { AccountType } from './models/account/account.schema.js';
 import { App } from './models/app/app.model.js';
 import { AModule } from './modules/module.abstract.js';
+import { AResource } from './resources/resource.abstract.js';
 import { BaseResourceSchema } from './resources/resource.schema.js';
 import { ATerraformResource } from './resources/terraform-resource.abstract.js';
 import { EventService } from './services/event/event.service.js';
@@ -23,15 +24,30 @@ import { TestStateProvider } from './services/state-management/test.state-provid
 import type { TerraformModuleScope } from './services/terraform/terraform.service.js';
 import { TransactionService } from './services/transaction/transaction.service.js';
 import { TestAnchor, TestResourceAction } from './utilities/test-helpers/test-classes.js';
-import { ExternalIgwResource, TestModes, TfSgResource, TfVpcResource } from './utilities/test-helpers/test-modes.js';
+import {
+  ExternalIgwResource,
+  ProviderTfVpcResource,
+  TestModes,
+  TfSgResource,
+  TfVpcResource,
+} from './utilities/test-helpers/test-modes.js';
 
 /**
- * A terraform resource holding names its provider keeps unique within a region, rendered as a named
- * block and a block of its own beside it, the way a resource with a policy renders.
+ * A terraform resource living in an account and region and holding names its provider keeps unique
+ * there, rendered as a named block and a block of its own beside it, the way a resource with a policy
+ * renders.
  */
 class NamedTfResource extends ATerraformResource<BaseResourceSchema, NamedTfResource> {
   constructor(resourceId: string, properties: BaseResourceSchema['properties'], parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
@@ -41,7 +57,8 @@ class NamedTfResource extends ATerraformResource<BaseResourceSchema, NamedTfReso
   }
 }
 Resource<NamedTfResource>('@octo', 'test-named-tf-resource', BaseResourceSchema, {
-  uniqueProperties: [{ path: 'names[]', within: ['regionId'] }],
+  provider: { accountId: 'accountId', regionId: 'regionId' },
+  uniqueBy: ['names[]'],
 })(NamedTfResource);
 
 /**
@@ -49,7 +66,8 @@ Resource<NamedTfResource>('@octo', 'test-named-tf-resource', BaseResourceSchema,
  */
 class NamedExternalResource extends ExternalIgwResource {}
 Resource<NamedExternalResource>('@octo', 'test-named-external-resource', BaseResourceSchema, {
-  uniqueProperties: [{ path: 'names[]', within: ['regionId'] }],
+  provider: { accountId: 'accountId', regionId: 'regionId' },
+  uniqueBy: ['names[]'],
 })(NamedExternalResource);
 
 /**
@@ -788,7 +806,7 @@ describe('Main UT', () => {
 
       // The vpc moves to another account, and the apply fails before destroying the old one.
       testModes.resourceDataRepository.addNewResource(
-        new TfVpcResource('vpc-1', { accountId: '222222222', CidrBlock: '10.0.0.0/16', regionId: 'us-east-1' }),
+        new ProviderTfVpcResource('vpc-1', { accountId: '222222222', CidrBlock: '10.0.0.0/16', regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
       const providerOf = (alias: string): { provider: string } => ({
@@ -821,7 +839,7 @@ describe('Main UT', () => {
       await testModes.commit(app, { outputs: testModes.outputs });
 
       testModes.resourceDataRepository.addNewResource(
-        new TfVpcResource('vpc-1', { accountId: '222222222', CidrBlock: '10.0.0.0/16', regionId: 'us-east-1' }),
+        new ProviderTfVpcResource('vpc-1', { accountId: '222222222', CidrBlock: '10.0.0.0/16', regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
       await testModes.stateManagementService.saveStates([
@@ -863,7 +881,13 @@ describe('Main UT', () => {
     });
   });
 
-  describe("generate() — a resource taking a deleted resource's name", () => {
+  describe("generate() — a resource taking a deleted resource's place", () => {
+    beforeEach(() => {
+      testModes.registerTerraformConfig({ providers: { aws: { source: 'hashicorp/aws' } } });
+      testModes.registerTerraformProvider('aws', '123456789012', 'eu-west-1');
+      testModes.registerTerraformProvider('aws', '123456789012', 'us-east-1');
+    });
+
     async function commitResources(resources: [string, UnknownResource][]): Promise<App> {
       const {
         app: [app],
@@ -883,12 +907,15 @@ describe('Main UT', () => {
 
     it('should record a move when the deleted resource is in another module folder', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-2',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
 
@@ -906,49 +933,69 @@ describe('Main UT', () => {
       ]);
     });
 
-    it('should throw when one resource takes the names of two deleted resources', async () => {
+    it('should throw when one resource takes the place of two deleted resources', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
-        ['module-1', new NamedTfResource('named-2', { names: ['orders'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
+        [
+          'module-1',
+          new NamedTfResource('named-2', { accountId: '123456789012', names: ['orders'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-3', { names: ['accounts', 'orders'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-3', {
+          accountId: '123456789012',
+          names: ['accounts', 'orders'],
+          regionId: 'us-east-1',
+        }),
       );
 
       await expect(testModes.generate(app, { outputDir: testModes.outputDir })).rejects.toThrow(
-        'Resource "@octo/test-named-tf-resource=named-3" takes the names of both "@octo/test-named-tf-resource=named-1" and "@octo/test-named-tf-resource=named-2", and can take over only one of them!',
+        'Rename one node of a kind at a time: "test-named-tf-resource=named-1", "test-named-tf-resource=named-2" became "test-named-tf-resource=named-3"!',
       );
     });
 
-    it('should throw when two resources take the names of one deleted resource', async () => {
+    it('should throw when two resources take the place of one deleted resource', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts', 'orders'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', {
+            accountId: '123456789012',
+            names: ['accounts', 'orders'],
+            regionId: 'us-east-1',
+          }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-3', { names: ['orders'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-3', { accountId: '123456789012', names: ['orders'], regionId: 'us-east-1' }),
       );
 
       await expect(testModes.generate(app, { outputDir: testModes.outputDir })).rejects.toThrow(
-        'Resources "@octo/test-named-tf-resource=named-2" and "@octo/test-named-tf-resource=named-3" both take a name of "@octo/test-named-tf-resource=named-1", and only one can take it over!',
+        'Rename one node of a kind at a time: "test-named-tf-resource=named-1" became "test-named-tf-resource=named-2", "test-named-tf-resource=named-3"!',
       );
     });
 
-    it('should move every block of the deleted resource to the resource taking its name', async () => {
+    it('should move every block of the deleted resource to the resource taking its place', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
 
@@ -961,12 +1008,15 @@ describe('Main UT', () => {
 
     it('should report a resource taking over a deleted one as one update at commit', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
       const emit = jest.spyOn(EventService.prototype, 'emit');
@@ -979,14 +1029,17 @@ describe('Main UT', () => {
       emit.mockRestore();
     });
 
-    it('should not move a deleted resource whose name is free in the domain of the added one', async () => {
+    it('should not move a deleted resource to one located elsewhere', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'eu-west-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'eu-west-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
 
@@ -995,11 +1048,14 @@ describe('Main UT', () => {
 
     it('should not move a resource that keeps its id', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
       testModes.resourceDataRepository.addNewResource(
-        new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
 
@@ -1016,7 +1072,7 @@ describe('Main UT', () => {
       } = await testModes['testModuleContainer'].createTestModels('app-module', { app: ['test-app'] });
       await testModes.addResource(
         'module-1',
-        new NamedExternalResource('named-1', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedExternalResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app as App, { outputDir: testModes.outputDir });
       testModes.writeTfState('module-1', { 'named-1': {} });
@@ -1024,7 +1080,7 @@ describe('Main UT', () => {
 
       await testModes.addResource(
         'module-1',
-        new NamedExternalResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedExternalResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app as App, { outputDir: testModes.outputDir });
 
@@ -1033,17 +1089,20 @@ describe('Main UT', () => {
 
     it('should stop moving once the move is committed', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
       await testModes.addResource(
         'module-1',
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
       await testModes.commit(app, { outputs: testModes.outputs });
 
       testModes.resourceDataRepository.addNewResource(
-        new NamedTfResource('named-2', { names: ['accounts'], regionId: 'us-east-1' }),
+        new NamedTfResource('named-2', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
       );
       await testModes.generate(app, { outputDir: testModes.outputDir });
 
@@ -1053,6 +1112,12 @@ describe('Main UT', () => {
   });
 
   describe('generate() — a resource changing module folder', () => {
+    beforeEach(() => {
+      testModes.registerTerraformConfig({ providers: { aws: { source: 'hashicorp/aws' } } });
+      testModes.registerTerraformProvider('aws', '123456789012', 'eu-west-1');
+      testModes.registerTerraformProvider('aws', '123456789012', 'us-east-1');
+    });
+
     async function commitResources(resources: [string, UnknownResource][]): Promise<App> {
       const {
         app: [app],
@@ -1068,7 +1133,7 @@ describe('Main UT', () => {
 
     async function moveResource(fromModuleId: string, toModuleId: string, resource: UnknownResource): Promise<void> {
       const inputService = await Container.getInstance().get(InputService);
-      delete inputService['resources'][`${fromModuleId}.resource.${resource.localResourceId}`];
+      delete inputService['resources'][`${fromModuleId}.resource.${resource.resourceId}`];
       inputService.registerResource(toModuleId, resource);
     }
 
@@ -1079,10 +1144,17 @@ describe('Main UT', () => {
 
     it('should record a move for a resource that keeps its id in another module folder', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
 
-      const named1 = new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' });
+      const named1 = new NamedTfResource('named-1', {
+        accountId: '123456789012',
+        names: ['accounts'],
+        regionId: 'us-east-1',
+      });
       testModes.resourceDataRepository.addNewResource(named1);
       await moveResource('module-1', 'module-2', named1);
       await testModes.generate(app, { outputDir: testModes.outputDir });
@@ -1104,12 +1176,26 @@ describe('Main UT', () => {
 
     it('should record a move each way when two module folders swap resources', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
-        ['module-2', new NamedTfResource('named-2', { names: ['orders'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
+        [
+          'module-2',
+          new NamedTfResource('named-2', { accountId: '123456789012', names: ['orders'], regionId: 'us-east-1' }),
+        ],
       ]);
 
-      const named1 = new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' });
-      const named2 = new NamedTfResource('named-2', { names: ['orders'], regionId: 'us-east-1' });
+      const named1 = new NamedTfResource('named-1', {
+        accountId: '123456789012',
+        names: ['accounts'],
+        regionId: 'us-east-1',
+      });
+      const named2 = new NamedTfResource('named-2', {
+        accountId: '123456789012',
+        names: ['orders'],
+        regionId: 'us-east-1',
+      });
       testModes.resourceDataRepository.addNewResource(named1);
       testModes.resourceDataRepository.addNewResource(named2);
       await moveResource('module-1', 'module-2', named1);
@@ -1123,9 +1209,16 @@ describe('Main UT', () => {
 
     it('should record no move once the resource is back in its committed folder', async () => {
       const app = await commitResources([
-        ['module-1', new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' })],
+        [
+          'module-1',
+          new NamedTfResource('named-1', { accountId: '123456789012', names: ['accounts'], regionId: 'us-east-1' }),
+        ],
       ]);
-      const named1 = new NamedTfResource('named-1', { names: ['accounts'], regionId: 'us-east-1' });
+      const named1 = new NamedTfResource('named-1', {
+        accountId: '123456789012',
+        names: ['accounts'],
+        regionId: 'us-east-1',
+      });
       testModes.resourceDataRepository.addNewResource(named1);
       await moveResource('module-1', 'module-2', named1);
       await testModes.generate(app, { outputDir: testModes.outputDir });

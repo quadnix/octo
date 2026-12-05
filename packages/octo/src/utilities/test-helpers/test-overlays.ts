@@ -64,7 +64,8 @@ export class TestOverlays {
        * @internal
        */
       constructor(overlayId: string, properties: BaseOverlaySchema['properties'] = {}, anchors: UnknownAnchor[] = []) {
-        super(overlayId, properties, anchors);
+        AOverlay.withIdentity(overlayId);
+        super(properties, anchors);
       }
 
       /**
@@ -73,6 +74,13 @@ export class TestOverlays {
       static setClassName(className: string): Constructable<AOverlay<any, any>> {
         Object.defineProperty(this, 'name', { value: className });
         return this;
+      }
+
+      /**
+       * @internal
+       */
+      protected static override instantiate(cls: any, overlay: BaseOverlaySchema): any {
+        return new cls(overlay.overlayId, overlay.properties, []);
       }
     };
   }

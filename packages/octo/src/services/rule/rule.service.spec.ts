@@ -9,6 +9,7 @@ import type { Server } from '../../models/server/server.model.js';
 import type { Service } from '../../models/service/service.model.js';
 import { SubnetType } from '../../models/subnet/subnet.schema.js';
 import { TestModuleContainer } from '../../modules/test-module.container.js';
+import { AResource } from '../../resources/resource.abstract.js';
 import { BaseResourceSchema } from '../../resources/resource.schema.js';
 import { ATerraformResource } from '../../resources/terraform-resource.abstract.js';
 import { EventService } from '../event/event.service.js';
@@ -22,7 +23,8 @@ class CacheSchema extends BaseResourceSchema {
 @Resource<CacheResource>('@test', 'cache', CacheSchema)
 class CacheResource extends ATerraformResource<CacheSchema, CacheResource> {
   constructor(resourceId: string, properties: CacheSchema['properties']) {
-    super(resourceId, properties, []);
+    AResource.withIdentity(resourceId);
+    super(properties, []);
   }
 
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {

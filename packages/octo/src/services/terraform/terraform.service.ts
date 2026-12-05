@@ -173,13 +173,12 @@ export interface TerraformModuleScope {
    * HCL blocks and `output()` to declare what other resources can reference.
    *
    * - Pass `options.explicitParents` for dependencies that aren't captured by attribute references alone.
-   * - Pass `options.provider` to pin the resource to a specific account/region provider.
+   * - The resource is bound to the provider of the account and region its class's `provider` names.
    */
   addOctoTerraformResource<T extends UnknownResource>(
     octoResource: T,
     options?: {
       explicitParents?: (UnknownResource | MatchingResource<BaseResourceSchema>)[];
-      provider?: TerraformProviderContext;
     },
   ): OctoTerraformResourceScope<ResourceSchema<T>['response']>;
 
@@ -973,7 +972,10 @@ export class TerraformService {
       addExternalPresenceCheck: (octoResource, check) => this.addExternalPresenceCheck(moduleId, octoResource, check),
       addOctoTerraformExternalResource: (octoResource) => this.addOctoTerraformExternalResource(moduleId, octoResource),
       addOctoTerraformResource: (octoResource, options = {}) =>
-        this.addOctoTerraformResource(moduleId, octoResource, options),
+        this.addOctoTerraformResource(moduleId, octoResource, {
+          ...options,
+          provider: this.getProviderContext(octoResource),
+        }),
       addTerraformData: (type, name, spec = {}) => this.addTerraformData(moduleId, type, name, spec),
       getProviderAliasRef: (accountId, regionId) => this.getProviderAliasRef(moduleId, accountId, regionId),
       getRef: ((resource: UnknownResource | MatchingResource<any>, key: string) =>
@@ -1441,6 +1443,21 @@ export class TerraformService {
     const { alias, key, providerType } = this.findProvider(accountId, regionId);
     this.module(moduleId).providerKeys.add(key);
     return new ExpressionHclNode(`${providerType}.${alias}`);
+  }
+
+  /**
+   * The account and region of the provider a resource's class names, read from its properties.
+   */
+  private getProviderContext(octoResource: UnknownResource): TerraformProviderContext | undefined {
+    const { PROVIDER } = octoResource.constructor as typeof AResource;
+    if (!PROVIDER) {
+      return undefined;
+    }
+
+    return {
+      accountId: String(octoResource.properties[PROVIDER.accountId]),
+      ...(PROVIDER.regionId ? { regionId: String(octoResource.properties[PROVIDER.regionId]) } : {}),
+    };
   }
 
   /**

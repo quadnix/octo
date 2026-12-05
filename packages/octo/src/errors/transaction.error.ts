@@ -488,3 +488,44 @@ export class ResponseNotFoundTransactionError extends TransactionError {
     Object.setPrototypeOf(this, ResponseNotFoundTransactionError.prototype);
   }
 }
+
+/**
+ * Thrown when octo cannot tell which renamed node became which: several nodes of one kind under the
+ * same parents were renamed in one run, or one was renamed while another of its kind was added or
+ * removed. Renaming one per commit settles it. Where the `uniqueBy` values of sibling resources changed
+ * together, a value was built from a renamed node: name the resource it came from as
+ * `{ parent: '<resource name>' }` instead, so the siblings move with it.
+ *
+ * @group Errors/Transaction
+ *
+ * @throws When more than one node of a kind under the same parents is renamed, added or removed in a
+ * run that also renames one of them.
+ */
+export class RenameTransactionError extends TransactionError {
+  /**
+   * The nodes this run gained, each named by its kind and label and those of the nodes it sits under.
+   */
+  readonly appeared: string[];
+
+  /**
+   * The nodes this run no longer has, named as `appeared` is.
+   */
+  readonly gone: string[];
+
+  /**
+   * @param message The error message.
+   * @param gone The nodes this run no longer has.
+   * @param appeared The nodes this run gained.
+   */
+  constructor(message: string, gone: string[], appeared: string[]) {
+    super(
+      `${message.slice(0, -1)}: ${gone.map((g) => `"${g}"`).join(', ')} became ${appeared.map((a) => `"${a}"`).join(', ')}! ` +
+        'Where uniqueBy values changed together, name what built them as { parent }!',
+    );
+
+    this.appeared = appeared;
+    this.gone = gone;
+
+    Object.setPrototypeOf(this, RenameTransactionError.prototype);
+  }
+}

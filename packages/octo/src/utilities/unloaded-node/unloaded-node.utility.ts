@@ -94,8 +94,8 @@ export class UnloadedNodeUtility {
       /**
        * @internal
        */
-      constructor(overlayId: string, properties: object, anchors: UnknownAnchor[]) {
-        super(overlayId, properties, anchors);
+      constructor(properties: object, anchors: UnknownAnchor[]) {
+        super(properties, anchors);
       }
     };
   }
@@ -113,8 +113,8 @@ export class UnloadedNodeUtility {
       /**
        * @internal
        */
-      constructor(localResourceId: string, properties: object, parents: UnknownNode[]) {
-        super(localResourceId, properties, parents as any);
+      constructor(properties: object, parents: UnknownNode[]) {
+        super(properties, parents as any);
       }
     };
   }

@@ -69,7 +69,8 @@ export class TestResources {
         properties: BaseResourceSchema['properties'] = {},
         parents: UnknownResource[] = [],
       ) {
-        super(resourceId, properties, parents);
+        AResource.withIdentity(resourceId);
+        super(properties, parents);
       }
 
       /**
@@ -78,6 +79,13 @@ export class TestResources {
       static setClassName(className: string): Constructable<AResource<any, any>> {
         Object.defineProperty(this, 'name', { value: className });
         return this;
+      }
+
+      /**
+       * @internal
+       */
+      protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+        return new cls(resource.resourceId, resource.properties, parents);
       }
     };
   }
@@ -132,16 +140,21 @@ export class TestResources {
    * Builds a minimal {@link ATerraformResource} subclass for tests. Its `toHCL()` contributes the
    * resource to terraform as a native terraform resource (no blocks/outputs needed) so the generate
    * sweep, the terraform no-op action path, and the registration guard can all be exercised against a
-   * realistic terraform resource without hand-rolling a class per spec.
+   * realistic terraform resource without hand-rolling a class per spec. Pass `provider` to bind it to
+   * the provider of the account and region the named properties hold.
    *
    * @internal
    */
-  static createTerraformResource(nodeName: string): Constructable<ATerraformResource<any, any>> {
+  static createTerraformResource(
+    nodeName: string,
+    { provider }: { provider?: (typeof AResource)['PROVIDER'] } = {},
+  ): Constructable<ATerraformResource<any, any>> {
     return class extends ATerraformResource<BaseResourceSchema, any> {
       static override readonly NODE_NAME: string = nodeName;
       static override readonly NODE_PACKAGE: string = '@octo';
       static override readonly NODE_SCHEMA = {};
       static override readonly NODE_TYPE: NodeType = NodeType.RESOURCE;
+      static override readonly PROVIDER = provider;
 
       /**
        * @internal
@@ -151,7 +164,15 @@ export class TestResources {
         properties: BaseResourceSchema['properties'] = {},
         parents: UnknownResource[] = [],
       ) {
-        super(resourceId, properties, parents);
+        AResource.withIdentity(resourceId);
+        super(properties, parents);
+      }
+
+      /**
+       * @internal
+       */
+      protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+        return new cls(resource.resourceId, resource.properties, parents);
       }
 
       /**

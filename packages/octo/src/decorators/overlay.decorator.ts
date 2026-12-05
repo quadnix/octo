@@ -26,6 +26,10 @@ import { ValidationUtility } from '../utilities/validation/validation.utility.js
  * @param options - Optional settings of the overlay.
  *   - options.createsNothing - The overlay creates no resources; other nodes only read from it. It declares
  *   no action, and each of its diffs is applied by one that does nothing.
+ *   - options.distinguishedBy - The properties, each holding a plain value, that tell apart the overlays
+ *   of this class joining the same models. Octo builds the `overlayId` from the class, the models of the
+ *   anchors it is constructed with, and these. Never name a value built from a model's name: join that
+ *   model instead.
  *
  * @returns The decorated class.
  *
@@ -35,7 +39,10 @@ export function Overlay<T extends UnknownOverlay>(
   packageName: string,
   overlayName: string,
   schema: Constructable<OverlaySchema<T>>,
-  { createsNothing = false }: { createsNothing?: boolean } = {},
+  {
+    createsNothing = false,
+    distinguishedBy = [],
+  }: { createsNothing?: boolean; distinguishedBy?: (keyof OverlaySchema<T>['properties'] & string)[] } = {},
 ): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
 
@@ -52,6 +59,7 @@ export function Overlay<T extends UnknownOverlay>(
 
     Object.assign(constructor, {
       CREATES_NOTHING: createsNothing,
+      IDENTITY: { distinguishedBy: [...distinguishedBy] },
       NODE_NAME: overlayName,
       NODE_PACKAGE: packageName,
       NODE_SCHEMA: schema,

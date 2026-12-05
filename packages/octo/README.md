@@ -4,19 +4,30 @@ The base framework of [Octo](https://octo.quadnix.com/). Users read the site; th
 maintainer must know before reading this package's code. `docs/ARCHITECTURE.md` places it in the
 repository.
 
-## Resource scope
+## Resource identity
 
-A module author names a resource with a `localResourceId`, unique within its **scope**: the models
-above the node whose action created it. Octo appends a short hash of the scope to form the
-`resourceId`, unique across the app.
+Octo builds every `resourceId` and `overlayId`; no author writes one. An id is the node name and a hash
+of the node's **identity** (`IdentityPart`): its kind, the identity of the node whose action created it
+(that node included), the values its class is `uniqueBy` (each `{ parent }` entry adds that parent's
+identity), and the account and region its `provider` names. A model's identity is its node name and key
+under the identities of its parents.
 
 ```
-table "accounts" in region us-east-1   →  dynamodb-accounts-3c1f9e
-table "accounts" in region eu-west-1   →  dynamodb-accounts-a84d20
+vpc of region "prod", account 123456789012   →  vpc-1a2b3c4d
+the same vpc after the region is renamed      →  vpc-5e6f7a8b, moved from vpc-1a2b3c4d
 ```
 
-`TransactionService.getResourceScope()` derives the scope. It is held statically while a model action
-runs (`AResource.runInScope()`), so **only one model action may run at a time**.
+`IdentityUtility.ofNode()` builds the identity a model action's resources sit under. It is held
+statically while the action runs (`AResource.runInScope()`), so **only one model action may run at a
+time**. A resource read from state, or a test resource of fixed id, takes its id through
+`AResource.withIdentity()` before its `new`.
+
+`IdentityUtility.pair()` decides, at generate and at commit, which committed resource each new one
+took over (`TransactionService.getResourcePairs()`): renamed nodes are settled from the root down, and
+one node of a kind left and one gained under the same parents is a rename, so a changed `uniqueBy`
+value is a move and a changed provider value is a delete and an add. More than one is a
+`RenameTransactionError`. A terraform resource taking over another is a `moved` block; an external
+one is a successor.
 
 ## The journal
 

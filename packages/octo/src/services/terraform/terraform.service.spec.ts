@@ -4,6 +4,9 @@ import { TerraformService } from './terraform.service.js';
 
 const TestExternalResource = TestResources.createResource('test-resource').setClassName('TestResource');
 const TestTerraformResource = TestResources.createTerraformResource('test-tf-resource');
+const TestProviderTerraformResource = TestResources.createTerraformResource('test-tf-resource', {
+  provider: { accountId: 'accountId', regionId: 'regionId' },
+});
 
 describe('TerraformService UT', () => {
   let service: TerraformService;
@@ -82,10 +85,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1');
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       expect(service.renderAllModules().get('m1')!.mainTf).toContain('required_version = ">= 1.9.0"');
     });
@@ -96,10 +97,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1');
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       const mainTf = service.renderAllModules().get('m1')!.mainTf;
       expect(mainTf).toContain('version = ">= 6.0"');
@@ -113,10 +112,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1');
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       const mainTf = service.renderAllModules().get('m1')!.mainTf;
       expect(mainTf).toContain('provider "aws"');
@@ -127,10 +124,8 @@ describe('TerraformService UT', () => {
     // The rendered provider block of a module holding one resource pinned to that provider.
     const renderProviderBlock = (accountId: string, providerType: string = 'aws'): string => {
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId, regionId: 'us-east-1' } })
-        .addTerraformResource(`${providerType}_vpc`, 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId, regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource(`${providerType}_vpc`, 'vpc-1', {});
 
       return service.renderAllModules().get('m1')!.mainTf;
     };
@@ -191,10 +186,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1', {}, { accountName: 'prod' });
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       const mainTf = service.renderAllModules().get('m1')!.mainTf;
       expect(mainTf).toContain('alias = "prod-us-east-1"');
@@ -208,10 +201,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-west-2', {}, { accountName: 'prod' });
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-west-2' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-west-2' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       const mainTf = service.renderAllModules().get('m1')!.mainTf;
       expect(mainTf).toContain('alias = "prod-us-west-2"');
@@ -222,9 +213,9 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('azurerm', 'sub-1', 'east-us', { features: {} }, { setRegionAttribute: false });
 
       const scope = service.scope('azure-module');
-      const resourceGroup = new TestTerraformResource('rg-1', {});
+      const resourceGroup = new TestProviderTerraformResource('rg-1', { accountId: 'sub-1', regionId: 'east-us' });
       scope
-        .addOctoTerraformResource(resourceGroup, { provider: { accountId: 'sub-1', regionId: 'east-us' } })
+        .addOctoTerraformResource(resourceGroup)
         .addTerraformResource('azurerm_resource_group', 'rg-1', { name: 'rg-1' });
 
       const mainTf = service.renderAllModules().get('azure-module')!.mainTf;
@@ -238,10 +229,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1');
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       expect(
         service
@@ -266,10 +255,8 @@ describe('TerraformService UT', () => {
       service.addTerraformProvider('aws', '111111111', 'us-east-1', { profile: 'production' });
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       expect(service.renderAllModules().get('m1')!.mainTf).toContain('profile = "production"');
     });
@@ -287,16 +274,21 @@ describe('TerraformService UT', () => {
 
       const scope = service.scope('region-module');
 
-      const vpc = new TestTerraformResource('vpc-1', { CidrBlock: '10.0.0.0/16' });
-      const vpcTf = scope.addOctoTerraformResource(vpc, {
-        provider: { accountId: '111111111', regionId: 'us-east-1' },
+      const vpc = new TestProviderTerraformResource('vpc-1', {
+        accountId: '111111111',
+        CidrBlock: '10.0.0.0/16',
+        regionId: 'us-east-1',
       });
+      const vpcTf = scope.addOctoTerraformResource(vpc);
       vpcTf.addTerraformResource('aws_vpc', 'vpc-1', { cidr_block: '10.0.0.0/16' });
       vpcTf.output({ VpcId: scope.raw('aws_vpc.vpc-1.id') });
 
-      const network = new TestTerraformResource('network-1', {});
+      const network = new TestProviderTerraformResource('network-1', {
+        accountId: 'my-project',
+        regionId: 'us-central1',
+      });
       scope
-        .addOctoTerraformResource(network, { provider: { accountId: 'my-project', regionId: 'us-central1' } })
+        .addOctoTerraformResource(network)
         .addTerraformResource('google_compute_network', 'network-1', { name: 'network-1' });
 
       expect(service.renderAllModules().get('region-module')!.mainTf).toMatchSnapshot();
@@ -355,26 +347,22 @@ describe('TerraformService UT', () => {
       );
     });
 
-    it('should pin the resource to a provider context via options.provider', () => {
+    it('should pin the resource to the provider its class names', () => {
       service.addTerraformConfig({ providers: { aws: { source: 'hashicorp/aws' } } });
       service.addTerraformProvider('aws', '111111111', 'us-east-1');
 
       const scope = service.scope('m1');
-      const vpc = new TestTerraformResource('vpc-1', {});
-      scope
-        .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-        .addTerraformResource('aws_vpc', 'vpc-1', {});
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      scope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
       expect(service.renderAllModules().get('m1')!.mainTf).toContain('provider = aws._111111111-us-east-1');
     });
 
     it('should throw when the target provider is not registered', () => {
-      const vpc = new TestTerraformResource('vpc-1', {});
-      expect(() =>
-        service
-          .scope('m1')
-          .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } }),
-      ).toThrow('No provider registered for account "111111111" and region "us-east-1"!');
+      const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+      expect(() => service.scope('m1').addOctoTerraformResource(vpc)).toThrow(
+        'No provider registered for account "111111111" and region "us-east-1"!',
+      );
     });
 
     it('should throw when the same resource ID is registered twice', () => {
@@ -472,6 +460,16 @@ describe('TerraformService UT', () => {
   });
 
   describe('addOctoTerraformExternalResource()', () => {
+    it('should bind no provider to an external resource whose class names one', () => {
+      const ProviderExternalResource = TestResources.createResource('test-provider-resource');
+      Object.assign(ProviderExternalResource, { PROVIDER: { accountId: 'accountId', regionId: 'regionId' } });
+      const internetGateway = new ProviderExternalResource('igw-1', { accountId: '111111111', regionId: 'us-east-1' });
+
+      service.scope('m1').addOctoTerraformExternalResource(internetGateway);
+
+      expect(service.renderAllModules().get('m1')!.mainTf).not.toContain('provider =');
+    });
+
     it('should generate the null_resource and data external wrapper with cross-module inputs', () => {
       const vpcScope = service.scope('vpc-module');
       const vpc = new TestTerraformResource('vpc-1', {});
@@ -1149,9 +1147,9 @@ describe('TerraformService UT', () => {
 
         const scope = service.scope('m1');
         scope
-          .addOctoTerraformResource(new TestTerraformResource('vpc-1', {}), {
-            provider: { accountId: '222222222', regionId: 'us-east-1' },
-          })
+          .addOctoTerraformResource(
+            new TestProviderTerraformResource('vpc-1', { accountId: '222222222', regionId: 'us-east-1' }),
+          )
           .addTerraformResource('aws_vpc', 'vpc-1', {});
 
         const previousFolders = [
@@ -1197,16 +1195,15 @@ describe('TerraformService UT', () => {
         service.addTerraformProvider('google', 'my-project', 'us-central1');
 
         const awsScope = service.scope('aws-module');
-        const vpc = new TestTerraformResource('vpc-1', {});
-        awsScope
-          .addOctoTerraformResource(vpc, { provider: { accountId: '111111111', regionId: 'us-east-1' } })
-          .addTerraformResource('aws_vpc', 'vpc-1', {});
+        const vpc = new TestProviderTerraformResource('vpc-1', { accountId: '111111111', regionId: 'us-east-1' });
+        awsScope.addOctoTerraformResource(vpc).addTerraformResource('aws_vpc', 'vpc-1', {});
 
         const googleScope = service.scope('google-module');
-        const network = new TestTerraformResource('network-1', {});
-        googleScope
-          .addOctoTerraformResource(network, { provider: { accountId: 'my-project', regionId: 'us-central1' } })
-          .addTerraformResource('google_compute_network', 'network-1', {});
+        const network = new TestProviderTerraformResource('network-1', {
+          accountId: 'my-project',
+          regionId: 'us-central1',
+        });
+        googleScope.addOctoTerraformResource(network).addTerraformResource('google_compute_network', 'network-1', {});
 
         const files = service.renderAllModules();
         expect(files.get('aws-module')!.mainTf).toContain('hashicorp/aws');

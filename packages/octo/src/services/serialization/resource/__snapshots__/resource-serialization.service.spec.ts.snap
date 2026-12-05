@@ -4,7 +4,11 @@ exports[`Resource Serialization Service UT deserialize() should deserialize a re
 [
   {
     "context": "@octo/test-resource=resource-1",
-    "localResourceId": "resource-1",
+    "identity": {
+      "kind": "@octo/test-resource",
+      "label": "resource-1",
+      "parents": [],
+    },
     "parents": [],
     "properties": {
       "key1": {
@@ -18,7 +22,6 @@ exports[`Resource Serialization Service UT deserialize() should deserialize a re
     "response": {
       "response1": "value1",
     },
-    "scope": [],
     "tags": {},
   },
 ]
@@ -28,7 +31,11 @@ exports[`Resource Serialization Service UT deserialize() should deserialize a si
 [
   {
     "context": "@octo/test-resource=resource-1",
-    "localResourceId": "resource-1",
+    "identity": {
+      "kind": "@octo/test-resource",
+      "label": "resource-1",
+      "parents": [],
+    },
     "parents": [],
     "properties": {
       "key1": "value1",
@@ -37,7 +44,6 @@ exports[`Resource Serialization Service UT deserialize() should deserialize a si
     "response": {
       "response1": "value1",
     },
-    "scope": [],
     "tags": {},
   },
 ]
@@ -60,7 +66,11 @@ exports[`Resource Serialization Service UT serialize() should not serialize dele
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-1",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-1",
+          "parents": [],
+        },
         "parents": [],
         "properties": {
           "key1": "value1",
@@ -69,7 +79,6 @@ exports[`Resource Serialization Service UT serialize() should not serialize dele
         "response": {
           "response1": "value1",
         },
-        "scope": [],
         "tags": {},
       },
     },
@@ -141,7 +150,11 @@ exports[`Resource Serialization Service UT serialize() should serialize dependen
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-1",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-1",
+          "parents": [],
+        },
         "parents": [],
         "properties": {
           "key1": "value1",
@@ -150,7 +163,6 @@ exports[`Resource Serialization Service UT serialize() should serialize dependen
         "response": {
           "response1": "value1",
         },
-        "scope": [],
         "tags": {},
       },
     },
@@ -160,7 +172,11 @@ exports[`Resource Serialization Service UT serialize() should serialize dependen
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-2",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-2",
+          "parents": [],
+        },
         "parents": [
           {
             "context": "@octo/test-resource=resource-1",
@@ -173,7 +189,6 @@ exports[`Resource Serialization Service UT serialize() should serialize dependen
         "response": {
           "response2": "value2",
         },
-        "scope": [],
         "tags": {},
       },
     },
@@ -238,7 +253,11 @@ exports[`Resource Serialization Service UT serialize() should serialize multiple
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-1",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-1",
+          "parents": [],
+        },
         "parents": [],
         "properties": {
           "key1": "value1",
@@ -247,7 +266,6 @@ exports[`Resource Serialization Service UT serialize() should serialize multiple
         "response": {
           "response1": "value1",
         },
-        "scope": [],
         "tags": {},
       },
     },
@@ -257,7 +275,11 @@ exports[`Resource Serialization Service UT serialize() should serialize multiple
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-2",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-2",
+          "parents": [],
+        },
         "parents": [
           {
             "context": "@octo/test-resource=resource-1",
@@ -270,7 +292,6 @@ exports[`Resource Serialization Service UT serialize() should serialize multiple
         "response": {
           "response2": "value2",
         },
-        "scope": [],
         "tags": {},
       },
     },
@@ -288,12 +309,15 @@ exports[`Resource Serialization Service UT serialize() should serialize non-empt
       "models": [],
       "moduleId": "test-module",
       "resource": {
-        "localResourceId": "resource-1",
+        "identity": {
+          "kind": "@octo/test-resource",
+          "label": "resource-1",
+          "parents": [],
+        },
         "parents": [],
         "properties": {},
         "resourceId": "resource-1",
         "response": {},
-        "scope": [],
         "tags": {},
       },
     },

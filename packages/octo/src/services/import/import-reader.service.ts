@@ -393,7 +393,7 @@ export class ImportReaderService {
     }
     for (const { context, moduleId } of resourceAliases) {
       const resource = declaredResources[context] ?? resources[context];
-      if (this.inputService.resolve(`${moduleId}.resource.${resource.localResourceId}`) === undefined) {
+      if (this.inputService.resolve(`${moduleId}.resource.${resource.resourceId}`) === undefined) {
         this.inputService.registerResource(moduleId, resource);
       }
     }

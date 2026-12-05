@@ -26,7 +26,8 @@ class TestTableSchema extends BaseResourceSchema {
 
 class TestTable extends AResource<TestTableSchema, TestTable> {
   constructor(resourceId: string, properties: TestTableSchema['properties']) {
-    super(resourceId, properties, []);
+    AResource.withIdentity(resourceId);
+    super(properties, []);
   }
 }
 
@@ -67,7 +68,9 @@ describe('Resource UT', () => {
     // @ts-expect-error static members are readonly.
     TestResource['NODE_TYPE'] = undefined;
     // @ts-expect-error static members are readonly.
-    TestResource['UNIQUE_PROPERTIES'] = undefined;
+    TestResource['PROVIDER'] = undefined;
+    // @ts-expect-error static members are readonly.
+    TestResource['UNIQUE_BY'] = undefined;
 
     await TestContainer.reset();
   });
@@ -117,7 +120,8 @@ describe('Resource UT', () => {
     expect(TestResource.NODE_SCHEMA).toEqual(TestResourceSchema);
     expect(TestResource.NODE_TYPE).toEqual(NodeType.RESOURCE);
     expect(TestResource.DESTROY_LOSES_DATA).toEqual([]);
-    expect(TestResource.UNIQUE_PROPERTIES).toEqual([]);
+    expect(TestResource.PROVIDER).toBeUndefined();
+    expect(TestResource.UNIQUE_BY).toEqual([]);
   });
 
   it('should set the terraform types whose destroy loses data', async () => {
@@ -126,41 +130,41 @@ describe('Resource UT', () => {
     expect(TestResource.DESTROY_LOSES_DATA).toEqual(['aws_s3_bucket']);
   });
 
-  it('should set the unique names', async () => {
+  it('should set the provider and what the resource is unique by', async () => {
     Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-      uniqueProperties: [
-        { path: 'tableName', within: ['accountId', 'regionId'] },
-        { path: 'indexes[].name', within: ['accountId'] },
-        { path: 'tags[]', within: [] },
-      ],
+      provider: { accountId: 'accountId', regionId: 'regionId' },
+      uniqueBy: ['tableName', 'indexes[].name', 'indexes[].size', 'tags[]', { parent: 'test-database' }],
     })(TestTable);
 
-    expect(TestTable.UNIQUE_PROPERTIES).toEqual([
-      { path: 'tableName', within: ['accountId', 'regionId'] },
-      { path: 'indexes[].name', within: ['accountId'] },
-      { path: 'tags[]', within: [] },
+    expect(TestTable.PROVIDER).toEqual({ accountId: 'accountId', regionId: 'regionId' });
+    expect(TestTable.UNIQUE_BY).toEqual([
+      'tableName',
+      'indexes[].name',
+      'indexes[].size',
+      'tags[]',
+      { parent: 'test-database' },
     ]);
   });
 
-  it('should not type-check a unique name the properties do not have', () => {
+  it('should not type-check a provider or a uniqueBy path the properties do not have', () => {
     Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-      // @ts-expect-error the property does not exist.
-      uniqueProperties: [{ path: 'tableTitle', within: [] }],
+      // @ts-expect-error the provider property does not exist.
+      provider: { accountId: 'awsAccountId' },
     });
 
     Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-      // @ts-expect-error a path must end at a string.
-      uniqueProperties: [{ path: 'indexes[].size', within: [] }],
+      // @ts-expect-error the property does not exist.
+      uniqueBy: ['tableTitle'],
+    });
+
+    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
+      // @ts-expect-error a path must end at a plain value.
+      uniqueBy: ['indexes[]'],
     });
 
     Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
       // @ts-expect-error an array is named with `[]`.
-      uniqueProperties: [{ path: 'indexes.name', within: [] }],
-    });
-
-    Resource<TestTable>('@octo', 'test-table', TestTableSchema, {
-      // @ts-expect-error the domain property does not exist.
-      uniqueProperties: [{ path: 'tableName', within: ['awsRegionId'] }],
+      uniqueBy: ['indexes.name'],
     });
   });
 

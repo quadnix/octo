@@ -6,8 +6,8 @@ import { ResourceSerializationService } from '../services/serialization/resource
 import { ValidationUtility } from '../utilities/validation/validation.utility.js';
 
 /**
- * Every dot path through `T` that ends at a string, with `[]` after a key holding an array. Below a key
- * typed `unknown` any path is accepted.
+ * Every dot path through `T` that ends at a string, number or boolean, with `[]` after a key holding an
+ * array. Below a key typed `unknown` any path is accepted.
  */
 type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
   ? never
@@ -16,14 +16,19 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
         ? K | `${K}.${string}` | `${K}[]` | `${K}[].${string}`
         : NonNullable<T[K]> extends readonly (infer E)[]
           ?
-              | (NonNullable<E> extends string ? `${K}[]` : never)
+              | (NonNullable<E> extends PlainValue ? `${K}[]` : never)
               | (NonNullable<E> extends object ? `${K}[].${NamePath<NonNullable<E>, [...Depth, unknown]>}` : never)
-          : NonNullable<T[K]> extends string
+          : NonNullable<T[K]> extends PlainValue
             ? K
             : NonNullable<T[K]> extends object
               ? `${K}.${NamePath<NonNullable<T[K]>, [...Depth, unknown]>}`
               : never;
     }[keyof T & string];
+
+/**
+ * A value a {@link NamePath} may end at.
+ */
+type PlainValue = boolean | number | string;
 
 /**
  * A `@Resource` is a class decorator and must be placed on top of a class representing a resource.
@@ -36,17 +41,27 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * export class MyResource extends AResource<MyResourceSchema, MyResource> { ... }
  * ```
  *
- * A resource holding names the cloud requires unique:
+ * A resource living in the account and region two of its properties hold, of which a load balancer has
+ * one per port:
  *
  * @example
  * ```ts
- * @Resource<MyTable>('@example', 'my-table', MyTableSchema, {
- *   uniqueProperties: [
- *     { path: 'tableName', within: ['accountId', 'regionId'] },
- *     { path: 'indexes[].name', within: ['accountId', 'regionId'] },
- *   ],
+ * @Resource<MyListener>('@example', 'my-listener', MyListenerSchema, {
+ *   provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+ *   uniqueBy: [{ parent: 'my-load-balancer' }, 'port'],
  * })
- * export class MyTable extends AResource<MyTableSchema, MyTable> { ... }
+ * export class MyListener extends AResource<MyListenerSchema, MyListener> { ... }
+ * ```
+ *
+ * A resource whose name, and every one of its aliases, the provider keeps unique in a region:
+ *
+ * @example
+ * ```ts
+ * @Resource<MyFunction>('@example', 'my-function', MyFunctionSchema, {
+ *   provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+ *   uniqueBy: ['functionName', 'aliases[]'],
+ * })
+ * export class MyFunction extends AResource<MyFunctionSchema, MyFunction> { ... }
  * ```
  *
  * A resource holding data a destroy loses:
@@ -72,17 +87,25 @@ type NamePath<T, Depth extends unknown[] = []> = Depth['length'] extends 6
  * loss that breaks loudly. A named type the resource renders no block of is refused at generate; a block
  * holding data added to the resource later is marked only once its type is named here.
  *
- * `uniqueProperties` lists the names the cloud requires unique, one entry per name: every one the
- * provider's documentation says it keeps unique.
- * - `path` is a dot path through the resource's properties, with `[]` after a key holding an array.
- *   A resource with no value at `path` is not checked.
- * - `within` names the properties whose values form the name's domain, as the provider's documentation
- *   states it. A resource missing one is refused.
- *   An empty `within` makes the name unique across the app.
+ * `provider` names the properties holding the account, and the region, the resource lives in. A
+ * Terraform resource is bound to the provider registered for their values; an external resource only
+ * takes them into its id. Each must hold a plain value when the resource is constructed. A change of
+ * one is a new resource there and a delete here, never a move.
  *
- * Generate refuses two values of `path` that share the values of `within`, whether they come from two
- * resources of the class or from one. Only resources of one class are compared with each other, and a
- * class declaring no names is not checked.
+ * `uniqueBy` lists what makes one resource of this class different from every other of its class, all
+ * of it together with the provider's values. Octo builds the `resourceId` from the class, the node
+ * whose action made the resource, and these, so a change of one value moves the resource.
+ * 1. List only what the provider's documentation says is unique for this kind.
+ * 2. For each value ask whether the user could have typed it exactly as it is. A value the user chose,
+ *    such as a port or a bucket name, is a dot path through the properties, with `[]` after a key
+ *    holding an array. A value built by octo or another resource, such as a name containing a model's
+ *    name, an ARN or an id, is the resource it came from, as `{ parent: '<resource name>' }`: the one
+ *    parent of that kind. Otherwise a rename of what it was built from is refused.
+ * 3. Never list the account or region: `provider` supplies them.
+ *
+ * Generate refuses two resources of this class sharing every value, or one resource holding the same
+ * value twice in an array. A resource with no value at a listed path is not checked. A class listing
+ * nothing is made once per node and provider, and a second one is refused.
  *
  * @returns The decorated class.
  *
@@ -94,13 +117,15 @@ export function Resource<T extends UnknownResource>(
   schema: Constructable<ResourceSchema<T>>,
   {
     destroyLosesData = [],
-    uniqueProperties = [],
+    provider,
+    uniqueBy = [],
   }: {
     destroyLosesData?: string[];
-    uniqueProperties?: {
-      path: NamePath<ResourceSchema<T>['properties']>;
-      within: (keyof ResourceSchema<T>['properties'] & string)[];
-    }[];
+    provider?: {
+      accountId: keyof ResourceSchema<T>['properties'] & string;
+      regionId?: keyof ResourceSchema<T>['properties'] & string;
+    };
+    uniqueBy?: (NamePath<ResourceSchema<T>['properties']> | { parent: string })[];
   } = {},
 ): (constructor: Constructable<T>) => void {
   const container = Container.getInstance();
@@ -122,7 +147,8 @@ export function Resource<T extends UnknownResource>(
       NODE_PACKAGE: packageName,
       NODE_SCHEMA: schema,
       NODE_TYPE: NodeType.RESOURCE,
-      UNIQUE_PROPERTIES: uniqueProperties.map(({ path, within }) => ({ path, within: [...within] })),
+      PROVIDER: provider && { ...provider },
+      UNIQUE_BY: uniqueBy.map((entry) => (typeof entry === 'string' ? entry : { ...entry })),
     } satisfies Partial<typeof AResource>);
 
     const promise = container.get(ResourceSerializationService).then((resourceSerializationService) => {

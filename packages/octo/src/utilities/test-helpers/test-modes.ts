@@ -73,13 +73,21 @@ export class ExternalIgwResource extends AResource<BaseResourceSchema, ExternalI
   static override readonly NODE_PACKAGE: string = '@octo';
   static override readonly NODE_SCHEMA = {};
   static override readonly NODE_TYPE: NodeType = NodeType.RESOURCE;
-  static override readonly UNIQUE_PROPERTIES = [{ path: 'Name', within: [] }];
+  static override readonly UNIQUE_BY = ['Name'];
 
   /**
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 }
 
@@ -98,7 +106,15 @@ export class TfSgResource extends ATerraformResource<BaseResourceSchema, TfSgRes
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   /**
@@ -129,27 +145,35 @@ export class TfVpcResource extends ATerraformResource<BaseResourceSchema, TfVpcR
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   /**
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    // Bind a provider only when the resource carries an accountId, so the default (provider-less)
-    // graph keeps exercising the no-provider path while a provider-aware test can opt in.
-    const provider = this.properties['accountId']
-      ? {
-          provider: {
-            accountId: this.properties['accountId'] as string,
-            regionId: this.properties['regionId'] as string | undefined,
-          },
-        }
-      : undefined;
-    const vpcTf = terraform.addOctoTerraformResource(this as TfVpcResource, provider);
+    const vpcTf = terraform.addOctoTerraformResource(this as TfVpcResource);
     vpcTf.addTerraformResource('aws_vpc', this.resourceId, { cidr_block: this.properties['CidrBlock'] });
     vpcTf.output({ VpcId: terraform.raw(`aws_vpc.${this.resourceId}.id`) });
   }
+}
+
+/**
+ * A {@link TfVpcResource} bound to the provider of the account and region its `accountId` and `regionId`
+ * hold.
+ *
+ * @internal
+ */
+export class ProviderTfVpcResource extends TfVpcResource {
+  static override readonly PROVIDER = { accountId: 'accountId', regionId: 'regionId' };
 }
 
 /**
@@ -169,7 +193,15 @@ export class ReplacingTfVpcResource extends ATerraformResource<BaseResourceSchem
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   /**
@@ -212,7 +244,15 @@ export class RefusingTfResource extends ATerraformResource<BaseResourceSchema, R
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   /**
@@ -295,7 +335,7 @@ export class TestModes {
     // A state carried over from an earlier process names these classes as soon as octo boots on it.
     if (stateProvider) {
       const resourceSerializationService = await container.get(ResourceSerializationService);
-      for (const resourceClass of [ExternalIgwResource, TfSgResource, TfVpcResource]) {
+      for (const resourceClass of [ExternalIgwResource, ProviderTfVpcResource, TfSgResource, TfVpcResource]) {
         resourceSerializationService.registerClass(`@octo/${resourceClass.name}`, resourceClass);
       }
     }
@@ -390,7 +430,7 @@ export class TestModes {
   /**
    * @internal
    */
-  async createProviderBoundResourceGraph(provider: { accountId: string; regionId?: string }): Promise<{
+  async createProviderBoundResourceGraph(provider: { accountId: string; regionId: string }): Promise<{
     app: App;
     vpc: TfVpcResource;
   }> {
@@ -398,7 +438,7 @@ export class TestModes {
       app: [app],
     } = await this.testModuleContainer.createTestModels('app-module', { app: ['test-app'] });
 
-    const vpc = new TfVpcResource('vpc-1', {
+    const vpc = new ProviderTfVpcResource('vpc-1', {
       accountId: provider.accountId,
       CidrBlock: '10.0.0.0/16',
       regionId: provider.regionId,

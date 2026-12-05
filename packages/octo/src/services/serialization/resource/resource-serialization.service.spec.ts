@@ -34,12 +34,11 @@ describe('Resource Serialization Service UT', () => {
             models: [],
             moduleId: TEST_MODULE_ID,
             resource: {
-              localResourceId: 'resource=resource-1',
+              identity: { kind: '@octo/test-resource', label: 'resource=resource-1', parents: [] },
               parents: [],
               properties: {},
               resourceId: 'resource=resource-1',
               response: {},
-              scope: [],
               tags: {},
             },
           },
@@ -295,12 +294,11 @@ describe('Resource Serialization Service UT', () => {
         models: ['app=old-app'],
         moduleId: 'old-module',
         resource: {
-          localResourceId: 'resource-2',
+          identity: { kind: '@octo/test-resource', label: 'resource-2', parents: [] },
           parents: [],
           properties: {},
           resourceId: 'resource-2',
           response: {},
-          scope: [],
           tags: {},
         },
       };

@@ -16,9 +16,7 @@ import type { BaseResourceSchema } from './resource.schema.js';
  * @example
  * ```ts
  * override async toHCL(terraform: TerraformModuleScope): Promise<void> {
- *   const scope = terraform.addOctoTerraformResource(this, {
- *     provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
- *   });
+ *   const scope = terraform.addOctoTerraformResource(this);
  *   const bucket = scope.addTerraformResource('aws_s3_bucket', this.resourceId, {
  *     bucket: this.properties.bucketName,
  *   });

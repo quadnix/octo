@@ -3,7 +3,6 @@ import type { Container } from '../../functions/container/container.js';
 import { TestContainer } from '../../functions/container/test-container.js';
 import { OverlayDataRepository } from '../../overlays/overlay-data.repository.js';
 import { ResourceDataRepository } from '../../resources/resource-data.repository.js';
-import { AResource } from '../../resources/resource.abstract.js';
 import { TestModels } from '../../utilities/test-helpers/test-models.js';
 import { TestResources } from '../../utilities/test-helpers/test-resources.js';
 import { ImportService } from '../import/import.service.js';
@@ -130,38 +129,24 @@ describe('InputService UT', () => {
       inputService = new InputService(new ImportService(), overlayDataRepository, resourceDataRepository);
     });
 
-    it('should throw when a module creates two resources with one local resource id in two scopes', () => {
+    it('should throw when a module registers one resource twice', () => {
       const TestResource = TestResources.createResource('test-resource');
-      const resource1 = AResource.constructInScope(
-        ['region=region-1,account=account,app=test'],
-        () => new TestResource('sec-grp-web'),
-      );
-      const resource2 = AResource.constructInScope(
-        ['region=region-2,account=account,app=test'],
-        () => new TestResource('sec-grp-web'),
-      );
-      inputService.registerResource('webModule', resource1);
+      const resource = new TestResource('sec-grp-web');
+      inputService.registerResource('webModule', resource);
 
       expect(() => {
-        inputService.registerResource('webModule', resource2);
-      }).toThrow('Module "webModule" creates two resources named "sec-grp-web"!');
+        inputService.registerResource('webModule', resource);
+      }).toThrow('Module "webModule" creates two resources with id "sec-grp-web"!');
     });
 
-    it('should register resources with one local resource id under two modules', () => {
+    it('should register resources of one id under two modules', () => {
       const TestResource = TestResources.createResource('test-resource');
-      const resource1 = AResource.constructInScope(
-        ['region=region-1,account=account,app=test'],
-        () => new TestResource('sec-grp-web'),
-      );
-      const resource2 = AResource.constructInScope(
-        ['region=region-2,account=account,app=test'],
-        () => new TestResource('sec-grp-web'),
-      );
+      const resource = new TestResource('sec-grp-web');
+      inputService.registerResource('webModule1', resource);
 
-      inputService.registerResource('webModule1', resource1);
-      inputService.registerResource('webModule2', resource2);
-
-      expect(inputService.getModuleIdFromResource(resource2)).toBe('webModule2');
+      expect(() => {
+        inputService.registerResource('webModule2', resource);
+      }).not.toThrow();
     });
   });
 

@@ -23,6 +23,7 @@ import type { BaseOverlaySchema } from './overlays/overlay.schema.js';
 import type { IResourceAction } from './resources/resource-action.interface.js';
 import type { AResource } from './resources/resource.abstract.js';
 import type { BaseResourceSchema } from './resources/resource.schema.js';
+import type { IdentityPart } from './utilities/identity/identity.type.js';
 import type { ValidationUtility } from './utilities/validation/validation.utility.js';
 
 /* Classes */
@@ -400,7 +401,12 @@ export type ModelSerializedOutput = {
     className: string;
     context: string;
     moduleId: string;
-    overlay: { anchors: AnchorSerializedOutput[]; overlayId: string; properties: { [key: string]: unknown } };
+    overlay: {
+      anchors: AnchorSerializedOutput[];
+      identity: IdentityPart;
+      overlayId: string;
+      properties: { [key: string]: unknown };
+    };
   }[];
 };
 
@@ -411,12 +417,11 @@ export type ModelSerializedOutput = {
  * @group Types
  */
 export type ResourceSerializedSchema = {
-  localResourceId: string;
+  identity: IdentityPart;
   parents: { context: string; parentSchemaTranslator?: string }[];
   properties: { [key: string]: unknown };
   resourceId: string;
   response: { [key: string]: string };
-  scope: string[];
   tags: { [key: string]: string };
 };
 

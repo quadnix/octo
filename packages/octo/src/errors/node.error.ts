@@ -71,6 +71,8 @@ export class NodeUnsynthError extends Error {
  * @throws When a dependency loop is found, or one child is asked for where several exist.
  *
  * @throws When a kind is both a model's and an overlay's, which rules cannot tell apart.
+ *
+ * @throws When an overlay's class is distinguished by a property holding no plain value.
  */
 export class NodeError extends Error {
   /**
@@ -181,7 +183,7 @@ export class OverlayError extends NodeError {
 }
 
 /**
- * Thrown when a resource is used in a way its own rules forbid, e.g. an invalid resource ID.
+ * Thrown when a resource is used in a way its own rules forbid, e.g. an immutable property changed.
  *
  * @group Errors/Node
  *
@@ -191,6 +193,9 @@ export class OverlayError extends NodeError {
  *
  * @throws When a resource's class names a Terraform type in `destroyLosesData` that the resource renders
  * no block of.
+ *
+ * @throws When a resource's class is distinguished or located by a property holding no plain value, or
+ * by a parent the resource has not exactly one of.
  */
 export class ResourceError extends NodeError {
   /**

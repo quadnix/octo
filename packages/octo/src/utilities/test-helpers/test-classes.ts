@@ -123,7 +123,15 @@ export class TestOverlay extends AOverlay<BaseOverlaySchema, TestOverlay> {
     properties: BaseOverlaySchema['properties'],
     anchors: UnknownAnchor[],
   ) {
-    super(overlayId, properties, anchors);
+    AOverlay.withIdentity(overlayId);
+    super(properties, anchors);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, overlay: BaseOverlaySchema): any {
+    return new cls(overlay.overlayId, overlay.properties, []);
   }
 }
 
@@ -140,6 +148,14 @@ export class TestResource extends AResource<BaseResourceSchema, TestResource> {
    * @internal
    */
   constructor(resourceId: string, properties: BaseResourceSchema['properties'] = {}, parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 }

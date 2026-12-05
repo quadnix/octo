@@ -1,4 +1,5 @@
 import { Schema } from '../functions/schema/schema.js';
+import type { IdentityPart } from '../utilities/identity/identity.type.js';
 import type { BaseAnchorSchema } from './anchor.schema.js';
 
 /**
@@ -22,7 +23,14 @@ export class BaseOverlaySchema {
   anchors = Schema<BaseAnchorSchema[]>();
 
   /**
-   * The ID of the overlay, unique across the infrastructure.
+   * What the overlay is: its kind and the values it is distinguished by, under the identities of the
+   * models it was constructed with. Octo sets it.
+   */
+  identity = Schema<IdentityPart>();
+
+  /**
+   * The ID of the overlay, unique across the infrastructure: its node name, followed by a hash of its
+   * `identity`.
    */
   overlayId = Schema<string>();
 

@@ -1,13 +1,32 @@
 import { jest } from '@jest/globals';
-import { MatchingResource, type UnknownResource } from '../app.type.js';
+import { MatchingResource, NodeType, type UnknownResource } from '../app.type.js';
 import type { Container } from '../functions/container/container.js';
 import { TestContainer } from '../functions/container/test-container.js';
 import { Diff, DiffAction } from '../functions/diff/diff.js';
+import type { IdentityPart } from '../utilities/identity/identity.type.js';
 import { TestResources } from '../utilities/test-helpers/test-resources.js';
-
-const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
 import { ResourceDataRepository } from './resource-data.repository.js';
 import { AResource } from './resource.abstract.js';
+import type { BaseResourceSchema } from './resource.schema.js';
+
+const TestResource = TestResources.createResource('test-resource').setClassName('TestResource');
+
+class ScopedResource extends AResource<BaseResourceSchema, ScopedResource> {
+  static override readonly NODE_NAME: string = 'scoped-resource';
+  static override readonly NODE_PACKAGE: string = '@octo';
+  static override readonly NODE_SCHEMA = {};
+  static override readonly NODE_TYPE: NodeType = NodeType.RESOURCE;
+
+  constructor(properties: BaseResourceSchema['properties'], parents: UnknownResource[] = []) {
+    super(properties, parents);
+  }
+}
+
+const regionPart = (regionId: string): IdentityPart => ({
+  kind: 'region',
+  label: regionId,
+  parents: [{ kind: 'account', label: 'account', parents: [{ kind: 'app', label: 'test', parents: [] }] }],
+});
 
 describe('Resource UT', () => {
   let container: Container;
@@ -19,6 +38,26 @@ describe('Resource UT', () => {
     await TestContainer.reset();
 
     jest.restoreAllMocks();
+  });
+
+  it('should throw error when a property its provider names holds no plain value', () => {
+    class ProviderResource extends ScopedResource {
+      static override readonly PROVIDER = { accountId: 'accountId', regionId: 'regionId' };
+    }
+
+    expect(() => new ProviderResource({ accountId: '123456789012' })).toThrow(
+      'Resource property "regionId" its provider names holds no plain value!',
+    );
+  });
+
+  it('should throw error when it has not exactly one parent of a kind its uniqueBy names', () => {
+    class ParentResource extends ScopedResource {
+      static override readonly UNIQUE_BY = [{ parent: 'test-resource' }];
+    }
+
+    expect(() => new ParentResource({})).toThrow(
+      'Resource must have exactly one "test-resource" parent its uniqueBy names!',
+    );
   });
 
   it('should add parent', async () => {
@@ -117,7 +156,11 @@ describe('Resource UT', () => {
 
       expect(resource2Copy.synth()).toMatchInlineSnapshot(`
        {
-         "localResourceId": "resource-2",
+         "identity": {
+           "kind": "@octo/test-resource",
+           "label": "resource-2",
+           "parents": [],
+         },
          "parents": [
            {
              "context": "@octo/test-resource=resource-1",
@@ -130,7 +173,6 @@ describe('Resource UT', () => {
          "response": {
            "key1": "value1",
          },
-         "scope": [],
          "tags": {},
        }
       `);
@@ -166,7 +208,11 @@ describe('Resource UT', () => {
 
       expect(resource3.synth()).toMatchInlineSnapshot(`
        {
-         "localResourceId": "resource-3",
+         "identity": {
+           "kind": "@octo/test-resource",
+           "label": "resource-3",
+           "parents": [],
+         },
          "parents": [
            {
              "context": "@octo/test-resource=resource-1",
@@ -179,7 +225,6 @@ describe('Resource UT', () => {
          "response": {
            "key1": "value1",
          },
-         "scope": [],
          "tags": {},
        }
       `);
@@ -219,7 +264,11 @@ describe('Resource UT', () => {
 
       expect(resource4.synth()).toMatchInlineSnapshot(`
        {
-         "localResourceId": "resource-4",
+         "identity": {
+           "kind": "@octo/test-resource",
+           "label": "resource-4",
+           "parents": [],
+         },
          "parents": [
            {
              "context": "@octo/test-resource=resource-1",
@@ -232,7 +281,6 @@ describe('Resource UT', () => {
          "response": {
            "key1": "value1",
          },
-         "scope": [],
          "tags": {},
        }
       `);
@@ -273,7 +321,11 @@ describe('Resource UT', () => {
 
       expect(resource4.synth()).toMatchInlineSnapshot(`
        {
-         "localResourceId": "resource-4",
+         "identity": {
+           "kind": "@octo/test-resource",
+           "label": "resource-4",
+           "parents": [],
+         },
          "parents": [
            {
              "context": "@octo/test-resource=resource-1",
@@ -286,7 +338,6 @@ describe('Resource UT', () => {
          "response": {
            "key1": "value1",
          },
-         "scope": [],
          "tags": {},
        }
       `);
@@ -821,29 +872,30 @@ describe('Resource UT', () => {
       expect(resource1.getContext()).toMatchInlineSnapshot(`"@octo/test-resource=resource-1"`);
     });
 
-    it('should name a resource created in a scope by its resource id and a hash of the scope', () => {
-      const resource = AResource.constructInScope(
-        ['region=region-1,account=account,app=test'],
-        () => new TestResource('resource-1'),
-      );
+    it('should name a resource by its kind and a hash of its identity', async () => {
+      const resource = await AResource.runInScope(regionPart('region-1'), async () => new ScopedResource({}));
 
-      expect(resource.scope).toEqual(['region=region-1,account=account,app=test']);
-      expect(resource.localResourceId).toBe('resource-1');
-      expect(resource.resourceId).toMatch(/^resource-1-[0-9a-f]{6}$/);
-      expect(resource.getContext()).toBe(`@octo/test-resource=${resource.resourceId}`);
+      expect(resource.identity).toEqual({
+        kind: '@octo/scoped-resource',
+        label: '',
+        parents: [regionPart('region-1')],
+      });
+      expect(resource.resourceId).toMatch(/^scoped-resource-[0-9a-f]{8}$/);
+      expect(resource.getContext()).toBe(`@octo/scoped-resource=${resource.resourceId}`);
     });
 
-    it('should tell apart resources with one resource id in two scopes', () => {
-      const resource1 = AResource.constructInScope(
-        ['region=region-1,account=account,app=test'],
-        () => new TestResource('resource-1'),
-      );
-      const resource2 = AResource.constructInScope(
-        ['region=region-2,account=account,app=test'],
-        () => new TestResource('resource-1'),
-      );
+    it('should tell apart resources of one class created by two nodes', async () => {
+      const resource1 = await AResource.runInScope(regionPart('region-1'), async () => new ScopedResource({}));
+      const resource2 = await AResource.runInScope(regionPart('region-2'), async () => new ScopedResource({}));
 
       expect(resource1.getContext()).not.toBe(resource2.getContext());
+    });
+
+    it('should name a resource the same however often it is built', async () => {
+      const resource1 = await AResource.runInScope(regionPart('region-1'), async () => new ScopedResource({}));
+      const resource2 = await AResource.runInScope(regionPart('region-1'), async () => new ScopedResource({}));
+
+      expect(resource1.resourceId).toBe(resource2.resourceId);
     });
   });
 
@@ -859,7 +911,11 @@ describe('Resource UT', () => {
 
       expect(resource1.synth()).toMatchInlineSnapshot(`
        {
-         "localResourceId": "resource-1",
+         "identity": {
+           "kind": "@octo/test-resource",
+           "label": "resource-1",
+           "parents": [],
+         },
          "parents": [],
          "properties": {
            "key1": "value1",
@@ -868,7 +924,6 @@ describe('Resource UT', () => {
          "response": {
            "key1": "value1",
          },
-         "scope": [],
          "tags": {},
        }
       `);
@@ -899,15 +954,16 @@ describe('Resource UT', () => {
       expect(resource2_1.getParents()['test-resource']).toHaveLength(1);
     });
 
-    it('should keep the scope of the resource', async () => {
-      const resource = AResource.constructInScope(
-        ['region=region-1,account=account,app=test'],
-        () => new TestResource('resource-1'),
+    it('should keep the identity of the resource', async () => {
+      const resource = await AResource.runInScope(regionPart('region-1'), async () => new ScopedResource({}));
+
+      const resource_1: UnknownResource = await AResource.unSynth(
+        ScopedResource,
+        resource.synth(),
+        async () => resource,
       );
 
-      const resource_1: UnknownResource = await AResource.unSynth(TestResource, resource.synth(), async () => resource);
-
-      expect(resource_1.scope).toEqual(['region=region-1,account=account,app=test']);
+      expect(resource_1.identity).toEqual(resource.identity);
       expect(resource_1.getContext()).toBe(resource.getContext());
     });
   });

@@ -4,6 +4,7 @@ import { Resource } from '../decorators/resource.decorator.js';
 import { TerraformProcessOutputEvent } from '../events/index.js';
 import { Container } from '../functions/container/container.js';
 import type { App } from '../models/app/app.model.js';
+import { AResource } from '../resources/resource.abstract.js';
 import { BaseResourceSchema } from '../resources/resource.schema.js';
 import { ATerraformResource } from '../resources/terraform-resource.abstract.js';
 import { EventService } from '../services/event/event.service.js';
@@ -18,7 +19,15 @@ import { TestModes } from '../utilities/test-helpers/test-modes.js';
  */
 class NamedDataResource extends ATerraformResource<BaseResourceSchema, NamedDataResource> {
   constructor(resourceId: string, properties: BaseResourceSchema['properties'], parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
@@ -31,7 +40,7 @@ class NamedDataResource extends ATerraformResource<BaseResourceSchema, NamedData
   }
 }
 Resource<NamedDataResource>('@octo', 'test-named-data-resource', BaseResourceSchema, {
-  uniqueProperties: [{ path: 'name', within: [] }],
+  uniqueBy: ['name'],
 })(NamedDataResource);
 
 /**
@@ -40,7 +49,15 @@ Resource<NamedDataResource>('@octo', 'test-named-data-resource', BaseResourceSch
  */
 class ConsumerDataResource extends ATerraformResource<BaseResourceSchema, ConsumerDataResource> {
   constructor(resourceId: string, properties: BaseResourceSchema['properties'], parents: UnknownResource[] = []) {
-    super(resourceId, properties, parents);
+    AResource.withIdentity(resourceId);
+    super(properties, parents);
+  }
+
+  /**
+   * @internal
+   */
+  protected static override instantiate(cls: any, resource: BaseResourceSchema, parents: UnknownResource[]): any {
+    return new cls(resource.resourceId, resource.properties, parents);
   }
 
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
@@ -96,7 +113,7 @@ describe('generate() IT', () => {
    */
   async function moveResource(fromModuleId: string, toModuleId: string, resource: UnknownResource): Promise<void> {
     const inputService = await Container.getInstance().get(InputService);
-    delete inputService['resources'][`${fromModuleId}.resource.${resource.localResourceId}`];
+    delete inputService['resources'][`${fromModuleId}.resource.${resource.resourceId}`];
     if (testModes.resourceDataRepository.getNewResourceByContext(resource.getContext())) {
       inputService.registerResource(toModuleId, resource);
     } else {
