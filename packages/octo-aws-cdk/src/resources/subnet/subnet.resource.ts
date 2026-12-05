@@ -13,7 +13,7 @@ import { SubnetSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<Subnet>('@octo', 'subnet', SubnetSchema)
+@Resource<Subnet>('@octo', 'subnet', SubnetSchema, { provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' } })
 export class Subnet extends ATerraformResource<SubnetSchema, Subnet> {
   declare parents: [MatchingResource<VpcSchema>];
   declare properties: SubnetSchema['properties'];
@@ -22,8 +22,8 @@ export class Subnet extends ATerraformResource<SubnetSchema, Subnet> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: SubnetSchema['properties'], parents: [MatchingResource<VpcSchema>]) {
-    super(resourceId, properties, parents);
+  constructor(properties: SubnetSchema['properties'], parents: [MatchingResource<VpcSchema>]) {
+    super(properties, parents);
   }
 
   /**
@@ -49,9 +49,7 @@ export class Subnet extends ATerraformResource<SubnetSchema, Subnet> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const subnetOctoResource = terraform.addOctoTerraformResource(this as Subnet, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const subnetOctoResource = terraform.addOctoTerraformResource(this as Subnet);
 
     const subnetTFResource = subnetOctoResource.addTerraformResource('aws_subnet', this.resourceId, {
       availability_zone: this.properties.AvailabilityZone,

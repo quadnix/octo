@@ -81,7 +81,7 @@ describe('AwsEcrImageModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+     resource "aws_ecr_repository" "ecr-image-e8d2d114" {
        provider = aws._123-us-east-1
        force_delete = true
        image_scanning_configuration {
@@ -91,7 +91,7 @@ describe('AwsEcrImageModule UT', () => {
        name = "family/image"
      }
 
-     resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
+     resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
        provider = aws._123-us-east-1
        policy = jsonencode({
          rules = [{
@@ -107,26 +107,26 @@ describe('AwsEcrImageModule UT', () => {
              }
            }]
        })
-       repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+       repository = aws_ecr_repository.ecr-image-e8d2d114.name
 
-       depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+       depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
      }
 
      # image/outputs.tf
-     output "ecr-us-east-1-family_image-b1f33b-registryId" {
-       value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+     output "ecr-image-e8d2d114-registryId" {
+       value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
      }
 
-     output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-       value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+     output "ecr-image-e8d2d114-repositoryArn" {
+       value = aws_ecr_repository.ecr-image-e8d2d114.arn
      }
 
-     output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-       value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+     output "ecr-image-e8d2d114-repositoryName" {
+       value = aws_ecr_repository.ecr-image-e8d2d114.name
      }
 
-     output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-       value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+     output "ecr-image-e8d2d114-repositoryUri" {
+       value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
      }
 
      # image/terragrunt.hcl
@@ -163,7 +163,7 @@ describe('AwsEcrImageModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "+ @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
   });
@@ -197,7 +197,7 @@ describe('AwsEcrImageModule UT', () => {
         .next()
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toEqual([
-      '+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b',
+      expect.stringMatching(/^\+ @octo\/ecr-image=ecr-image-[0-9a-f]{8}$/),
     ]);
   });
 
@@ -221,7 +221,7 @@ describe('AwsEcrImageModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "+ @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
 
@@ -246,7 +246,7 @@ describe('AwsEcrImageModule UT', () => {
     expect(hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(resourceDiffsDelete)).toMatchInlineSnapshot(`
      [
-       "- @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "- @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
 
@@ -275,7 +275,7 @@ describe('AwsEcrImageModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "+ @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
 
@@ -300,7 +300,7 @@ describe('AwsEcrImageModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "* @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
 
@@ -324,7 +324,7 @@ describe('AwsEcrImageModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "* @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
   });
@@ -367,8 +367,8 @@ describe('AwsEcrImageModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
-         "+ @octo/ecr-image=ecr-us-east-1-changed-family/image-b1f33b",
+         "- @octo/ecr-image=ecr-image-e8d2d114",
+         "+ @octo/ecr-image=ecr-image-ac29cf7d",
        ]
       `);
     });
@@ -410,8 +410,8 @@ describe('AwsEcrImageModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
-         "+ @octo/ecr-image=ecr-us-east-1-family/changed-image-b1f33b",
+         "- @octo/ecr-image=ecr-image-e8d2d114",
+         "+ @octo/ecr-image=ecr-image-b18b24d8",
        ]
       `);
     });
@@ -453,7 +453,7 @@ describe('AwsEcrImageModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+         "* @octo/ecr-image=ecr-image-e8d2d114",
        ]
       `);
     });
@@ -554,8 +554,8 @@ describe('AwsEcrImageModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-85042e",
+       "+ @octo/ecr-image=ecr-image-e8d2d114",
+       "+ @octo/ecr-image=ecr-image-770e3d1d",
      ]
     `);
   });
@@ -599,7 +599,7 @@ describe('AwsEcrImageModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-east-1-family/image-b1f33b",
+       "+ @octo/ecr-image=ecr-image-e8d2d114",
      ]
     `);
 
@@ -632,7 +632,7 @@ describe('AwsEcrImageModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsUpdate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image=ecr-us-west-2-family/image-b1f33b",
+       "+ @octo/ecr-image=ecr-image-ca517db9",
      ]
     `);
   });

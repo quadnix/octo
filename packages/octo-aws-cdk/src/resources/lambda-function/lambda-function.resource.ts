@@ -19,7 +19,8 @@ import { LambdaFunctionSchema } from './index.schema.js';
  * @internal
  */
 @Resource<LambdaFunction>('@octo', 'lambda-function', LambdaFunctionSchema, {
-  uniqueProperties: [{ path: 'functionName', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['functionName'],
 })
 export class LambdaFunction extends ATerraformResource<LambdaFunctionSchema, LambdaFunction> {
   declare parents: [
@@ -34,7 +35,6 @@ export class LambdaFunction extends ATerraformResource<LambdaFunctionSchema, Lam
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: LambdaFunctionSchema['properties'],
     parents: [
       MatchingResource<IamRoleSchema>,
@@ -42,7 +42,7 @@ export class LambdaFunction extends ATerraformResource<LambdaFunctionSchema, Lam
       MatchingResource<CloudWatchLogGroupSchema>,
     ],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     this.updateLambdaFunctionIamRole();
     this.updateLambdaFunctionImageTag();
@@ -126,9 +126,7 @@ export class LambdaFunction extends ATerraformResource<LambdaFunctionSchema, Lam
     const [iamRoleParent, imageTagParent, logGroupParent] = this.parents;
     const environmentVariables = this.properties.environmentVariables;
 
-    const lambdaFunctionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunction, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const lambdaFunctionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunction);
 
     const lambdaFunctionTFResource = lambdaFunctionOctoResource.addTerraformResource(
       'aws_lambda_function',

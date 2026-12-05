@@ -83,7 +83,7 @@ async function setup(
     ],
     { save: true },
   );
-  const s3Storage = new S3Storage('bucket-test-bucket', {
+  const s3Storage = new S3Storage({
     awsAccountId: '123',
     awsRegionId: 'us-east-1',
     blockPublicAccess: true,
@@ -152,37 +152,37 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_s3_bucket" "bucket-test-bucket" {
+     resource "aws_s3_bucket" "s3-storage-ceee007e" {
        provider = aws._123-us-east-1
        bucket = "test-bucket"
      }
 
-     resource "aws_s3_bucket_public_access_block" "bucket-test-bucket-public-access" {
+     resource "aws_s3_bucket_public_access_block" "s3-storage-ceee007e-public-access" {
        provider = aws._123-us-east-1
        block_public_acls = true
        block_public_policy = true
-       bucket = aws_s3_bucket.bucket-test-bucket.id
+       bucket = aws_s3_bucket.s3-storage-ceee007e.id
        ignore_public_acls = true
        restrict_public_buckets = true
 
-       depends_on = [aws_s3_bucket.bucket-test-bucket]
+       depends_on = [aws_s3_bucket.s3-storage-ceee007e]
      }
 
      # content/outputs.tf
-     output "bucket-test-bucket-Arn" {
-       value = aws_s3_bucket.bucket-test-bucket.arn
+     output "s3-storage-ceee007e-Arn" {
+       value = aws_s3_bucket.s3-storage-ceee007e.arn
      }
 
-     output "bucket-test-bucket-awsRegionId" {
+     output "s3-storage-ceee007e-awsRegionId" {
        value = "us-east-1"
      }
 
-     output "bucket-test-bucket-Bucket" {
-       value = aws_s3_bucket.bucket-test-bucket.id
+     output "s3-storage-ceee007e-Bucket" {
+       value = aws_s3_bucket.s3-storage-ceee007e.id
      }
 
-     output "bucket-test-bucket-RegionalDomainName" {
-       value = aws_s3_bucket.bucket-test-bucket.bucket_regional_domain_name
+     output "s3-storage-ceee007e-RegionalDomainName" {
+       value = aws_s3_bucket.s3-storage-ceee007e.bucket_regional_domain_name
      }
 
      # content/terragrunt.hcl
@@ -238,32 +238,32 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
        }
      }
 
-     data "external" "cloudfront-invalidation-test-distribution-test-bucket-51fb32" {
-       program = ["octo", "get-response", "--resourceId=cloudfront-invalidation-test-distribution-test-bucket-51fb32"]
-       depends_on = [null_resource.cloudfront-invalidation-test-distribution-test-bucket-51fb32]
+     data "external" "cloudfront-invalidation-c98bafb3" {
+       program = ["octo", "get-response", "--resourceId=cloudfront-invalidation-c98bafb3"]
+       depends_on = [null_resource.cloudfront-invalidation-c98bafb3]
      }
 
-     resource "null_resource" "cloudfront-invalidation-test-distribution-test-bucket-51fb32" {
+     resource "null_resource" "cloudfront-invalidation-c98bafb3" {
        triggers = {
          octo_properties_hash = "2b1b7260c29279e1"
          input_cloudfront_test_distribution_DistributionId = "\${var.cloudfront_test_distribution_DistributionId}"
-         input_bucket_test_bucket_Arn = "\${var.bucket_test_bucket_Arn}"
-         input_bucket_test_bucket_awsRegionId = "\${var.bucket_test_bucket_awsRegionId}"
-         input_bucket_test_bucket_Bucket = "\${var.bucket_test_bucket_Bucket}"
-         input_bucket_test_bucket_RegionalDomainName = "\${var.bucket_test_bucket_RegionalDomainName}"
+         input_s3_storage_ceee007e_Arn = "\${var.s3_storage_ceee007e_Arn}"
+         input_s3_storage_ceee007e_awsRegionId = "\${var.s3_storage_ceee007e_awsRegionId}"
+         input_s3_storage_ceee007e_Bucket = "\${var.s3_storage_ceee007e_Bucket}"
+         input_s3_storage_ceee007e_RegionalDomainName = "\${var.s3_storage_ceee007e_RegionalDomainName}"
        }
        provisioner "local-exec" {
-         command = "octo run-action --resourceId=cloudfront-invalidation-test-distribution-test-bucket-51fb32 --input cloudfront-test-distribution.DistributionId=\${var.cloudfront_test_distribution_DistributionId} --input bucket-test-bucket.Arn=\${var.bucket_test_bucket_Arn} --input bucket-test-bucket.awsRegionId=\${var.bucket_test_bucket_awsRegionId} --input bucket-test-bucket.Bucket=\${var.bucket_test_bucket_Bucket} --input bucket-test-bucket.RegionalDomainName=\${var.bucket_test_bucket_RegionalDomainName}"
+         command = "octo run-action --resourceId=cloudfront-invalidation-c98bafb3 --input cloudfront-test-distribution.DistributionId=\${var.cloudfront_test_distribution_DistributionId} --input s3-storage-ceee007e.Arn=\${var.s3_storage_ceee007e_Arn} --input s3-storage-ceee007e.awsRegionId=\${var.s3_storage_ceee007e_awsRegionId} --input s3-storage-ceee007e.Bucket=\${var.s3_storage_ceee007e_Bucket} --input s3-storage-ceee007e.RegionalDomainName=\${var.s3_storage_ceee007e_RegionalDomainName}"
        }
        provisioner "local-exec" {
          when = destroy
-         command = "octo run-action --resourceId=cloudfront-invalidation-test-distribution-test-bucket-51fb32 --input cloudfront-test-distribution.DistributionId=\${self.triggers.input_cloudfront_test_distribution_DistributionId} --input bucket-test-bucket.Arn=\${self.triggers.input_bucket_test_bucket_Arn} --input bucket-test-bucket.awsRegionId=\${self.triggers.input_bucket_test_bucket_awsRegionId} --input bucket-test-bucket.Bucket=\${self.triggers.input_bucket_test_bucket_Bucket} --input bucket-test-bucket.RegionalDomainName=\${self.triggers.input_bucket_test_bucket_RegionalDomainName}"
+         command = "octo run-action --resourceId=cloudfront-invalidation-c98bafb3 --input cloudfront-test-distribution.DistributionId=\${self.triggers.input_cloudfront_test_distribution_DistributionId} --input s3-storage-ceee007e.Arn=\${self.triggers.input_s3_storage_ceee007e_Arn} --input s3-storage-ceee007e.awsRegionId=\${self.triggers.input_s3_storage_ceee007e_awsRegionId} --input s3-storage-ceee007e.Bucket=\${self.triggers.input_s3_storage_ceee007e_Bucket} --input s3-storage-ceee007e.RegionalDomainName=\${self.triggers.input_s3_storage_ceee007e_RegionalDomainName}"
        }
      }
 
      # invalidation/outputs.tf
-     output "cloudfront-invalidation-test-distribution-test-bucket-51fb32" {
-       value = data.external.cloudfront-invalidation-test-distribution-test-bucket-51fb32.result
+     output "cloudfront-invalidation-c98bafb3" {
+       value = data.external.cloudfront-invalidation-c98bafb3.result
      }
 
      # invalidation/terragrunt.hcl
@@ -282,10 +282,10 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
        config_path = "../content"
 
        mock_outputs = {
-         "bucket-test-bucket-Arn" = "arn:aws:s3:::mock-bucket"
-         "bucket-test-bucket-Bucket" = "mock-bucket"
-         "bucket-test-bucket-RegionalDomainName" = "mock-bucket.s3.us-east-1.amazonaws.com"
-         "bucket-test-bucket-awsRegionId" = "us-east-1"
+         "s3-storage-ceee007e-Arn" = "arn:aws:s3:::mock-bucket"
+         "s3-storage-ceee007e-Bucket" = "mock-bucket"
+         "s3-storage-ceee007e-RegionalDomainName" = "mock-bucket.s3.us-east-1.amazonaws.com"
+         "s3-storage-ceee007e-awsRegionId" = "us-east-1"
        }
        mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
        mock_outputs_merge_strategy_with_state = "shallow"
@@ -302,23 +302,23 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
      }
 
      inputs = {
-       bucket_test_bucket_Arn = dependency.content.outputs["bucket-test-bucket-Arn"]
-       bucket_test_bucket_awsRegionId = dependency.content.outputs["bucket-test-bucket-awsRegionId"]
-       bucket_test_bucket_Bucket = dependency.content.outputs["bucket-test-bucket-Bucket"]
-       bucket_test_bucket_RegionalDomainName = dependency.content.outputs["bucket-test-bucket-RegionalDomainName"]
        cloudfront_test_distribution_DistributionId = dependency.distribution.outputs["cloudfront-test-distribution-DistributionId"]
+       s3_storage_ceee007e_Arn = dependency.content.outputs["s3-storage-ceee007e-Arn"]
+       s3_storage_ceee007e_awsRegionId = dependency.content.outputs["s3-storage-ceee007e-awsRegionId"]
+       s3_storage_ceee007e_Bucket = dependency.content.outputs["s3-storage-ceee007e-Bucket"]
+       s3_storage_ceee007e_RegionalDomainName = dependency.content.outputs["s3-storage-ceee007e-RegionalDomainName"]
      }
 
      # invalidation/variables.tf
-     variable "bucket_test_bucket_Arn" {}
+     variable "cloudfront_test_distribution_DistributionId" {}
 
-     variable "bucket_test_bucket_awsRegionId" {}
+     variable "s3_storage_ceee007e_Arn" {}
 
-     variable "bucket_test_bucket_Bucket" {}
+     variable "s3_storage_ceee007e_awsRegionId" {}
 
-     variable "bucket_test_bucket_RegionalDomainName" {}
+     variable "s3_storage_ceee007e_Bucket" {}
 
-     variable "cloudfront_test_distribution_DistributionId" {}"
+     variable "s3_storage_ceee007e_RegionalDomainName" {}"
     `);
     expect(testModuleContainer.mapTransactionActions(modelTransaction)).toMatchInlineSnapshot(`
      [
@@ -329,7 +329,7 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/cloudfront-invalidation=cloudfront-invalidation-test-distribution-test-bucket-51fb32",
+       "+ @octo/cloudfront-invalidation=cloudfront-invalidation-c98bafb3",
      ]
     `);
   });
@@ -363,7 +363,7 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(changed.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/cloudfront-invalidation=cloudfront-invalidation-test-distribution-test-bucket-51fb32",
+         "* @octo/cloudfront-invalidation=cloudfront-invalidation-c98bafb3",
        ]
       `);
     });
@@ -382,7 +382,7 @@ describe('AwsCloudFrontInvalidationServiceModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/cloudfront-invalidation=cloudfront-invalidation-test-distribution-test-bucket-51fb32",
+         "- @octo/cloudfront-invalidation=cloudfront-invalidation-c98bafb3",
        ]
       `);
     });

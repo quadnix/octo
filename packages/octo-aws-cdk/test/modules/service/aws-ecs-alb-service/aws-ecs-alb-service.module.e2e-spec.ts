@@ -250,7 +250,6 @@ async function setup(testModuleContainer: TestModuleContainer): Promise<void> {
   const publicSubnet = subnet1Resource as AResource<SubnetSchema, any>;
 
   const ecsService = new EcsService(
-    'ecs-service-backend-v1-region-qa-public-subnet-1',
     {
       assignPublicIp: 'ENABLED',
       awsAccountId: AWS_ACCOUNT_ID,

@@ -5,7 +5,8 @@ import { EcsClusterSchema } from './index.schema.js';
  * @internal
  */
 @Resource<EcsCluster>('@octo', 'ecs-cluster', EcsClusterSchema, {
-  uniqueProperties: [{ path: 'clusterName', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['clusterName'],
 })
 export class EcsCluster extends ATerraformResource<EcsClusterSchema, EcsCluster> {
   declare properties: EcsClusterSchema['properties'];
@@ -14,8 +15,8 @@ export class EcsCluster extends ATerraformResource<EcsClusterSchema, EcsCluster>
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: EcsClusterSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: EcsClusterSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -41,9 +42,7 @@ export class EcsCluster extends ATerraformResource<EcsClusterSchema, EcsCluster>
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const ecsClusterOctoResource = terraform.addOctoTerraformResource(this as EcsCluster, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const ecsClusterOctoResource = terraform.addOctoTerraformResource(this as EcsCluster);
 
     const ecsClusterTFResource = ecsClusterOctoResource.addTerraformResource('aws_ecs_cluster', this.resourceId, {
       name: this.properties.clusterName,

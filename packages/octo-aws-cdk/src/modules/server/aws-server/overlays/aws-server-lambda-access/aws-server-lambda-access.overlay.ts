@@ -21,11 +21,10 @@ export class AwsServerLambdaAccessOverlay extends AOverlay<
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsServerLambdaAccessOverlaySchema['properties'],
     anchors: [AwsServerAnchor, MatchingAnchor<AwsLambdaFunctionAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

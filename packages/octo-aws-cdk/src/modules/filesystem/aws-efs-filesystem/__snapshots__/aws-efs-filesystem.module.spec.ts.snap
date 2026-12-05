@@ -2,40 +2,41 @@
 
 exports[`AwsEfsFilesystemModule UT input changes should handle filesystemName change 1`] = `
 "+ filesystem/main.tf
-resource "aws_efs_backup_policy" "efs-changed-filesystem-51fb32_backup_policy" {
-  provider = aws._123-us-east-1
-  backup_policy {
-    status = "DISABLED"
-  }
-  file_system_id = aws_efs_file_system.efs-changed-filesystem-51fb32.id
-
-  depends_on = [aws_efs_file_system.efs-changed-filesystem-51fb32]
-}
-
-- filesystem/main.tf
-resource "aws_efs_backup_policy" "efs-test-filesystem-51fb32_backup_policy" {
-  provider = aws._123-us-east-1
-  backup_policy {
-    status = "DISABLED"
-  }
-  file_system_id = aws_efs_file_system.efs-test-filesystem-51fb32.id
-
-  depends_on = [aws_efs_file_system.efs-test-filesystem-51fb32]
+moved {
+  from = aws_efs_backup_policy.efs-422f58fa_backup_policy
+  to = aws_efs_backup_policy.efs-bde39882_backup_policy
 }
 
 + filesystem/main.tf
-resource "aws_efs_file_system" "efs-changed-filesystem-51fb32" {
-  provider = aws._123-us-east-1
-  encrypted = false
-  performance_mode = "generalPurpose"
-  throughput_mode = "bursting"
-  tags = {
-    Name = "changed-filesystem"
-  }
+moved {
+  from = aws_efs_file_system.efs-422f58fa
+  to = aws_efs_file_system.efs-bde39882
 }
 
 - filesystem/main.tf
-resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+resource "aws_efs_backup_policy" "efs-422f58fa_backup_policy" {
+  provider = aws._123-us-east-1
+  backup_policy {
+    status = "DISABLED"
+  }
+  file_system_id = aws_efs_file_system.efs-422f58fa.id
+
+  depends_on = [aws_efs_file_system.efs-422f58fa]
+}
+
++ filesystem/main.tf
+resource "aws_efs_backup_policy" "efs-bde39882_backup_policy" {
+  provider = aws._123-us-east-1
+  backup_policy {
+    status = "DISABLED"
+  }
+  file_system_id = aws_efs_file_system.efs-bde39882.id
+
+  depends_on = [aws_efs_file_system.efs-bde39882]
+}
+
+- filesystem/main.tf
+resource "aws_efs_file_system" "efs-422f58fa" {
   provider = aws._123-us-east-1
   encrypted = false
   performance_mode = "generalPurpose"
@@ -45,24 +46,35 @@ resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
   }
 }
 
-+ filesystem/outputs.tf
-output "efs-changed-filesystem-51fb32-FileSystemArn" {
-  value = aws_efs_file_system.efs-changed-filesystem-51fb32.arn
-}
-
-+ filesystem/outputs.tf
-output "efs-changed-filesystem-51fb32-FileSystemId" {
-  value = aws_efs_file_system.efs-changed-filesystem-51fb32.id
-}
-
-- filesystem/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemArn" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.arn
++ filesystem/main.tf
+resource "aws_efs_file_system" "efs-bde39882" {
+  provider = aws._123-us-east-1
+  encrypted = false
+  performance_mode = "generalPurpose"
+  throughput_mode = "bursting"
+  tags = {
+    Name = "changed-filesystem"
+  }
 }
 
 - filesystem/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemId" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.id
+output "efs-422f58fa-FileSystemArn" {
+  value = aws_efs_file_system.efs-422f58fa.arn
+}
+
+- filesystem/outputs.tf
+output "efs-422f58fa-FileSystemId" {
+  value = aws_efs_file_system.efs-422f58fa.id
+}
+
++ filesystem/outputs.tf
+output "efs-bde39882-FileSystemArn" {
+  value = aws_efs_file_system.efs-bde39882.arn
+}
+
++ filesystem/outputs.tf
+output "efs-bde39882-FileSystemId" {
+  value = aws_efs_file_system.efs-bde39882.id
 }"
 `;
 
@@ -75,18 +87,18 @@ provider "aws" {
 }
 
 - filesystem/main.tf
-resource "aws_efs_backup_policy" "efs-test-filesystem-51fb32_backup_policy" {
+resource "aws_efs_backup_policy" "efs-422f58fa_backup_policy" {
   provider = aws._123-us-east-1
   backup_policy {
     status = "DISABLED"
   }
-  file_system_id = aws_efs_file_system.efs-test-filesystem-51fb32.id
+  file_system_id = aws_efs_file_system.efs-422f58fa.id
 
-  depends_on = [aws_efs_file_system.efs-test-filesystem-51fb32]
+  depends_on = [aws_efs_file_system.efs-422f58fa]
 }
 
 - filesystem/main.tf
-resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+resource "aws_efs_file_system" "efs-422f58fa" {
   provider = aws._123-us-east-1
   encrypted = false
   performance_mode = "generalPurpose"
@@ -108,13 +120,13 @@ terraform {
 }
 
 - filesystem/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemArn" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.arn
+output "efs-422f58fa-FileSystemArn" {
+  value = aws_efs_file_system.efs-422f58fa.arn
 }
 
 - filesystem/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemId" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.id
+output "efs-422f58fa-FileSystemId" {
+  value = aws_efs_file_system.efs-422f58fa.id
 }
 
 - filesystem/terragrunt.hcl
@@ -134,7 +146,7 @@ remote_state {
 `;
 
 exports[`AwsEfsFilesystemModule UT should CUD tags 2`] = `
-"~ filesystem/main.tf resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+"~ filesystem/main.tf resource "aws_efs_file_system" "efs-422f58fa" {
 @@ -7,3 +7,4 @@
       Name = "test-filesystem"
 -     tag1 = "value1"
@@ -144,7 +156,7 @@ exports[`AwsEfsFilesystemModule UT should CUD tags 2`] = `
 `;
 
 exports[`AwsEfsFilesystemModule UT should CUD tags 4`] = `
-"~ filesystem/main.tf resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+"~ filesystem/main.tf resource "aws_efs_file_system" "efs-422f58fa" {
 @@ -7,4 +7,2 @@
       Name = "test-filesystem"
 -     tag1 = "value1_1"
@@ -161,18 +173,18 @@ provider "aws" {
 }
 
 - filesystem-1/main.tf
-resource "aws_efs_backup_policy" "efs-test-filesystem-51fb32_backup_policy" {
+resource "aws_efs_backup_policy" "efs-422f58fa_backup_policy" {
   provider = aws._123-us-east-1
   backup_policy {
     status = "DISABLED"
   }
-  file_system_id = aws_efs_file_system.efs-test-filesystem-51fb32.id
+  file_system_id = aws_efs_file_system.efs-422f58fa.id
 
-  depends_on = [aws_efs_file_system.efs-test-filesystem-51fb32]
+  depends_on = [aws_efs_file_system.efs-422f58fa]
 }
 
 - filesystem-1/main.tf
-resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+resource "aws_efs_file_system" "efs-422f58fa" {
   provider = aws._123-us-east-1
   encrypted = false
   performance_mode = "generalPurpose"
@@ -194,13 +206,13 @@ terraform {
 }
 
 - filesystem-1/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemArn" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.arn
+output "efs-422f58fa-FileSystemArn" {
+  value = aws_efs_file_system.efs-422f58fa.arn
 }
 
 - filesystem-1/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemId" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.id
+output "efs-422f58fa-FileSystemId" {
+  value = aws_efs_file_system.efs-422f58fa.id
 }
 
 - filesystem-1/terragrunt.hcl
@@ -226,18 +238,18 @@ provider "aws" {
 }
 
 + filesystem-2/main.tf
-resource "aws_efs_backup_policy" "efs-test-filesystem-51fb32_backup_policy" {
+resource "aws_efs_backup_policy" "efs-422f58fa_backup_policy" {
   provider = aws._123-us-east-1
   backup_policy {
     status = "DISABLED"
   }
-  file_system_id = aws_efs_file_system.efs-test-filesystem-51fb32.id
+  file_system_id = aws_efs_file_system.efs-422f58fa.id
 
-  depends_on = [aws_efs_file_system.efs-test-filesystem-51fb32]
+  depends_on = [aws_efs_file_system.efs-422f58fa]
 }
 
 + filesystem-2/main.tf
-resource "aws_efs_file_system" "efs-test-filesystem-51fb32" {
+resource "aws_efs_file_system" "efs-422f58fa" {
   provider = aws._123-us-east-1
   encrypted = false
   performance_mode = "generalPurpose"
@@ -259,13 +271,13 @@ terraform {
 }
 
 + filesystem-2/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemArn" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.arn
+output "efs-422f58fa-FileSystemArn" {
+  value = aws_efs_file_system.efs-422f58fa.arn
 }
 
 + filesystem-2/outputs.tf
-output "efs-test-filesystem-51fb32-FileSystemId" {
-  value = aws_efs_file_system.efs-test-filesystem-51fb32.id
+output "efs-422f58fa-FileSystemId" {
+  value = aws_efs_file_system.efs-422f58fa.id
 }
 
 + filesystem-2/terragrunt.hcl

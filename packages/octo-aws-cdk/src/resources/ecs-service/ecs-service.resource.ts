@@ -22,7 +22,8 @@ import { EcsServiceSchema } from './index.schema.js';
  * @internal
  */
 @Resource<EcsService>('@octo', 'ecs-service', EcsServiceSchema, {
-  uniqueProperties: [{ path: 'serviceName', within: ['awsAccountId', 'awsRegionId', 'clusterName'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: [{ parent: 'ecs-cluster' }, 'serviceName'],
 })
 export class EcsService extends ATerraformResource<EcsServiceSchema, EcsService> {
   declare parents: [
@@ -38,7 +39,6 @@ export class EcsService extends ATerraformResource<EcsServiceSchema, EcsService>
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: EcsServiceSchema['properties'],
     parents: [
       MatchingResource<EcsClusterSchema>,
@@ -47,7 +47,7 @@ export class EcsService extends ATerraformResource<EcsServiceSchema, EcsService>
       ...(MatchingResource<AlbTargetGroupSchema> | MatchingResource<SecurityGroupSchema>)[],
     ],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     this.updateServiceTaskDefinition(parents[1].getActual());
     this.updateServiceAlbTargetGroups(
@@ -237,9 +237,7 @@ export class EcsService extends ATerraformResource<EcsServiceSchema, EcsService>
       });
     }
 
-    const ecsServiceOctoResource = terraform.addOctoTerraformResource(this as EcsService, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const ecsServiceOctoResource = terraform.addOctoTerraformResource(this as EcsService);
 
     const ecsServiceTFResource = ecsServiceOctoResource.addTerraformResource('aws_ecs_service', this.resourceId, spec);
     ecsServiceOctoResource.output({

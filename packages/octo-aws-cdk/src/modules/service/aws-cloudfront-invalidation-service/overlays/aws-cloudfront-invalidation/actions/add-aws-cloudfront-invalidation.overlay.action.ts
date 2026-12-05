@@ -73,7 +73,6 @@ export class AddAwsCloudFrontInvalidationOverlayAction implements IModelAction<A
 
     // Drop what the edges hold whenever the bucket's files change.
     const cloudFrontInvalidation = new CloudFrontInvalidation(
-      `cloudfront-invalidation-${distributionName}-${bucketName.replace(/[^\w-]/g, '-')}`,
       { awsAccountId, contentVersion: contentDigest, paths: ['/*'] },
       [matchingCloudFrontDistribution, matchingBucket],
     );

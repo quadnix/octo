@@ -30,24 +30,14 @@ export class AwsLambdaExecutionOverlay extends AOverlay<AwsLambdaExecutionOverla
   declare properties: AwsLambdaExecutionOverlaySchema['properties'];
 
   /**
+   * @param properties The properties of the overlay.
+   * @param anchors The anchor this overlay is. The anchors it joins are added with `addAnchor`, in the
+   * order `anchors` declares.
+   *
    * @internal
    */
-  constructor(
-    overlayId: string,
-    properties: AwsLambdaExecutionOverlaySchema['properties'],
-    anchors: [
-      AwsLambdaExecutionAnchor,
-      MatchingAnchor<AwsServerlessEnvironmentAnchorSchema>,
-      MatchingAnchor<AwsServerAnchorSchema>,
-      MatchingAnchor<AwsEcrImageAnchorSchema>,
-      ...(
-        | MatchingAnchor<AwsS3StorageServiceAccessPrefixAnchorSchema>
-        | MatchingAnchor<AwsDynamoDBAnchorSchema>
-        | MatchingAnchor<AwsLambdaFunctionAnchorSchema>
-      )[],
-    ],
-  ) {
-    super(overlayId, properties, anchors);
+  constructor(properties: AwsLambdaExecutionOverlaySchema['properties'], anchors: [AwsLambdaExecutionAnchor]) {
+    super(properties, anchors);
   }
 
   /**

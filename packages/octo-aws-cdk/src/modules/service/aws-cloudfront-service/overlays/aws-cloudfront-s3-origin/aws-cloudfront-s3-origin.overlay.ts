@@ -20,11 +20,10 @@ export class AwsCloudFrontS3OriginOverlay extends AOverlay<
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsCloudFrontS3OriginOverlaySchema['properties'],
     anchors: [AwsCloudFrontAnchor, MatchingAnchor<AwsS3StorageServiceAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

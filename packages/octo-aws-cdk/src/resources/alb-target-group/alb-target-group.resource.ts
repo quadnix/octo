@@ -14,7 +14,8 @@ import { AlbTargetGroupSchema } from './index.schema.js';
  * @internal
  */
 @Resource<AlbTargetGroup>('@octo', 'alb-target-group', AlbTargetGroupSchema, {
-  uniqueProperties: [{ path: 'Name', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['Name'],
 })
 export class AlbTargetGroup extends ATerraformResource<AlbTargetGroupSchema, AlbTargetGroup> {
   declare parents: [MatchingResource<VpcSchema>];
@@ -24,12 +25,8 @@ export class AlbTargetGroup extends ATerraformResource<AlbTargetGroupSchema, Alb
   /**
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: AlbTargetGroupSchema['properties'],
-    parents: [MatchingResource<VpcSchema>],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: AlbTargetGroupSchema['properties'], parents: [MatchingResource<VpcSchema>]) {
+    super(properties, parents);
   }
 
   /**
@@ -83,9 +80,7 @@ export class AlbTargetGroup extends ATerraformResource<AlbTargetGroupSchema, Alb
       };
     }
 
-    const albTargetGroupOctoResource = terraform.addOctoTerraformResource(this as AlbTargetGroup, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const albTargetGroupOctoResource = terraform.addOctoTerraformResource(this as AlbTargetGroup);
 
     const albTargetGroupTFResource = albTargetGroupOctoResource.addTerraformResource(
       'aws_lb_target_group',

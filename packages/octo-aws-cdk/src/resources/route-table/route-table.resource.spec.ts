@@ -19,23 +19,18 @@ function createParents(): {
   vpc: MatchingResource<VpcSchema>;
 } {
   const vpc = new MatchingResource<VpcSchema>(
-    new Vpc('vpc-region', { ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
+    new Vpc({ ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
   );
   const internetGateway = new MatchingResource<InternetGatewaySchema>(
-    new InternetGateway(
-      'igw-region',
-      { ...ACCOUNT, internetGatewayName: 'default' } as InternetGatewaySchema['properties'],
-      [vpc],
-    ),
+    new InternetGateway({ ...ACCOUNT, internetGatewayName: 'default' } as InternetGatewaySchema['properties'], [vpc]),
   );
   const subnet = new MatchingResource<SubnetSchema>(
-    new Subnet('subnet-private', { ...ACCOUNT, subnetName: 'private' } as unknown as SubnetSchema['properties'], [vpc]),
+    new Subnet({ ...ACCOUNT, subnetName: 'private' } as unknown as SubnetSchema['properties'], [vpc]),
   );
-  const natGateway = new NatGateway(
-    'nat-gateway-public',
-    { ...ACCOUNT, ConnectivityType: 'public' } as NatGatewaySchema['properties'],
-    [internetGateway, subnet],
-  );
+  const natGateway = new NatGateway({ ...ACCOUNT, ConnectivityType: 'public' } as NatGatewaySchema['properties'], [
+    internetGateway,
+    subnet,
+  ]);
   return { internetGateway, natGateway, subnet, vpc };
 }
 
@@ -63,7 +58,6 @@ describe('RouteTable UT', () => {
     it('should order itself against the NAT gateway it routes through', () => {
       const { internetGateway, natGateway, subnet, vpc } = createParents();
       const routeTable = new RouteTable(
-        'rt-private',
         { ...ACCOUNT, associateWithInternetGateway: false } as RouteTableSchema['properties'],
         [vpc, internetGateway, subnet, new MatchingResource<NatGatewaySchema>(natGateway)],
       );
@@ -76,7 +70,6 @@ describe('RouteTable UT', () => {
     it('should throw when a NAT gateway is already associated', () => {
       const { internetGateway, natGateway, subnet, vpc } = createParents();
       const routeTable = new RouteTable(
-        'rt-private',
         { ...ACCOUNT, associateWithInternetGateway: false } as RouteTableSchema['properties'],
         [vpc, internetGateway, subnet, new MatchingResource<NatGatewaySchema>(natGateway)],
       );
@@ -89,7 +82,6 @@ describe('RouteTable UT', () => {
     it('should order itself against the NAT gateway it is given', () => {
       const { internetGateway, natGateway, subnet, vpc } = createParents();
       const routeTable = new RouteTable(
-        'rt-private',
         { ...ACCOUNT, associateWithInternetGateway: false } as RouteTableSchema['properties'],
         [vpc, internetGateway, subnet],
       );

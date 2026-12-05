@@ -89,7 +89,6 @@ export class AddAwsDynamoDBGlobalServiceModelAction implements IModelAction<AwsD
     }
 
     const dynamoDbGlobal = new DynamoDBGlobal(
-      `dynamodb-global-${tableName}`,
       {
         // Each replica is protected and backed up as its table is.
         DeletionProtectionEnabled,

@@ -3,46 +3,99 @@
 exports[`AwsEcsAlbServiceModule UT input changes should handle albName change 1`] = `
 "+ alb-module/main.tf
 moved {
-  from = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f
-  to = aws_lb_target_group.alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f
+  from = aws_lb_listener.alb-listener-5b4a8891
+  to = aws_lb_listener.alb-listener-3a225eb9
 }
 
 + alb-module/main.tf
-resource "aws_lb_listener" "alb-listener-changed-alb-80-074c0f" {
+moved {
+  from = aws_lb_target_group.alb-target-group-1707016f
+  to = aws_lb_target_group.alb-target-group-2e51d9ed
+}
+
++ alb-module/main.tf
+moved {
+  from = aws_lb.alb-04f711c6
+  to = aws_lb.alb-3fb1f9e6
+}
+
++ alb-module/main.tf
+moved {
+  from = aws_security_group.security-group-1617683d
+  to = aws_security_group.security-group-2a945385
+}
+
++ alb-module/main.tf
+moved {
+  from = aws_vpc_security_group_egress_rule.security-group-1617683d_egress_0
+  to = aws_vpc_security_group_egress_rule.security-group-2a945385_egress_0
+}
+
++ alb-module/main.tf
+moved {
+  from = aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0
+  to = aws_vpc_security_group_ingress_rule.security-group-2a945385_ingress_0
+}
+
++ alb-module/main.tf
+resource "aws_lb_listener" "alb-listener-3a225eb9" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-2e51d9ed.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-changed-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-3fb1f9e6.arn
   port = 80
   protocol = "HTTP"
 }
 
 - alb-module/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+resource "aws_lb_listener" "alb-listener-5b4a8891" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 80
   protocol = "HTTP"
 }
 
+- alb-module/main.tf
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
+  provider = aws._123-us-east-1
+  ip_address_type = "ipv4"
+  name = "test-container-80"
+  port = 80
+  protocol = "HTTP"
+  protocol_version = "HTTP1"
+  target_type = "ip"
+  vpc_id = var.vpc_region_VpcId
+  health_check {
+    enabled = true
+    healthy_threshold = 3
+    interval = 30
+    matcher = "200"
+    path = "/health"
+    port = "80"
+    protocol = "HTTP"
+    timeout = 5
+    unhealthy_threshold = 3
+  }
+}
+
 + alb-module/main.tf
-resource "aws_lb_target_group" "alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-2e51d9ed" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -65,61 +118,29 @@ resource "aws_lb_target_group" "alb-target-group-changed-alb-backend-v1-region-q
 }
 
 - alb-module/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
-  provider = aws._123-us-east-1
-  ip_address_type = "ipv4"
-  name = "test-container-80"
-  port = 80
-  protocol = "HTTP"
-  protocol_version = "HTTP1"
-  target_type = "ip"
-  vpc_id = var.vpc_region_VpcId
-  health_check {
-    enabled = true
-    healthy_threshold = 3
-    interval = 30
-    matcher = "200"
-    path = "/health"
-    port = "80"
-    protocol = "HTTP"
-    timeout = 5
-    unhealthy_threshold = 3
-  }
-}
-
-+ alb-module/main.tf
-resource "aws_lb" "alb-changed-alb-074c0f" {
-  provider = aws._123-us-east-1
-  internal = false
-  ip_address_type = "ipv4"
-  load_balancer_type = "application"
-  name = "changed-alb"
-  security_groups = [aws_security_group.sec-grp-changed-alb-074c0f.id]
-  subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
-}
-
-- alb-module/main.tf
-resource "aws_lb" "alb-test-alb-074c0f" {
+resource "aws_lb" "alb-04f711c6" {
   provider = aws._123-us-east-1
   internal = false
   ip_address_type = "ipv4"
   load_balancer_type = "application"
   name = "test-alb"
-  security_groups = [aws_security_group.sec-grp-test-alb-074c0f.id]
+  security_groups = [aws_security_group.security-group-1617683d.id]
   subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 }
 
 + alb-module/main.tf
-resource "aws_security_group" "sec-grp-changed-alb-074c0f" {
+resource "aws_lb" "alb-3fb1f9e6" {
   provider = aws._123-us-east-1
-  lifecycle {
-    create_before_destroy = true
-  }
-  vpc_id = var.vpc_region_VpcId
+  internal = false
+  ip_address_type = "ipv4"
+  load_balancer_type = "application"
+  name = "changed-alb"
+  security_groups = [aws_security_group.security-group-2a945385.id]
+  subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 }
 
 - alb-module/main.tf
-resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+resource "aws_security_group" "security-group-1617683d" {
   provider = aws._123-us-east-1
   lifecycle {
     create_before_destroy = true
@@ -128,152 +149,161 @@ resource "aws_security_group" "sec-grp-test-alb-074c0f" {
 }
 
 + alb-module/main.tf
-resource "aws_vpc_security_group_egress_rule" "sec-grp-changed-alb-074c0f_egress_0" {
+resource "aws_security_group" "security-group-2a945385" {
   provider = aws._123-us-east-1
-  cidr_ipv4 = "0.0.0.0/0"
-  description = "tcp 0-65535 0.0.0.0/0"
-  ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-changed-alb-074c0f.id
-  from_port = 0
-  to_port = 65535
-
-  depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-changed-alb-074c0f_ingress_0]
+  lifecycle {
+    create_before_destroy = true
+  }
+  vpc_id = var.vpc_region_VpcId
 }
 
 - alb-module/main.tf
-resource "aws_vpc_security_group_egress_rule" "sec-grp-test-alb-074c0f_egress_0" {
+resource "aws_vpc_security_group_egress_rule" "security-group-1617683d_egress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 0-65535 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 0
   to_port = 65535
 
-  depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-test-alb-074c0f_ingress_0]
+  depends_on = [aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0]
 }
 
 + alb-module/main.tf
-resource "aws_vpc_security_group_ingress_rule" "sec-grp-changed-alb-074c0f_ingress_0" {
+resource "aws_vpc_security_group_egress_rule" "security-group-2a945385_egress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
-  description = "tcp 80-80 0.0.0.0/0"
+  description = "tcp 0-65535 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-changed-alb-074c0f.id
-  from_port = 80
-  to_port = 80
+  security_group_id = aws_security_group.security-group-2a945385.id
+  from_port = 0
+  to_port = 65535
 
-  depends_on = [aws_security_group.sec-grp-changed-alb-074c0f]
+  depends_on = [aws_vpc_security_group_ingress_rule.security-group-2a945385_ingress_0]
 }
 
 - alb-module/main.tf
-resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 80-80 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 80
   to_port = 80
 
-  depends_on = [aws_security_group.sec-grp-test-alb-074c0f]
+  depends_on = [aws_security_group.security-group-1617683d]
 }
 
-+ alb-module/outputs.tf
-output "alb-changed-alb-074c0f-DNSName" {
-  value = aws_lb.alb-changed-alb-074c0f.dns_name
-}
++ alb-module/main.tf
+resource "aws_vpc_security_group_ingress_rule" "security-group-2a945385_ingress_0" {
+  provider = aws._123-us-east-1
+  cidr_ipv4 = "0.0.0.0/0"
+  description = "tcp 80-80 0.0.0.0/0"
+  ip_protocol = "tcp"
+  security_group_id = aws_security_group.security-group-2a945385.id
+  from_port = 80
+  to_port = 80
 
-+ alb-module/outputs.tf
-output "alb-changed-alb-074c0f-LoadBalancerArn" {
-  value = aws_lb.alb-changed-alb-074c0f.arn
-}
-
-+ alb-module/outputs.tf
-output "alb-listener-changed-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-changed-alb-80-074c0f.arn
-}
-
-- alb-module/outputs.tf
-output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
-}
-
-+ alb-module/outputs.tf
-output "alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+  depends_on = [aws_security_group.security-group-2a945385]
 }
 
 - alb-module/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-04f711c6-DNSName" {
+  value = aws_lb.alb-04f711c6.dns_name
 }
 
 - alb-module/outputs.tf
-output "alb-test-alb-074c0f-DNSName" {
-  value = aws_lb.alb-test-alb-074c0f.dns_name
-}
-
-- alb-module/outputs.tf
-output "alb-test-alb-074c0f-LoadBalancerArn" {
-  value = aws_lb.alb-test-alb-074c0f.arn
+output "alb-04f711c6-LoadBalancerArn" {
+  value = aws_lb.alb-04f711c6.arn
 }
 
 + alb-module/outputs.tf
-output "sec-grp-changed-alb-074c0f-Arn" {
-  value = aws_security_group.sec-grp-changed-alb-074c0f.arn
+output "alb-3fb1f9e6-DNSName" {
+  value = aws_lb.alb-3fb1f9e6.dns_name
 }
 
 + alb-module/outputs.tf
-output "sec-grp-changed-alb-074c0f-GroupId" {
-  value = aws_security_group.sec-grp-changed-alb-074c0f.id
+output "alb-3fb1f9e6-LoadBalancerArn" {
+  value = aws_lb.alb-3fb1f9e6.arn
+}
+
++ alb-module/outputs.tf
+output "alb-listener-3a225eb9-ListenerArn" {
+  value = aws_lb_listener.alb-listener-3a225eb9.arn
 }
 
 - alb-module/outputs.tf
-output "sec-grp-test-alb-074c0f-Arn" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.arn
+output "alb-listener-5b4a8891-ListenerArn" {
+  value = aws_lb_listener.alb-listener-5b4a8891.arn
 }
 
 - alb-module/outputs.tf
-output "sec-grp-test-alb-074c0f-GroupId" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.id
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
-~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
++ alb-module/outputs.tf
+output "alb-target-group-2e51d9ed-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-2e51d9ed.arn
+}
+
+- alb-module/outputs.tf
+output "security-group-1617683d-Arn" {
+  value = aws_security_group.security-group-1617683d.arn
+}
+
+- alb-module/outputs.tf
+output "security-group-1617683d-GroupId" {
+  value = aws_security_group.security-group-1617683d.id
+}
+
++ alb-module/outputs.tf
+output "security-group-2a945385-Arn" {
+  value = aws_security_group.security-group-2a945385.arn
+}
+
++ alb-module/outputs.tf
+output "security-group-2a945385-GroupId" {
+  value = aws_security_group.security-group-2a945385.id
+}
+
+~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-4137f64a" {
 @@ -14,3 +14,3 @@
       container_port = 80
--     target_group_arn = var.alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
-+     target_group_arn = var.alb_target_group_changed_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
+-     target_group_arn = var.alb_target_group_1707016f_TargetGroupArn
++     target_group_arn = var.alb_target_group_2e51d9ed_TargetGroupArn
     }
 
 ~ testExecutionModule/terragrunt.hcl dependency "alb-module" {
 @@ -4,3 +4,3 @@
     mock_outputs = {
--     "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
-+     "alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+-     "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
++     "alb-target-group-2e51d9ed-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
     }
 
 ~ testExecutionModule/terragrunt.hcl inputs = {
 @@ -1,3 +1,3 @@
   inputs = {
--   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
-+   alb_target_group_changed_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
+-   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-1707016f-TargetGroupArn"]
++   alb_target_group_2e51d9ed_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-2e51d9ed-TargetGroupArn"]
     ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]
 
-+ testExecutionModule/variables.tf
-variable "alb_target_group_changed_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}
-
 - testExecutionModule/variables.tf
-variable "alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}"
+variable "alb_target_group_1707016f_TargetGroupArn" {}
+
++ testExecutionModule/variables.tf
+variable "alb_target_group_2e51d9ed_TargetGroupArn" {}"
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle listener DefaultActions change 1`] = `
-"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-5b4a8891" {
 @@ -3,9 +3,8 @@
     default_action {
 -     forward {
 -       target_group {
--         arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+-         arn = aws_lb_target_group.alb-target-group-1707016f.arn
 -         weight = 100
 -       }
 +     fixed_response {
@@ -286,7 +316,7 @@ exports[`AwsEcsAlbServiceModule UT input changes should handle listener DefaultA
     }
 
 - alb-module/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -309,17 +339,17 @@ resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-p
 }
 
 - alb-module/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
-~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
+~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-4137f64a" {
 @@ -11,7 +11,2 @@
     task_definition = "taskDefinitionArn"
 -   load_balancer {
 -     container_name = "test-container"
 -     container_port = 80
--     target_group_arn = var.alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
+-     target_group_arn = var.alb_target_group_1707016f_TargetGroupArn
 -   }
   }
 
@@ -328,7 +358,7 @@ dependency "alb-module" {
   config_path = "../alb-module"
 
   mock_outputs = {
-    "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+    "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -337,55 +367,61 @@ dependency "alb-module" {
 ~ testExecutionModule/terragrunt.hcl inputs = {
 @@ -1,3 +1,2 @@
   inputs = {
--   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
+-   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-1707016f-TargetGroupArn"]
     ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]
 
 - testExecutionModule/variables.tf
-variable "alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}"
+variable "alb_target_group_1707016f_TargetGroupArn" {}"
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle listener Port change 1`] = `
-"- alb-module/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+"+ alb-module/main.tf
+moved {
+  from = aws_lb_listener.alb-listener-5b4a8891
+  to = aws_lb_listener.alb-listener-bada5117
+}
+
+- alb-module/main.tf
+resource "aws_lb_listener" "alb-listener-5b4a8891" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 80
   protocol = "HTTP"
 }
 
 + alb-module/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-8080-074c0f" {
+resource "aws_lb_listener" "alb-listener-bada5117" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 8080
   protocol = "HTTP"
 }
 
-~ alb-module/main.tf resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+~ alb-module/main.tf resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
 @@ -3,7 +3,7 @@
     cidr_ipv4 = "0.0.0.0/0"
 -   description = "tcp 80-80 0.0.0.0/0"
 +   description = "tcp 8080-8080 0.0.0.0/0"
     ip_protocol = "tcp"
-    security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+    security_group_id = aws_security_group.security-group-1617683d.id
 -   from_port = 80
 -   to_port = 80
 +   from_port = 8080
@@ -393,19 +429,19 @@ resource "aws_lb_listener" "alb-listener-test-alb-8080-074c0f" {
   
 
 - alb-module/outputs.tf
-output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+output "alb-listener-5b4a8891-ListenerArn" {
+  value = aws_lb_listener.alb-listener-5b4a8891.arn
 }
 
 + alb-module/outputs.tf
-output "alb-listener-test-alb-8080-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-8080-074c0f.arn
+output "alb-listener-bada5117-ListenerArn" {
+  value = aws_lb_listener.alb-listener-bada5117.arn
 }"
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle listener rules change 1`] = `
 "+ alb-module/main.tf
-resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
+resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_1" {
   provider = aws._123-us-east-1
   action {
     fixed_response {
@@ -420,15 +456,15 @@ resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
       values = ["/api"]
     }
   }
-  listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+  listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
   priority = 1
 
-  depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+  depends_on = [aws_lb_listener.alb-listener-5b4a8891]
 }"
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle target add change 1`] = `
-"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-5b4a8891" {
 @@ -3,8 +3,9 @@
     default_action {
 -     fixed_response {
@@ -437,7 +473,7 @@ exports[`AwsEcsAlbServiceModule UT input changes should handle target add change
 -       status_code = "404"
 +     forward {
 +       target_group {
-+         arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
++         arn = aws_lb_target_group.alb-target-group-1707016f.arn
 +         weight = 100
 +       }
       }
@@ -446,7 +482,7 @@ exports[`AwsEcsAlbServiceModule UT input changes should handle target add change
     }
 
 + alb-module/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -469,17 +505,17 @@ resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-p
 }
 
 + alb-module/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
-~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
+~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-4137f64a" {
 @@ -11,2 +11,7 @@
     task_definition = "taskDefinitionArn"
 +   load_balancer {
 +     container_name = "test-container"
 +     container_port = 80
-+     target_group_arn = var.alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
++     target_group_arn = var.alb_target_group_1707016f_TargetGroupArn
 +   }
   }
 
@@ -488,7 +524,7 @@ dependency "alb-module" {
   config_path = "../alb-module"
 
   mock_outputs = {
-    "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+    "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -497,15 +533,15 @@ dependency "alb-module" {
 ~ testExecutionModule/terragrunt.hcl inputs = {
 @@ -1,2 +1,3 @@
   inputs = {
-+   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
++   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-1707016f-TargetGroupArn"]
     ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]
 
 + testExecutionModule/variables.tf
-variable "alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}"
+variable "alb_target_group_1707016f_TargetGroupArn" {}"
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle target containerName change 1`] = `
-"~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
+"~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-4137f64a" {
 @@ -12,3 +12,3 @@
     load_balancer {
 -     container_name = "test-container"
@@ -514,7 +550,7 @@ exports[`AwsEcsAlbServiceModule UT input changes should handle target containerN
 `;
 
 exports[`AwsEcsAlbServiceModule UT input changes should handle target healthCheck change 1`] = `
-"~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+"~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-1707016f" {
 @@ -18,3 +18,3 @@
       timeout = 5
 -     unhealthy_threshold = 3
@@ -524,7 +560,7 @@ exports[`AwsEcsAlbServiceModule UT input changes should handle target healthChec
 
 exports[`AwsEcsAlbServiceModule UT should CUD 2`] = `
 "+ alb-module/main.tf
-resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
+resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_1" {
   provider = aws._123-us-east-1
   action {
     fixed_response {
@@ -539,16 +575,16 @@ resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
       values = ["/api"]
     }
   }
-  listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+  listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
   priority = 1
 
-  depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+  depends_on = [aws_lb_listener.alb-listener-5b4a8891]
 }"
 `;
 
 exports[`AwsEcsAlbServiceModule UT should CUD 4`] = `
 "- alb-module/main.tf
-resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
+resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_1" {
   provider = aws._123-us-east-1
   action {
     fixed_response {
@@ -563,19 +599,19 @@ resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
       values = ["/api"]
     }
   }
-  listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+  listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
   priority = 1
 
-  depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+  depends_on = [aws_lb_listener.alb-listener-5b4a8891]
 }
 
 + alb-module/main.tf
-resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_2" {
+resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_2" {
   provider = aws._123-us-east-1
   action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
@@ -586,10 +622,10 @@ resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_2" {
       values = ["/api"]
     }
   }
-  listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+  listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
   priority = 2
 
-  depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+  depends_on = [aws_lb_listener.alb-listener-5b4a8891]
 }"
 `;
 
@@ -602,12 +638,12 @@ provider "aws" {
 }
 
 - alb-module/main.tf
-resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_2" {
+resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_2" {
   provider = aws._123-us-east-1
   action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
@@ -618,31 +654,31 @@ resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_2" {
       values = ["/api"]
     }
   }
-  listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+  listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
   priority = 2
 
-  depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+  depends_on = [aws_lb_listener.alb-listener-5b4a8891]
 }
 
 - alb-module/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+resource "aws_lb_listener" "alb-listener-5b4a8891" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 80
   protocol = "HTTP"
 }
 
 - alb-module/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -665,18 +701,18 @@ resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-p
 }
 
 - alb-module/main.tf
-resource "aws_lb" "alb-test-alb-074c0f" {
+resource "aws_lb" "alb-04f711c6" {
   provider = aws._123-us-east-1
   internal = false
   ip_address_type = "ipv4"
   load_balancer_type = "application"
   name = "test-alb"
-  security_groups = [aws_security_group.sec-grp-test-alb-074c0f.id]
+  security_groups = [aws_security_group.security-group-1617683d.id]
   subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 }
 
 - alb-module/main.tf
-resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+resource "aws_security_group" "security-group-1617683d" {
   provider = aws._123-us-east-1
   lifecycle {
     create_before_destroy = true
@@ -685,29 +721,29 @@ resource "aws_security_group" "sec-grp-test-alb-074c0f" {
 }
 
 - alb-module/main.tf
-resource "aws_vpc_security_group_egress_rule" "sec-grp-test-alb-074c0f_egress_0" {
+resource "aws_vpc_security_group_egress_rule" "security-group-1617683d_egress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 0-65535 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 0
   to_port = 65535
 
-  depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-test-alb-074c0f_ingress_0]
+  depends_on = [aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0]
 }
 
 - alb-module/main.tf
-resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 80-80 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 80
   to_port = 80
 
-  depends_on = [aws_security_group.sec-grp-test-alb-074c0f]
+  depends_on = [aws_security_group.security-group-1617683d]
 }
 
 - alb-module/main.tf
@@ -722,33 +758,33 @@ terraform {
 }
 
 - alb-module/outputs.tf
-output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+output "alb-04f711c6-DNSName" {
+  value = aws_lb.alb-04f711c6.dns_name
 }
 
 - alb-module/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-04f711c6-LoadBalancerArn" {
+  value = aws_lb.alb-04f711c6.arn
 }
 
 - alb-module/outputs.tf
-output "alb-test-alb-074c0f-DNSName" {
-  value = aws_lb.alb-test-alb-074c0f.dns_name
+output "alb-listener-5b4a8891-ListenerArn" {
+  value = aws_lb_listener.alb-listener-5b4a8891.arn
 }
 
 - alb-module/outputs.tf
-output "alb-test-alb-074c0f-LoadBalancerArn" {
-  value = aws_lb.alb-test-alb-074c0f.arn
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
 - alb-module/outputs.tf
-output "sec-grp-test-alb-074c0f-Arn" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.arn
+output "security-group-1617683d-Arn" {
+  value = aws_security_group.security-group-1617683d.arn
 }
 
 - alb-module/outputs.tf
-output "sec-grp-test-alb-074c0f-GroupId" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.id
+output "security-group-1617683d-GroupId" {
+  value = aws_security_group.security-group-1617683d.id
 }
 
 - alb-module/terragrunt.hcl
@@ -812,13 +848,13 @@ variable "subnet_region_public_subnet_2_SubnetId" {}
 - alb-module/variables.tf
 variable "vpc_region_VpcId" {}
 
-~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
+~ testExecutionModule/main.tf resource "aws_ecs_service" "ecs-service-4137f64a" {
 @@ -11,7 +11,2 @@
     task_definition = "taskDefinitionArn"
 -   load_balancer {
 -     container_name = "test-container"
 -     container_port = 80
--     target_group_arn = var.alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
+-     target_group_arn = var.alb_target_group_1707016f_TargetGroupArn
 -   }
   }
 
@@ -827,7 +863,7 @@ dependency "alb-module" {
   config_path = "../alb-module"
 
   mock_outputs = {
-    "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+    "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -836,15 +872,15 @@ dependency "alb-module" {
 ~ testExecutionModule/terragrunt.hcl inputs = {
 @@ -1,3 +1,2 @@
   inputs = {
--   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
+-   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-1707016f-TargetGroupArn"]
     ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]
 
 - testExecutionModule/variables.tf
-variable "alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}"
+variable "alb_target_group_1707016f_TargetGroupArn" {}"
 `;
 
 exports[`AwsEcsAlbServiceModule UT should CUD tags 2`] = `
-"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-5b4a8891" {
 @@ -15,3 +15,4 @@
     tags = {
 -     tag1 = "value1"
@@ -852,7 +888,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 2`] = `
 +     tag2 = "value2"
     }
 
-~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-1707016f" {
 @@ -21,3 +21,4 @@
     tags = {
 -     tag1 = "value1"
@@ -860,7 +896,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 2`] = `
 +     tag2 = "value2"
     }
 
-~ alb-module/main.tf resource "aws_lb" "alb-test-alb-074c0f" {
+~ alb-module/main.tf resource "aws_lb" "alb-04f711c6" {
 @@ -9,3 +9,4 @@
     tags = {
 -     tag1 = "value1"
@@ -868,7 +904,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 2`] = `
 +     tag2 = "value2"
     }
 
-~ alb-module/main.tf resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+~ alb-module/main.tf resource "aws_security_group" "security-group-1617683d" {
 @@ -7,3 +7,4 @@
     tags = {
 -     tag1 = "value1"
@@ -878,7 +914,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 2`] = `
 `;
 
 exports[`AwsEcsAlbServiceModule UT should CUD tags 4`] = `
-"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+"~ alb-module/main.tf resource "aws_lb_listener" "alb-listener-5b4a8891" {
 @@ -14,6 +14,2 @@
     protocol = "HTTP"
 -   tags = {
@@ -887,7 +923,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 4`] = `
 -   }
   }
 
-~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+~ alb-module/main.tf resource "aws_lb_target_group" "alb-target-group-1707016f" {
 @@ -20,6 +20,2 @@
     }
 -   tags = {
@@ -896,7 +932,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 4`] = `
 -   }
   }
 
-~ alb-module/main.tf resource "aws_lb" "alb-test-alb-074c0f" {
+~ alb-module/main.tf resource "aws_lb" "alb-04f711c6" {
 @@ -8,6 +8,2 @@
     subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 -   tags = {
@@ -905,7 +941,7 @@ exports[`AwsEcsAlbServiceModule UT should CUD tags 4`] = `
 -   }
   }
 
-~ alb-module/main.tf resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+~ alb-module/main.tf resource "aws_security_group" "security-group-1617683d" {
 @@ -6,6 +6,2 @@
     vpc_id = var.vpc_region_VpcId
 -   tags = {
@@ -924,24 +960,24 @@ provider "aws" {
 }
 
 - alb-module-1/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+resource "aws_lb_listener" "alb-listener-5b4a8891" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 80
   protocol = "HTTP"
 }
 
 - alb-module-1/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -964,18 +1000,18 @@ resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-p
 }
 
 - alb-module-1/main.tf
-resource "aws_lb" "alb-test-alb-074c0f" {
+resource "aws_lb" "alb-04f711c6" {
   provider = aws._123-us-east-1
   internal = false
   ip_address_type = "ipv4"
   load_balancer_type = "application"
   name = "test-alb"
-  security_groups = [aws_security_group.sec-grp-test-alb-074c0f.id]
+  security_groups = [aws_security_group.security-group-1617683d.id]
   subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 }
 
 - alb-module-1/main.tf
-resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+resource "aws_security_group" "security-group-1617683d" {
   provider = aws._123-us-east-1
   lifecycle {
     create_before_destroy = true
@@ -984,29 +1020,29 @@ resource "aws_security_group" "sec-grp-test-alb-074c0f" {
 }
 
 - alb-module-1/main.tf
-resource "aws_vpc_security_group_egress_rule" "sec-grp-test-alb-074c0f_egress_0" {
+resource "aws_vpc_security_group_egress_rule" "security-group-1617683d_egress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 0-65535 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 0
   to_port = 65535
 
-  depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-test-alb-074c0f_ingress_0]
+  depends_on = [aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0]
 }
 
 - alb-module-1/main.tf
-resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 80-80 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 80
   to_port = 80
 
-  depends_on = [aws_security_group.sec-grp-test-alb-074c0f]
+  depends_on = [aws_security_group.security-group-1617683d]
 }
 
 - alb-module-1/main.tf
@@ -1021,33 +1057,33 @@ terraform {
 }
 
 - alb-module-1/outputs.tf
-output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+output "alb-04f711c6-DNSName" {
+  value = aws_lb.alb-04f711c6.dns_name
 }
 
 - alb-module-1/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-04f711c6-LoadBalancerArn" {
+  value = aws_lb.alb-04f711c6.arn
 }
 
 - alb-module-1/outputs.tf
-output "alb-test-alb-074c0f-DNSName" {
-  value = aws_lb.alb-test-alb-074c0f.dns_name
+output "alb-listener-5b4a8891-ListenerArn" {
+  value = aws_lb_listener.alb-listener-5b4a8891.arn
 }
 
 - alb-module-1/outputs.tf
-output "alb-test-alb-074c0f-LoadBalancerArn" {
-  value = aws_lb.alb-test-alb-074c0f.arn
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
 - alb-module-1/outputs.tf
-output "sec-grp-test-alb-074c0f-Arn" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.arn
+output "security-group-1617683d-Arn" {
+  value = aws_security_group.security-group-1617683d.arn
 }
 
 - alb-module-1/outputs.tf
-output "sec-grp-test-alb-074c0f-GroupId" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.id
+output "security-group-1617683d-GroupId" {
+  value = aws_security_group.security-group-1617683d.id
 }
 
 - alb-module-1/terragrunt.hcl
@@ -1119,24 +1155,24 @@ provider "aws" {
 }
 
 + alb-module-2/main.tf
-resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+resource "aws_lb_listener" "alb-listener-5b4a8891" {
   provider = aws._123-us-east-1
   default_action {
     forward {
       target_group {
-        arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+        arn = aws_lb_target_group.alb-target-group-1707016f.arn
         weight = 100
       }
     }
     type = "forward"
   }
-  load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+  load_balancer_arn = aws_lb.alb-04f711c6.arn
   port = 80
   protocol = "HTTP"
 }
 
 + alb-module-2/main.tf
-resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+resource "aws_lb_target_group" "alb-target-group-1707016f" {
   provider = aws._123-us-east-1
   ip_address_type = "ipv4"
   name = "test-container-80"
@@ -1159,18 +1195,18 @@ resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-p
 }
 
 + alb-module-2/main.tf
-resource "aws_lb" "alb-test-alb-074c0f" {
+resource "aws_lb" "alb-04f711c6" {
   provider = aws._123-us-east-1
   internal = false
   ip_address_type = "ipv4"
   load_balancer_type = "application"
   name = "test-alb"
-  security_groups = [aws_security_group.sec-grp-test-alb-074c0f.id]
+  security_groups = [aws_security_group.security-group-1617683d.id]
   subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
 }
 
 + alb-module-2/main.tf
-resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+resource "aws_security_group" "security-group-1617683d" {
   provider = aws._123-us-east-1
   lifecycle {
     create_before_destroy = true
@@ -1179,29 +1215,29 @@ resource "aws_security_group" "sec-grp-test-alb-074c0f" {
 }
 
 + alb-module-2/main.tf
-resource "aws_vpc_security_group_egress_rule" "sec-grp-test-alb-074c0f_egress_0" {
+resource "aws_vpc_security_group_egress_rule" "security-group-1617683d_egress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 0-65535 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 0
   to_port = 65535
 
-  depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-test-alb-074c0f_ingress_0]
+  depends_on = [aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0]
 }
 
 + alb-module-2/main.tf
-resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
   provider = aws._123-us-east-1
   cidr_ipv4 = "0.0.0.0/0"
   description = "tcp 80-80 0.0.0.0/0"
   ip_protocol = "tcp"
-  security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+  security_group_id = aws_security_group.security-group-1617683d.id
   from_port = 80
   to_port = 80
 
-  depends_on = [aws_security_group.sec-grp-test-alb-074c0f]
+  depends_on = [aws_security_group.security-group-1617683d]
 }
 
 + alb-module-2/main.tf
@@ -1216,33 +1252,33 @@ terraform {
 }
 
 + alb-module-2/outputs.tf
-output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-  value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+output "alb-04f711c6-DNSName" {
+  value = aws_lb.alb-04f711c6.dns_name
 }
 
 + alb-module-2/outputs.tf
-output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-  value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+output "alb-04f711c6-LoadBalancerArn" {
+  value = aws_lb.alb-04f711c6.arn
 }
 
 + alb-module-2/outputs.tf
-output "alb-test-alb-074c0f-DNSName" {
-  value = aws_lb.alb-test-alb-074c0f.dns_name
+output "alb-listener-5b4a8891-ListenerArn" {
+  value = aws_lb_listener.alb-listener-5b4a8891.arn
 }
 
 + alb-module-2/outputs.tf
-output "alb-test-alb-074c0f-LoadBalancerArn" {
-  value = aws_lb.alb-test-alb-074c0f.arn
+output "alb-target-group-1707016f-TargetGroupArn" {
+  value = aws_lb_target_group.alb-target-group-1707016f.arn
 }
 
 + alb-module-2/outputs.tf
-output "sec-grp-test-alb-074c0f-Arn" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.arn
+output "security-group-1617683d-Arn" {
+  value = aws_security_group.security-group-1617683d.arn
 }
 
 + alb-module-2/outputs.tf
-output "sec-grp-test-alb-074c0f-GroupId" {
-  value = aws_security_group.sec-grp-test-alb-074c0f.id
+output "security-group-1617683d-GroupId" {
+  value = aws_security_group.security-group-1617683d.id
 }
 
 + alb-module-2/terragrunt.hcl
@@ -1311,7 +1347,7 @@ dependency "alb-module-1" {
   config_path = "../alb-module-1"
 
   mock_outputs = {
-    "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+    "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -1322,7 +1358,7 @@ dependency "alb-module-2" {
   config_path = "../alb-module-2"
 
   mock_outputs = {
-    "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+    "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -1331,7 +1367,7 @@ dependency "alb-module-2" {
 ~ testExecutionModule/terragrunt.hcl inputs = {
 @@ -1,3 +1,3 @@
   inputs = {
--   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module-1.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
-+   alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module-2.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
+-   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module-1.outputs["alb-target-group-1707016f-TargetGroupArn"]
++   alb_target_group_1707016f_TargetGroupArn = dependency.alb-module-2.outputs["alb-target-group-1707016f-TargetGroupArn"]
     ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]"
 `;

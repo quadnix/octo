@@ -4,7 +4,6 @@ import {
   type MatchingAnchor,
   Module,
   ModuleError,
-  StringUtility,
   type Subnet,
   SubnetType,
 } from '@quadnix/octo';
@@ -146,13 +145,12 @@ export class AwsEcsAlbServiceModule extends AModule<AwsEcsAlbServiceModuleSchema
       matchingEcsServiceAnchors.push(matchingEcsServiceAnchor);
     }
 
-    // Add overlay for alb and ecs execution. An overlay id is unique across the app, and two regions
-    // may each hold an ALB of one name, so the id names the region too.
-    const overlayIdSuffix = StringUtility.deterministicHash([region.regionId, inputs.albName]).substring(0, 12);
-    const ecsAlbServiceOverlay = new AwsEcsAlbServiceOverlay(`aws-ecs-alb-service-overlay-${overlayIdSuffix}`, {}, [
-      ecsAlbAnchor,
-      ...matchingEcsServiceAnchors,
-    ]);
+    // Add overlay for alb and ecs execution. It is the ALB's; the executions it serves join it, so a
+    // target added or removed changes no id.
+    const ecsAlbServiceOverlay = new AwsEcsAlbServiceOverlay({}, [ecsAlbAnchor]);
+    for (const matchingEcsServiceAnchor of matchingEcsServiceAnchors) {
+      ecsAlbServiceOverlay.addAnchor(matchingEcsServiceAnchor);
+    }
 
     return [service, ecsAlbServiceOverlay];
   }

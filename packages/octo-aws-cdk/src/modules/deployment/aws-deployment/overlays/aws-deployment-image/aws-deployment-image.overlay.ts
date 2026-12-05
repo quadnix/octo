@@ -18,11 +18,10 @@ export class AwsDeploymentImageOverlay extends AOverlay<AwsDeploymentImageOverla
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsDeploymentImageOverlaySchema['properties'],
     anchors: [AwsDeploymentAnchor, MatchingAnchor<AwsEcrImageAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

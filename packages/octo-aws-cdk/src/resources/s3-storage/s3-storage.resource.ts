@@ -22,7 +22,8 @@ import { type IS3StoragePrincipalType, type PrincipalResourceSchema, S3StorageSc
  */
 @Resource<S3Storage>('@octo', 's3-storage', S3StorageSchema, {
   destroyLosesData: ['aws_s3_bucket'],
-  uniqueProperties: [{ path: 'Bucket', within: [] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['Bucket'],
 })
 export class S3Storage extends ATerraformResource<S3StorageSchema, S3Storage> {
   declare parents: MatchingResource<PrincipalResourceSchema>[];
@@ -36,11 +37,10 @@ export class S3Storage extends ATerraformResource<S3StorageSchema, S3Storage> {
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: S3StorageSchema['properties'],
     parents: (MatchingResource<PrincipalResourceSchema> | AResource<BaseResourceSchema, any>)[] = [],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     this.updatePrincipalResourceDependencyBehaviors(
       parents.map((p) => (p instanceof MatchingResource ? p.getActual() : p)),
@@ -249,9 +249,7 @@ export class S3Storage extends ATerraformResource<S3StorageSchema, S3Storage> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const s3StorageOctoResource = terraform.addOctoTerraformResource(this as S3Storage, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const s3StorageOctoResource = terraform.addOctoTerraformResource(this as S3Storage);
 
     const s3StorageTFResource = s3StorageOctoResource.addTerraformResource('aws_s3_bucket', this.resourceId, {
       bucket: this.properties.Bucket,

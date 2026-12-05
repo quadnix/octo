@@ -41,7 +41,8 @@ export type IIamRoleDeletePolicyDiff = { action: 'delete'; policyId: string; pol
  * @internal
  */
 @Resource<IamRole>('@octo', 'iam-role', IamRoleSchema, {
-  uniqueProperties: [{ path: 'rolename', within: ['awsAccountId'] }],
+  provider: { accountId: 'awsAccountId' },
+  uniqueBy: ['rolename'],
 })
 export class IamRole extends ATerraformResource<IamRoleSchema, IamRole> {
   declare properties: IamRoleSchema['properties'];
@@ -50,8 +51,8 @@ export class IamRole extends ATerraformResource<IamRoleSchema, IamRole> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: IamRoleSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: IamRoleSchema['properties']) {
+    super(properties, []);
 
     if (properties.policies.length === 0) {
       throw new ResourceError('At least one policy is required!', this);
@@ -355,9 +356,7 @@ export class IamRole extends ATerraformResource<IamRoleSchema, IamRole> {
       Principal: { Service: p.policy as IIamRoleAssumeRolePolicy },
     }));
 
-    const iamRoleOctoResource = terraform.addOctoTerraformResource(this as IamRole, {
-      provider: { accountId: this.properties.awsAccountId },
-    });
+    const iamRoleOctoResource = terraform.addOctoTerraformResource(this as IamRole);
 
     const iamRoleTFResource = iamRoleOctoResource.addTerraformResource('aws_iam_role', this.resourceId, {
       assume_role_policy: terraform.jsonencode({

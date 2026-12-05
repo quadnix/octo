@@ -1,13 +1,4 @@
-import {
-  AModule,
-  type Account,
-  AccountType,
-  type App,
-  type MatchingAnchor,
-  Module,
-  ModuleError,
-  StringUtility,
-} from '@quadnix/octo';
+import { AModule, type Account, AccountType, type App, type MatchingAnchor, Module, ModuleError } from '@quadnix/octo';
 import { AwsDynamoDBAnchorSchema } from '../../../anchors/aws-dynamodb/aws-dynamodb.anchor.schema.js';
 import { AwsLambdaFunctionAnchorSchema } from '../../../anchors/aws-lambda/aws-lambda-function.anchor.schema.js';
 import { AwsS3StorageServiceAccessPrefixAnchorSchema } from '../../../anchors/aws-s3-storage-service/aws-s3-storage-service-access-prefix.anchor.schema.js';
@@ -188,19 +179,12 @@ export class AwsServerModule extends AModule<AwsServerModuleSchema, AwsServer> {
     for (const { allowRead, allowWrite, anchor } of s3Grants.values()) {
       const { accessPrefix, bucketName } = anchor.getSchemaInstance().properties;
 
-      // The bucket is part of what defines this grant. Without it, one server given the same
-      // access prefix in two buckets derives the same overlay ID twice.
-      const overlayIdSuffix = StringUtility.deterministicHash([server.serverKey, bucketName, accessPrefix]).substring(
-        0,
-        12,
-      );
       serverAnchor.properties.grants.s3.push({ accessPrefix, allowRead, allowWrite, bucketName });
       models.push(
-        new AwsServerS3AccessOverlay(
-          `aws-server-s3-access-overlay-${overlayIdSuffix}`,
-          { accessPrefix, allowRead, allowWrite, bucketName, serverKey: server.serverKey },
-          [serverAnchor, anchor],
-        ),
+        new AwsServerS3AccessOverlay({ accessPrefix, allowRead, allowWrite, bucketName, serverKey: server.serverKey }, [
+          serverAnchor,
+          anchor,
+        ]),
       );
     }
 
@@ -230,14 +214,9 @@ export class AwsServerModule extends AModule<AwsServerModuleSchema, AwsServer> {
     for (const { allowRead, allowWrite, anchor } of dynamodbGrants.values()) {
       const { awsRegionId, TableName: tableName } = anchor.getSchemaInstance().properties;
 
-      const overlayIdSuffix = StringUtility.deterministicHash([server.serverKey, awsRegionId, tableName]).substring(
-        0,
-        12,
-      );
       serverAnchor.properties.grants.dynamodb.push({ allowRead, allowWrite, awsRegionId, tableName });
       models.push(
         new AwsServerDynamoDBAccessOverlay(
-          `aws-server-dynamodb-access-overlay-${overlayIdSuffix}`,
           { allowRead, allowWrite, awsRegionId, serverKey: server.serverKey, tableName },
           [serverAnchor, anchor],
         ),
@@ -259,19 +238,12 @@ export class AwsServerModule extends AModule<AwsServerModuleSchema, AwsServer> {
     for (const anchor of lambdaGrants.values()) {
       const { awsAccountId, awsRegionId, functionName } = anchor.getSchemaInstance().properties;
 
-      const overlayIdSuffix = StringUtility.deterministicHash([
-        server.serverKey,
-        awsAccountId,
-        awsRegionId,
-        functionName,
-      ]).substring(0, 12);
       serverAnchor.properties.grants.lambda.push({ awsAccountId, awsRegionId, functionName });
       models.push(
-        new AwsServerLambdaAccessOverlay(
-          `aws-server-lambda-access-overlay-${overlayIdSuffix}`,
-          { awsAccountId, awsRegionId, functionName, serverKey: server.serverKey },
-          [serverAnchor, anchor],
-        ),
+        new AwsServerLambdaAccessOverlay({ awsAccountId, awsRegionId, functionName, serverKey: server.serverKey }, [
+          serverAnchor,
+          anchor,
+        ]),
       );
     }
 

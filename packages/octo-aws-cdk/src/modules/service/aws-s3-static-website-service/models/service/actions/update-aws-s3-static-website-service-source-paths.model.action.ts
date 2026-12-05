@@ -9,6 +9,7 @@ import {
   hasNodeName,
 } from '@quadnix/octo';
 import type { S3Website } from '../../../../../../resources/s3-website/index.js';
+import { S3WebsiteSchema } from '../../../../../../resources/s3-website/index.schema.js';
 import type { IManifest } from '../../../../../../utilities/s3-file-source/s3-file-source.utility.js';
 import type { AwsS3StaticWebsiteServiceModule } from '../../../aws-s3-static-website-service.module.js';
 import { AwsS3StaticWebsiteService } from '../aws-s3-static-website-service.model.js';
@@ -37,13 +38,19 @@ export class UpdateAwsS3StaticWebsiteServiceSourcePathsModelAction
    */
   async handle(
     diff: Diff<AwsS3StaticWebsiteService, IManifest>,
-    actionInputs: EnhancedModuleSchema<AwsS3StaticWebsiteServiceModule>,
+    _actionInputs: EnhancedModuleSchema<AwsS3StaticWebsiteServiceModule>,
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const { bucketName } = diff.node;
-    const sanitizedBucketName = bucketName.replace(/[^\w-]/g, '-');
-
-    const s3Website = actionInputs.resources[`bucket-${sanitizedBucketName}`] as S3Website;
+    const [matchingBucket] = await diff.node.getResourcesMatchingSchema(
+      S3WebsiteSchema,
+      [{ key: 'Bucket', value: bucketName }],
+      [],
+      {
+        searchBoundaryMembers: false,
+      },
+    );
+    const s3Website = matchingBucket.getActual() as S3Website;
     s3Website.updateManifest(diff.value);
 
     actionOutputs[s3Website.resourceId] = s3Website;

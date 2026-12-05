@@ -15,7 +15,8 @@ import { LambdaFunctionPermissionSchema } from './index.schema.js';
  * @internal
  */
 @Resource<LambdaFunctionPermission>('@octo', 'lambda-function-permission', LambdaFunctionPermissionSchema, {
-  uniqueProperties: [{ path: 'roleName', within: ['awsAccountId', 'awsRegionId', 'functionName'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: [{ parent: 'iam-role' }, { parent: 'lambda-function' }],
 })
 export class LambdaFunctionPermission extends ATerraformResource<
   LambdaFunctionPermissionSchema,
@@ -29,11 +30,10 @@ export class LambdaFunctionPermission extends ATerraformResource<
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: LambdaFunctionPermissionSchema['properties'],
     parents: [MatchingResource<IamRoleSchema>, MatchingResource<LambdaFunctionSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -61,9 +61,7 @@ export class LambdaFunctionPermission extends ATerraformResource<
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
     const [iamRoleParent, lambdaFunctionParent] = this.parents;
 
-    const permissionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunctionPermission, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const permissionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunctionPermission);
 
     // Lambda refuses a role as a principal until IAM has spread it, so a role created in the same
     // apply is waited for first; each permission below depends on the wait.

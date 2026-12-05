@@ -19,7 +19,9 @@ import { CloudFrontInvalidationSchema, type InvalidationDistributionSchema } fro
  *
  * @internal
  */
-@Resource<CloudFrontInvalidation>('@octo', 'cloudfront-invalidation', CloudFrontInvalidationSchema)
+@Resource<CloudFrontInvalidation>('@octo', 'cloudfront-invalidation', CloudFrontInvalidationSchema, {
+  provider: { accountId: 'awsAccountId' },
+})
 export class CloudFrontInvalidation extends AResource<CloudFrontInvalidationSchema, CloudFrontInvalidation> {
   declare parents: [MatchingResource<InvalidationDistributionSchema>, MatchingResource<S3StorageSchema>];
   declare properties: CloudFrontInvalidationSchema['properties'];
@@ -29,11 +31,10 @@ export class CloudFrontInvalidation extends AResource<CloudFrontInvalidationSche
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: CloudFrontInvalidationSchema['properties'],
     parents: [MatchingResource<InvalidationDistributionSchema>, MatchingResource<S3StorageSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**

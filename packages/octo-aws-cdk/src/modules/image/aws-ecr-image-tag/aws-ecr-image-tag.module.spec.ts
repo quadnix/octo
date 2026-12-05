@@ -81,14 +81,16 @@ async function setup(
 
   await testModuleContainer.createResources(
     moduleId,
-    awsRegionIds.map(
-      (awsRegionId) =>
-        new EcrImage(`ecr-${awsRegionId}-${image.imageId}`, {
-          awsAccountId: '123',
-          awsRegionId,
-          imageId: image.imageId,
-          imageTagsToKeep: 5,
-        }),
+    await testModuleContainer.constructResourcesOf(image, () =>
+      awsRegionIds.map(
+        (awsRegionId) =>
+          new EcrImage({
+            awsAccountId: '123',
+            awsRegionId,
+            imageId: image.imageId,
+            imageTagsToKeep: 5,
+          }),
+      ),
     ),
     { save: true },
   );
@@ -185,7 +187,7 @@ describe('AwsEcrImageTagModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
+       "+ @octo/ecr-image-tag=ecr-image-tag-f9014425",
      ]
     `);
 
@@ -210,7 +212,7 @@ describe('AwsEcrImageTagModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
+       "+ @octo/ecr-image-tag=ecr-image-tag-f9014425",
      ]
     `);
 
@@ -225,7 +227,7 @@ describe('AwsEcrImageTagModule UT', () => {
     expect(hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(resourceDiffsDelete)).toMatchInlineSnapshot(`
      [
-       "- @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
+       "- @octo/ecr-image-tag=ecr-image-tag-f9014425",
      ]
     `);
 
@@ -284,8 +286,8 @@ describe('AwsEcrImageTagModule UT', () => {
 
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
-         "+ @octo/ecr-image-tag=ecr-image-tag-us-west-2-family/image-0-0-1-b1f33b",
+         "+ @octo/ecr-image-tag=ecr-image-tag-f9014425",
+         "+ @octo/ecr-image-tag=ecr-image-tag-a56f22a2",
        ]
       `);
     });
@@ -308,7 +310,7 @@ describe('AwsEcrImageTagModule UT', () => {
 
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-1-1-b1f33b",
+         "+ @octo/ecr-image-tag=ecr-image-tag-24ddb8f6",
        ]
       `);
     });
@@ -334,7 +336,7 @@ describe('AwsEcrImageTagModule UT', () => {
 
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-1-0-b1f33b",
+         "- @octo/ecr-image-tag=ecr-image-tag-d16af27f",
        ]
       `);
     });
@@ -354,8 +356,8 @@ describe('AwsEcrImageTagModule UT', () => {
 
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
-         "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-2-b1f33b",
+         "- @octo/ecr-image-tag=ecr-image-tag-f9014425",
+         "+ @octo/ecr-image-tag=ecr-image-tag-e3eb1ed7",
        ]
       `);
     });
@@ -409,8 +411,8 @@ describe('AwsEcrImageTagModule UT', () => {
 
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b",
-         "+ @octo/ecr-image-tag=ecr-image-tag-us-east-1-family/other-image-0-0-1-b1f33b",
+         "- @octo/ecr-image-tag=ecr-image-tag-f9014425",
+         "+ @octo/ecr-image-tag=ecr-image-tag-4dd54b43",
        ]
       `);
     });

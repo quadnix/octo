@@ -4,7 +4,7 @@ import { VpcSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<Vpc>('@octo', 'vpc', VpcSchema)
+@Resource<Vpc>('@octo', 'vpc', VpcSchema, { provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' } })
 export class Vpc extends ATerraformResource<VpcSchema, Vpc> {
   declare properties: VpcSchema['properties'];
   declare response: VpcSchema['response'];
@@ -12,8 +12,8 @@ export class Vpc extends ATerraformResource<VpcSchema, Vpc> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: VpcSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: VpcSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -39,9 +39,7 @@ export class Vpc extends ATerraformResource<VpcSchema, Vpc> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const vpcOctoResource = terraform.addOctoTerraformResource(this as Vpc, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const vpcOctoResource = terraform.addOctoTerraformResource(this as Vpc);
 
     const vpcTFResource = vpcOctoResource.addTerraformResource('aws_vpc', this.resourceId, {
       cidr_block: this.properties.CidrBlock,

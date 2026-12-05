@@ -19,7 +19,8 @@ import { LambdaFunctionCloudFrontPermissionSchema } from './index.schema.js';
   'lambda-function-cloudfront-permission',
   LambdaFunctionCloudFrontPermissionSchema,
   {
-    uniqueProperties: [{ path: 'distributionName', within: ['awsAccountId', 'awsRegionId', 'functionName'] }],
+    provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+    uniqueBy: [{ parent: 'cloudfront-distribution' }, { parent: 'lambda-function' }],
   },
 )
 export class LambdaFunctionCloudFrontPermission extends ATerraformResource<
@@ -34,11 +35,10 @@ export class LambdaFunctionCloudFrontPermission extends ATerraformResource<
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: LambdaFunctionCloudFrontPermissionSchema['properties'],
     parents: [MatchingResource<CloudFrontDistributionSchema>, MatchingResource<LambdaFunctionSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -66,9 +66,7 @@ export class LambdaFunctionCloudFrontPermission extends ATerraformResource<
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
     const [distributionParent, lambdaFunctionParent] = this.parents;
 
-    const permissionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunctionCloudFrontPermission, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const permissionOctoResource = terraform.addOctoTerraformResource(this as LambdaFunctionCloudFrontPermission);
 
     // A URL caller needs both actions; `invoked_via_function_url` is in hashicorp/aws >= 6.28.0.
     permissionOctoResource.addTerraformResource('aws_lambda_permission', this.resourceId, {

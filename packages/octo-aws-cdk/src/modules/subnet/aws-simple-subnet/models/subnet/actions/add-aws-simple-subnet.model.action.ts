@@ -78,7 +78,6 @@ export class AddAwsSimpleSubnetModelAction implements IModelAction<AwsSimpleSubn
 
     // Create Subnet.
     const subnetSubnet = new Subnet(
-      `subnet-${subnet.subnetId}`,
       {
         AvailabilityZone: actionInputs.inputs.subnetAvailabilityZone,
         awsAccountId,
@@ -93,7 +92,6 @@ export class AddAwsSimpleSubnetModelAction implements IModelAction<AwsSimpleSubn
     let subnetNatGateway: NatGateway | undefined;
     if (subnet.createNatGateway) {
       subnetNatGateway = new NatGateway(
-        `nat-gateway-${subnet.subnetId}`,
         {
           awsAccountId,
           awsRegionId,
@@ -105,7 +103,6 @@ export class AddAwsSimpleSubnetModelAction implements IModelAction<AwsSimpleSubn
 
     // Create Route Table.
     const subnetRT = new RouteTable(
-      `rt-${subnet.subnetId}`,
       {
         associateWithInternetGateway: subnet.subnetType === SubnetType.PUBLIC,
         awsAccountId,
@@ -196,7 +193,6 @@ export class AddAwsSimpleSubnetModelAction implements IModelAction<AwsSimpleSubn
 
     // Create Network ACL.
     const subnetNAcl = new NetworkAcl(
-      `nacl-${subnet.subnetId}`,
       {
         awsAccountId,
         awsRegionId,

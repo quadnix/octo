@@ -1,7 +1,7 @@
 import { CloudFrontFunction } from './cloudfront-function.resource.js';
 
 function createCloudFrontFunction(overrides: Partial<CloudFrontFunction['properties']> = {}): CloudFrontFunction {
-  return new CloudFrontFunction('cloudfront-function-rewrite', {
+  return new CloudFrontFunction({
     awsAccountId: '123456789012',
     code: 'function handler(event) {\n  return event.request;\n}\n',
     name: 'rewrite',
@@ -53,7 +53,7 @@ describe('CloudFrontFunction UT', () => {
       expect(emitted).toMatchInlineSnapshot(`
        [
          {
-           "name": "cloudfront-function-rewrite",
+           "name": "cloudfront-function-48c46108",
            "spec": {
              "code": "<<-OCTO_CLOUDFRONT_FUNCTION_CODE
        function handler(event) {

@@ -23,7 +23,8 @@ import { EcsTaskDefinitionSchema } from './index.schema.js';
  * @internal
  */
 @Resource<EcsTaskDefinition>('@octo', 'ecs-task-definition', EcsTaskDefinitionSchema, {
-  uniqueProperties: [{ path: 'family', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['family'],
 })
 export class EcsTaskDefinition extends ATerraformResource<EcsTaskDefinitionSchema, EcsTaskDefinition> {
   declare parents: [
@@ -38,7 +39,6 @@ export class EcsTaskDefinition extends ATerraformResource<EcsTaskDefinitionSchem
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: EcsTaskDefinitionSchema['properties'],
     parents: [
       MatchingResource<IamRoleSchema>,
@@ -46,7 +46,7 @@ export class EcsTaskDefinition extends ATerraformResource<EcsTaskDefinitionSchem
       ...(MatchingResource<EcrImageTagSchema> | MatchingResource<EfsSchema>)[],
     ],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     if (!TaskDefinitionUtility.isCpuAndMemoryValid(properties.cpu, properties.memory)) {
       throw new ResourceError('Invalid values for CPU and/or memory!', this);
@@ -183,9 +183,7 @@ export class EcsTaskDefinition extends ATerraformResource<EcsTaskDefinitionSchem
       }));
     }
 
-    const tdOctoResource = terraform.addOctoTerraformResource(this as EcsTaskDefinition, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const tdOctoResource = terraform.addOctoTerraformResource(this as EcsTaskDefinition);
 
     const tdTFResource = tdOctoResource.addTerraformResource('aws_ecs_task_definition', this.resourceId, spec);
     tdOctoResource.output({

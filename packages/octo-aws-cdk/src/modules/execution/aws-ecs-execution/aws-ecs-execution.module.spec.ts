@@ -460,7 +460,7 @@ async function setup(
     await testModuleContainer.createResources(
       'bucketModule',
       [
-        new S3Storage('bucket-test-bucket', {
+        new S3Storage({
           awsAccountId: bucketAccount,
           awsRegionId: 'us-east-1',
           blockPublicAccess: true,
@@ -493,7 +493,7 @@ async function setup(
     await testModuleContainer.createResources(
       'tableModule',
       [
-        new DynamoDB(`dynamodb-accounts-${tableRegion}`, {
+        new DynamoDB({
           AttributeDefinitions: [{ AttributeName: 'AccountId', AttributeType: 'S' }],
           awsAccountId: tableAccount,
           awsRegionId: tableRegion,
@@ -577,8 +577,8 @@ function sidecarExecutionInputs(): ModuleSchemaInputs<AwsEcsExecutionModule> {
 function taskDefinitionParents(resourceDiffs: Parameters<TestModuleContainer['digestDiffs']>[0]): string[] {
   const taskDefinition = resourceDiffs
     .flat()
-    .map((d) => d.node as unknown as { localResourceId: string; parents: MatchingResource<never>[] })
-    .find((n) => n.localResourceId === 'ecs-task-definition-backend-v1-region-qa-private-subnet')!;
+    .map((d) => d.node as unknown as { parents: MatchingResource<never>[]; resourceId: string })
+    .find((n) => n.resourceId.startsWith('ecs-task-definition-'))!;
 
   return taskDefinition.parents.map((p) => p.getActual().getContext());
 }
@@ -650,7 +650,7 @@ describe('AwsEcsExecutionModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_security_group" "sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9" {
+     resource "aws_security_group" "security-group-41a71fbc" {
        provider = aws._123-us-east-1
        lifecycle {
          create_before_destroy = true
@@ -658,23 +658,23 @@ describe('AwsEcsExecutionModule UT', () => {
        vpc_id = var.vpc_region.VpcId
      }
 
-     resource "aws_vpc_security_group_egress_rule" "sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9_egress_0" {
+     resource "aws_vpc_security_group_egress_rule" "security-group-41a71fbc_egress_0" {
        provider = aws._123-us-east-1
        cidr_ipv4 = "0.0.0.0/0"
        description = "all traffic 0.0.0.0/0"
        ip_protocol = "-1"
-       security_group_id = aws_security_group.sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9.id
+       security_group_id = aws_security_group.security-group-41a71fbc.id
 
-       depends_on = [aws_security_group.sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9]
+       depends_on = [aws_security_group.security-group-41a71fbc]
      }
 
-     resource "aws_cloudwatch_log_group" "cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9" {
+     resource "aws_cloudwatch_log_group" "cloudwatch-log-group-2cae6d8a" {
        provider = aws._123-us-east-1
        name = "/ecs/backend-v1-region-qa-private-subnet"
        retention_in_days = 30
      }
 
-     resource "aws_iam_role" "iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9" {
+     resource "aws_iam_role" "iam-role-4a1a0cb3" {
        provider = aws._123-us-east-1
        assume_role_policy = jsonencode({
          Statement = [{
@@ -689,15 +689,15 @@ describe('AwsEcsExecutionModule UT', () => {
        name = "ExecutionRole-backend-v1-region-qa-private-subnet"
      }
 
-     resource "aws_iam_role_policy_attachment" "iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9_AmazonECSTaskExecutionRolePolicy" {
+     resource "aws_iam_role_policy_attachment" "iam-role-4a1a0cb3_AmazonECSTaskExecutionRolePolicy" {
        provider = aws._123-us-east-1
        policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
-       role = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.name
+       role = aws_iam_role.iam-role-4a1a0cb3.name
 
-       depends_on = [aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9]
+       depends_on = [aws_iam_role.iam-role-4a1a0cb3]
      }
 
-     resource "aws_ecs_task_definition" "ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9" {
+     resource "aws_ecs_task_definition" "ecs-task-definition-a1614d55" {
        provider = aws._123-us-east-1
        container_definitions = jsonencode([
          {
@@ -711,7 +711,7 @@ describe('AwsEcsExecutionModule UT', () => {
            logConfiguration = {
              logDriver = "awslogs"
              options = {
-               awslogs-group = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9.name
+               awslogs-group = aws_cloudwatch_log_group.cloudwatch-log-group-2cae6d8a.name
                awslogs-region = "us-east-1"
                awslogs-stream-prefix = "backend-v1"
              }
@@ -726,7 +726,7 @@ describe('AwsEcsExecutionModule UT', () => {
          }
        ])
        cpu = "256"
-       execution_role_arn = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.arn
+       execution_role_arn = aws_iam_role.iam-role-4a1a0cb3.arn
        family = "backend-v1-region-qa-private-subnet"
        memory = "512"
        network_mode = "awsvpc"
@@ -735,10 +735,10 @@ describe('AwsEcsExecutionModule UT', () => {
          cpu_architecture = "X86_64"
          operating_system_family = "LINUX"
        }
-       task_role_arn = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.arn
+       task_role_arn = aws_iam_role.iam-role-4a1a0cb3.arn
      }
 
-     resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-private-subnet-94a6a9" {
+     resource "aws_ecs_service" "ecs-service-71405bf4" {
        provider = aws._123-us-east-1
        cluster = var.ecs_cluster_region_qa.clusterArn
        desired_count = 1
@@ -746,51 +746,51 @@ describe('AwsEcsExecutionModule UT', () => {
        name = "backend-v1-region-qa-private-subnet"
        network_configuration {
          assign_public_ip = false
-         security_groups = [aws_security_group.sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9.id]
+         security_groups = [aws_security_group.security-group-41a71fbc.id]
          subnets = [var.subnet_region_private_subnet.SubnetId]
        }
-       task_definition = aws_ecs_task_definition.ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9.arn
+       task_definition = aws_ecs_task_definition.ecs-task-definition-a1614d55.arn
      }
 
      # execution/outputs.tf
-     output "sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9-Arn" {
-       value = aws_security_group.sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9.arn
+     output "security-group-41a71fbc-Arn" {
+       value = aws_security_group.security-group-41a71fbc.arn
      }
 
-     output "sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9-GroupId" {
-       value = aws_security_group.sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9.id
+     output "security-group-41a71fbc-GroupId" {
+       value = aws_security_group.security-group-41a71fbc.id
      }
 
-     output "cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9-Arn" {
-       value = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9.arn
+     output "cloudwatch-log-group-2cae6d8a-Arn" {
+       value = aws_cloudwatch_log_group.cloudwatch-log-group-2cae6d8a.arn
      }
 
-     output "cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9-LogGroupName" {
-       value = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9.name
+     output "cloudwatch-log-group-2cae6d8a-LogGroupName" {
+       value = aws_cloudwatch_log_group.cloudwatch-log-group-2cae6d8a.name
      }
 
-     output "iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9-Arn" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.arn
+     output "iam-role-4a1a0cb3-Arn" {
+       value = aws_iam_role.iam-role-4a1a0cb3.arn
      }
 
-     output "iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9-RoleId" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.unique_id
+     output "iam-role-4a1a0cb3-RoleId" {
+       value = aws_iam_role.iam-role-4a1a0cb3.unique_id
      }
 
-     output "iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9-RoleName" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9.name
+     output "iam-role-4a1a0cb3-RoleName" {
+       value = aws_iam_role.iam-role-4a1a0cb3.name
      }
 
-     output "ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9-revision" {
-       value = aws_ecs_task_definition.ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9.revision
+     output "ecs-task-definition-a1614d55-revision" {
+       value = aws_ecs_task_definition.ecs-task-definition-a1614d55.revision
      }
 
-     output "ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9-taskDefinitionArn" {
-       value = aws_ecs_task_definition.ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9.arn
+     output "ecs-task-definition-a1614d55-taskDefinitionArn" {
+       value = aws_ecs_task_definition.ecs-task-definition-a1614d55.arn
      }
 
-     output "ecs-service-backend-v1-region-qa-private-subnet-94a6a9-serviceArn" {
-       value = aws_ecs_service.ecs-service-backend-v1-region-qa-private-subnet-94a6a9.id
+     output "ecs-service-71405bf4-serviceArn" {
+       value = aws_ecs_service.ecs-service-71405bf4.id
      }
 
      # execution/terragrunt.hcl
@@ -990,12 +990,12 @@ describe('AwsEcsExecutionModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "+ @octo/security-group=security-group-41a71fbc",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "+ @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "+ @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "+ @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
   });
@@ -1033,12 +1033,12 @@ describe('AwsEcsExecutionModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "+ @octo/security-group=security-group-41a71fbc",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "+ @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "+ @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "+ @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1076,8 +1076,8 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(updateDeployment.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateDeployment.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1114,8 +1114,8 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(updateDeploymentRevert.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateDeploymentRevert.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1152,7 +1152,7 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(updateDesiredCount.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateDesiredCount.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1190,8 +1190,8 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(addFilesystem.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addFilesystem.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1238,8 +1238,8 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(addSecurityGroupRule.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addSecurityGroupRule.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/security-group=security-group-41a71fbc",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1287,12 +1287,12 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(deleteResult.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteResult.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "- @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "- @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "- @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "- @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "- @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "- @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "- @octo/iam-role=iam-role-4a1a0cb3",
+       "- @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "- @octo/security-group=security-group-41a71fbc",
+       "- @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1334,12 +1334,12 @@ describe('AwsEcsExecutionModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "+ @octo/security-group=security-group-41a71fbc",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "+ @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "+ @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "+ @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1377,11 +1377,11 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "* @octo/security-group=security-group-41a71fbc",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
 
@@ -1418,11 +1418,11 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "* @octo/security-group=security-group-41a71fbc",
+       "* @octo/ecs-service=ecs-service-71405bf4",
      ]
     `);
   });
@@ -1491,8 +1491,8 @@ describe('AwsEcsExecutionModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+         "* @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+         "* @octo/ecs-service=ecs-service-71405bf4",
        ]
       `);
     });
@@ -1560,7 +1560,7 @@ describe('AwsEcsExecutionModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+         "* @octo/ecs-service=ecs-service-71405bf4",
        ]
       `);
     });
@@ -1628,18 +1628,18 @@ describe('AwsEcsExecutionModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-         "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-         "- @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-         "- @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-         "- @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-         "- @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
-         "+ @octo/security-group=sec-grp-SecurityGroup-changed-execution-id-94a6a9",
-         "+ @octo/cloudwatch-log-group=cloudwatch-log-group-changed-execution-id-94a6a9",
-         "+ @octo/iam-role=iam-role-ExecutionRole-changed-execution-id-94a6a9",
-         "* @octo/iam-role=iam-role-ExecutionRole-changed-execution-id-94a6a9",
-         "+ @octo/ecs-task-definition=ecs-task-definition-changed-execution-id-94a6a9",
-         "+ @octo/ecs-service=ecs-service-changed-execution-id-94a6a9",
+         "- @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+         "* @octo/iam-role=iam-role-4a1a0cb3",
+         "- @octo/iam-role=iam-role-4a1a0cb3",
+         "- @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+         "- @octo/security-group=security-group-41a71fbc",
+         "- @octo/ecs-service=ecs-service-71405bf4",
+         "+ @octo/security-group=security-group-d13fa719",
+         "+ @octo/cloudwatch-log-group=cloudwatch-log-group-22c23164",
+         "+ @octo/iam-role=iam-role-566e12c2",
+         "* @octo/iam-role=iam-role-566e12c2",
+         "+ @octo/ecs-task-definition=ecs-task-definition-8dedca81",
+         "+ @octo/ecs-service=ecs-service-b171e72d",
        ]
       `);
     });
@@ -1758,7 +1758,8 @@ describe('AwsEcsExecutionModule UT', () => {
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
        "- @octo/ecs-cluster=ecs-cluster-region-qa",
-       "^ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
+       "- @octo/ecs-service=ecs-service-71405bf4",
+       "+ @octo/ecs-service=ecs-service-6a69380c",
      ]
     `);
   });
@@ -1798,12 +1799,8 @@ describe('AwsEcsExecutionModule UT', () => {
         .next()
     ).value!;
 
-    expect(hclRender).toMatch(
-      /moved \{\n\s+from = aws_ecs_service\.ecs-service-backend-v1-region-qa-private-subnet-\w+\n/,
-    );
-    expect(hclRender).toMatch(
-      /moved \{\n\s+from = aws_cloudwatch_log_group\.cloudwatch-log-group-backend-v1-region-qa-private-subnet-\w+\n/,
-    );
+    expect(hclRender).toMatch(/moved \{\n\s+from = aws_ecs_service\.ecs-service-[0-9a-f]{8}\n/);
+    expect(hclRender).toMatch(/moved \{\n\s+from = aws_cloudwatch_log_group\.cloudwatch-log-group-[0-9a-f]{8}\n/);
   });
 
   it('should keep logs for 30 days by default', async () => {
@@ -1845,7 +1842,7 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
      ]
     `);
   });
@@ -1867,8 +1864,8 @@ describe('AwsEcsExecutionModule UT', () => {
     ).value!;
 
     expect(taskDefinitionParents(resourceDiffs)).toEqual([
-      '@octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9',
-      '@octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9',
+      expect.stringMatching(/^@octo\/iam-role=iam-role-[0-9a-f]{8}$/),
+      expect.stringMatching(/^@octo\/cloudwatch-log-group=cloudwatch-log-group-[0-9a-f]{8}$/),
       '@octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1',
     ]);
 
@@ -1912,8 +1909,8 @@ describe('AwsEcsExecutionModule UT', () => {
     ).value!;
 
     expect(taskDefinitionParents(resourceDiffs)).toEqual([
-      '@octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9',
-      '@octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9',
+      expect.stringMatching(/^@octo\/iam-role=iam-role-[0-9a-f]{8}$/),
+      expect.stringMatching(/^@octo\/cloudwatch-log-group=cloudwatch-log-group-[0-9a-f]{8}$/),
     ]);
 
     // There is no resource behind the image, so the container names it by URI and nothing orders it.
@@ -1934,22 +1931,22 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/s3-storage=bucket-test-bucket",
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-94a6a9",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/s3-storage=bucket-test-bucket",
+       "* @octo/s3-storage=s3-storage-ceee007e",
+       "+ @octo/security-group=security-group-41a71fbc",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-2cae6d8a",
+       "+ @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "+ @octo/ecs-task-definition=ecs-task-definition-a1614d55",
+       "+ @octo/ecs-service=ecs-service-71405bf4",
+       "* @octo/s3-storage=s3-storage-ceee007e",
      ]
     `);
 
     // The bucket admits the role by reference, and the role reads the table by name.
-    expect(hclRender).toContain('AWS = [var.iam_role_ExecutionRole_backend_v1_region_qa_private_subnet_94a6a9_Arn]');
+    expect(hclRender).toMatch(/AWS = \[var\.iam_role_[0-9a-f]{8}_Arn\]/);
     expect(hclRender).toContain('"arn:aws:dynamodb:us-east-1:123:table/accounts/index/*"');
     expect(hclRender).toContain('Resource = ["arn:aws:ses:us-east-1:456:identity/example.com"]');
   });
@@ -1976,8 +1973,8 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-94a6a9",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
+       "* @octo/iam-role=iam-role-4a1a0cb3",
      ]
     `);
   });
@@ -1996,12 +1993,12 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-20d169",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-20d169",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-20d169",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-20d169",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-20d169",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-20d169",
+       "+ @octo/security-group=security-group-e641aab1",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-5cf36213",
+       "+ @octo/iam-role=iam-role-c9684eb2",
+       "* @octo/iam-role=iam-role-c9684eb2",
+       "+ @octo/ecs-task-definition=ecs-task-definition-3f0b9d20",
+       "+ @octo/ecs-service=ecs-service-c4f95c94",
      ]
     `);
 
@@ -2028,12 +2025,12 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-SecurityGroup-backend-v1-region-qa-private-subnet-f33ddc",
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-f33ddc",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-f33ddc",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-f33ddc",
-       "+ @octo/ecs-task-definition=ecs-task-definition-backend-v1-region-qa-private-subnet-f33ddc",
-       "+ @octo/ecs-service=ecs-service-backend-v1-region-qa-private-subnet-f33ddc",
+       "+ @octo/security-group=security-group-a52a27e0",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-a0b78f5e",
+       "+ @octo/iam-role=iam-role-bf3372bb",
+       "* @octo/iam-role=iam-role-bf3372bb",
+       "+ @octo/ecs-task-definition=ecs-task-definition-2fa4229a",
+       "+ @octo/ecs-service=ecs-service-d1322243",
      ]
     `);
 
@@ -2059,8 +2056,8 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(taskDefinitionParents(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "@octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-20d169",
-       "@octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-20d169",
+       "@octo/iam-role=iam-role-c9684eb2",
+       "@octo/cloudwatch-log-group=cloudwatch-log-group-5cf36213",
        "@octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1",
        "@octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-2",
      ]
@@ -2081,8 +2078,8 @@ describe('AwsEcsExecutionModule UT', () => {
 
     expect(taskDefinitionParents(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "@octo/iam-role=iam-role-ExecutionRole-backend-v1-region-qa-private-subnet-20d169",
-       "@octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-region-qa-private-subnet-20d169",
+       "@octo/iam-role=iam-role-c9684eb2",
+       "@octo/cloudwatch-log-group=cloudwatch-log-group-5cf36213",
        "@octo/ecr-image-tag=ecr-image-tag-us-east-1-family/image-0-0-1",
      ]
     `);

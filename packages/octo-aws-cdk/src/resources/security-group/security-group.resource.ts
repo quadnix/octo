@@ -25,7 +25,9 @@ function describeRule(rule: SecurityGroupSchema['properties']['rules'][0]): stri
 /**
  * @internal
  */
-@Resource<SecurityGroup>('@octo', 'security-group', SecurityGroupSchema)
+@Resource<SecurityGroup>('@octo', 'security-group', SecurityGroupSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class SecurityGroup extends ATerraformResource<SecurityGroupSchema, SecurityGroup> {
   declare parents: [MatchingResource<VpcSchema>];
   declare properties: SecurityGroupSchema['properties'];
@@ -34,12 +36,8 @@ export class SecurityGroup extends ATerraformResource<SecurityGroupSchema, Secur
   /**
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: SecurityGroupSchema['properties'],
-    parents: [MatchingResource<VpcSchema>],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: SecurityGroupSchema['properties'], parents: [MatchingResource<VpcSchema>]) {
+    super(properties, parents);
   }
 
   /**
@@ -65,9 +63,7 @@ export class SecurityGroup extends ATerraformResource<SecurityGroupSchema, Secur
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const sgOctoResource = terraform.addOctoTerraformResource(this as SecurityGroup, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const sgOctoResource = terraform.addOctoTerraformResource(this as SecurityGroup);
 
     // A replaced group is deleted only once what it guards has moved to its successor, which AWS
     // requires. AWS names each group, so the two never collide.

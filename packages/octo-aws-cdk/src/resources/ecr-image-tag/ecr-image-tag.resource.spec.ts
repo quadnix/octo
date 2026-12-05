@@ -27,7 +27,7 @@ const REPOSITORY_URI = '123456789012.dkr.ecr.us-east-1.amazonaws.com/family/imag
  * terraform hands the action, having fed the repository's outputs in as `--input`.
  */
 function createEcrImageTag(imageTag: string = '0.0.1'): EcrImageTag {
-  const ecrImage = new EcrImage('ecr-us-east-1-family/image', {
+  const ecrImage = new EcrImage({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     imageId: 'family/image',
@@ -41,7 +41,6 @@ function createEcrImageTag(imageTag: string = '0.0.1'): EcrImageTag {
   });
 
   return new EcrImageTag(
-    `ecr-image-tag-us-east-1-family/image-${imageTag.replace(/[^\w-]/g, '-')}`,
     {
       architecture: 'arm64',
       awsAccountId: '123456789012',

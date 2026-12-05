@@ -65,7 +65,7 @@ describe('AwsSingleAzRegionModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_vpc" "vpc-test-region-b1f33b" {
+     resource "aws_vpc" "vpc-043f876d" {
        provider = aws._123-us-east-1
        cidr_block = "10.0.0.0/16"
        enable_dns_hostnames = true
@@ -73,26 +73,26 @@ describe('AwsSingleAzRegionModule UT', () => {
        instance_tenancy = "default"
      }
 
-     resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+     resource "aws_internet_gateway" "internet-gateway-ed64b666" {
        provider = aws._123-us-east-1
-       vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+       vpc_id = aws_vpc.vpc-043f876d.id
      }
 
      # region/outputs.tf
-     output "vpc-test-region-b1f33b-VpcArn" {
-       value = aws_vpc.vpc-test-region-b1f33b.arn
+     output "vpc-043f876d-VpcArn" {
+       value = aws_vpc.vpc-043f876d.arn
      }
 
-     output "vpc-test-region-b1f33b-VpcId" {
-       value = aws_vpc.vpc-test-region-b1f33b.id
+     output "vpc-043f876d-VpcId" {
+       value = aws_vpc.vpc-043f876d.id
      }
 
-     output "igw-test-region-b1f33b-InternetGatewayArn" {
-       value = aws_internet_gateway.igw-test-region-b1f33b.arn
+     output "internet-gateway-ed64b666-InternetGatewayArn" {
+       value = aws_internet_gateway.internet-gateway-ed64b666.arn
      }
 
-     output "igw-test-region-b1f33b-InternetGatewayId" {
-       value = aws_internet_gateway.igw-test-region-b1f33b.id
+     output "internet-gateway-ed64b666-InternetGatewayId" {
+       value = aws_internet_gateway.internet-gateway-ed64b666.id
      }
 
      # region/terragrunt.hcl
@@ -119,8 +119,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/vpc=vpc-test-region-b1f33b",
-       "+ @octo/internet-gateway=igw-test-region-b1f33b",
+       "+ @octo/vpc=vpc-043f876d",
+       "+ @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
   });
@@ -146,8 +146,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/vpc=vpc-test-region-b1f33b",
-       "+ @octo/internet-gateway=igw-test-region-b1f33b",
+       "+ @octo/vpc=vpc-043f876d",
+       "+ @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
 
@@ -173,8 +173,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     expect(hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(resourceDiffsDelete)).toMatchInlineSnapshot(`
      [
-       "- @octo/vpc=vpc-test-region-b1f33b",
-       "- @octo/internet-gateway=igw-test-region-b1f33b",
+       "- @octo/vpc=vpc-043f876d",
+       "- @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
 
@@ -204,8 +204,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/vpc=vpc-test-region-b1f33b",
-       "+ @octo/internet-gateway=igw-test-region-b1f33b",
+       "+ @octo/vpc=vpc-043f876d",
+       "+ @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
 
@@ -231,8 +231,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/vpc=vpc-test-region-b1f33b",
-       "* @octo/internet-gateway=igw-test-region-b1f33b",
+       "* @octo/vpc=vpc-043f876d",
+       "* @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
 
@@ -257,8 +257,8 @@ describe('AwsSingleAzRegionModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/vpc=vpc-test-region-b1f33b",
-       "* @octo/internet-gateway=igw-test-region-b1f33b",
+       "* @octo/vpc=vpc-043f876d",
+       "* @octo/internet-gateway=internet-gateway-ed64b666",
      ]
     `);
   });
@@ -303,10 +303,10 @@ describe('AwsSingleAzRegionModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/vpc=vpc-test-region-b1f33b",
-         "- @octo/internet-gateway=igw-test-region-b1f33b",
-         "+ @octo/vpc=vpc-changed-region-b1f33b",
-         "+ @octo/internet-gateway=igw-changed-region-b1f33b",
+         "- @octo/vpc=vpc-043f876d",
+         "- @octo/internet-gateway=internet-gateway-ed64b666",
+         "+ @octo/vpc=vpc-79acfc86",
+         "+ @octo/internet-gateway=internet-gateway-837721ce",
        ]
       `);
     });
@@ -351,7 +351,7 @@ describe('AwsSingleAzRegionModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/internet-gateway=igw-test-region-b1f33b",
+         "* @octo/internet-gateway=internet-gateway-ed64b666",
        ]
       `);
     });
@@ -395,8 +395,8 @@ describe('AwsSingleAzRegionModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "^ @octo/vpc=vpc-test-region-b1f33b",
-         "* @octo/internet-gateway=igw-test-region-b1f33b",
+         "^ @octo/vpc=vpc-043f876d",
+         "* @octo/internet-gateway=internet-gateway-ed64b666",
        ]
       `);
     });

@@ -1,7 +1,7 @@
 import { CloudWatchLogGroup } from './cloudwatch-log-group.resource.js';
 
 function createCloudWatchLogGroup(overrides: Partial<CloudWatchLogGroup['properties']> = {}): CloudWatchLogGroup {
-  return new CloudWatchLogGroup('cloudwatch-log-group-checkout', {
+  return new CloudWatchLogGroup({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     logGroupName: '/aws/lambda/checkout',

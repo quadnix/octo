@@ -11,6 +11,7 @@ import {
 } from '@quadnix/octo';
 import { AlbSchema } from '../../../../../../resources/alb/index.schema.js';
 import type { CloudFrontDistribution } from '../../../../../../resources/cloudfront-distribution/index.js';
+import { CloudFrontDistributionSchema } from '../../../../../../resources/cloudfront-distribution/index.schema.js';
 import type { AwsCloudFrontServiceModule } from '../../../aws-cloudfront-service.module.js';
 import { AwsCloudFrontAlbOriginOverlay } from '../aws-cloudfront-alb-origin.overlay.js';
 
@@ -36,15 +37,18 @@ export class AddAwsCloudFrontAlbOriginOverlayAction implements IModelAction<AwsC
    */
   async handle(
     diff: Diff<AwsCloudFrontAlbOriginOverlay>,
-    actionInputs: EnhancedModuleSchema<AwsCloudFrontServiceModule>,
+    _actionInputs: EnhancedModuleSchema<AwsCloudFrontServiceModule>,
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const { originId } = diff.node.properties;
-    const { distributionName } = actionInputs.inputs;
-    const [, matchingAlbAnchor] = diff.node.anchors;
+    const [matchingCloudFrontAnchor, matchingAlbAnchor] = diff.node.anchors;
     const { albName } = matchingAlbAnchor.getSchemaInstance().properties;
 
-    const cloudFrontDistribution = actionInputs.resources[`cloudfront-${distributionName}`] as CloudFrontDistribution;
+    // Find the distribution through the distribution anchor this overlay joins.
+    const [matchingDistribution] = await matchingCloudFrontAnchor
+      .getParent()
+      .getResourcesMatchingSchema(CloudFrontDistributionSchema, [], [], { searchBoundaryMembers: false });
+    const cloudFrontDistribution = matchingDistribution.getActual() as CloudFrontDistribution;
 
     // Find the ALB this overlay serves, through the ALB anchor it joins.
     const [matchingAlb] = await matchingAlbAnchor

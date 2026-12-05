@@ -4,7 +4,10 @@ import { EfsSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<Efs>('@octo', 'efs', EfsSchema, { destroyLosesData: ['aws_efs_file_system'] })
+@Resource<Efs>('@octo', 'efs', EfsSchema, {
+  destroyLosesData: ['aws_efs_file_system'],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class Efs extends ATerraformResource<EfsSchema, Efs> {
   declare properties: EfsSchema['properties'];
   declare response: EfsSchema['response'];
@@ -12,8 +15,8 @@ export class Efs extends ATerraformResource<EfsSchema, Efs> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: EfsSchema['properties'], parents: []) {
-    super(resourceId, properties, parents);
+  constructor(properties: EfsSchema['properties'], parents: []) {
+    super(properties, parents);
   }
 
   /**
@@ -39,9 +42,7 @@ export class Efs extends ATerraformResource<EfsSchema, Efs> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const efsOctoResource = terraform.addOctoTerraformResource(this as Efs, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const efsOctoResource = terraform.addOctoTerraformResource(this as Efs);
 
     const efsTFResource = efsOctoResource.addTerraformResource('aws_efs_file_system', this.resourceId, {
       encrypted: false,

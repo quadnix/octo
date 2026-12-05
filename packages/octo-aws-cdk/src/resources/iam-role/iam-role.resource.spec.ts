@@ -12,7 +12,7 @@ import type { IamRoleSchema } from './index.schema.js';
 type Properties = IamRoleSchema['properties'];
 
 function createIamRole(policies: Properties['policies'] = []): IamRole {
-  return new IamRole('iam-role-test-role', {
+  return new IamRole({
     awsAccountId: '123456789012',
     policies: [
       { policy: 'lambda.amazonaws.com', policyId: 'LambdaAssumeRolePolicy', policyType: 'assume-role-policy' },
@@ -23,7 +23,7 @@ function createIamRole(policies: Properties['policies'] = []): IamRole {
 }
 
 function createTable(awsAccountId = '123456789012'): MatchingResource<DynamoDBSchema> {
-  const table = new DynamoDB('dynamodb-accounts', {
+  const table = new DynamoDB({
     AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
     awsAccountId,
     awsRegionId: 'us-east-1',
@@ -40,7 +40,7 @@ function createTable(awsAccountId = '123456789012'): MatchingResource<DynamoDBSc
 }
 
 function createLogGroup(awsAccountId = '123456789012'): MatchingResource<CloudWatchLogGroupSchema> {
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-checkout', {
+  const logGroup = new CloudWatchLogGroup({
     awsAccountId,
     awsRegionId: 'us-east-1',
     logGroupName: '/aws/lambda/checkout',
@@ -50,7 +50,7 @@ function createLogGroup(awsAccountId = '123456789012'): MatchingResource<CloudWa
 }
 
 function createBucket(awsAccountId = '123456789012'): MatchingResource<S3StorageSchema> {
-  const bucket = new S3Storage('bucket-receipts', {
+  const bucket = new S3Storage({
     awsAccountId,
     awsRegionId: 'us-east-1',
     blockPublicAccess: true,
@@ -164,7 +164,7 @@ describe('IamRole UT', () => {
 
     it('should replace when the role name moves', async () => {
       const previous = createIamRole();
-      const current = new IamRole('iam-role-test-role', { ...createIamRole().properties, rolename: 'other-role' });
+      const current = new IamRole({ ...createIamRole().properties, rolename: 'other-role' });
 
       const diffs = await current.diffProperties(previous);
       expect(diffs.map((d) => `${d.action} ${d.field}`)).toEqual(['replace resourceId']);
@@ -194,9 +194,9 @@ describe('IamRole UT', () => {
 
       expect(emitted.map((e) => `${e.type} ${e.name}`)).toMatchInlineSnapshot(`
        [
-         "aws_iam_role iam-role-test-role",
-         "aws_iam_policy iam-role-test-role_accounts-access",
-         "aws_iam_role_policy_attachment iam-role-test-role_accounts-access_attach",
+         "aws_iam_role iam-role-1ce1a8c3",
+         "aws_iam_policy iam-role-1ce1a8c3_accounts-access",
+         "aws_iam_role_policy_attachment iam-role-1ce1a8c3_accounts-access_attach",
        ]
       `);
       expect(emitted.find((e) => e.type === 'aws_iam_policy')!.spec.policy.Statement).toMatchInlineSnapshot(`
@@ -255,9 +255,9 @@ describe('IamRole UT', () => {
 
       expect(emitted.map((e) => `${e.type} ${e.name}`)).toMatchInlineSnapshot(`
        [
-         "aws_iam_role iam-role-test-role",
-         "aws_iam_policy iam-role-test-role_test-role-iam-statements",
-         "aws_iam_role_policy_attachment iam-role-test-role_test-role-iam-statements_attach",
+         "aws_iam_role iam-role-1ce1a8c3",
+         "aws_iam_policy iam-role-1ce1a8c3_test-role-iam-statements",
+         "aws_iam_role_policy_attachment iam-role-1ce1a8c3_test-role-iam-statements_attach",
        ]
       `);
       expect(emitted.find((e) => e.type === 'aws_iam_policy')!.spec.policy.Statement).toMatchInlineSnapshot(`
@@ -329,9 +329,9 @@ describe('IamRole UT', () => {
 
       expect(emitted.map((e) => `${e.type} ${e.name}`)).toMatchInlineSnapshot(`
        [
-         "aws_iam_role iam-role-test-role",
-         "aws_iam_policy iam-role-test-role_test-role-lambda-functions",
-         "aws_iam_role_policy_attachment iam-role-test-role_test-role-lambda-functions_attach",
+         "aws_iam_role iam-role-1ce1a8c3",
+         "aws_iam_policy iam-role-1ce1a8c3_test-role-lambda-functions",
+         "aws_iam_role_policy_attachment iam-role-1ce1a8c3_test-role-lambda-functions_attach",
        ]
       `);
       expect(emitted.find((e) => e.type === 'aws_iam_policy')!.spec.policy.Statement).toMatchInlineSnapshot(`

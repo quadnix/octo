@@ -1,4 +1,4 @@
-import { AModule, type Account, AccountType, Module, ModuleError, StringUtility, hasNodeName } from '@quadnix/octo';
+import { AModule, type Account, AccountType, Module, ModuleError, hasNodeName } from '@quadnix/octo';
 import { AwsCloudFrontAnchor } from '../../../anchors/aws-cloudfront/aws-cloudfront.anchor.js';
 import { AwsEcsAlbAnchorSchema } from '../../../anchors/aws-ecs/aws-ecs-alb.anchor.schema.js';
 import { AwsLambdaFunctionAnchorSchema } from '../../../anchors/aws-lambda/aws-lambda-function.anchor.schema.js';
@@ -270,13 +270,11 @@ export class AwsCloudFrontServiceModule extends AModule<AwsCloudFrontServiceModu
           );
         }
 
-        const overlayIdSuffix = StringUtility.deterministicHash([inputs.distributionName, origin.originId]);
         overlays.push(
-          new AwsCloudFrontLambdaOriginOverlay(
-            `aws-cloudfront-lambda-origin-overlay-${overlayIdSuffix.substring(0, 12)}`,
-            { originId: origin.originId },
-            [cloudFrontAnchor, matchingLambdaFunctionAnchor],
-          ),
+          new AwsCloudFrontLambdaOriginOverlay({ originId: origin.originId }, [
+            cloudFrontAnchor,
+            matchingLambdaFunctionAnchor,
+          ]),
         );
         continue;
       }
@@ -303,13 +301,8 @@ export class AwsCloudFrontServiceModule extends AModule<AwsCloudFrontServiceModu
           throw new ModuleError(`ALB "${albName}" is named by more than one origin!`, this.constructor.name);
         }
 
-        const overlayIdSuffix = StringUtility.deterministicHash([inputs.distributionName, origin.originId]);
         overlays.push(
-          new AwsCloudFrontAlbOriginOverlay(
-            `aws-cloudfront-alb-origin-overlay-${overlayIdSuffix.substring(0, 12)}`,
-            { originId: origin.originId },
-            [cloudFrontAnchor, matchingAlbAnchor],
-          ),
+          new AwsCloudFrontAlbOriginOverlay({ originId: origin.originId }, [cloudFrontAnchor, matchingAlbAnchor]),
         );
         continue;
       }
@@ -330,14 +323,7 @@ export class AwsCloudFrontServiceModule extends AModule<AwsCloudFrontServiceModu
         throw new ModuleError(`Bucket "${bucketName}" is named by more than one origin!`, this.constructor.name);
       }
 
-      const overlayIdSuffix = StringUtility.deterministicHash([inputs.distributionName, bucketName]);
-      overlays.push(
-        new AwsCloudFrontS3OriginOverlay(
-          `aws-cloudfront-s3-origin-overlay-${overlayIdSuffix.substring(0, 12)}`,
-          { bucketName },
-          [cloudFrontAnchor, matchingSourceAnchor],
-        ),
-      );
+      overlays.push(new AwsCloudFrontS3OriginOverlay({ bucketName }, [cloudFrontAnchor, matchingSourceAnchor]));
     }
 
     return [service, ...overlays];

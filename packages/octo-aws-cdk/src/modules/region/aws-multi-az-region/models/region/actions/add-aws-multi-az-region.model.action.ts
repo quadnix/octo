@@ -40,13 +40,12 @@ export class AddAwsMultiAzRegionModelAction implements IModelAction<AwsMultiAzRe
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const awsRegion = diff.node;
-    const regionId = awsRegion.regionId;
 
     const vpcCidrBlock = actionInputs.inputs.vpcCidrBlock;
     const awsAccountId = actionInputs.inputs.account.accountId;
 
     // Create VPC.
-    const vpc = new Vpc(`vpc-${regionId}`, {
+    const vpc = new Vpc({
       awsAccountId,
       awsAvailabilityZones: [...awsRegion.awsRegionAZs],
       awsRegionId: awsRegion.awsRegionId,
@@ -56,7 +55,6 @@ export class AddAwsMultiAzRegionModelAction implements IModelAction<AwsMultiAzRe
 
     // Create Internet Gateway.
     const internetGateway = new InternetGateway(
-      `igw-${regionId}`,
       { awsAccountId, awsRegionId: awsRegion.awsRegionId, internetGatewayName: 'default' },
       [new MatchingResource(vpc)],
     );

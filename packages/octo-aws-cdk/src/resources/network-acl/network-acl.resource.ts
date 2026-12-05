@@ -15,7 +15,9 @@ import { NetworkAclSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<NetworkAcl>('@octo', 'network-acl', NetworkAclSchema)
+@Resource<NetworkAcl>('@octo', 'network-acl', NetworkAclSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class NetworkAcl extends ATerraformResource<NetworkAclSchema, NetworkAcl> {
   declare parents: [MatchingResource<VpcSchema>, MatchingResource<SubnetSchema>];
   declare properties: NetworkAclSchema['properties'];
@@ -25,12 +27,11 @@ export class NetworkAcl extends ATerraformResource<NetworkAclSchema, NetworkAcl>
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: NetworkAclSchema['properties'],
     parents: [MatchingResource<VpcSchema>, MatchingResource<SubnetSchema>],
   ) {
     NetworkAclUtility.assignRuleNumber(properties.entries);
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -89,9 +90,7 @@ export class NetworkAcl extends ATerraformResource<NetworkAclSchema, NetworkAcl>
       spec['egress'] = egressEntries;
     }
 
-    const naclOctoResource = terraform.addOctoTerraformResource(this as NetworkAcl, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const naclOctoResource = terraform.addOctoTerraformResource(this as NetworkAcl);
 
     const naclTFResource = naclOctoResource.addTerraformResource('aws_network_acl', this.resourceId, spec);
     naclOctoResource.output({

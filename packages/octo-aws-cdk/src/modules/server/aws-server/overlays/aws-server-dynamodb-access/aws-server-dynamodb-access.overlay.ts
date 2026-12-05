@@ -21,11 +21,10 @@ export class AwsServerDynamoDBAccessOverlay extends AOverlay<
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsServerDynamoDBAccessOverlaySchema['properties'],
     anchors: [AwsServerAnchor, MatchingAnchor<AwsDynamoDBAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

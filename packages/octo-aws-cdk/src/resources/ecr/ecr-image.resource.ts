@@ -6,7 +6,8 @@ import { EcrImageSchema } from './index.schema.js';
  */
 @Resource<EcrImage>('@octo', 'ecr-image', EcrImageSchema, {
   destroyLosesData: ['aws_ecr_repository'],
-  uniqueProperties: [{ path: 'imageId', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['imageId'],
 })
 export class EcrImage extends ATerraformResource<EcrImageSchema, EcrImage> {
   declare properties: EcrImageSchema['properties'];
@@ -15,8 +16,8 @@ export class EcrImage extends ATerraformResource<EcrImageSchema, EcrImage> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: EcrImageSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: EcrImageSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -42,9 +43,7 @@ export class EcrImage extends ATerraformResource<EcrImageSchema, EcrImage> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const ecrImageOctoResource = terraform.addOctoTerraformResource(this as EcrImage, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const ecrImageOctoResource = terraform.addOctoTerraformResource(this as EcrImage);
 
     const ecrImageTFResource = ecrImageOctoResource.addTerraformResource('aws_ecr_repository', this.resourceId, {
       force_delete: true,

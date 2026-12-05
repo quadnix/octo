@@ -9,6 +9,7 @@ import {
   hasNodeName,
 } from '@quadnix/octo';
 import type { S3Storage } from '../../../../../../resources/s3-storage/index.js';
+import { S3StorageSchema } from '../../../../../../resources/s3-storage/index.schema.js';
 import type { IManifest } from '../../../../../../utilities/s3-file-source/s3-file-source.utility.js';
 import type { AwsS3StorageServiceModule } from '../../../aws-s3-storage-service.module.js';
 import { AwsS3StorageService } from '../aws-s3-storage-service.model.js';
@@ -35,13 +36,19 @@ export class UpdateAwsS3StorageServiceSourcePathsModelAction implements IModelAc
    */
   async handle(
     diff: Diff<AwsS3StorageService, IManifest>,
-    actionInputs: EnhancedModuleSchema<AwsS3StorageServiceModule>,
+    _actionInputs: EnhancedModuleSchema<AwsS3StorageServiceModule>,
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const { bucketName } = diff.node;
-    const sanitizedBucketName = bucketName.replace(/[^\w-]/g, '-');
-
-    const s3Storage = actionInputs.resources[`bucket-${sanitizedBucketName}`] as S3Storage;
+    const [matchingBucket] = await diff.node.getResourcesMatchingSchema(
+      S3StorageSchema,
+      [{ key: 'Bucket', value: bucketName }],
+      [],
+      {
+        searchBoundaryMembers: false,
+      },
+    );
+    const s3Storage = matchingBucket.getActual() as S3Storage;
     s3Storage.updateManifest(diff.value);
 
     actionOutputs[s3Storage.resourceId] = s3Storage;

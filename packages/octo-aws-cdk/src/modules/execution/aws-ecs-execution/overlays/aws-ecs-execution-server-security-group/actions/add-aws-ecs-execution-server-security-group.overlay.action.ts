@@ -79,11 +79,7 @@ export class AddAwsEcsExecutionServerSecurityGroupOverlayAction implements IMode
     }
 
     // Create the execution's one security group.
-    const securityGroup = new SecurityGroup(
-      `sec-grp-${executionSecurityGroupAnchor.properties.securityGroupName}`,
-      { awsAccountId, awsRegionId, rules },
-      [matchingVpcResource],
-    );
+    const securityGroup = new SecurityGroup({ awsAccountId, awsRegionId, rules }, [matchingVpcResource]);
 
     actionOutputs[securityGroup.resourceId] = securityGroup;
 

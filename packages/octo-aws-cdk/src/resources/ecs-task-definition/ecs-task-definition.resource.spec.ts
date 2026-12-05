@@ -11,7 +11,7 @@ import { EcsTaskDefinition } from './ecs-task-definition.resource.js';
 const IMAGE_URI = '123456789012.dkr.ecr.us-east-1.amazonaws.com/family/image:0.0.1';
 
 function createEcrImageTag(): EcrImageTag {
-  const ecrImage = new EcrImage('ecr-us-east-1-family/image', {
+  const ecrImage = new EcrImage({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     imageId: 'family/image',
@@ -19,7 +19,6 @@ function createEcrImageTag(): EcrImageTag {
   });
 
   return new EcrImageTag(
-    'ecr-image-tag-us-east-1-family/image-0-0-1',
     {
       architecture: 'x86_64',
       awsAccountId: '123456789012',
@@ -36,7 +35,7 @@ function createEcrImageTag(): EcrImageTag {
 }
 
 function createIamRole(): IamRole {
-  return new IamRole('iam-role-ServerRole-backend', {
+  return new IamRole({
     awsAccountId: '123456789012',
     policies: [{ policy: 'ecs-tasks.amazonaws.com', policyId: 'assume-role', policyType: 'assume-role-policy' }],
     rolename: 'ServerRole-backend',
@@ -47,7 +46,7 @@ function createEcsTaskDefinition([iamRole, ...imageTags]: [
   MatchingResource<IamRoleSchema>,
   ...MatchingResource<EcrImageTagSchema>[],
 ]): EcsTaskDefinition {
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-backend', {
+  const logGroup = new CloudWatchLogGroup({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     logGroupName: '/ecs/backend',
@@ -55,7 +54,6 @@ function createEcsTaskDefinition([iamRole, ...imageTags]: [
   });
 
   return new EcsTaskDefinition(
-    'ecs-task-definition-backend',
     {
       architecture: 'x86_64',
       awsAccountId: '123456789012',

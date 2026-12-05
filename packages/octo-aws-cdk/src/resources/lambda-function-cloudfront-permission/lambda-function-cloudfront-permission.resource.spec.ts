@@ -8,7 +8,7 @@ import { LambdaFunction } from '../lambda-function/lambda-function.resource.js';
 import { LambdaFunctionCloudFrontPermission } from './lambda-function-cloudfront-permission.resource.js';
 
 function createDistribution(distributionName: string): CloudFrontDistribution {
-  return new CloudFrontDistribution(`cloudfront-${distributionName}`, {
+  return new CloudFrontDistribution({
     aliases: [],
     awsAccountId: '999999999999',
     behaviors: [
@@ -52,21 +52,20 @@ function createDistribution(distributionName: string): CloudFrontDistribution {
 }
 
 function createPermission(distributionName = 'production-octo-web'): LambdaFunctionCloudFrontPermission {
-  const functionRole = new IamRole('iam-role-ExecutionRole-commons-billing', {
+  const functionRole = new IamRole({
     awsAccountId: '999999999999',
     policies: [
       { policy: 'lambda.amazonaws.com', policyId: 'LambdaAssumeRolePolicy', policyType: 'assume-role-policy' },
     ],
     rolename: 'ExecutionRole-commons-billing',
   });
-  const ecrImage = new EcrImage('ecr-us-east-1-commons/billing', {
+  const ecrImage = new EcrImage({
     awsAccountId: '999999999999',
     awsRegionId: 'us-east-1',
     imageId: 'commons/billing',
     imageTagsToKeep: 5,
   });
   const ecrImageTag = new EcrImageTag(
-    'ecr-image-tag-us-east-1-commons/billing-0-0-1',
     {
       architecture: 'arm64',
       awsAccountId: '999999999999',
@@ -80,14 +79,13 @@ function createPermission(distributionName = 'production-octo-web'): LambdaFunct
     },
     [new MatchingResource(ecrImage)],
   );
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-commons-billing', {
+  const logGroup = new CloudWatchLogGroup({
     awsAccountId: '999999999999',
     awsRegionId: 'us-east-1',
     logGroupName: '/aws/lambda/commons-billing',
     retentionInDays: 30,
   });
   const lambdaFunction = new LambdaFunction(
-    'lambda-function-commons-billing',
     {
       architecture: 'arm64',
       awsAccountId: '999999999999',
@@ -104,19 +102,12 @@ function createPermission(distributionName = 'production-octo-web'): LambdaFunct
   );
 
   return new LambdaFunctionCloudFrontPermission(
-    `lambda-function-cloudfront-permission-${distributionName}-billing`,
     { awsAccountId: '999999999999', awsRegionId: 'us-east-1', distributionName, functionName: 'commons-billing' },
     [new MatchingResource(createDistribution(distributionName)), new MatchingResource(lambdaFunction)],
   );
 }
 
 describe('LambdaFunctionCloudFrontPermission UT', () => {
-  describe('constructor()', () => {
-    it('should throw when the distribution name cannot be part of a statement id', () => {
-      expect(() => createPermission('production.octo')).toThrow();
-    });
-  });
-
   describe('diffProperties()', () => {
     it('should report nothing when nothing moved', async () => {
       expect(await createPermission().diffProperties(createPermission())).toEqual([]);
@@ -129,13 +120,24 @@ describe('LambdaFunctionCloudFrontPermission UT', () => {
     });
   });
 
+  describe('declaration', () => {
+    it('should declare the account and region it lives in, and what makes it unique', () => {
+      expect(LambdaFunctionCloudFrontPermission.PROVIDER).toEqual({
+        accountId: 'awsAccountId',
+        regionId: 'awsRegionId',
+      });
+      expect(LambdaFunctionCloudFrontPermission.UNIQUE_BY).toEqual([
+        { parent: 'cloudfront-distribution' },
+        { parent: 'lambda-function' },
+      ]);
+    });
+  });
+
   describe('toHCL()', () => {
     it('should admit only its distribution to the function through its URL, in the function account', async () => {
       const emitted: { name: string; spec: any; type: string }[] = [];
-      const providers: unknown[] = [];
       const terraform = {
-        addOctoTerraformResource: (_resource: unknown, options: unknown): unknown => {
-          providers.push(options);
+        addOctoTerraformResource: (): unknown => {
           return {
             addTerraformResource: (type: string, name: string, spec: unknown): void => {
               emitted.push({ name, spec, type });
@@ -147,29 +149,28 @@ describe('LambdaFunctionCloudFrontPermission UT', () => {
 
       await createPermission().toHCL(terraform as any);
 
-      expect(providers).toEqual([{ provider: { accountId: '999999999999', regionId: 'us-east-1' } }]);
       expect(emitted).toMatchInlineSnapshot(`
        [
          {
-           "name": "lambda-function-cloudfront-permission-production-octo-web-billing",
+           "name": "lambda-function-cloudfront-permission-dcfbce0b",
            "spec": {
              "action": "lambda:InvokeFunctionUrl",
-             "function_name": "lambda-function-commons-billing.FunctionName",
+             "function_name": "lambda-function-a166e486.FunctionName",
              "function_url_auth_type": "AWS_IAM",
              "principal": "cloudfront.amazonaws.com",
-             "source_arn": "cloudfront-production-octo-web.Arn",
+             "source_arn": "cloudfront-distribution-2e3c4963.Arn",
              "statement_id": "AllowFunctionUrlInvokeFrom-cloudfront-production-octo-web",
            },
            "type": "aws_lambda_permission",
          },
          {
-           "name": "lambda-function-cloudfront-permission-production-octo-web-billing_invoke",
+           "name": "lambda-function-cloudfront-permission-dcfbce0b_invoke",
            "spec": {
              "action": "lambda:InvokeFunction",
-             "function_name": "lambda-function-commons-billing.FunctionName",
+             "function_name": "lambda-function-a166e486.FunctionName",
              "invoked_via_function_url": true,
              "principal": "cloudfront.amazonaws.com",
-             "source_arn": "cloudfront-production-octo-web.Arn",
+             "source_arn": "cloudfront-distribution-2e3c4963.Arn",
              "statement_id": "AllowInvokeViaFunctionUrlFrom-cloudfront-production-octo-web",
            },
            "type": "aws_lambda_permission",

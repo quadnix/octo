@@ -1,4 +1,4 @@
-import { AModule, type AOverlay, Module, ModuleError, StringUtility } from '@quadnix/octo';
+import { AModule, type AOverlay, Module, ModuleError } from '@quadnix/octo';
 import { AwsCloudFrontAnchorSchema } from '../../../anchors/aws-cloudfront/aws-cloudfront.anchor.schema.js';
 import { AwsS3StorageServiceAnchorSchema } from '../../../anchors/aws-s3-storage-service/aws-s3-storage-service.anchor.schema.js';
 import { AwsCloudFrontInvalidationServiceModuleSchema } from './index.schema.js';
@@ -76,11 +76,9 @@ export class AwsCloudFrontInvalidationServiceModule extends AModule<
       );
     }
 
-    const overlayIdSuffix = StringUtility.deterministicHash([distributionName, bucketName]).substring(0, 12);
-    return new AwsCloudFrontInvalidationOverlay(
-      `aws-cloudfront-invalidation-overlay-${overlayIdSuffix}`,
-      { awsAccountId, bucketName, contentDigest, distributionName },
-      [matchingCloudFrontAnchor, matchingSourceAnchor],
-    );
+    return new AwsCloudFrontInvalidationOverlay({ awsAccountId, bucketName, contentDigest, distributionName }, [
+      matchingCloudFrontAnchor,
+      matchingSourceAnchor,
+    ]);
   }
 }

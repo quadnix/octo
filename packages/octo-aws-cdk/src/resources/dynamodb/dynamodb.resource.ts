@@ -36,7 +36,8 @@ export type DynamoDBDiff = {
  */
 @Resource<DynamoDB>('@octo', 'dynamodb', DynamoDBSchema, {
   destroyLosesData: ['aws_dynamodb_table'],
-  uniqueProperties: [{ path: 'TableName', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['TableName'],
 })
 export class DynamoDB extends ATerraformResource<DynamoDBSchema, DynamoDB> {
   declare properties: DynamoDBSchema['properties'];
@@ -45,8 +46,8 @@ export class DynamoDB extends ATerraformResource<DynamoDBSchema, DynamoDB> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: DynamoDBSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: DynamoDBSchema['properties']) {
+    super(properties, []);
 
     // PROVISIONED billing mode requires ProvisionedThroughput.
     if (properties.billingMode.type === 'PROVISIONED' && !properties.billingMode.settings.ProvisionedThroughput) {
@@ -402,9 +403,7 @@ export class DynamoDB extends ATerraformResource<DynamoDBSchema, DynamoDB> {
       });
     }
 
-    const dynamoDBOctoResource = terraform.addOctoTerraformResource(this as DynamoDB, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const dynamoDBOctoResource = terraform.addOctoTerraformResource(this as DynamoDB);
 
     const dynamoDBTFResource = dynamoDBOctoResource.addTerraformResource('aws_dynamodb_table', this.resourceId, spec);
     dynamoDBOctoResource.output({

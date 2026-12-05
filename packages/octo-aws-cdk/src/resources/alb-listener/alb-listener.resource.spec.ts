@@ -18,30 +18,26 @@ describe('AlbListener UT', () => {
   describe('constructor()', () => {
     it('should order itself against the target groups it forwards to', () => {
       const vpc = new MatchingResource<VpcSchema>(
-        new Vpc('vpc-region', { ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
+        new Vpc({ ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
       );
       const internetGateway = new InternetGateway(
-        'igw-region',
         { ...ACCOUNT, internetGatewayName: 'default' } as InternetGatewaySchema['properties'],
         [vpc],
       );
       const securityGroup = new SecurityGroup(
-        'sec-grp-alb',
         { ...ACCOUNT, rules: [] } as unknown as SecurityGroupSchema['properties'],
         [vpc],
       );
-      const alb = new Alb('alb-backend', { ...ACCOUNT, Name: 'backend' } as unknown as AlbSchema['properties'], [
+      const alb = new Alb({ ...ACCOUNT, Name: 'backend' } as unknown as AlbSchema['properties'], [
         new MatchingResource<InternetGatewaySchema>(internetGateway),
         new MatchingResource<SecurityGroupSchema>(securityGroup),
       ]);
       const albTargetGroup = new AlbTargetGroup(
-        'alb-target-group-backend',
         { ...ACCOUNT, Name: 'backend', Port: 80 } as unknown as AlbTargetGroupSchema['properties'],
         [vpc],
       );
 
       const albListener = new AlbListener(
-        'alb-listener-80',
         {
           ...ACCOUNT,
           DefaultActions: [

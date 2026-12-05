@@ -18,11 +18,10 @@ export class AwsSimpleSubnetLocalFilesystemMountOverlay extends AOverlay<
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsSimpleSubnetLocalFilesystemMountOverlaySchema['properties'],
     anchors: [MatchingAnchor<AwsEfsAnchorSchema>, AwsSubnetAnchor],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

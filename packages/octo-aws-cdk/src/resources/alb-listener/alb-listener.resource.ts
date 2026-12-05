@@ -52,7 +52,10 @@ export type IAlbListenerPropertiesDiff = {
 /**
  * @internal
  */
-@Resource<AlbListener>('@octo', 'alb-listener', AlbListenerSchema)
+@Resource<AlbListener>('@octo', 'alb-listener', AlbListenerSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: [{ parent: 'alb' }, 'Port'],
+})
 export class AlbListener extends ATerraformResource<AlbListenerSchema, AlbListener> {
   declare parents: [MatchingResource<AlbSchema>, ...MatchingResource<AlbTargetGroupSchema>[]];
   declare properties: AlbListenerSchema['properties'];
@@ -62,11 +65,10 @@ export class AlbListener extends ATerraformResource<AlbListenerSchema, AlbListen
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: AlbListenerSchema['properties'],
     parents: [MatchingResource<AlbSchema>, ...MatchingResource<AlbTargetGroupSchema>[]],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     const albTargetGroupMatchingParents = parents.filter((p) =>
       hasNodeName(p.getActual(), 'alb-target-group'),
@@ -316,9 +318,7 @@ export class AlbListener extends ATerraformResource<AlbListenerSchema, AlbListen
       }
     };
 
-    const albListenerOctoResource = terraform.addOctoTerraformResource(this as AlbListener, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const albListenerOctoResource = terraform.addOctoTerraformResource(this as AlbListener);
 
     const listenerTFResource = albListenerOctoResource.addTerraformResource('aws_lb_listener', this.resourceId, {
       default_action: buildActionSpec(this.properties.DefaultActions[0]),

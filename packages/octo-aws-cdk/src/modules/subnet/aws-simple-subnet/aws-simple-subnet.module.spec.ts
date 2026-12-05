@@ -125,29 +125,29 @@ describe('AwsSimpleSubnetModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_subnet" "subnet-region-private-subnet-51fb32" {
+     resource "aws_subnet" "subnet-ec744836" {
        provider = aws._123-us-east-1
        availability_zone = "us-east-1a"
        cidr_block = "10.0.1.0/24"
        vpc_id = var.vpc_region_VpcId
      }
 
-     resource "aws_route_table" "rt-region-private-subnet-51fb32" {
+     resource "aws_route_table" "route-table-a7c52d20" {
        provider = aws._123-us-east-1
        vpc_id = var.vpc_region_VpcId
      }
 
-     resource "aws_route_table_association" "rt-region-private-subnet-51fb32_assoc" {
+     resource "aws_route_table_association" "route-table-a7c52d20_assoc" {
        provider = aws._123-us-east-1
-       route_table_id = aws_route_table.rt-region-private-subnet-51fb32.id
-       subnet_id = aws_subnet.subnet-region-private-subnet-51fb32.id
+       route_table_id = aws_route_table.route-table-a7c52d20.id
+       subnet_id = aws_subnet.subnet-ec744836.id
 
-       depends_on = [aws_route_table.rt-region-private-subnet-51fb32]
+       depends_on = [aws_route_table.route-table-a7c52d20]
      }
 
-     resource "aws_network_acl" "nacl-region-private-subnet-51fb32" {
+     resource "aws_network_acl" "network-acl-5d271d4c" {
        provider = aws._123-us-east-1
-       subnet_ids = [aws_subnet.subnet-region-private-subnet-51fb32.id]
+       subnet_ids = [aws_subnet.subnet-ec744836.id]
        vpc_id = var.vpc_region_VpcId
        ingress {
          action = "allow"
@@ -167,7 +167,7 @@ describe('AwsSimpleSubnetModule UT', () => {
        }
      }
 
-     resource "aws_security_group" "sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32" {
+     resource "aws_security_group" "security-group-b5d4b294" {
        provider = aws._123-us-east-1
        lifecycle {
          create_before_destroy = true
@@ -175,60 +175,60 @@ describe('AwsSimpleSubnetModule UT', () => {
        vpc_id = var.vpc_region_VpcId
      }
 
-     resource "aws_vpc_security_group_ingress_rule" "sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32_ingress_0" {
+     resource "aws_vpc_security_group_ingress_rule" "security-group-b5d4b294_ingress_0" {
        provider = aws._123-us-east-1
        cidr_ipv4 = "10.0.1.0/24"
        description = "tcp 2049-2049 10.0.1.0/24"
        ip_protocol = "tcp"
-       security_group_id = aws_security_group.sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32.id
+       security_group_id = aws_security_group.security-group-b5d4b294.id
        from_port = 2049
        to_port = 2049
 
-       depends_on = [aws_security_group.sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32]
+       depends_on = [aws_security_group.security-group-b5d4b294]
      }
 
-     resource "aws_efs_mount_target" "efs-mount-region-private-subnet-test-filesystem-51fb32" {
+     resource "aws_efs_mount_target" "efs-mount-target-60030f72" {
        provider = aws._123-us-east-1
        file_system_id = var.efs_region_test_filesystem_FileSystemId
-       security_groups = [aws_security_group.sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32.id]
-       subnet_id = aws_subnet.subnet-region-private-subnet-51fb32.id
+       security_groups = [aws_security_group.security-group-b5d4b294.id]
+       subnet_id = aws_subnet.subnet-ec744836.id
      }
 
      # subnet/outputs.tf
-     output "subnet-region-private-subnet-51fb32-SubnetArn" {
-       value = aws_subnet.subnet-region-private-subnet-51fb32.arn
+     output "subnet-ec744836-SubnetArn" {
+       value = aws_subnet.subnet-ec744836.arn
      }
 
-     output "subnet-region-private-subnet-51fb32-SubnetId" {
-       value = aws_subnet.subnet-region-private-subnet-51fb32.id
+     output "subnet-ec744836-SubnetId" {
+       value = aws_subnet.subnet-ec744836.id
      }
 
-     output "rt-region-private-subnet-51fb32-RouteTableId" {
-       value = aws_route_table.rt-region-private-subnet-51fb32.id
+     output "route-table-a7c52d20-RouteTableId" {
+       value = aws_route_table.route-table-a7c52d20.id
      }
 
-     output "rt-region-private-subnet-51fb32-subnetAssociationId" {
-       value = aws_route_table_association.rt-region-private-subnet-51fb32_assoc.id
+     output "route-table-a7c52d20-subnetAssociationId" {
+       value = aws_route_table_association.route-table-a7c52d20_assoc.id
      }
 
-     output "nacl-region-private-subnet-51fb32-NetworkAclId" {
-       value = aws_network_acl.nacl-region-private-subnet-51fb32.id
+     output "network-acl-5d271d4c-NetworkAclId" {
+       value = aws_network_acl.network-acl-5d271d4c.id
      }
 
-     output "sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32-Arn" {
-       value = aws_security_group.sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32.arn
+     output "security-group-b5d4b294-Arn" {
+       value = aws_security_group.security-group-b5d4b294.arn
      }
 
-     output "sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32-GroupId" {
-       value = aws_security_group.sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32.id
+     output "security-group-b5d4b294-GroupId" {
+       value = aws_security_group.security-group-b5d4b294.id
      }
 
-     output "efs-mount-region-private-subnet-test-filesystem-51fb32-MountTargetId" {
-       value = aws_efs_mount_target.efs-mount-region-private-subnet-test-filesystem-51fb32.id
+     output "efs-mount-target-60030f72-MountTargetId" {
+       value = aws_efs_mount_target.efs-mount-target-60030f72.id
      }
 
-     output "efs-mount-region-private-subnet-test-filesystem-51fb32-NetworkInterfaceId" {
-       value = aws_efs_mount_target.efs-mount-region-private-subnet-test-filesystem-51fb32.network_interface_id
+     output "efs-mount-target-60030f72-NetworkInterfaceId" {
+       value = aws_efs_mount_target.efs-mount-target-60030f72.network_interface_id
      }
 
      # subnet/terragrunt.hcl
@@ -314,11 +314,11 @@ describe('AwsSimpleSubnetModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/subnet=subnet-region-private-subnet-51fb32",
-       "+ @octo/route-table=rt-region-private-subnet-51fb32",
-       "+ @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "+ @octo/security-group=sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32",
-       "+ @octo/efs-mount-target=efs-mount-region-private-subnet-test-filesystem-51fb32",
+       "+ @octo/subnet=subnet-ec744836",
+       "+ @octo/route-table=route-table-a7c52d20",
+       "+ @octo/network-acl=network-acl-5d271d4c",
+       "+ @octo/security-group=security-group-b5d4b294",
+       "+ @octo/efs-mount-target=efs-mount-target-60030f72",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -369,7 +369,7 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(addSubnetOptions.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addSubnetOptions.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/network-acl=nacl-region-private-subnet-51fb32",
+       "* @octo/network-acl=network-acl-5d271d4c",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -401,8 +401,8 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(addLocalFilesystem.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addLocalFilesystem.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32",
-       "+ @octo/efs-mount-target=efs-mount-region-private-subnet-test-filesystem-51fb32",
+       "+ @octo/security-group=security-group-b5d4b294",
+       "+ @octo/efs-mount-target=efs-mount-target-60030f72",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -435,11 +435,11 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(deleteResult.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteResult.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "- @octo/security-group=sec-grp-efs-mount-region-private-subnet-test-filesystem-51fb32",
-       "- @octo/subnet=subnet-region-private-subnet-51fb32",
-       "- @octo/efs-mount-target=efs-mount-region-private-subnet-test-filesystem-51fb32",
-       "- @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "- @octo/route-table=rt-region-private-subnet-51fb32",
+       "- @octo/security-group=security-group-b5d4b294",
+       "- @octo/subnet=subnet-ec744836",
+       "- @octo/efs-mount-target=efs-mount-target-60030f72",
+       "- @octo/network-acl=network-acl-5d271d4c",
+       "- @octo/route-table=route-table-a7c52d20",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -526,8 +526,8 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(disassociateSubnet.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(disassociateSubnet.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "* @octo/network-acl=nacl-region-public-subnet-51fb32",
+       "* @octo/network-acl=network-acl-f6ec8e90",
+       "* @octo/network-acl=network-acl-5d271d4c",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -614,9 +614,9 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(disassociateSubnet.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(disassociateSubnet.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "* @octo/network-acl=nacl-region-public-subnet-51fb32",
-       "* @octo/route-table=rt-region-private-subnet-51fb32",
+       "* @octo/network-acl=network-acl-f6ec8e90",
+       "* @octo/network-acl=network-acl-5d271d4c",
+       "* @octo/route-table=route-table-a7c52d20",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -660,7 +660,7 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(deleteNATGateway.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteNATGateway.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "- @octo/nat-gateway=nat-gateway-region-public-subnet-51fb32",
+       "- @octo/nat-gateway=nat-gateway-91917a59",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -708,9 +708,9 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/subnet=subnet-region-private-subnet-51fb32",
-       "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "* @octo/route-table=rt-region-private-subnet-51fb32",
+       "* @octo/subnet=subnet-ec744836",
+       "* @octo/network-acl=network-acl-5d271d4c",
+       "* @octo/route-table=route-table-a7c52d20",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -736,9 +736,9 @@ describe('AwsSimpleSubnetModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/subnet=subnet-region-private-subnet-51fb32",
-       "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-       "* @octo/route-table=rt-region-private-subnet-51fb32",
+       "* @octo/subnet=subnet-ec744836",
+       "* @octo/network-acl=network-acl-5d271d4c",
+       "* @octo/route-table=route-table-a7c52d20",
      ]
     `);
     expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -785,9 +785,9 @@ describe('AwsSimpleSubnetModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "^ @octo/subnet=subnet-region-private-subnet-51fb32",
-         "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-         "* @octo/route-table=rt-region-private-subnet-51fb32",
+         "^ @octo/subnet=subnet-ec744836",
+         "* @octo/network-acl=network-acl-5d271d4c",
+         "* @octo/route-table=route-table-a7c52d20",
        ]
       `);
     });
@@ -832,10 +832,10 @@ describe('AwsSimpleSubnetModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "^ @octo/subnet=subnet-region-private-subnet-51fb32",
-         "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-         "* @octo/network-acl=nacl-region-private-subnet-51fb32",
-         "* @octo/route-table=rt-region-private-subnet-51fb32",
+         "^ @octo/subnet=subnet-ec744836",
+         "* @octo/network-acl=network-acl-5d271d4c",
+         "* @octo/network-acl=network-acl-5d271d4c",
+         "* @octo/route-table=route-table-a7c52d20",
        ]
       `);
     });
@@ -880,12 +880,12 @@ describe('AwsSimpleSubnetModule UT', () => {
       expect(updateSubnetName.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(updateSubnetName.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/subnet=subnet-region-private-subnet-51fb32",
-         "- @octo/network-acl=nacl-region-private-subnet-51fb32",
-         "- @octo/route-table=rt-region-private-subnet-51fb32",
-         "+ @octo/subnet=subnet-region-changed-subnet-51fb32",
-         "+ @octo/route-table=rt-region-changed-subnet-51fb32",
-         "+ @octo/network-acl=nacl-region-changed-subnet-51fb32",
+         "- @octo/subnet=subnet-ec744836",
+         "- @octo/network-acl=network-acl-5d271d4c",
+         "- @octo/route-table=route-table-a7c52d20",
+         "+ @octo/subnet=subnet-411d4a36",
+         "+ @octo/route-table=route-table-b4c8b2bc",
+         "+ @octo/network-acl=network-acl-cb83c8e6",
        ]
       `);
       expect(await testModuleContainer.isResourceStateEqual()).toBe(true);
@@ -936,7 +936,7 @@ describe('AwsSimpleSubnetModule UT', () => {
       expect(updateSubnetOptions.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(updateSubnetOptions.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/network-acl=nacl-region-private-subnet-51fb32",
+         "* @octo/network-acl=network-acl-5d271d4c",
        ]
       `);
       expect(await testModuleContainer.isResourceStateEqual()).toBe(true);

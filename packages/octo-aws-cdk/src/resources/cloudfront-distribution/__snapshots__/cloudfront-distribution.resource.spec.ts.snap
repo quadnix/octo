@@ -3,7 +3,7 @@
 exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] = `
 [
   {
-    "name": "cloudfront-test-distribution_cache_policy_languageaware",
+    "name": "cloudfront-distribution-53587d5c_cache_policy_languageaware",
     "spec": {
       "default_ttl": 3600,
       "lifecycle": {
@@ -34,7 +34,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "resource aws_cloudfront_cache_policy",
   },
   {
-    "name": "cloudfront-test-distribution_origin_request_policy_apiforwarding",
+    "name": "cloudfront-distribution-53587d5c_origin_request_policy_apiforwarding",
     "spec": {
       "cookies_config": {
         "cookie_behavior": "all",
@@ -58,7 +58,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "resource aws_cloudfront_origin_request_policy",
   },
   {
-    "name": "cloudfront-test-distribution_response_headers_policy_siteheaders",
+    "name": "cloudfront-distribution-53587d5c_response_headers_policy_siteheaders",
     "spec": {
       "cors_config": {
         "access_control_allow_credentials": false,
@@ -108,7 +108,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "resource aws_cloudfront_response_headers_policy",
   },
   {
-    "name": "cloudfront-test-distribution_managed_cache_ManagedCachingOptimized",
+    "name": "cloudfront-distribution-53587d5c_managed_cache_ManagedCachingOptimized",
     "spec": {
       "name": "Managed-CachingOptimized",
       "provider": "aws.123",
@@ -116,7 +116,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "data aws_cloudfront_cache_policy",
   },
   {
-    "name": "cloudfront-test-distribution_managed_cache_ManagedCachingDisabled",
+    "name": "cloudfront-distribution-53587d5c_managed_cache_ManagedCachingDisabled",
     "spec": {
       "name": "Managed-CachingDisabled",
       "provider": "aws.123",
@@ -124,7 +124,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "data aws_cloudfront_cache_policy",
   },
   {
-    "name": "cloudfront-test-distribution_origin_access_control_website",
+    "name": "cloudfront-distribution-53587d5c_origin_access_control_website",
     "spec": {
       "lifecycle": {
         "create_before_destroy": true,
@@ -137,7 +137,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
     "type": "resource aws_cloudfront_origin_access_control",
   },
   {
-    "name": "cloudfront-test-distribution_distribution",
+    "name": "cloudfront-distribution-53587d5c_distribution",
     "spec": {
       "aliases": [
         "www.example.com",
@@ -156,13 +156,13 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
           "GET",
           "HEAD",
         ],
-        "cache_policy_id": "data.aws_cloudfront_cache_policy.cloudfront-test-distribution_managed_cache_ManagedCachingOptimized.id",
+        "cache_policy_id": "data.aws_cloudfront_cache_policy.cloudfront-distribution-53587d5c_managed_cache_ManagedCachingOptimized.id",
         "cached_methods": [
           "GET",
           "HEAD",
         ],
         "compress": true,
-        "response_headers_policy_id": "aws_cloudfront_response_headers_policy.cloudfront-test-distribution_response_headers_policy_siteheaders.id",
+        "response_headers_policy_id": "aws_cloudfront_response_headers_policy.cloudfront-distribution-53587d5c_response_headers_policy_siteheaders.id",
         "target_origin_id": "website",
         "viewer_protocol_policy": "redirect-to-https",
       },
@@ -181,7 +181,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
             "PATCH",
             "DELETE",
           ],
-          "cache_policy_id": "data.aws_cloudfront_cache_policy.cloudfront-test-distribution_managed_cache_ManagedCachingDisabled.id",
+          "cache_policy_id": "data.aws_cloudfront_cache_policy.cloudfront-distribution-53587d5c_managed_cache_ManagedCachingDisabled.id",
           "cached_methods": [
             "GET",
             "HEAD",
@@ -190,10 +190,10 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
           "function_association": [
             {
               "event_type": "viewer-request",
-              "function_arn": "ref(cloudfront-function-rewrite.Arn)",
+              "function_arn": "ref(cloudfront-function-48c46108.Arn)",
             },
           ],
-          "origin_request_policy_id": "aws_cloudfront_origin_request_policy.cloudfront-test-distribution_origin_request_policy_apiforwarding.id",
+          "origin_request_policy_id": "aws_cloudfront_origin_request_policy.cloudfront-distribution-53587d5c_origin_request_policy_apiforwarding.id",
           "path_pattern": "/api/*",
           "target_origin_id": "api-group",
           "viewer_protocol_policy": "https-only",
@@ -203,7 +203,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
             "GET",
             "HEAD",
           ],
-          "cache_policy_id": "aws_cloudfront_cache_policy.cloudfront-test-distribution_cache_policy_languageaware.id",
+          "cache_policy_id": "aws_cloudfront_cache_policy.cloudfront-distribution-53587d5c_cache_policy_languageaware.id",
           "cached_methods": [
             "GET",
             "HEAD",
@@ -219,7 +219,7 @@ exports[`CloudFrontDistribution UT toHCL() should render the whole surface 1`] =
           "connection_attempts": 3,
           "connection_timeout": 10,
           "domain_name": "test-bucket.s3.us-east-1.amazonaws.com",
-          "origin_access_control_id": "aws_cloudfront_origin_access_control.cloudfront-test-distribution_origin_access_control_website.id",
+          "origin_access_control_id": "aws_cloudfront_origin_access_control.cloudfront-distribution-53587d5c_origin_access_control_website.id",
           "origin_id": "website",
         },
         {

@@ -11,7 +11,7 @@ import { AwsEcrImageTagOverlaySchema } from './aws-ecr-image-tag.schema.js';
  *
  * @internal
  */
-@Overlay('@octo', 'aws-ecr-image-tag-overlay', AwsEcrImageTagOverlaySchema)
+@Overlay('@octo', 'aws-ecr-image-tag-overlay', AwsEcrImageTagOverlaySchema, { distinguishedBy: ['imageTag'] })
 export class AwsEcrImageTagOverlay extends AOverlay<AwsEcrImageTagOverlaySchema, AwsEcrImageTagOverlay> {
   declare properties: AwsEcrImageTagOverlaySchema['properties'];
 
@@ -19,11 +19,10 @@ export class AwsEcrImageTagOverlay extends AOverlay<AwsEcrImageTagOverlaySchema,
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsEcrImageTagOverlaySchema['properties'],
     anchors: [MatchingAnchor<AwsEcrImageAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

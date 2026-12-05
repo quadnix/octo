@@ -15,7 +15,9 @@ import { EfsMountTargetSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<EfsMountTarget>('@octo', 'efs-mount-target', EfsMountTargetSchema)
+@Resource<EfsMountTarget>('@octo', 'efs-mount-target', EfsMountTargetSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class EfsMountTarget extends ATerraformResource<EfsMountTargetSchema, EfsMountTarget> {
   declare parents: [MatchingResource<EfsSchema>, MatchingResource<SubnetSchema>, MatchingResource<SecurityGroupSchema>];
   declare properties: EfsMountTargetSchema['properties'];
@@ -25,11 +27,10 @@ export class EfsMountTarget extends ATerraformResource<EfsMountTargetSchema, Efs
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: EfsMountTargetSchema['properties'],
     parents: [MatchingResource<EfsSchema>, MatchingResource<SubnetSchema>, MatchingResource<SecurityGroupSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -55,9 +56,7 @@ export class EfsMountTarget extends ATerraformResource<EfsMountTargetSchema, Efs
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const efsMountTargetOctoResource = terraform.addOctoTerraformResource(this as EfsMountTarget, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const efsMountTargetOctoResource = terraform.addOctoTerraformResource(this as EfsMountTarget);
 
     const efsMountTargetTFResource = efsMountTargetOctoResource.addTerraformResource(
       'aws_efs_mount_target',

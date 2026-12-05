@@ -1,4 +1,4 @@
-import { Model, Region, Subnet } from '@quadnix/octo';
+import { Model, Subnet } from '@quadnix/octo';
 import { AwsSimpleSubnetSchema } from './aws-simple-subnet.schema.js';
 
 /**
@@ -27,12 +27,8 @@ export class AwsSimpleSubnet extends Subnet {
   /**
    * @internal
    */
-  static override async unSynth(
-    subnet: AwsSimpleSubnetSchema,
-    deReferenceContext: (context: string) => Promise<Region>,
-  ): Promise<AwsSimpleSubnet> {
-    const region = (await deReferenceContext(subnet.region.context)) as Region;
-    const newSubnet = new AwsSimpleSubnet(region, subnet.subnetName);
+  static override async unSynth(subnet: AwsSimpleSubnetSchema): Promise<AwsSimpleSubnet> {
+    const newSubnet = new AwsSimpleSubnet(subnet.subnetName);
 
     newSubnet.createNatGateway = subnet.optionsExtension.createNatGateway;
     newSubnet.disableSubnetIntraNetwork = subnet.options.disableSubnetIntraNetwork;

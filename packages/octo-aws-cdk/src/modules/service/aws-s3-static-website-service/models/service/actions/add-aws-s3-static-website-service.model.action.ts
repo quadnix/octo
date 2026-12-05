@@ -43,10 +43,9 @@ export class AddAwsS3StaticWebsiteServiceModelAction implements IModelAction<Aws
 
     const errorDocument = 'error.html';
     const indexDocument = 'index.html';
-    const sanitizedBucketName = bucketName.replace(/[^\w-]/g, '-');
 
     // Create S3 Website.
-    const s3Website = new S3Website(`bucket-${sanitizedBucketName}`, {
+    const s3Website = new S3Website({
       awsAccountId,
       awsRegionId,
       Bucket: bucketName,

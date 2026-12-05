@@ -220,7 +220,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_dynamodb_table_replica" "dynamodb-global-test-table-2dc6ed_us-west-2" {
+     resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2" {
        deletion_protection_enabled = false
        global_table_arn = var.dynamodb_test_table_TableArn
        point_in_time_recovery = false
@@ -231,8 +231,8 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
      }
 
      # global-dynamodb-module/outputs.tf
-     output "dynamodb-global-test-table-2dc6ed-123_us-west-2_TableArn" {
-       value = aws_dynamodb_table_replica.dynamodb-global-test-table-2dc6ed_us-west-2.arn
+     output "dynamodb-global-0454ba85-123_us-west-2_TableArn" {
+       value = aws_dynamodb_table_replica.dynamodb-global-0454ba85_us-west-2.arn
      }
 
      # global-dynamodb-module/terragrunt.hcl
@@ -301,7 +301,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
   });
@@ -325,7 +325,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -370,7 +370,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     expect(addReplica.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addReplica.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -393,7 +393,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     expect(removeReplica.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(removeReplica.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -417,7 +417,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     expect(deleteResult.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteResult.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -445,7 +445,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -471,7 +471,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
 
@@ -494,7 +494,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+       "* @octo/dynamodb-global=dynamodb-global-0454ba85",
      ]
     `);
   });
@@ -538,7 +538,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       expect(addReplica.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(addReplica.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+         "* @octo/dynamodb-global=dynamodb-global-0454ba85",
        ]
       `);
 
@@ -598,7 +598,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       expect(removeReplica.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(removeReplica.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+         "* @octo/dynamodb-global=dynamodb-global-0454ba85",
        ]
       `);
     });
@@ -638,7 +638,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       expect(updateReplicaTags.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(updateReplicaTags.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+         "* @octo/dynamodb-global=dynamodb-global-0454ba85",
        ]
       `);
     });
@@ -668,8 +668,8 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       expect(followTable.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(followTable.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
-         "* @octo/dynamodb-global=dynamodb-global-test-table-2dc6ed",
+         "* @octo/dynamodb-global=dynamodb-global-0454ba85",
+         "* @octo/dynamodb-global=dynamodb-global-0454ba85",
        ]
       `);
     });
@@ -748,7 +748,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       `);
       expect(result.hclRender.match(/resource "aws_dynamodb_table_replica" "[^"]+"/g)).toMatchInlineSnapshot(`
        [
-         "resource "aws_dynamodb_table_replica" "dynamodb-global-test-table-2dc6ed_us-west-2"",
+         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2"",
        ]
       `);
     });
@@ -789,7 +789,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       `);
       expect(result.hclRender.match(/resource "aws_dynamodb_table_replica" "[^"]+"/g)).toMatchInlineSnapshot(`
        [
-         "resource "aws_dynamodb_table_replica" "dynamodb-global-test-table-2dc6ed_us-west-2"",
+         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2"",
        ]
       `);
     });

@@ -97,7 +97,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_dynamodb_table" "dynamodb-test-table-51fb32" {
+     resource "aws_dynamodb_table" "dynamodb-617a1021" {
        provider = aws._123-us-east-1
        attribute {
          name = "AccountId"
@@ -116,8 +116,8 @@ describe('AwsDynamoDBServiceModule UT', () => {
      }
 
      # dynamodb-module/outputs.tf
-     output "dynamodb-test-table-51fb32-TableArn" {
-       value = aws_dynamodb_table.dynamodb-test-table-51fb32.arn
+     output "dynamodb-617a1021-TableArn" {
+       value = aws_dynamodb_table.dynamodb-617a1021.arn
      }
 
      # dynamodb-module/terragrunt.hcl
@@ -144,7 +144,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+       "+ @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
   });
@@ -174,7 +174,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+       "+ @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
 
@@ -229,7 +229,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     expect(deleteResult.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteResult.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "- @octo/dynamodb=dynamodb-test-table-51fb32",
+       "- @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
 
@@ -263,7 +263,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+       "+ @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
 
@@ -293,7 +293,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb=dynamodb-test-table-51fb32",
+       "* @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
 
@@ -322,7 +322,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/dynamodb=dynamodb-test-table-51fb32",
+       "* @octo/dynamodb=dynamodb-617a1021",
      ]
     `);
   });
@@ -375,7 +375,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(updateBillingProvisionedThroughput.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(updateBillingProvisionedThroughput.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
 
@@ -404,7 +404,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(updateBillingPayPerRequest.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(updateBillingPayPerRequest.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });
@@ -446,7 +446,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         expect(hclRender).toMatchSnapshot();
         expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+           "+ @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -510,7 +510,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         expect(addGSI.hclDiff).toMatchSnapshot();
         expect(testModuleContainer.digestDiffs(addGSI.resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "* @octo/dynamodb=dynamodb-test-table-51fb32",
+           "* @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -654,7 +654,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         expect(updateGSI.hclDiff).toMatchSnapshot();
         expect(testModuleContainer.digestDiffs(updateGSI.resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "* @octo/dynamodb=dynamodb-test-table-51fb32",
+           "* @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -718,7 +718,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         expect(removeGSI.hclDiff).toMatchSnapshot();
         expect(testModuleContainer.digestDiffs(removeGSI.resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "* @octo/dynamodb=dynamodb-test-table-51fb32",
+           "* @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -768,7 +768,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         expect(hclRender).toMatchSnapshot();
         expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+           "+ @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -854,7 +854,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
         ).value!;
         expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
          [
-           "^ @octo/dynamodb=dynamodb-test-table-51fb32",
+           "^ @octo/dynamodb=dynamodb-617a1021",
          ]
         `);
       });
@@ -908,7 +908,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(addStream.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(addStream.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
 
@@ -937,7 +937,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(removeStream.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(removeStream.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });
@@ -990,7 +990,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(addTTL.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(addTTL.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
 
@@ -1019,7 +1019,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(removeTTL.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(removeTTL.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });
@@ -1066,7 +1066,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(protect.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(protect.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });
@@ -1134,7 +1134,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       expect(recover.hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(recover.resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/dynamodb=dynamodb-test-table-51fb32",
+         "* @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });
@@ -1341,7 +1341,7 @@ describe('AwsDynamoDBServiceModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "+ @octo/dynamodb=dynamodb-test-table-51fb32",
+         "+ @octo/dynamodb=dynamodb-617a1021",
        ]
       `);
     });

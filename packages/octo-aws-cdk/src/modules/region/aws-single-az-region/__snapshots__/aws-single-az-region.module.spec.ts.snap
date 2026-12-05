@@ -2,28 +2,40 @@
 
 exports[`AwsSingleAzRegionModule UT input changes should handle name change 1`] = `
 "+ region/main.tf
-resource "aws_internet_gateway" "igw-changed-region-b1f33b" {
-  provider = aws._123-us-east-1
-  vpc_id = aws_vpc.vpc-changed-region-b1f33b.id
-}
-
-- region/main.tf
-resource "aws_internet_gateway" "igw-test-region-b1f33b" {
-  provider = aws._123-us-east-1
-  vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+moved {
+  from = aws_internet_gateway.internet-gateway-ed64b666
+  to = aws_internet_gateway.internet-gateway-837721ce
 }
 
 + region/main.tf
-resource "aws_vpc" "vpc-changed-region-b1f33b" {
+moved {
+  from = aws_vpc.vpc-043f876d
+  to = aws_vpc.vpc-79acfc86
+}
+
++ region/main.tf
+resource "aws_internet_gateway" "internet-gateway-837721ce" {
   provider = aws._123-us-east-1
-  cidr_block = "10.0.0.0/16"
-  enable_dns_hostnames = true
-  enable_dns_support = true
-  instance_tenancy = "default"
+  vpc_id = aws_vpc.vpc-79acfc86.id
 }
 
 - region/main.tf
-resource "aws_vpc" "vpc-test-region-b1f33b" {
+resource "aws_internet_gateway" "internet-gateway-ed64b666" {
+  provider = aws._123-us-east-1
+  vpc_id = aws_vpc.vpc-043f876d.id
+}
+
+- region/main.tf
+resource "aws_vpc" "vpc-043f876d" {
+  provider = aws._123-us-east-1
+  cidr_block = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support = true
+  instance_tenancy = "default"
+}
+
++ region/main.tf
+resource "aws_vpc" "vpc-79acfc86" {
   provider = aws._123-us-east-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -32,43 +44,43 @@ resource "aws_vpc" "vpc-test-region-b1f33b" {
 }
 
 + region/outputs.tf
-output "igw-changed-region-b1f33b-InternetGatewayArn" {
-  value = aws_internet_gateway.igw-changed-region-b1f33b.arn
+output "internet-gateway-837721ce-InternetGatewayArn" {
+  value = aws_internet_gateway.internet-gateway-837721ce.arn
 }
 
 + region/outputs.tf
-output "igw-changed-region-b1f33b-InternetGatewayId" {
-  value = aws_internet_gateway.igw-changed-region-b1f33b.id
+output "internet-gateway-837721ce-InternetGatewayId" {
+  value = aws_internet_gateway.internet-gateway-837721ce.id
 }
 
 - region/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayArn" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.arn
+output "internet-gateway-ed64b666-InternetGatewayArn" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.arn
 }
 
 - region/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayId" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.id
+output "internet-gateway-ed64b666-InternetGatewayId" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.id
+}
+
+- region/outputs.tf
+output "vpc-043f876d-VpcArn" {
+  value = aws_vpc.vpc-043f876d.arn
+}
+
+- region/outputs.tf
+output "vpc-043f876d-VpcId" {
+  value = aws_vpc.vpc-043f876d.id
 }
 
 + region/outputs.tf
-output "vpc-changed-region-b1f33b-VpcArn" {
-  value = aws_vpc.vpc-changed-region-b1f33b.arn
+output "vpc-79acfc86-VpcArn" {
+  value = aws_vpc.vpc-79acfc86.arn
 }
 
 + region/outputs.tf
-output "vpc-changed-region-b1f33b-VpcId" {
-  value = aws_vpc.vpc-changed-region-b1f33b.id
-}
-
-- region/outputs.tf
-output "vpc-test-region-b1f33b-VpcArn" {
-  value = aws_vpc.vpc-test-region-b1f33b.arn
-}
-
-- region/outputs.tf
-output "vpc-test-region-b1f33b-VpcId" {
-  value = aws_vpc.vpc-test-region-b1f33b.id
+output "vpc-79acfc86-VpcId" {
+  value = aws_vpc.vpc-79acfc86.id
 }"
 `;
 
@@ -81,13 +93,13 @@ provider "aws" {
 }
 
 - region/main.tf
-resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+resource "aws_internet_gateway" "internet-gateway-ed64b666" {
   provider = aws._123-us-east-1
-  vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+  vpc_id = aws_vpc.vpc-043f876d.id
 }
 
 - region/main.tf
-resource "aws_vpc" "vpc-test-region-b1f33b" {
+resource "aws_vpc" "vpc-043f876d" {
   provider = aws._123-us-east-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -106,23 +118,23 @@ terraform {
 }
 
 - region/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayArn" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.arn
+output "internet-gateway-ed64b666-InternetGatewayArn" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.arn
 }
 
 - region/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayId" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.id
+output "internet-gateway-ed64b666-InternetGatewayId" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.id
 }
 
 - region/outputs.tf
-output "vpc-test-region-b1f33b-VpcArn" {
-  value = aws_vpc.vpc-test-region-b1f33b.arn
+output "vpc-043f876d-VpcArn" {
+  value = aws_vpc.vpc-043f876d.arn
 }
 
 - region/outputs.tf
-output "vpc-test-region-b1f33b-VpcId" {
-  value = aws_vpc.vpc-test-region-b1f33b.id
+output "vpc-043f876d-VpcId" {
+  value = aws_vpc.vpc-043f876d.id
 }
 
 - region/terragrunt.hcl
@@ -142,7 +154,7 @@ remote_state {
 `;
 
 exports[`AwsSingleAzRegionModule UT should CUD tags 2`] = `
-"~ region/main.tf resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+"~ region/main.tf resource "aws_internet_gateway" "internet-gateway-ed64b666" {
 @@ -4,3 +4,4 @@
     tags = {
 -     tag1 = "value1"
@@ -150,7 +162,7 @@ exports[`AwsSingleAzRegionModule UT should CUD tags 2`] = `
 +     tag2 = "value2"
     }
 
-~ region/main.tf resource "aws_vpc" "vpc-test-region-b1f33b" {
+~ region/main.tf resource "aws_vpc" "vpc-043f876d" {
 @@ -7,3 +7,4 @@
     tags = {
 -     tag1 = "value1"
@@ -160,16 +172,16 @@ exports[`AwsSingleAzRegionModule UT should CUD tags 2`] = `
 `;
 
 exports[`AwsSingleAzRegionModule UT should CUD tags 4`] = `
-"~ region/main.tf resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+"~ region/main.tf resource "aws_internet_gateway" "internet-gateway-ed64b666" {
 @@ -3,6 +3,2 @@
-    vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+    vpc_id = aws_vpc.vpc-043f876d.id
 -   tags = {
 -     tag1 = "value1_1"
 -     tag2 = "value2"
 -   }
   }
 
-~ region/main.tf resource "aws_vpc" "vpc-test-region-b1f33b" {
+~ region/main.tf resource "aws_vpc" "vpc-043f876d" {
 @@ -6,6 +6,2 @@
     instance_tenancy = "default"
 -   tags = {
@@ -188,13 +200,13 @@ provider "aws" {
 }
 
 - region-1/main.tf
-resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+resource "aws_internet_gateway" "internet-gateway-ed64b666" {
   provider = aws._123-us-east-1
-  vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+  vpc_id = aws_vpc.vpc-043f876d.id
 }
 
 - region-1/main.tf
-resource "aws_vpc" "vpc-test-region-b1f33b" {
+resource "aws_vpc" "vpc-043f876d" {
   provider = aws._123-us-east-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -213,23 +225,23 @@ terraform {
 }
 
 - region-1/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayArn" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.arn
+output "internet-gateway-ed64b666-InternetGatewayArn" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.arn
 }
 
 - region-1/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayId" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.id
+output "internet-gateway-ed64b666-InternetGatewayId" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.id
 }
 
 - region-1/outputs.tf
-output "vpc-test-region-b1f33b-VpcArn" {
-  value = aws_vpc.vpc-test-region-b1f33b.arn
+output "vpc-043f876d-VpcArn" {
+  value = aws_vpc.vpc-043f876d.arn
 }
 
 - region-1/outputs.tf
-output "vpc-test-region-b1f33b-VpcId" {
-  value = aws_vpc.vpc-test-region-b1f33b.id
+output "vpc-043f876d-VpcId" {
+  value = aws_vpc.vpc-043f876d.id
 }
 
 - region-1/terragrunt.hcl
@@ -255,13 +267,13 @@ provider "aws" {
 }
 
 + region-2/main.tf
-resource "aws_internet_gateway" "igw-test-region-b1f33b" {
+resource "aws_internet_gateway" "internet-gateway-ed64b666" {
   provider = aws._123-us-east-1
-  vpc_id = aws_vpc.vpc-test-region-b1f33b.id
+  vpc_id = aws_vpc.vpc-043f876d.id
 }
 
 + region-2/main.tf
-resource "aws_vpc" "vpc-test-region-b1f33b" {
+resource "aws_vpc" "vpc-043f876d" {
   provider = aws._123-us-east-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -280,23 +292,23 @@ terraform {
 }
 
 + region-2/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayArn" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.arn
+output "internet-gateway-ed64b666-InternetGatewayArn" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.arn
 }
 
 + region-2/outputs.tf
-output "igw-test-region-b1f33b-InternetGatewayId" {
-  value = aws_internet_gateway.igw-test-region-b1f33b.id
+output "internet-gateway-ed64b666-InternetGatewayId" {
+  value = aws_internet_gateway.internet-gateway-ed64b666.id
 }
 
 + region-2/outputs.tf
-output "vpc-test-region-b1f33b-VpcArn" {
-  value = aws_vpc.vpc-test-region-b1f33b.arn
+output "vpc-043f876d-VpcArn" {
+  value = aws_vpc.vpc-043f876d.arn
 }
 
 + region-2/outputs.tf
-output "vpc-test-region-b1f33b-VpcId" {
-  value = aws_vpc.vpc-test-region-b1f33b.id
+output "vpc-043f876d-VpcId" {
+  value = aws_vpc.vpc-043f876d.id
 }
 
 + region-2/terragrunt.hcl

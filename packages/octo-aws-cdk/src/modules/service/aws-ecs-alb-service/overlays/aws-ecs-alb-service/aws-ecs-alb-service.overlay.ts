@@ -1,6 +1,5 @@
-import { AOverlay, type Diff, type MatchingAnchor, Overlay } from '@quadnix/octo';
+import { AOverlay, type Diff, Overlay } from '@quadnix/octo';
 import { AwsEcsAlbAnchor } from '../../../../../anchors/aws-ecs/aws-ecs-alb.anchor.js';
-import type { AwsEcsServiceAnchorSchema } from '../../../../../anchors/aws-ecs/aws-ecs-service.anchor.schema.js';
 import { AwsEcsAlbServiceOverlaySchema } from './aws-ecs-alb-service.schema.js';
 
 /**
@@ -11,14 +10,13 @@ export class AwsEcsAlbServiceOverlay extends AOverlay<AwsEcsAlbServiceOverlaySch
   declare properties: AwsEcsAlbServiceOverlaySchema['properties'];
 
   /**
+   * @param properties The properties of the overlay.
+   * @param anchors The anchor this overlay is. The ECS services it serves join it with `addAnchor`.
+   *
    * @internal
    */
-  constructor(
-    overlayId: string,
-    properties: AwsEcsAlbServiceOverlaySchema['properties'],
-    anchors: [AwsEcsAlbAnchor, ...MatchingAnchor<AwsEcsServiceAnchorSchema>[]],
-  ) {
-    super(overlayId, properties, anchors);
+  constructor(properties: AwsEcsAlbServiceOverlaySchema['properties'], anchors: [AwsEcsAlbAnchor]) {
+    super(properties, anchors);
   }
 
   /**

@@ -107,12 +107,8 @@ const RENDER_DEFAULTS = {
  * @internal
  */
 @Resource<CloudFrontDistribution>('@octo', 'cloudfront-distribution', CloudFrontDistributionSchema, {
-  uniqueProperties: [
-    { path: 'aliases[]', within: [] },
-    { path: 'cachePolicies[].name', within: ['awsAccountId'] },
-    { path: 'originRequestPolicies[].name', within: ['awsAccountId'] },
-    { path: 'responseHeadersPolicies[].name', within: ['awsAccountId'] },
-  ],
+  provider: { accountId: 'awsAccountId' },
+  uniqueBy: ['aliases[]'],
 })
 export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistributionSchema, CloudFrontDistribution> {
   declare parents: (
@@ -130,12 +126,8 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
    *
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: CloudFrontDistributionSchema['properties'],
-    parents: CloudFrontDistribution['parents'] = [],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: CloudFrontDistributionSchema['properties'], parents: CloudFrontDistribution['parents'] = []) {
+    super(properties, parents);
 
     this.validateReferences();
   }
@@ -234,9 +226,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const distributionOctoResource = terraform.addOctoTerraformResource(this as CloudFrontDistribution, {
-      provider: { accountId: this.properties.awsAccountId },
-    });
+    const distributionOctoResource = terraform.addOctoTerraformResource(this as CloudFrontDistribution);
     const providerRef = terraform.getProviderAliasRef(this.properties.awsAccountId);
 
     const policyIdByReference = this.renderPolicies(terraform, distributionOctoResource, providerRef);
@@ -541,7 +531,7 @@ export class CloudFrontDistribution extends ATerraformResource<CloudFrontDistrib
         {
           lifecycle: DELETE_AFTER_DISTRIBUTION_MOVES,
           name: StringUtility.boundedName(
-            `${this.localResourceId}-${origin.originId}`,
+            `cloudfront-${this.properties.distributionName}-${origin.originId}`,
             ORIGIN_ACCESS_CONTROL_NAME_MAX_LENGTH,
           ),
           origin_access_control_origin_type: origin.kind.kind,

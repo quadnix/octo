@@ -1,4 +1,4 @@
-import { AModule, Module, ModuleError, StringUtility } from '@quadnix/octo';
+import { AModule, Module, ModuleError } from '@quadnix/octo';
 import { AwsDeploymentAnchor } from '../../../anchors/aws-deployment/aws-deployment.anchor.js';
 import type { AwsDeploymentAnchorSchema } from '../../../anchors/aws-deployment/aws-deployment.anchor.schema.js';
 import { AwsEcrImageAnchorSchema } from '../../../anchors/aws-ecr/aws-ecr-image.anchor.schema.js';
@@ -101,13 +101,8 @@ export class AwsDeploymentModule extends AModule<AwsDeploymentModuleSchema, AwsD
     const [matchingAwsEcrImageAnchor] = await image.getAnchorsMatchingSchema(AwsEcrImageAnchorSchema, [], {
       searchBoundaryMembers: false,
     });
-    const overlayIdSuffix = StringUtility.deterministicHash([server.serverKey, deployment.deploymentTag]).substring(
-      0,
-      12,
-    );
     models.push(
       new AwsDeploymentImageOverlay(
-        `aws-deployment-image-overlay-${overlayIdSuffix}`,
         {
           deploymentTag: deployment.deploymentTag,
           imageId: image.imageId,

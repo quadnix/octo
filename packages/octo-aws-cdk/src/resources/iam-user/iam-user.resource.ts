@@ -36,7 +36,8 @@ export type IIamUserDeletePolicyDiff = { action: 'delete'; policyId: string; pol
  * @internal
  */
 @Resource<IamUser>('@octo', 'iam-user', IamUserSchema, {
-  uniqueProperties: [{ path: 'username', within: ['awsAccountId'] }],
+  provider: { accountId: 'awsAccountId' },
+  uniqueBy: ['username'],
 })
 export class IamUser extends ATerraformResource<IamUserSchema, IamUser> {
   declare properties: IamUserSchema['properties'];
@@ -45,8 +46,8 @@ export class IamUser extends ATerraformResource<IamUserSchema, IamUser> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: IamUserSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: IamUserSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -234,9 +235,7 @@ export class IamUser extends ATerraformResource<IamUserSchema, IamUser> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const iamUserOctoResource = terraform.addOctoTerraformResource(this as IamUser, {
-      provider: { accountId: this.properties.awsAccountId },
-    });
+    const iamUserOctoResource = terraform.addOctoTerraformResource(this as IamUser);
 
     const iamUserTFResource = iamUserOctoResource.addTerraformResource('aws_iam_user', this.resourceId, {
       name: this.properties.username,

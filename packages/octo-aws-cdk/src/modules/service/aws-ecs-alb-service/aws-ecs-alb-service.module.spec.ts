@@ -237,7 +237,6 @@ async function setup(testModuleContainer: TestModuleContainer): Promise<void> {
   const publicSubnet = subnet1Resource as AResource<SubnetSchema, any>;
 
   const ecsService = new EcsService(
-    'ecs-service-backend-v1-region-qa-public-subnet-1',
     {
       assignPublicIp: 'ENABLED',
       awsAccountId: '123',
@@ -347,7 +346,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_security_group" "sec-grp-test-alb-074c0f" {
+     resource "aws_security_group" "security-group-1617683d" {
        provider = aws._123-us-east-1
        lifecycle {
          create_before_destroy = true
@@ -355,41 +354,41 @@ describe('AwsEcsAlbServiceModule UT', () => {
        vpc_id = var.vpc_region_VpcId
      }
 
-     resource "aws_vpc_security_group_ingress_rule" "sec-grp-test-alb-074c0f_ingress_0" {
+     resource "aws_vpc_security_group_ingress_rule" "security-group-1617683d_ingress_0" {
        provider = aws._123-us-east-1
        cidr_ipv4 = "0.0.0.0/0"
        description = "tcp 80-80 0.0.0.0/0"
        ip_protocol = "tcp"
-       security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+       security_group_id = aws_security_group.security-group-1617683d.id
        from_port = 80
        to_port = 80
 
-       depends_on = [aws_security_group.sec-grp-test-alb-074c0f]
+       depends_on = [aws_security_group.security-group-1617683d]
      }
 
-     resource "aws_vpc_security_group_egress_rule" "sec-grp-test-alb-074c0f_egress_0" {
+     resource "aws_vpc_security_group_egress_rule" "security-group-1617683d_egress_0" {
        provider = aws._123-us-east-1
        cidr_ipv4 = "0.0.0.0/0"
        description = "tcp 0-65535 0.0.0.0/0"
        ip_protocol = "tcp"
-       security_group_id = aws_security_group.sec-grp-test-alb-074c0f.id
+       security_group_id = aws_security_group.security-group-1617683d.id
        from_port = 0
        to_port = 65535
 
-       depends_on = [aws_vpc_security_group_ingress_rule.sec-grp-test-alb-074c0f_ingress_0]
+       depends_on = [aws_vpc_security_group_ingress_rule.security-group-1617683d_ingress_0]
      }
 
-     resource "aws_lb" "alb-test-alb-074c0f" {
+     resource "aws_lb" "alb-04f711c6" {
        provider = aws._123-us-east-1
        internal = false
        ip_address_type = "ipv4"
        load_balancer_type = "application"
        name = "test-alb"
-       security_groups = [aws_security_group.sec-grp-test-alb-074c0f.id]
+       security_groups = [aws_security_group.security-group-1617683d.id]
        subnets = [var.subnet_region_public_subnet_1_SubnetId, var.subnet_region_public_subnet_2_SubnetId]
      }
 
-     resource "aws_lb_target_group" "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f" {
+     resource "aws_lb_target_group" "alb-target-group-1707016f" {
        provider = aws._123-us-east-1
        ip_address_type = "ipv4"
        name = "test-container-80"
@@ -411,28 +410,28 @@ describe('AwsEcsAlbServiceModule UT', () => {
        }
      }
 
-     resource "aws_lb_listener" "alb-listener-test-alb-80-074c0f" {
+     resource "aws_lb_listener" "alb-listener-5b4a8891" {
        provider = aws._123-us-east-1
        default_action {
          forward {
            target_group {
-             arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+             arn = aws_lb_target_group.alb-target-group-1707016f.arn
              weight = 100
            }
          }
          type = "forward"
        }
-       load_balancer_arn = aws_lb.alb-test-alb-074c0f.arn
+       load_balancer_arn = aws_lb.alb-04f711c6.arn
        port = 80
        protocol = "HTTP"
      }
 
-     resource "aws_lb_listener_rule" "alb-listener-test-alb-80-074c0f_rule_1" {
+     resource "aws_lb_listener_rule" "alb-listener-5b4a8891_rule_1" {
        provider = aws._123-us-east-1
        action {
          forward {
            target_group {
-             arn = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+             arn = aws_lb_target_group.alb-target-group-1707016f.arn
              weight = 100
            }
          }
@@ -443,35 +442,35 @@ describe('AwsEcsAlbServiceModule UT', () => {
            values = ["/api"]
          }
        }
-       listener_arn = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+       listener_arn = aws_lb_listener.alb-listener-5b4a8891.arn
        priority = 1
 
-       depends_on = [aws_lb_listener.alb-listener-test-alb-80-074c0f]
+       depends_on = [aws_lb_listener.alb-listener-5b4a8891]
      }
 
      # alb-module/outputs.tf
-     output "sec-grp-test-alb-074c0f-Arn" {
-       value = aws_security_group.sec-grp-test-alb-074c0f.arn
+     output "security-group-1617683d-Arn" {
+       value = aws_security_group.security-group-1617683d.arn
      }
 
-     output "sec-grp-test-alb-074c0f-GroupId" {
-       value = aws_security_group.sec-grp-test-alb-074c0f.id
+     output "security-group-1617683d-GroupId" {
+       value = aws_security_group.security-group-1617683d.id
      }
 
-     output "alb-test-alb-074c0f-DNSName" {
-       value = aws_lb.alb-test-alb-074c0f.dns_name
+     output "alb-04f711c6-DNSName" {
+       value = aws_lb.alb-04f711c6.dns_name
      }
 
-     output "alb-test-alb-074c0f-LoadBalancerArn" {
-       value = aws_lb.alb-test-alb-074c0f.arn
+     output "alb-04f711c6-LoadBalancerArn" {
+       value = aws_lb.alb-04f711c6.arn
      }
 
-     output "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" {
-       value = aws_lb_target_group.alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f.arn
+     output "alb-target-group-1707016f-TargetGroupArn" {
+       value = aws_lb_target_group.alb-target-group-1707016f.arn
      }
 
-     output "alb-listener-test-alb-80-074c0f-ListenerArn" {
-       value = aws_lb_listener.alb-listener-test-alb-80-074c0f.arn
+     output "alb-listener-5b4a8891-ListenerArn" {
+       value = aws_lb_listener.alb-listener-5b4a8891.arn
      }
 
      # alb-module/terragrunt.hcl
@@ -546,7 +545,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_ecs_service" "ecs-service-backend-v1-region-qa-public-subnet-1" {
+     resource "aws_ecs_service" "ecs-service-4137f64a" {
        provider = aws._123-us-east-1
        cluster = var.ecs_cluster_region_qa_clusterArn
        desired_count = 1
@@ -560,7 +559,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
        load_balancer {
          container_name = "test-container"
          container_port = 80
-         target_group_arn = var.alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn
+         target_group_arn = var.alb_target_group_1707016f_TargetGroupArn
        }
      }
 
@@ -573,8 +572,8 @@ describe('AwsEcsAlbServiceModule UT', () => {
        value = "taskDefinitionArn"
      }
 
-     output "ecs-service-backend-v1-region-qa-public-subnet-1-serviceArn" {
-       value = aws_ecs_service.ecs-service-backend-v1-region-qa-public-subnet-1.id
+     output "ecs-service-4137f64a-serviceArn" {
+       value = aws_ecs_service.ecs-service-4137f64a.id
      }
 
      # testExecutionModule/terragrunt.hcl
@@ -593,7 +592,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
        config_path = "../alb-module"
 
        mock_outputs = {
-         "alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
+         "alb-target-group-1707016f-TargetGroupArn" = "arn:aws:elasticloadbalancing:us-east-1:000000000000:targetgroup/mock-tg/0123456789abcdef"
        }
        mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
        mock_outputs_merge_strategy_with_state = "shallow"
@@ -620,13 +619,13 @@ describe('AwsEcsAlbServiceModule UT', () => {
      }
 
      inputs = {
-       alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f-TargetGroupArn"]
+       alb_target_group_1707016f_TargetGroupArn = dependency.alb-module.outputs["alb-target-group-1707016f-TargetGroupArn"]
        ecs_cluster_region_qa_clusterArn = dependency.testModule.outputs["ecs-cluster-region-qa-clusterArn"]
        subnet_region_public_subnet_1_SubnetId = dependency.testSubnet1Module.outputs["subnet-region-public-subnet-1-SubnetId"]
      }
 
      # testExecutionModule/variables.tf
-     variable "alb_target_group_test_alb_backend_v1_region_qa_public_subnet_1_074c0f_TargetGroupArn" {}
+     variable "alb_target_group_1707016f_TargetGroupArn" {}
 
      variable "ecs_cluster_region_qa_clusterArn" {}
 
@@ -735,16 +734,16 @@ describe('AwsEcsAlbServiceModule UT', () => {
     `);
     const albService = modelTransaction.flat().find((d) => d.node.getContext().startsWith('service='))!.node;
     expect(albService.getContext()).toMatchInlineSnapshot(
-      `"service=test-alb-alb,subnet=region-public-subnet-1,region=region,account=123,app=test-app,subnet=region-public-subnet-2,region=region,account=123,app=test-app"`,
+      `"service=test-alb-alb,subnet=public-subnet-1,region=region,account=123,app=test-app,subnet=public-subnet-2,region=region,account=123,app=test-app"`,
     );
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-test-alb-074c0f",
-       "+ @octo/alb=alb-test-alb-074c0f",
-       "+ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "+ @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "+ @octo/security-group=security-group-1617683d",
+       "+ @octo/alb=alb-04f711c6",
+       "+ @octo/alb-target-group=alb-target-group-1707016f",
+       "+ @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
   });
@@ -792,12 +791,12 @@ describe('AwsEcsAlbServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-test-alb-074c0f",
-       "+ @octo/alb=alb-test-alb-074c0f",
-       "+ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "+ @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
+       "+ @octo/security-group=security-group-1617683d",
+       "+ @octo/alb=alb-04f711c6",
+       "+ @octo/alb-target-group=alb-target-group-1707016f",
+       "+ @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/ecs-service=ecs-service-4137f64a",
      ]
     `);
 
@@ -855,7 +854,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
     expect(addListenerRule.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(addListenerRule.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
 
@@ -913,8 +912,8 @@ describe('AwsEcsAlbServiceModule UT', () => {
     expect(updateListenerRule.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateListenerRule.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
 
@@ -962,11 +961,11 @@ describe('AwsEcsAlbServiceModule UT', () => {
     expect(deleteResult.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteResult.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "- @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "- @octo/security-group=sec-grp-test-alb-074c0f",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
-       "- @octo/alb=alb-test-alb-074c0f",
-       "- @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "- @octo/alb-target-group=alb-target-group-1707016f",
+       "- @octo/security-group=security-group-1617683d",
+       "* @octo/ecs-service=ecs-service-4137f64a",
+       "- @octo/alb=alb-04f711c6",
+       "- @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
 
@@ -1017,12 +1016,12 @@ describe('AwsEcsAlbServiceModule UT', () => {
     ).value!;
     expect(testModuleContainer.digestDiffs(resourceDiffsCreate)).toMatchInlineSnapshot(`
      [
-       "+ @octo/security-group=sec-grp-test-alb-074c0f",
-       "+ @octo/alb=alb-test-alb-074c0f",
-       "+ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "+ @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-       "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
+       "+ @octo/security-group=security-group-1617683d",
+       "+ @octo/alb=alb-04f711c6",
+       "+ @octo/alb-target-group=alb-target-group-1707016f",
+       "+ @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
+       "* @octo/ecs-service=ecs-service-4137f64a",
      ]
     `);
 
@@ -1070,10 +1069,10 @@ describe('AwsEcsAlbServiceModule UT', () => {
     expect(updateTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(updateTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "* @octo/security-group=sec-grp-test-alb-074c0f",
-       "* @octo/alb=alb-test-alb-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "* @octo/alb-target-group=alb-target-group-1707016f",
+       "* @octo/security-group=security-group-1617683d",
+       "* @octo/alb=alb-04f711c6",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
 
@@ -1120,10 +1119,10 @@ describe('AwsEcsAlbServiceModule UT', () => {
     expect(deleteTags.hclDiff).toMatchSnapshot();
     expect(testModuleContainer.digestDiffs(deleteTags.resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-       "* @octo/security-group=sec-grp-test-alb-074c0f",
-       "* @octo/alb=alb-test-alb-074c0f",
-       "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+       "* @octo/alb-target-group=alb-target-group-1707016f",
+       "* @octo/security-group=security-group-1617683d",
+       "* @octo/alb=alb-04f711c6",
+       "* @octo/alb-listener=alb-listener-5b4a8891",
      ]
     `);
   });
@@ -1255,16 +1254,16 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "- @octo/security-group=sec-grp-test-alb-074c0f",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
-         "- @octo/alb=alb-test-alb-074c0f",
-         "- @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-         "+ @octo/security-group=sec-grp-changed-alb-074c0f",
-         "+ @octo/alb=alb-changed-alb-074c0f",
-         "+ @octo/alb-target-group=alb-target-group-changed-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "+ @octo/alb-listener=alb-listener-changed-alb-80-074c0f",
-         "* @octo/alb-listener=alb-listener-changed-alb-80-074c0f",
+         "- @octo/alb-target-group=alb-target-group-1707016f",
+         "- @octo/security-group=security-group-1617683d",
+         "* @octo/ecs-service=ecs-service-4137f64a",
+         "- @octo/alb=alb-04f711c6",
+         "- @octo/alb-listener=alb-listener-5b4a8891",
+         "+ @octo/security-group=security-group-2a945385",
+         "+ @octo/alb=alb-3fb1f9e6",
+         "+ @octo/alb-target-group=alb-target-group-2e51d9ed",
+         "+ @octo/alb-listener=alb-listener-3a225eb9",
+         "* @octo/alb-listener=alb-listener-3a225eb9",
        ]
       `);
     });
@@ -1342,9 +1341,9 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "- @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
-         "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+         "- @octo/alb-target-group=alb-target-group-1707016f",
+         "* @octo/ecs-service=ecs-service-4137f64a",
+         "* @octo/alb-listener=alb-listener-5b4a8891",
        ]
       `);
     });
@@ -1432,11 +1431,11 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/security-group=sec-grp-test-alb-074c0f",
-         "* @octo/alb=alb-test-alb-074c0f",
-         "- @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-         "+ @octo/alb-listener=alb-listener-test-alb-8080-074c0f",
-         "* @octo/alb-listener=alb-listener-test-alb-8080-074c0f",
+         "* @octo/security-group=security-group-1617683d",
+         "* @octo/alb=alb-04f711c6",
+         "- @octo/alb-listener=alb-listener-5b4a8891",
+         "+ @octo/alb-listener=alb-listener-bada5117",
+         "* @octo/alb-listener=alb-listener-bada5117",
        ]
       `);
     });
@@ -1535,7 +1534,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+         "* @octo/alb-listener=alb-listener-5b4a8891",
        ]
       `);
     });
@@ -1613,9 +1612,9 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
-         "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
-         "+ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
+         "* @octo/ecs-service=ecs-service-4137f64a",
+         "* @octo/alb-listener=alb-listener-5b4a8891",
+         "+ @octo/alb-target-group=alb-target-group-1707016f",
        ]
       `);
     });
@@ -1703,7 +1702,7 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
+         "* @octo/ecs-service=ecs-service-4137f64a",
        ]
       `);
     });
@@ -1791,8 +1790,8 @@ describe('AwsEcsAlbServiceModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "^ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
+         "^ @octo/alb-target-group=alb-target-group-1707016f",
+         "* @octo/ecs-service=ecs-service-4137f64a",
        ]
       `);
     });
@@ -1880,8 +1879,8 @@ describe('AwsEcsAlbServiceModule UT', () => {
       expect(hclDiff).toMatchSnapshot();
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
+         "* @octo/alb-target-group=alb-target-group-1707016f",
+         "* @octo/ecs-service=ecs-service-4137f64a",
        ]
       `);
     });
@@ -1969,9 +1968,10 @@ describe('AwsEcsAlbServiceModule UT', () => {
       ).value!;
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "^ @octo/alb-target-group=alb-target-group-test-alb-backend-v1-region-qa-public-subnet-1-074c0f",
-         "* @octo/ecs-service=ecs-service-backend-v1-region-qa-public-subnet-1",
-         "* @octo/alb-listener=alb-listener-test-alb-80-074c0f",
+         "- @octo/alb-target-group=alb-target-group-1707016f",
+         "* @octo/ecs-service=ecs-service-4137f64a",
+         "* @octo/alb-listener=alb-listener-5b4a8891",
+         "+ @octo/alb-target-group=alb-target-group-04e35550",
        ]
       `);
     });

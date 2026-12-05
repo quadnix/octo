@@ -201,7 +201,7 @@ async function setup(
     await testModuleContainer.createResources(
       'bucketModule',
       [
-        new S3Storage('bucket-test-bucket', {
+        new S3Storage({
           awsAccountId: bucketAccount,
           awsRegionId: 'us-east-1',
           blockPublicAccess: true,
@@ -250,7 +250,7 @@ async function setup(
     await testModuleContainer.createResources(
       tableModuleId,
       [
-        new DynamoDB(`dynamodb-accounts-${awsRegionId}`, {
+        new DynamoDB({
           AttributeDefinitions: [{ AttributeName: 'AccountId', AttributeType: 'S' }],
           awsAccountId: tableAccount,
           awsRegionId,
@@ -338,13 +338,13 @@ describe('AwsLambdaExecutionModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_cloudwatch_log_group" "cloudwatch-log-group-backend-v1-qa-83d832" {
+     resource "aws_cloudwatch_log_group" "cloudwatch-log-group-41a24b8b" {
        provider = aws._123-us-east-1
        name = "/aws/lambda/backend-v1-qa"
        retention_in_days = 30
      }
 
-     resource "aws_iam_role" "iam-role-ExecutionRole-backend-v1-qa-83d832" {
+     resource "aws_iam_role" "iam-role-8760bab5" {
        provider = aws._123-us-east-1
        assume_role_policy = jsonencode({
          Statement = [{
@@ -359,7 +359,7 @@ describe('AwsLambdaExecutionModule UT', () => {
        name = "ExecutionRole-backend-v1-qa"
      }
 
-     resource "aws_iam_policy" "iam-role-ExecutionRole-backend-v1-qa-83d832_ExecutionRole-backend-v1-qa-logs" {
+     resource "aws_iam_policy" "iam-role-8760bab5_ExecutionRole-backend-v1-qa-logs" {
        provider = aws._123-us-east-1
        name = "ExecutionRole-backend-v1-qa-logs"
        policy = jsonencode({
@@ -371,18 +371,18 @@ describe('AwsLambdaExecutionModule UT', () => {
          Version = "2012-10-17"
        })
 
-       depends_on = [aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832]
+       depends_on = [aws_iam_role.iam-role-8760bab5]
      }
 
-     resource "aws_iam_role_policy_attachment" "iam-role-ExecutionRole-backend-v1-qa-83d832_ExecutionRole-backend-v1-qa-logs_attach" {
+     resource "aws_iam_role_policy_attachment" "iam-role-8760bab5_ExecutionRole-backend-v1-qa-logs_attach" {
        provider = aws._123-us-east-1
-       policy_arn = aws_iam_policy.iam-role-ExecutionRole-backend-v1-qa-83d832_ExecutionRole-backend-v1-qa-logs.arn
-       role = aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832.name
+       policy_arn = aws_iam_policy.iam-role-8760bab5_ExecutionRole-backend-v1-qa-logs.arn
+       role = aws_iam_role.iam-role-8760bab5.name
 
-       depends_on = [aws_iam_policy.iam-role-ExecutionRole-backend-v1-qa-83d832_ExecutionRole-backend-v1-qa-logs]
+       depends_on = [aws_iam_policy.iam-role-8760bab5_ExecutionRole-backend-v1-qa-logs]
      }
 
-     resource "aws_lambda_function" "lambda-function-backend-v1-qa-83d832" {
+     resource "aws_lambda_function" "lambda-function-815c9ecf" {
        provider = aws._123-us-east-1
        architectures = ["arm64"]
        environment {
@@ -396,57 +396,57 @@ describe('AwsLambdaExecutionModule UT', () => {
        image_uri = var.ecr_image_tag_us_east_1_family_image_0_0_1.imageUri
        logging_config {
          log_format = "Text"
-         log_group = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-qa-83d832.name
+         log_group = aws_cloudwatch_log_group.cloudwatch-log-group-41a24b8b.name
        }
        memory_size = 512
        package_type = "Image"
-       role = aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832.arn
+       role = aws_iam_role.iam-role-8760bab5.arn
        timeout = 30
      }
 
-     resource "aws_lambda_function_url" "lambda-function-backend-v1-qa-83d832_url" {
+     resource "aws_lambda_function_url" "lambda-function-815c9ecf_url" {
        provider = aws._123-us-east-1
        authorization_type = "AWS_IAM"
-       function_name = aws_lambda_function.lambda-function-backend-v1-qa-83d832.function_name
+       function_name = aws_lambda_function.lambda-function-815c9ecf.function_name
 
-       depends_on = [aws_lambda_function.lambda-function-backend-v1-qa-83d832]
+       depends_on = [aws_lambda_function.lambda-function-815c9ecf]
      }
 
      # execution/outputs.tf
-     output "cloudwatch-log-group-backend-v1-qa-83d832-Arn" {
-       value = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-qa-83d832.arn
+     output "cloudwatch-log-group-41a24b8b-Arn" {
+       value = aws_cloudwatch_log_group.cloudwatch-log-group-41a24b8b.arn
      }
 
-     output "cloudwatch-log-group-backend-v1-qa-83d832-LogGroupName" {
-       value = aws_cloudwatch_log_group.cloudwatch-log-group-backend-v1-qa-83d832.name
+     output "cloudwatch-log-group-41a24b8b-LogGroupName" {
+       value = aws_cloudwatch_log_group.cloudwatch-log-group-41a24b8b.name
      }
 
-     output "iam-role-ExecutionRole-backend-v1-qa-83d832-Arn" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832.arn
+     output "iam-role-8760bab5-Arn" {
+       value = aws_iam_role.iam-role-8760bab5.arn
      }
 
-     output "iam-role-ExecutionRole-backend-v1-qa-83d832-RoleId" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832.unique_id
+     output "iam-role-8760bab5-RoleId" {
+       value = aws_iam_role.iam-role-8760bab5.unique_id
      }
 
-     output "iam-role-ExecutionRole-backend-v1-qa-83d832-RoleName" {
-       value = aws_iam_role.iam-role-ExecutionRole-backend-v1-qa-83d832.name
+     output "iam-role-8760bab5-RoleName" {
+       value = aws_iam_role.iam-role-8760bab5.name
      }
 
-     output "lambda-function-backend-v1-qa-83d832-Arn" {
-       value = aws_lambda_function.lambda-function-backend-v1-qa-83d832.arn
+     output "lambda-function-815c9ecf-Arn" {
+       value = aws_lambda_function.lambda-function-815c9ecf.arn
      }
 
-     output "lambda-function-backend-v1-qa-83d832-FunctionName" {
-       value = aws_lambda_function.lambda-function-backend-v1-qa-83d832.function_name
+     output "lambda-function-815c9ecf-FunctionName" {
+       value = aws_lambda_function.lambda-function-815c9ecf.function_name
      }
 
-     output "lambda-function-backend-v1-qa-83d832-FunctionUrl" {
-       value = aws_lambda_function_url.lambda-function-backend-v1-qa-83d832_url.function_url
+     output "lambda-function-815c9ecf-FunctionUrl" {
+       value = aws_lambda_function_url.lambda-function-815c9ecf_url.function_url
      }
 
-     output "lambda-function-backend-v1-qa-83d832-FunctionUrlDomainName" {
-       value = trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-backend-v1-qa-83d832_url.function_url, "https://"), "/")
+     output "lambda-function-815c9ecf-FunctionUrlDomainName" {
+       value = trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-815c9ecf_url.function_url, "https://"), "/")
      }
 
      # execution/terragrunt.hcl
@@ -543,10 +543,10 @@ describe('AwsLambdaExecutionModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-qa-83d832",
-       "+ @octo/iam-role=iam-role-ExecutionRole-backend-v1-qa-83d832",
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-qa-83d832",
-       "+ @octo/lambda-function=lambda-function-backend-v1-qa-83d832",
+       "+ @octo/cloudwatch-log-group=cloudwatch-log-group-41a24b8b",
+       "+ @octo/iam-role=iam-role-8760bab5",
+       "* @octo/iam-role=iam-role-8760bab5",
+       "+ @octo/lambda-function=lambda-function-815c9ecf",
      ]
     `);
   });
@@ -566,7 +566,7 @@ describe('AwsLambdaExecutionModule UT', () => {
         .next()
     ).value!;
 
-    expect(hclRender).toContain('resource "aws_lambda_function_url" "lambda-function-backend-v1-qa-83d832_url"');
+    expect(hclRender).toMatch(/resource "aws_lambda_function_url" "lambda-function-[0-9a-f]{8}_url"/);
     expect(hclRender).toContain('authorization_type = "AWS_IAM"');
   });
 
@@ -693,7 +693,7 @@ describe('AwsLambdaExecutionModule UT', () => {
     ).value!;
 
     // The bucket admits the role by reference, and the role reads the prefix by name.
-    expect(hclRender).toContain('AWS = [var.iam_role_ExecutionRole_backend_v1_qa_83d832_Arn]');
+    expect(hclRender).toMatch(/AWS = \[var\.iam_role_[0-9a-f]{8}_Arn\]/);
     expect(hclRender).toContain('"arn:aws:s3:::test-bucket/uploads/*"');
   });
 
@@ -791,7 +791,7 @@ describe('AwsLambdaExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/iam-role=iam-role-ExecutionRole-backend-v1-qa-83d832",
+       "* @octo/iam-role=iam-role-8760bab5",
      ]
     `);
   });
@@ -817,7 +817,7 @@ describe('AwsLambdaExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/lambda-function=lambda-function-backend-v1-qa-83d832",
+       "* @octo/lambda-function=lambda-function-815c9ecf",
      ]
     `);
   });
@@ -861,7 +861,7 @@ describe('AwsLambdaExecutionModule UT', () => {
 
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/cloudwatch-log-group=cloudwatch-log-group-backend-v1-qa-83d832",
+       "* @octo/cloudwatch-log-group=cloudwatch-log-group-41a24b8b",
      ]
     `);
   });

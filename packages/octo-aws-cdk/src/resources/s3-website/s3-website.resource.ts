@@ -16,7 +16,10 @@ import { S3WebsiteSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<S3Website>('@octo', 's3-website', S3WebsiteSchema, { uniqueProperties: [{ path: 'Bucket', within: [] }] })
+@Resource<S3Website>('@octo', 's3-website', S3WebsiteSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['Bucket'],
+})
 export class S3Website extends ATerraformResource<S3WebsiteSchema, S3Website> {
   declare properties: S3WebsiteSchema['properties'];
   declare response: S3WebsiteSchema['response'];
@@ -27,8 +30,8 @@ export class S3Website extends ATerraformResource<S3WebsiteSchema, S3Website> {
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: S3WebsiteSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: S3WebsiteSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -116,9 +119,7 @@ export class S3Website extends ATerraformResource<S3WebsiteSchema, S3Website> {
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const s3WebsiteOctoResource = terraform.addOctoTerraformResource(this as S3Website, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const s3WebsiteOctoResource = terraform.addOctoTerraformResource(this as S3Website);
 
     const s3WebsiteTFResource = s3WebsiteOctoResource.addTerraformResource(
       'aws_s3_bucket',

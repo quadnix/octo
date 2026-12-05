@@ -9,7 +9,10 @@ import { AwsServerS3AccessOverlaySchema } from './aws-server-s3-access.schema.js
  *
  * @internal
  */
-@Overlay('@octo', 'aws-server-s3-access-overlay', AwsServerS3AccessOverlaySchema, { createsNothing: true })
+@Overlay('@octo', 'aws-server-s3-access-overlay', AwsServerS3AccessOverlaySchema, {
+  createsNothing: true,
+  distinguishedBy: ['accessPrefix'],
+})
 export class AwsServerS3AccessOverlay extends AOverlay<AwsServerS3AccessOverlaySchema, AwsServerS3AccessOverlay> {
   declare anchors: [AwsServerAnchor, MatchingAnchor<AwsS3StorageServiceAccessPrefixAnchorSchema>];
   declare properties: AwsServerS3AccessOverlaySchema['properties'];
@@ -18,11 +21,10 @@ export class AwsServerS3AccessOverlay extends AOverlay<AwsServerS3AccessOverlayS
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsServerS3AccessOverlaySchema['properties'],
     anchors: [AwsServerAnchor, MatchingAnchor<AwsS3StorageServiceAccessPrefixAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

@@ -19,7 +19,9 @@ import { RouteTableSchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<RouteTable>('@octo', 'route-table', RouteTableSchema)
+@Resource<RouteTable>('@octo', 'route-table', RouteTableSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable> {
   declare parents: [
     MatchingResource<VpcSchema>,
@@ -34,7 +36,6 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: RouteTableSchema['properties'],
     parents: [
       MatchingResource<VpcSchema>,
@@ -43,7 +44,7 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
       ...MatchingResource<NatGatewaySchema>[],
     ],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
 
     const natGatewayMatchingParents = parents.filter((p) => hasNodeName(p.getActual(), 'nat-gateway'));
     if (natGatewayMatchingParents.length > 1) {
@@ -128,9 +129,7 @@ export class RouteTable extends ATerraformResource<RouteTableSchema, RouteTable>
       routeTableSpec['route'] = routes;
     }
 
-    const routeTableOctoResource = terraform.addOctoTerraformResource(this as RouteTable, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const routeTableOctoResource = terraform.addOctoTerraformResource(this as RouteTable);
 
     const routeTableTFResource = routeTableOctoResource.addTerraformResource(
       'aws_route_table',

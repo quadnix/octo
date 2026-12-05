@@ -4,21 +4,21 @@ exports[`AwsEcrImageTagModule UT publishing a version should publish nothing whe
 
 exports[`AwsEcrImageTagModule UT should CUD 2`] = `
 "- image-tag/main.tf
-check "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  data "aws_ecr_images" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
+check "ecr-image-tag-f9014425" {
+  data "aws_ecr_images" "ecr-image-tag-f9014425" {
     provider = aws._123-us-east-1
     repository_name = "family/image"
   }
   assert {
-    condition = contains([for image in coalesce(data.aws_ecr_images.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b.image_ids, []) : image.image_tag], "0.0.1")
+    condition = contains([for image in coalesce(data.aws_ecr_images.ecr-image-tag-f9014425.image_ids, []) : image.image_tag], "0.0.1")
     error_message = "Image family/image:0.0.1 is no longer in its repository! Publish a new tag to replace it."
   }
 }
 
 - image-tag/main.tf
-data "external" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  program = ["octo", "get-response", "--resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b"]
-  depends_on = [null_resource.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b]
+data "external" "ecr-image-tag-f9014425" {
+  program = ["octo", "get-response", "--resourceId=ecr-image-tag-f9014425"]
+  depends_on = [null_resource.ecr-image-tag-f9014425]
 }
 
 - image-tag/main.tf
@@ -29,20 +29,20 @@ provider "aws" {
 }
 
 - image-tag/main.tf
-resource "null_resource" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
+resource "null_resource" "ecr-image-tag-f9014425" {
   triggers = {
     octo_properties_hash = "44136fa355b3678a"
-    input_ecr_us_east_1_family_image_registryId = "\${var.ecr_us_east_1_family_image_registryId}"
-    input_ecr_us_east_1_family_image_repositoryArn = "\${var.ecr_us_east_1_family_image_repositoryArn}"
-    input_ecr_us_east_1_family_image_repositoryName = "\${var.ecr_us_east_1_family_image_repositoryName}"
-    input_ecr_us_east_1_family_image_repositoryUri = "\${var.ecr_us_east_1_family_image_repositoryUri}"
+    input_ecr_image_e8d2d114_registryId = "\${var.ecr_image_e8d2d114_registryId}"
+    input_ecr_image_e8d2d114_repositoryArn = "\${var.ecr_image_e8d2d114_repositoryArn}"
+    input_ecr_image_e8d2d114_repositoryName = "\${var.ecr_image_e8d2d114_repositoryName}"
+    input_ecr_image_e8d2d114_repositoryUri = "\${var.ecr_image_e8d2d114_repositoryUri}"
   }
   provisioner "local-exec" {
-    command = "octo run-action --resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b --input ecr-us-east-1-family/image.registryId=\${var.ecr_us_east_1_family_image_registryId} --input ecr-us-east-1-family/image.repositoryArn=\${var.ecr_us_east_1_family_image_repositoryArn} --input ecr-us-east-1-family/image.repositoryName=\${var.ecr_us_east_1_family_image_repositoryName} --input ecr-us-east-1-family/image.repositoryUri=\${var.ecr_us_east_1_family_image_repositoryUri}"
+    command = "octo run-action --resourceId=ecr-image-tag-f9014425 --input ecr-image-e8d2d114.registryId=\${var.ecr_image_e8d2d114_registryId} --input ecr-image-e8d2d114.repositoryArn=\${var.ecr_image_e8d2d114_repositoryArn} --input ecr-image-e8d2d114.repositoryName=\${var.ecr_image_e8d2d114_repositoryName} --input ecr-image-e8d2d114.repositoryUri=\${var.ecr_image_e8d2d114_repositoryUri}"
   }
   provisioner "local-exec" {
     when = destroy
-    command = "octo run-action --resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b --input ecr-us-east-1-family/image.registryId=\${self.triggers.input_ecr_us_east_1_family_image_registryId} --input ecr-us-east-1-family/image.repositoryArn=\${self.triggers.input_ecr_us_east_1_family_image_repositoryArn} --input ecr-us-east-1-family/image.repositoryName=\${self.triggers.input_ecr_us_east_1_family_image_repositoryName} --input ecr-us-east-1-family/image.repositoryUri=\${self.triggers.input_ecr_us_east_1_family_image_repositoryUri}"
+    command = "octo run-action --resourceId=ecr-image-tag-f9014425 --input ecr-image-e8d2d114.registryId=\${self.triggers.input_ecr_image_e8d2d114_registryId} --input ecr-image-e8d2d114.repositoryArn=\${self.triggers.input_ecr_image_e8d2d114_repositoryArn} --input ecr-image-e8d2d114.repositoryName=\${self.triggers.input_ecr_image_e8d2d114_repositoryName} --input ecr-image-e8d2d114.repositoryUri=\${self.triggers.input_ecr_image_e8d2d114_repositoryUri}"
   }
 }
 
@@ -64,8 +64,8 @@ terraform {
 }
 
 - image-tag/outputs.tf
-output "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  value = data.external.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b.result
+output "ecr-image-tag-f9014425" {
+  value = data.external.ecr-image-tag-f9014425.result
 }
 
 - image-tag/terragrunt.hcl
@@ -73,10 +73,10 @@ dependency "testModule" {
   config_path = "../testModule"
 
   mock_outputs = {
-    "ecr-us-east-1-family_image-registryId" = "000000000000"
-    "ecr-us-east-1-family_image-repositoryArn" = "arn:aws:ecr:us-east-1:000000000000:repository/mock-repository"
-    "ecr-us-east-1-family_image-repositoryName" = "mock-repository"
-    "ecr-us-east-1-family_image-repositoryUri" = "000000000000.dkr.ecr.us-east-1.amazonaws.com/mock-repository"
+    "ecr-image-e8d2d114-registryId" = "000000000000"
+    "ecr-image-e8d2d114-repositoryArn" = "arn:aws:ecr:us-east-1:000000000000:repository/mock-repository"
+    "ecr-image-e8d2d114-repositoryName" = "mock-repository"
+    "ecr-image-e8d2d114-repositoryUri" = "000000000000.dkr.ecr.us-east-1.amazonaws.com/mock-repository"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
@@ -84,10 +84,10 @@ dependency "testModule" {
 
 - image-tag/terragrunt.hcl
 inputs = {
-  ecr_us_east_1_family_image_registryId = dependency.testModule.outputs["ecr-us-east-1-family_image-registryId"]
-  ecr_us_east_1_family_image_repositoryArn = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryArn"]
-  ecr_us_east_1_family_image_repositoryName = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryName"]
-  ecr_us_east_1_family_image_repositoryUri = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryUri"]
+  ecr_image_e8d2d114_registryId = dependency.testModule.outputs["ecr-image-e8d2d114-registryId"]
+  ecr_image_e8d2d114_repositoryArn = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryArn"]
+  ecr_image_e8d2d114_repositoryName = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryName"]
+  ecr_image_e8d2d114_repositoryUri = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryUri"]
 }
 
 - image-tag/terragrunt.hcl
@@ -103,16 +103,16 @@ remote_state {
 }
 
 - image-tag/variables.tf
-variable "ecr_us_east_1_family_image_registryId" {}
+variable "ecr_image_e8d2d114_registryId" {}
 
 - image-tag/variables.tf
-variable "ecr_us_east_1_family_image_repositoryArn" {}
+variable "ecr_image_e8d2d114_repositoryArn" {}
 
 - image-tag/variables.tf
-variable "ecr_us_east_1_family_image_repositoryName" {}
+variable "ecr_image_e8d2d114_repositoryName" {}
 
 - image-tag/variables.tf
-variable "ecr_us_east_1_family_image_repositoryUri" {}"
+variable "ecr_image_e8d2d114_repositoryUri" {}"
 `;
 
 exports[`AwsEcrImageTagModule UT should call correct actions 1`] = `
@@ -139,42 +139,42 @@ provider "aws" {
   allowed_account_ids = ["123"]
 }
 
-data "external" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  program = ["octo", "get-response", "--resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b"]
-  depends_on = [null_resource.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b]
+data "external" "ecr-image-tag-f9014425" {
+  program = ["octo", "get-response", "--resourceId=ecr-image-tag-f9014425"]
+  depends_on = [null_resource.ecr-image-tag-f9014425]
 }
 
-resource "null_resource" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
+resource "null_resource" "ecr-image-tag-f9014425" {
   triggers = {
     octo_properties_hash = "44136fa355b3678a"
-    input_ecr_us_east_1_family_image_registryId = "\${var.ecr_us_east_1_family_image_registryId}"
-    input_ecr_us_east_1_family_image_repositoryArn = "\${var.ecr_us_east_1_family_image_repositoryArn}"
-    input_ecr_us_east_1_family_image_repositoryName = "\${var.ecr_us_east_1_family_image_repositoryName}"
-    input_ecr_us_east_1_family_image_repositoryUri = "\${var.ecr_us_east_1_family_image_repositoryUri}"
+    input_ecr_image_e8d2d114_registryId = "\${var.ecr_image_e8d2d114_registryId}"
+    input_ecr_image_e8d2d114_repositoryArn = "\${var.ecr_image_e8d2d114_repositoryArn}"
+    input_ecr_image_e8d2d114_repositoryName = "\${var.ecr_image_e8d2d114_repositoryName}"
+    input_ecr_image_e8d2d114_repositoryUri = "\${var.ecr_image_e8d2d114_repositoryUri}"
   }
   provisioner "local-exec" {
-    command = "octo run-action --resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b --input ecr-us-east-1-family/image.registryId=\${var.ecr_us_east_1_family_image_registryId} --input ecr-us-east-1-family/image.repositoryArn=\${var.ecr_us_east_1_family_image_repositoryArn} --input ecr-us-east-1-family/image.repositoryName=\${var.ecr_us_east_1_family_image_repositoryName} --input ecr-us-east-1-family/image.repositoryUri=\${var.ecr_us_east_1_family_image_repositoryUri}"
+    command = "octo run-action --resourceId=ecr-image-tag-f9014425 --input ecr-image-e8d2d114.registryId=\${var.ecr_image_e8d2d114_registryId} --input ecr-image-e8d2d114.repositoryArn=\${var.ecr_image_e8d2d114_repositoryArn} --input ecr-image-e8d2d114.repositoryName=\${var.ecr_image_e8d2d114_repositoryName} --input ecr-image-e8d2d114.repositoryUri=\${var.ecr_image_e8d2d114_repositoryUri}"
   }
   provisioner "local-exec" {
     when = destroy
-    command = "octo run-action --resourceId=ecr-image-tag-us-east-1-family/image-0-0-1-b1f33b --input ecr-us-east-1-family/image.registryId=\${self.triggers.input_ecr_us_east_1_family_image_registryId} --input ecr-us-east-1-family/image.repositoryArn=\${self.triggers.input_ecr_us_east_1_family_image_repositoryArn} --input ecr-us-east-1-family/image.repositoryName=\${self.triggers.input_ecr_us_east_1_family_image_repositoryName} --input ecr-us-east-1-family/image.repositoryUri=\${self.triggers.input_ecr_us_east_1_family_image_repositoryUri}"
+    command = "octo run-action --resourceId=ecr-image-tag-f9014425 --input ecr-image-e8d2d114.registryId=\${self.triggers.input_ecr_image_e8d2d114_registryId} --input ecr-image-e8d2d114.repositoryArn=\${self.triggers.input_ecr_image_e8d2d114_repositoryArn} --input ecr-image-e8d2d114.repositoryName=\${self.triggers.input_ecr_image_e8d2d114_repositoryName} --input ecr-image-e8d2d114.repositoryUri=\${self.triggers.input_ecr_image_e8d2d114_repositoryUri}"
   }
 }
 
-check "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  data "aws_ecr_images" "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
+check "ecr-image-tag-f9014425" {
+  data "aws_ecr_images" "ecr-image-tag-f9014425" {
     provider = aws._123-us-east-1
     repository_name = "family/image"
   }
   assert {
-    condition = contains([for image in coalesce(data.aws_ecr_images.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b.image_ids, []) : image.image_tag], "0.0.1")
+    condition = contains([for image in coalesce(data.aws_ecr_images.ecr-image-tag-f9014425.image_ids, []) : image.image_tag], "0.0.1")
     error_message = "Image family/image:0.0.1 is no longer in its repository! Publish a new tag to replace it."
   }
 }
 
 # image-tag/outputs.tf
-output "ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b" {
-  value = data.external.ecr-image-tag-us-east-1-family_image-0-0-1-b1f33b.result
+output "ecr-image-tag-f9014425" {
+  value = data.external.ecr-image-tag-f9014425.result
 }
 
 # image-tag/terragrunt.hcl
@@ -193,30 +193,30 @@ dependency "testModule" {
   config_path = "../testModule"
 
   mock_outputs = {
-    "ecr-us-east-1-family_image-registryId" = "000000000000"
-    "ecr-us-east-1-family_image-repositoryArn" = "arn:aws:ecr:us-east-1:000000000000:repository/mock-repository"
-    "ecr-us-east-1-family_image-repositoryName" = "mock-repository"
-    "ecr-us-east-1-family_image-repositoryUri" = "000000000000.dkr.ecr.us-east-1.amazonaws.com/mock-repository"
+    "ecr-image-e8d2d114-registryId" = "000000000000"
+    "ecr-image-e8d2d114-repositoryArn" = "arn:aws:ecr:us-east-1:000000000000:repository/mock-repository"
+    "ecr-image-e8d2d114-repositoryName" = "mock-repository"
+    "ecr-image-e8d2d114-repositoryUri" = "000000000000.dkr.ecr.us-east-1.amazonaws.com/mock-repository"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"
 }
 
 inputs = {
-  ecr_us_east_1_family_image_registryId = dependency.testModule.outputs["ecr-us-east-1-family_image-registryId"]
-  ecr_us_east_1_family_image_repositoryArn = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryArn"]
-  ecr_us_east_1_family_image_repositoryName = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryName"]
-  ecr_us_east_1_family_image_repositoryUri = dependency.testModule.outputs["ecr-us-east-1-family_image-repositoryUri"]
+  ecr_image_e8d2d114_registryId = dependency.testModule.outputs["ecr-image-e8d2d114-registryId"]
+  ecr_image_e8d2d114_repositoryArn = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryArn"]
+  ecr_image_e8d2d114_repositoryName = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryName"]
+  ecr_image_e8d2d114_repositoryUri = dependency.testModule.outputs["ecr-image-e8d2d114-repositoryUri"]
 }
 
 # image-tag/variables.tf
-variable "ecr_us_east_1_family_image_registryId" {}
+variable "ecr_image_e8d2d114_registryId" {}
 
-variable "ecr_us_east_1_family_image_repositoryArn" {}
+variable "ecr_image_e8d2d114_repositoryArn" {}
 
-variable "ecr_us_east_1_family_image_repositoryName" {}
+variable "ecr_image_e8d2d114_repositoryName" {}
 
-variable "ecr_us_east_1_family_image_repositoryUri" {}
+variable "ecr_image_e8d2d114_repositoryUri" {}
 
 # testModule/main.tf
 terraform {
@@ -235,7 +235,7 @@ provider "aws" {
   allowed_account_ids = ["123"]
 }
 
-resource "aws_ecr_repository" "ecr-us-east-1-family_image" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -245,7 +245,7 @@ resource "aws_ecr_repository" "ecr-us-east-1-family_image" {
   name = "family/image"
 }
 
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-lifecycle-policy" {
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
   provider = aws._123-us-east-1
   policy = jsonencode({
     rules = [{
@@ -261,26 +261,26 @@ resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-lifecycle-policy
         }
       }]
   })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image.name
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
 
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image]
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
 }
 
 # testModule/outputs.tf
-output "ecr-us-east-1-family_image-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
-output "ecr-us-east-1-family_image-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
-output "ecr-us-east-1-family_image-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
-output "ecr-us-east-1-family_image-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }
 
 # testModule/terragrunt.hcl

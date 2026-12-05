@@ -14,6 +14,7 @@ import { EfsSchema } from '../../../../../../resources/efs/index.schema.js';
 import { EfsMountTarget } from '../../../../../../resources/efs-mount-target/index.js';
 import { SecurityGroup } from '../../../../../../resources/security-group/index.js';
 import type { Subnet } from '../../../../../../resources/subnet/index.js';
+import { SubnetSchema } from '../../../../../../resources/subnet/index.schema.js';
 import { VpcSchema } from '../../../../../../resources/vpc/index.schema.js';
 import type { AwsSimpleSubnetModule } from '../../../aws-simple-subnet.module.js';
 import { AwsSimpleSubnetLocalFilesystemMountOverlay } from '../aws-simple-subnet-local-filesystem-mount.overlay.js';
@@ -49,7 +50,7 @@ export class AddAwsSimpleSubnetLocalFilesystemMountOverlayAction implements IMod
     const { awsAccountId, awsRegionId } = actionInputs.metadata;
 
     // Get the filesystem through the anchor this overlay joins, and the VPC from the subnet's region.
-    const [matchingEfsAnchor] = subnetLocalFilesystemMountOverlay.anchors;
+    const [matchingEfsAnchor, matchingSubnetAnchor] = subnetLocalFilesystemMountOverlay.anchors;
     const [matchingEfsResource] = await matchingEfsAnchor
       .getActual()
       .getParent()
@@ -61,14 +62,16 @@ export class AddAwsSimpleSubnetLocalFilesystemMountOverlayAction implements IMod
         this.constructor.name,
       );
     }
-    const subnet = actionInputs.resources[`subnet-${properties.subnetId}`] as Subnet;
+    const [matchingSubnetResource] = await matchingSubnetAnchor
+      .getParent()
+      .getResourcesMatchingSchema(SubnetSchema, [], [], { searchBoundaryMembers: false });
+    const subnet = matchingSubnetResource.getActual() as Subnet;
     const [matchingVpcResource] = await actionInputs.inputs.region.getResourcesMatchingSchema(VpcSchema, [], [], {
       searchBoundaryMembers: false,
     });
 
     // Create EFS Mount Target Security Groups.
     const efsMountTargetSG = new SecurityGroup(
-      `sec-grp-efs-mount-${properties.subnetId}-${properties.filesystemName}`,
       {
         awsAccountId,
         awsRegionId,
@@ -86,11 +89,11 @@ export class AddAwsSimpleSubnetLocalFilesystemMountOverlayAction implements IMod
     );
 
     // Create EFS Mount Target.
-    const efsMountTarget = new EfsMountTarget(
-      `efs-mount-${properties.subnetId}-${properties.filesystemName}`,
-      { awsAccountId, awsRegionId },
-      [matchingEfsResource, new MatchingResource(subnet), new MatchingResource(efsMountTargetSG)],
-    );
+    const efsMountTarget = new EfsMountTarget({ awsAccountId, awsRegionId }, [
+      matchingEfsResource,
+      new MatchingResource(subnet),
+      new MatchingResource(efsMountTargetSG),
+    ]);
 
     actionOutputs[efsMountTargetSG.resourceId] = efsMountTargetSG;
 

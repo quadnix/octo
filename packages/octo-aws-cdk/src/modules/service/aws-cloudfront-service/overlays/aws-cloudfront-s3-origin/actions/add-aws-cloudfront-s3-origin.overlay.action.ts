@@ -11,6 +11,7 @@ import {
   hasNodeName,
 } from '@quadnix/octo';
 import type { CloudFrontDistribution } from '../../../../../../resources/cloudfront-distribution/index.js';
+import { CloudFrontDistributionSchema } from '../../../../../../resources/cloudfront-distribution/index.schema.js';
 import type { S3Storage } from '../../../../../../resources/s3-storage/index.js';
 import { S3StorageSchema } from '../../../../../../resources/s3-storage/index.schema.js';
 import type { AwsCloudFrontServiceModule } from '../../../aws-cloudfront-service.module.js';
@@ -38,14 +39,17 @@ export class AddAwsCloudFrontS3OriginOverlayAction implements IModelAction<AwsCl
    */
   async handle(
     diff: Diff<AwsCloudFrontS3OriginOverlay>,
-    actionInputs: EnhancedModuleSchema<AwsCloudFrontServiceModule>,
+    _actionInputs: EnhancedModuleSchema<AwsCloudFrontServiceModule>,
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const { bucketName } = diff.node.properties;
-    const { distributionName } = actionInputs.inputs;
-    const [, matchingBucketAnchor] = diff.node.anchors;
+    const [matchingCloudFrontAnchor, matchingBucketAnchor] = diff.node.anchors;
 
-    const cloudFrontDistribution = actionInputs.resources[`cloudfront-${distributionName}`] as CloudFrontDistribution;
+    // Find the distribution through the distribution anchor this overlay joins.
+    const [matchingDistribution] = await matchingCloudFrontAnchor
+      .getParent()
+      .getResourcesMatchingSchema(CloudFrontDistributionSchema, [], [], { searchBoundaryMembers: false });
+    const cloudFrontDistribution = matchingDistribution.getActual() as CloudFrontDistribution;
     const matchingCloudFrontDistribution = new MatchingResource(cloudFrontDistribution);
 
     // Find the bucket this overlay serves, through the bucket anchor it joins.

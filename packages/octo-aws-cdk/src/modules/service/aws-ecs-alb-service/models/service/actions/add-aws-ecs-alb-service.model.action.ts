@@ -92,7 +92,6 @@ export class AddAwsEcsAlbServiceModelAction implements IModelAction<AwsEcsAlbSer
 
     // Create ALB security group.
     const albSG = new SecurityGroup(
-      `sec-grp-${actionInputs.inputs.albName}`,
       {
         awsAccountId,
         awsRegionId,
@@ -118,7 +117,6 @@ export class AddAwsEcsAlbServiceModelAction implements IModelAction<AwsEcsAlbSer
 
     // Create ALB.
     const alb = new Alb(
-      `alb-${actionInputs.inputs.albName}`,
       {
         awsAccountId,
         awsRegionId,

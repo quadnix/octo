@@ -61,8 +61,8 @@ describe('AwsServerlessSubnetModule UT', () => {
          {
            "action": "add",
            "field": "subnetId",
-           "node": "subnet=region-default,region=region,account=123,app=test-app",
-           "value": "region-default",
+           "node": "subnet=default,region=region,account=123,app=test-app",
+           "value": "default",
          },
        ],
      ]

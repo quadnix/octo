@@ -50,7 +50,7 @@ export class AwsServerlessSubnetModule extends AModule<AwsServerlessSubnetModule
     }
 
     // Create a new subnet.
-    const subnet = new AwsServerlessSubnet(region, 'default');
+    const subnet = new AwsServerlessSubnet('default');
     region.addSubnet(subnet);
 
     // Add anchors.

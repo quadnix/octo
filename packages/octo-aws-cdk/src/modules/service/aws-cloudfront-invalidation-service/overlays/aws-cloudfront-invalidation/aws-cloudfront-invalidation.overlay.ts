@@ -19,11 +19,10 @@ export class AwsCloudFrontInvalidationOverlay extends AOverlay<
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsCloudFrontInvalidationOverlaySchema['properties'],
     anchors: [MatchingAnchor<AwsCloudFrontAnchorSchema>, MatchingAnchor<AwsS3StorageServiceAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

@@ -33,25 +33,14 @@ export class AwsEcsExecutionOverlay extends AOverlay<AwsEcsExecutionOverlaySchem
   declare properties: AwsEcsExecutionOverlaySchema['properties'];
 
   /**
+   * @param properties The properties of the overlay.
+   * @param anchors The anchor this overlay is. The anchors it joins are added with `addAnchor`, in the
+   * order `anchors` declares.
+   *
    * @internal
    */
-  constructor(
-    overlayId: string,
-    properties: AwsEcsExecutionOverlaySchema['properties'],
-    anchors: [
-      AwsEcsExecutionAnchor,
-      MatchingAnchor<AwsEcsClusterAnchorSchema>,
-      AwsSecurityGroupAnchor,
-      ...(
-        | MatchingAnchor<AwsSubnetLocalFilesystemMountAnchorSchema>
-        | MatchingAnchor<AwsS3StorageServiceAccessPrefixAnchorSchema>
-        | MatchingAnchor<AwsDynamoDBAnchorSchema>
-        | MatchingAnchor<AwsLambdaFunctionAnchorSchema>
-        | MatchingAnchor<AwsEcrImageAnchorSchema>
-      )[],
-    ],
-  ) {
-    super(overlayId, properties, anchors);
+  constructor(properties: AwsEcsExecutionOverlaySchema['properties'], anchors: [AwsEcsExecutionAnchor]) {
+    super(properties, anchors);
   }
 
   /**

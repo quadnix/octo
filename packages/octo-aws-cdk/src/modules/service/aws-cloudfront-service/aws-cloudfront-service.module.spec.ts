@@ -59,7 +59,7 @@ async function setup(testModuleContainer: TestModuleContainer): Promise<{ accoun
     ),
   );
 
-  const s3Storage = new S3Storage('bucket-test-bucket', {
+  const s3Storage = new S3Storage({
     awsAccountId: '123',
     awsRegionId: 'us-east-1',
     blockPublicAccess: true,
@@ -85,9 +85,14 @@ async function setupLambdaFunction(
   {
     awsRegionId = 'us-east-1',
     moduleId = 'lambdaModule',
-    scope = [],
+    scope,
     timeoutInSeconds = 30,
-  }: { awsRegionId?: string; moduleId?: string; scope?: string[]; timeoutInSeconds?: number } = {},
+  }: {
+    awsRegionId?: string;
+    moduleId?: string;
+    scope?: Parameters<typeof AResource.runInScope>[0];
+    timeoutInSeconds?: number;
+  } = {},
 ): Promise<string> {
   const {
     execution: [execution],
@@ -114,22 +119,21 @@ async function setupLambdaFunction(
     ),
   );
 
-  const [iamRole, ecrImage, ecrImageTag, logGroup, lambdaFunction] = AResource.constructInScope(scope, () => {
-    const iamRole = new IamRole(`iam-role-ExecutionRole-backend-${awsRegionId}`, {
+  const [iamRole, ecrImage, ecrImageTag, logGroup, lambdaFunction] = await AResource.runInScope(scope, async () => {
+    const iamRole = new IamRole({
       awsAccountId: '123',
       policies: [
         { policy: 'lambda.amazonaws.com', policyId: 'LambdaAssumeRolePolicy', policyType: 'assume-role-policy' },
       ],
       rolename: `ExecutionRole-backend-${awsRegionId}`,
     });
-    const ecrImage = new EcrImage(`ecr-${awsRegionId}-family/image`, {
+    const ecrImage = new EcrImage({
       awsAccountId: '123',
       awsRegionId,
       imageId: 'family/image',
       imageTagsToKeep: 5,
     });
     const ecrImageTag = new EcrImageTag(
-      `ecr-image-tag-${awsRegionId}-family/image-0-0-1`,
       {
         architecture: 'arm64',
         awsAccountId: '123',
@@ -143,14 +147,13 @@ async function setupLambdaFunction(
       },
       [new MatchingResource(ecrImage)],
     );
-    const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-backend', {
+    const logGroup = new CloudWatchLogGroup({
       awsAccountId: '123',
       awsRegionId,
       logGroupName: '/aws/lambda/backend',
       retentionInDays: 30,
     });
     const lambdaFunction = new LambdaFunction(
-      'lambda-function-backend',
       {
         architecture: 'arm64',
         awsAccountId: '123',
@@ -199,7 +202,7 @@ async function setupAlb(
     testModuleContainer.createTestAnchor<AwsEcsAlbAnchorSchema>('AwsEcsAlbAnchor', { albName: 'web' }, albService),
   );
 
-  const vpc = new Vpc('vpc-test', {
+  const vpc = new Vpc({
     awsAccountId: '123',
     awsAvailabilityZones: ['us-east-1a'],
     awsRegionId: 'us-east-1',
@@ -207,17 +210,13 @@ async function setupAlb(
     InstanceTenancy: 'default',
   });
   const internetGateway = new InternetGateway(
-    'igw-test',
     { awsAccountId: '123', awsRegionId: 'us-east-1', internetGatewayName: 'test' },
     [new MatchingResource(vpc)],
   );
-  const securityGroup = new SecurityGroup(
-    'sec-grp-test',
-    { awsAccountId: '123', awsRegionId: 'us-east-1', rules: [] },
-    [new MatchingResource(vpc)],
-  );
+  const securityGroup = new SecurityGroup({ awsAccountId: '123', awsRegionId: 'us-east-1', rules: [] }, [
+    new MatchingResource(vpc),
+  ]);
   const subnetResource = new Subnet(
-    'subnet-test',
     {
       AvailabilityZone: 'us-east-1a',
       awsAccountId: '123',
@@ -228,7 +227,6 @@ async function setupAlb(
     [new MatchingResource(vpc)],
   );
   const alb = new Alb(
-    'alb-web',
     {
       awsAccountId: '123',
       awsRegionId: 'us-east-1',
@@ -313,12 +311,12 @@ describe('AwsCloudFrontServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     data "aws_cloudfront_cache_policy" "cloudfront-test-distribution-b1f33b_managed_cache_ManagedCachingOptimized" {
+     data "aws_cloudfront_cache_policy" "cloudfront-distribution-0fce818d_managed_cache_ManagedCachingOptimized" {
        name = "Managed-CachingOptimized"
        provider = aws._123-us-east-1
      }
 
-     resource "aws_cloudfront_origin_access_control" "cloudfront-test-distribution-b1f33b_origin_access_control_site" {
+     resource "aws_cloudfront_origin_access_control" "cloudfront-distribution-0fce818d_origin_access_control_site" {
        provider = aws._123-us-east-1
        lifecycle {
          create_before_destroy = true
@@ -329,7 +327,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
        signing_protocol = "sigv4"
      }
 
-     resource "aws_cloudfront_distribution" "cloudfront-test-distribution-b1f33b_distribution" {
+     resource "aws_cloudfront_distribution" "cloudfront-distribution-0fce818d_distribution" {
        provider = aws._123-us-east-1
        comment = "test-distribution"
        custom_error_response {
@@ -340,7 +338,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
        }
        default_cache_behavior {
          allowed_methods = ["GET", "HEAD"]
-         cache_policy_id = data.aws_cloudfront_cache_policy.cloudfront-test-distribution-b1f33b_managed_cache_ManagedCachingOptimized.id
+         cache_policy_id = data.aws_cloudfront_cache_policy.cloudfront-distribution-0fce818d_managed_cache_ManagedCachingOptimized.id
          cached_methods = ["GET", "HEAD"]
          compress = true
          target_origin_id = "site"
@@ -352,7 +350,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
        is_ipv6_enabled = true
        ordered_cache_behavior {
          allowed_methods = ["GET", "HEAD"]
-         cache_policy_id = data.aws_cloudfront_cache_policy.cloudfront-test-distribution-b1f33b_managed_cache_ManagedCachingOptimized.id
+         cache_policy_id = data.aws_cloudfront_cache_policy.cloudfront-distribution-0fce818d_managed_cache_ManagedCachingOptimized.id
          cached_methods = ["GET", "HEAD"]
          compress = true
          target_origin_id = "site"
@@ -362,7 +360,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
        origin {
          connection_attempts = 3
          connection_timeout = 10
-         origin_access_control_id = aws_cloudfront_origin_access_control.cloudfront-test-distribution-b1f33b_origin_access_control_site.id
+         origin_access_control_id = aws_cloudfront_origin_access_control.cloudfront-distribution-0fce818d_origin_access_control_site.id
          domain_name = "test-bucket.s3.us-east-1.amazonaws.com"
          origin_id = "site"
        }
@@ -376,24 +374,24 @@ describe('AwsCloudFrontServiceModule UT', () => {
          cloudfront_default_certificate = true
        }
 
-       depends_on = [aws_cloudfront_origin_access_control.cloudfront-test-distribution-b1f33b_origin_access_control_site]
+       depends_on = [aws_cloudfront_origin_access_control.cloudfront-distribution-0fce818d_origin_access_control_site]
      }
 
      # distribution/outputs.tf
-     output "cloudfront-test-distribution-b1f33b-Arn" {
-       value = aws_cloudfront_distribution.cloudfront-test-distribution-b1f33b_distribution.arn
+     output "cloudfront-distribution-0fce818d-Arn" {
+       value = aws_cloudfront_distribution.cloudfront-distribution-0fce818d_distribution.arn
      }
 
-     output "cloudfront-test-distribution-b1f33b-DistributionId" {
-       value = aws_cloudfront_distribution.cloudfront-test-distribution-b1f33b_distribution.id
+     output "cloudfront-distribution-0fce818d-DistributionId" {
+       value = aws_cloudfront_distribution.cloudfront-distribution-0fce818d_distribution.id
      }
 
-     output "cloudfront-test-distribution-b1f33b-DomainName" {
-       value = aws_cloudfront_distribution.cloudfront-test-distribution-b1f33b_distribution.domain_name
+     output "cloudfront-distribution-0fce818d-DomainName" {
+       value = aws_cloudfront_distribution.cloudfront-distribution-0fce818d_distribution.domain_name
      }
 
-     output "cloudfront-test-distribution-b1f33b-HostedZoneId" {
-       value = aws_cloudfront_distribution.cloudfront-test-distribution-b1f33b_distribution.hosted_zone_id
+     output "cloudfront-distribution-0fce818d-HostedZoneId" {
+       value = aws_cloudfront_distribution.cloudfront-distribution-0fce818d_distribution.hosted_zone_id
      }
 
      # distribution/terragrunt.hcl
@@ -428,61 +426,61 @@ describe('AwsCloudFrontServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_s3_bucket" "bucket-test-bucket" {
+     resource "aws_s3_bucket" "s3-storage-ceee007e" {
        provider = aws._123-us-east-1
        bucket = "test-bucket"
      }
 
-     resource "aws_s3_bucket_public_access_block" "bucket-test-bucket-public-access" {
+     resource "aws_s3_bucket_public_access_block" "s3-storage-ceee007e-public-access" {
        provider = aws._123-us-east-1
        block_public_acls = true
        block_public_policy = true
-       bucket = aws_s3_bucket.bucket-test-bucket.id
+       bucket = aws_s3_bucket.s3-storage-ceee007e.id
        ignore_public_acls = true
        restrict_public_buckets = true
 
-       depends_on = [aws_s3_bucket.bucket-test-bucket]
+       depends_on = [aws_s3_bucket.s3-storage-ceee007e]
      }
 
-     resource "aws_s3_bucket_policy" "bucket-test-bucket-policy" {
+     resource "aws_s3_bucket_policy" "s3-storage-ceee007e-policy" {
        provider = aws._123-us-east-1
-       bucket = aws_s3_bucket.bucket-test-bucket.id
+       bucket = aws_s3_bucket.s3-storage-ceee007e.id
        policy = jsonencode({
          Statement = [{
              Action = ["s3:GetObject"]
              Condition = {
                StringEquals = {
-                 "AWS:SourceArn" = var.cloudfront_test_distribution_b1f33b_Arn
+                 "AWS:SourceArn" = var.cloudfront_distribution_0fce818d_Arn
                }
              }
              Effect = "Allow"
              Principal = {
                Service = "cloudfront.amazonaws.com"
              }
-             Resource = ["\${aws_s3_bucket.bucket-test-bucket.arn}/*"]
-             Sid = "cloudfronttestdistributionb1f33bCloudFrontReadPermission"
+             Resource = ["\${aws_s3_bucket.s3-storage-ceee007e.arn}/*"]
+             Sid = "cloudfrontdistribution0fce818dCloudFrontReadPermission"
            }]
          Version = "2012-10-17"
        })
 
-       depends_on = [aws_s3_bucket_public_access_block.bucket-test-bucket-public-access]
+       depends_on = [aws_s3_bucket_public_access_block.s3-storage-ceee007e-public-access]
      }
 
      # testModule/outputs.tf
-     output "bucket-test-bucket-Arn" {
-       value = aws_s3_bucket.bucket-test-bucket.arn
+     output "s3-storage-ceee007e-Arn" {
+       value = aws_s3_bucket.s3-storage-ceee007e.arn
      }
 
-     output "bucket-test-bucket-awsRegionId" {
+     output "s3-storage-ceee007e-awsRegionId" {
        value = "us-east-1"
      }
 
-     output "bucket-test-bucket-Bucket" {
-       value = aws_s3_bucket.bucket-test-bucket.id
+     output "s3-storage-ceee007e-Bucket" {
+       value = aws_s3_bucket.s3-storage-ceee007e.id
      }
 
-     output "bucket-test-bucket-RegionalDomainName" {
-       value = aws_s3_bucket.bucket-test-bucket.bucket_regional_domain_name
+     output "s3-storage-ceee007e-RegionalDomainName" {
+       value = aws_s3_bucket.s3-storage-ceee007e.bucket_regional_domain_name
      }
 
      # testModule/terragrunt.hcl
@@ -501,18 +499,18 @@ describe('AwsCloudFrontServiceModule UT', () => {
        config_path = "../distribution"
 
        mock_outputs = {
-         "cloudfront-test-distribution-b1f33b-Arn" = "arn:aws:cloudfront::000000000000:distribution/E000000000000"
+         "cloudfront-distribution-0fce818d-Arn" = "arn:aws:cloudfront::000000000000:distribution/E000000000000"
        }
        mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
        mock_outputs_merge_strategy_with_state = "shallow"
      }
 
      inputs = {
-       cloudfront_test_distribution_b1f33b_Arn = dependency.distribution.outputs["cloudfront-test-distribution-b1f33b-Arn"]
+       cloudfront_distribution_0fce818d_Arn = dependency.distribution.outputs["cloudfront-distribution-0fce818d-Arn"]
      }
 
      # testModule/variables.tf
-     variable "cloudfront_test_distribution_b1f33b_Arn" {}"
+     variable "cloudfront_distribution_0fce818d_Arn" {}"
     `);
     expect(testModuleContainer.mapTransactionActions(modelTransaction)).toMatchInlineSnapshot(`
      [
@@ -536,9 +534,9 @@ describe('AwsCloudFrontServiceModule UT', () => {
     `);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/s3-storage=bucket-test-bucket",
-       "+ @octo/cloudfront-distribution=cloudfront-test-distribution-b1f33b",
-       "* @octo/s3-storage=bucket-test-bucket",
+       "* @octo/s3-storage=s3-storage-ceee007e",
+       "+ @octo/cloudfront-distribution=cloudfront-distribution-0fce818d",
+       "* @octo/s3-storage=s3-storage-ceee007e",
      ]
     `);
   });
@@ -561,13 +559,12 @@ describe('AwsCloudFrontServiceModule UT', () => {
         .next()
     ).value!;
 
-    expect(hclRender).toContain('"AWS:SourceArn" = var.cloudfront_test_distribution_b1f33b_Arn');
-    expect(hclRender).toContain('"AWS:SourceArn" = var.cloudfront_test_distribution_2_b1f33b_Arn');
+    expect(new Set(hclRender.match(/"AWS:SourceArn" = var\.cloudfront_distribution_[0-9a-f]{8}_Arn/g)).size).toBe(2);
     expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
      [
-       "* @octo/s3-storage=bucket-test-bucket",
-       "* @octo/s3-storage=bucket-test-bucket",
-       "* @octo/s3-storage=bucket-test-bucket",
+       "* @octo/s3-storage=s3-storage-ceee007e",
+       "* @octo/s3-storage=s3-storage-ceee007e",
+       "* @octo/s3-storage=s3-storage-ceee007e",
      ]
     `);
   });
@@ -600,11 +597,11 @@ describe('AwsCloudFrontServiceModule UT', () => {
     );
 
     // The distribution reads the function's host name, and the function admits CloudFront by account.
-    expect(hclRender).toContain('domain_name = var.lambda_function_backend_FunctionUrlDomainName');
+    expect(hclRender).toMatch(/domain_name = var\.lambda_function_[0-9a-f]{8}_FunctionUrlDomainName/);
     expect(hclRender).toContain('origin_access_control_origin_type = "lambda"');
     expect(hclRender).toContain('principal = "cloudfront.amazonaws.com"');
-    expect(hclRender).toContain(
-      'source_arn = aws_cloudfront_distribution.cloudfront-test-distribution-b1f33b_distribution.arn',
+    expect(hclRender).toMatch(
+      /source_arn = aws_cloudfront_distribution\.cloudfront-distribution-[0-9a-f]{8}_distribution\.arn/,
     );
     expect(hclRender).not.toContain('source_account');
     expect(hclRender).toMatch(/allowed_methods = \["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"\]/);
@@ -638,11 +635,13 @@ describe('AwsCloudFrontServiceModule UT', () => {
 
   it('should serve each of two Lambda functions of one name, in two regions, from its own origin', async () => {
     const models = await setup(testModuleContainer);
-    const usFunctionId = await setupLambdaFunction(testModuleContainer, models, { scope: ['region=us-east-1'] });
+    const usFunctionId = await setupLambdaFunction(testModuleContainer, models, {
+      scope: { kind: 'region', label: 'us-east-1', parents: [] },
+    });
     const euFunctionId = await setupLambdaFunction(testModuleContainer, models, {
       awsRegionId: 'eu-west-1',
       moduleId: 'lambdaModule-eu-west-1',
-      scope: ['region=eu-west-1'],
+      scope: { kind: 'region', label: 'eu-west-1', parents: [] },
     });
     testModuleContainer.registerTerraformProvider('aws', '123', 'eu-west-1');
     const { hclRender } = (
@@ -705,11 +704,11 @@ describe('AwsCloudFrontServiceModule UT', () => {
         .next()
     ).value!;
 
-    expect(hclRender).toContain('resource "aws_cloudfront_function" "cloudfront-function-deep-links-b1f33b"');
+    expect(hclRender).toMatch(/resource "aws_cloudfront_function" "cloudfront-function-[0-9a-f]{8}"/);
     expect(hclRender).toContain('  return event.request;');
-    expect(hclRender).toContain('function_arn = aws_cloudfront_function.cloudfront-function-deep-links-b1f33b.arn');
-    expect(testModuleContainer.digestDiffs(resourceDiffs)).toContain(
-      '+ @octo/cloudfront-function=cloudfront-function-deep-links-b1f33b',
+    expect(hclRender).toMatch(/function_arn = aws_cloudfront_function\.cloudfront-function-[0-9a-f]{8}\.arn/);
+    expect(testModuleContainer.digestDiffs(resourceDiffs)).toContainEqual(
+      expect.stringMatching(/^\+ @octo\/cloudfront-function=cloudfront-function-[0-9a-f]{8}$/),
     );
   });
 
@@ -736,10 +735,10 @@ describe('AwsCloudFrontServiceModule UT', () => {
     expect(hclRender).toContain('    request.uri += "index.html";');
     expect(hclRender).toContain('    request.uri += "/index.html";');
     expect(
-      hclRender.split('function_arn = aws_cloudfront_function.cloudfront-function-test-distribution-site-index').length,
-    ).toBe(3);
-    expect(testModuleContainer.digestDiffs(resourceDiffs)).toContain(
-      '+ @octo/cloudfront-function=cloudfront-function-test-distribution-site-index-b1f33b',
+      hclRender.match(/function_arn = aws_cloudfront_function\.cloudfront-function-[0-9a-f]{8}\.arn/g),
+    ).toHaveLength(2);
+    expect(testModuleContainer.digestDiffs(resourceDiffs)).toContainEqual(
+      expect.stringMatching(/^\+ @octo\/cloudfront-function=cloudfront-function-[0-9a-f]{8}$/),
     );
   });
 
@@ -764,7 +763,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
         .next()
     ).value!;
 
-    expect(hclRender).toContain('domain_name = var.alb_web_DNSName');
+    expect(hclRender).toMatch(/domain_name = var\.alb_[0-9a-f]{8}_DNSName/);
     expect(hclRender).toContain('origin_protocol_policy = "http-only"');
     expect(hclRender).toMatch(/allowed_methods = \["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"\]/);
   });
@@ -819,7 +818,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
     it('should move a renamed distribution onto the one holding its alias', async () => {
       const aliased = {
         aliases: ['www.example.com'],
-        certificateArn: 'arn:aws:acm:us-east-1:123:certificate/abc',
+        certificateArn: 'arn:aws:acm:us-east-1:123456789012:certificate/abc',
       };
       await setup(testModuleContainer);
       await testModuleContainer
@@ -848,7 +847,7 @@ describe('AwsCloudFrontServiceModule UT', () => {
       ).value!;
 
       expect(hclRender).toMatch(
-        /moved \{\s+from = aws_cloudfront_distribution\.cloudfront-old-name-\w+_distribution\s+to = aws_cloudfront_distribution\.cloudfront-new-name-\w+_distribution\s+\}/,
+        /moved \{\s+from = aws_cloudfront_distribution\.cloudfront-distribution-\w+_distribution\s+to = aws_cloudfront_distribution\.cloudfront-distribution-\w+_distribution\s+\}/,
       );
     });
 
@@ -874,8 +873,8 @@ describe('AwsCloudFrontServiceModule UT', () => {
       expect(hclRender).not.toContain('aws_s3_bucket_policy');
       expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
        [
-         "* @octo/s3-storage=bucket-test-bucket",
-         "* @octo/s3-storage=bucket-test-bucket",
+         "* @octo/s3-storage=s3-storage-ceee007e",
+         "* @octo/s3-storage=s3-storage-ceee007e",
        ]
       `);
     });

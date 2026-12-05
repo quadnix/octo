@@ -2,51 +2,63 @@
 
 exports[`AwsEcrImageModule UT input changes should handle imageFamily change 1`] = `
 "+ image/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-changed-family_image-b1f33b-lifecycle-policy" {
-  provider = aws._123-us-east-1
-  policy = jsonencode({
-    rules = [{
-        action = {
-          type = "expire"
-        }
-        description = "Keep the 5 newest images."
-        rulePriority = 1
-        selection = {
-          countNumber = 5
-          countType = "imageCountMoreThan"
-          tagStatus = "any"
-        }
-      }]
-  })
-  repository = aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b.name
-
-  depends_on = [aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b]
-}
-
-- image/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
-  provider = aws._123-us-east-1
-  policy = jsonencode({
-    rules = [{
-        action = {
-          type = "expire"
-        }
-        description = "Keep the 5 newest images."
-        rulePriority = 1
-        selection = {
-          countNumber = 5
-          countType = "imageCountMoreThan"
-          tagStatus = "any"
-        }
-      }]
-  })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
-
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+moved {
+  from = aws_ecr_lifecycle_policy.ecr-image-e8d2d114-lifecycle-policy
+  to = aws_ecr_lifecycle_policy.ecr-image-ac29cf7d-lifecycle-policy
 }
 
 + image/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-changed-family_image-b1f33b" {
+moved {
+  from = aws_ecr_repository.ecr-image-e8d2d114
+  to = aws_ecr_repository.ecr-image-ac29cf7d
+}
+
++ image/main.tf
+resource "aws_ecr_lifecycle_policy" "ecr-image-ac29cf7d-lifecycle-policy" {
+  provider = aws._123-us-east-1
+  policy = jsonencode({
+    rules = [{
+        action = {
+          type = "expire"
+        }
+        description = "Keep the 5 newest images."
+        rulePriority = 1
+        selection = {
+          countNumber = 5
+          countType = "imageCountMoreThan"
+          tagStatus = "any"
+        }
+      }]
+  })
+  repository = aws_ecr_repository.ecr-image-ac29cf7d.name
+
+  depends_on = [aws_ecr_repository.ecr-image-ac29cf7d]
+}
+
+- image/main.tf
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
+  provider = aws._123-us-east-1
+  policy = jsonencode({
+    rules = [{
+        action = {
+          type = "expire"
+        }
+        description = "Keep the 5 newest images."
+        rulePriority = 1
+        selection = {
+          countNumber = 5
+          countType = "imageCountMoreThan"
+          tagStatus = "any"
+        }
+      }]
+  })
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
+
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
+}
+
++ image/main.tf
+resource "aws_ecr_repository" "ecr-image-ac29cf7d" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -57,7 +69,7 @@ resource "aws_ecr_repository" "ecr-us-east-1-changed-family_image-b1f33b" {
 }
 
 - image/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -68,93 +80,105 @@ resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-changed-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b.registry_id
+output "ecr-image-ac29cf7d-registryId" {
+  value = aws_ecr_repository.ecr-image-ac29cf7d.registry_id
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-changed-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b.arn
+output "ecr-image-ac29cf7d-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-ac29cf7d.arn
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-changed-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b.name
+output "ecr-image-ac29cf7d-repositoryName" {
+  value = aws_ecr_repository.ecr-image-ac29cf7d.name
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-changed-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-changed-family_image-b1f33b.repository_url
+output "ecr-image-ac29cf7d-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-ac29cf7d.repository_url
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }"
 `;
 
 exports[`AwsEcrImageModule UT input changes should handle imageName change 1`] = `
 "+ image/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_changed-image-b1f33b-lifecycle-policy" {
-  provider = aws._123-us-east-1
-  policy = jsonencode({
-    rules = [{
-        action = {
-          type = "expire"
-        }
-        description = "Keep the 5 newest images."
-        rulePriority = 1
-        selection = {
-          countNumber = 5
-          countType = "imageCountMoreThan"
-          tagStatus = "any"
-        }
-      }]
-  })
-  repository = aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b.name
-
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b]
-}
-
-- image/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
-  provider = aws._123-us-east-1
-  policy = jsonencode({
-    rules = [{
-        action = {
-          type = "expire"
-        }
-        description = "Keep the 5 newest images."
-        rulePriority = 1
-        selection = {
-          countNumber = 5
-          countType = "imageCountMoreThan"
-          tagStatus = "any"
-        }
-      }]
-  })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
-
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+moved {
+  from = aws_ecr_lifecycle_policy.ecr-image-e8d2d114-lifecycle-policy
+  to = aws_ecr_lifecycle_policy.ecr-image-b18b24d8-lifecycle-policy
 }
 
 + image/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_changed-image-b1f33b" {
+moved {
+  from = aws_ecr_repository.ecr-image-e8d2d114
+  to = aws_ecr_repository.ecr-image-b18b24d8
+}
+
++ image/main.tf
+resource "aws_ecr_lifecycle_policy" "ecr-image-b18b24d8-lifecycle-policy" {
+  provider = aws._123-us-east-1
+  policy = jsonencode({
+    rules = [{
+        action = {
+          type = "expire"
+        }
+        description = "Keep the 5 newest images."
+        rulePriority = 1
+        selection = {
+          countNumber = 5
+          countType = "imageCountMoreThan"
+          tagStatus = "any"
+        }
+      }]
+  })
+  repository = aws_ecr_repository.ecr-image-b18b24d8.name
+
+  depends_on = [aws_ecr_repository.ecr-image-b18b24d8]
+}
+
+- image/main.tf
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
+  provider = aws._123-us-east-1
+  policy = jsonencode({
+    rules = [{
+        action = {
+          type = "expire"
+        }
+        description = "Keep the 5 newest images."
+        rulePriority = 1
+        selection = {
+          countNumber = 5
+          countType = "imageCountMoreThan"
+          tagStatus = "any"
+        }
+      }]
+  })
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
+
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
+}
+
++ image/main.tf
+resource "aws_ecr_repository" "ecr-image-b18b24d8" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -165,7 +189,7 @@ resource "aws_ecr_repository" "ecr-us-east-1-family_changed-image-b1f33b" {
 }
 
 - image/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -176,43 +200,43 @@ resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-family_changed-image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b.registry_id
+output "ecr-image-b18b24d8-registryId" {
+  value = aws_ecr_repository.ecr-image-b18b24d8.registry_id
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-family_changed-image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b.arn
+output "ecr-image-b18b24d8-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-b18b24d8.arn
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-family_changed-image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b.name
+output "ecr-image-b18b24d8-repositoryName" {
+  value = aws_ecr_repository.ecr-image-b18b24d8.name
 }
 
 + image/outputs.tf
-output "ecr-us-east-1-family_changed-image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_changed-image-b1f33b.repository_url
+output "ecr-image-b18b24d8-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-b18b24d8.repository_url
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }"
 `;
 
@@ -225,7 +249,7 @@ provider "aws" {
 }
 
 - image/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
   provider = aws._123-us-east-1
   policy = jsonencode({
     rules = [{
@@ -241,13 +265,13 @@ resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle
         }
       }]
   })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
 
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
 }
 
 - image/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -269,23 +293,23 @@ terraform {
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
 - image/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }
 
 - image/terragrunt.hcl
@@ -305,7 +329,7 @@ remote_state {
 `;
 
 exports[`AwsEcrImageModule UT should CUD tags 2`] = `
-"~ image/main.tf resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+"~ image/main.tf resource "aws_ecr_repository" "ecr-image-e8d2d114" {
 @@ -9,3 +9,4 @@
     tags = {
 -     tag1 = "value1"
@@ -315,7 +339,7 @@ exports[`AwsEcrImageModule UT should CUD tags 2`] = `
 `;
 
 exports[`AwsEcrImageModule UT should CUD tags 4`] = `
-"~ image/main.tf resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+"~ image/main.tf resource "aws_ecr_repository" "ecr-image-e8d2d114" {
 @@ -8,6 +8,2 @@
     name = "family/image"
 -   tags = {
@@ -334,7 +358,7 @@ provider "aws" {
 }
 
 - image-1/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
   provider = aws._123-us-east-1
   policy = jsonencode({
     rules = [{
@@ -350,13 +374,13 @@ resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle
         }
       }]
   })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
 
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
 }
 
 - image-1/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -378,23 +402,23 @@ terraform {
 }
 
 - image-1/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
 - image-1/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
 - image-1/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
 - image-1/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }
 
 - image-1/terragrunt.hcl
@@ -420,7 +444,7 @@ provider "aws" {
 }
 
 + image-2/main.tf
-resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle-policy" {
+resource "aws_ecr_lifecycle_policy" "ecr-image-e8d2d114-lifecycle-policy" {
   provider = aws._123-us-east-1
   policy = jsonencode({
     rules = [{
@@ -436,13 +460,13 @@ resource "aws_ecr_lifecycle_policy" "ecr-us-east-1-family_image-b1f33b-lifecycle
         }
       }]
   })
-  repository = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+  repository = aws_ecr_repository.ecr-image-e8d2d114.name
 
-  depends_on = [aws_ecr_repository.ecr-us-east-1-family_image-b1f33b]
+  depends_on = [aws_ecr_repository.ecr-image-e8d2d114]
 }
 
 + image-2/main.tf
-resource "aws_ecr_repository" "ecr-us-east-1-family_image-b1f33b" {
+resource "aws_ecr_repository" "ecr-image-e8d2d114" {
   provider = aws._123-us-east-1
   force_delete = true
   image_scanning_configuration {
@@ -464,23 +488,23 @@ terraform {
 }
 
 + image-2/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-registryId" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.registry_id
+output "ecr-image-e8d2d114-registryId" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.registry_id
 }
 
 + image-2/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryArn" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.arn
+output "ecr-image-e8d2d114-repositoryArn" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.arn
 }
 
 + image-2/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryName" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.name
+output "ecr-image-e8d2d114-repositoryName" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.name
 }
 
 + image-2/outputs.tf
-output "ecr-us-east-1-family_image-b1f33b-repositoryUri" {
-  value = aws_ecr_repository.ecr-us-east-1-family_image-b1f33b.repository_url
+output "ecr-image-e8d2d114-repositoryUri" {
+  value = aws_ecr_repository.ecr-image-e8d2d114.repository_url
 }
 
 + image-2/terragrunt.hcl

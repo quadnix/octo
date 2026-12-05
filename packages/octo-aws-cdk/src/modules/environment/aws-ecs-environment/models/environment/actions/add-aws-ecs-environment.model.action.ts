@@ -39,7 +39,7 @@ export class AddAwsEcsEnvironmentModelAction implements IModelAction<AwsEcsEnvir
   ): Promise<ActionOutputs> {
     const { awsAccountId, awsRegionId, clusterName } = actionInputs.metadata;
 
-    const ecsCluster = new EcsCluster(`ecs-cluster-${clusterName}`, {
+    const ecsCluster = new EcsCluster({
       awsAccountId,
       awsRegionId,
       clusterName,

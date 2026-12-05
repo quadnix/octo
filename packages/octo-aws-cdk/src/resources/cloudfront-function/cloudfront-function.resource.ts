@@ -12,7 +12,8 @@ const CODE_DELIMITER = 'OCTO_CLOUDFRONT_FUNCTION_CODE';
  * @internal
  */
 @Resource<CloudFrontFunction>('@octo', 'cloudfront-function', CloudFrontFunctionSchema, {
-  uniqueProperties: [{ path: 'name', within: ['awsAccountId'] }],
+  provider: { accountId: 'awsAccountId' },
+  uniqueBy: ['name'],
 })
 export class CloudFrontFunction extends ATerraformResource<CloudFrontFunctionSchema, CloudFrontFunction> {
   declare parents: [];
@@ -22,8 +23,8 @@ export class CloudFrontFunction extends ATerraformResource<CloudFrontFunctionSch
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: CloudFrontFunctionSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: CloudFrontFunctionSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -56,9 +57,7 @@ export class CloudFrontFunction extends ATerraformResource<CloudFrontFunctionSch
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const functionOctoResource = terraform.addOctoTerraformResource(this as CloudFrontFunction, {
-      provider: { accountId: this.properties.awsAccountId },
-    });
+    const functionOctoResource = terraform.addOctoTerraformResource(this as CloudFrontFunction);
 
     // Write the code as a multi-line string, escaping the `${` and `%{` terraform would read as its own.
     const code = this.properties.code

@@ -26,26 +26,25 @@ function createParents(): {
   taskDefinition: EcsTaskDefinition;
 } {
   const vpc = new MatchingResource<VpcSchema>(
-    new Vpc('vpc-region', { ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
+    new Vpc({ ...ACCOUNT, CidrBlock: '10.0.0.0/16' } as unknown as VpcSchema['properties']),
   );
   const cluster = new MatchingResource<EcsClusterSchema>(
-    new EcsCluster('ecs-cluster-qa', { ...ACCOUNT, clusterName: 'qa' } as EcsClusterSchema['properties']),
+    new EcsCluster({ ...ACCOUNT, clusterName: 'qa' } as EcsClusterSchema['properties']),
   );
   const subnet = new MatchingResource<SubnetSchema>(
-    new Subnet('subnet-public', { ...ACCOUNT, subnetName: 'public' } as unknown as SubnetSchema['properties'], [vpc]),
+    new Subnet({ ...ACCOUNT, subnetName: 'public' } as unknown as SubnetSchema['properties'], [vpc]),
   );
-  const iamRole = new IamRole('iam-role-ServerRole-backend', {
+  const iamRole = new IamRole({
     awsAccountId: '123456789012',
     policies: [{ policy: 'ecs-tasks.amazonaws.com', policyId: 'assume-role', policyType: 'assume-role-policy' }],
     rolename: 'ServerRole-backend',
   });
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-backend', {
+  const logGroup = new CloudWatchLogGroup({
     ...ACCOUNT,
     logGroupName: '/ecs/backend',
     retentionInDays: 30,
   });
   const taskDefinition = new EcsTaskDefinition(
-    'ecs-task-definition-backend',
     {
       ...ACCOUNT,
       architecture: 'x86_64',
@@ -67,15 +66,12 @@ function createParents(): {
     [new MatchingResource(iamRole), new MatchingResource(logGroup)],
   );
   const albTargetGroup = new AlbTargetGroup(
-    'alb-target-group-backend',
     { ...ACCOUNT, Name: 'backend', Port: 80 } as unknown as AlbTargetGroupSchema['properties'],
     [vpc],
   );
-  const securityGroup = new SecurityGroup(
-    'sec-grp-backend',
-    { ...ACCOUNT, rules: [] } as unknown as SecurityGroupSchema['properties'],
-    [vpc],
-  );
+  const securityGroup = new SecurityGroup({ ...ACCOUNT, rules: [] } as unknown as SecurityGroupSchema['properties'], [
+    vpc,
+  ]);
   return { albTargetGroup, cluster, securityGroup, subnet, taskDefinition };
 }
 
@@ -84,7 +80,6 @@ function createEcsService(
   extraParents: (MatchingResource<AlbTargetGroupSchema> | MatchingResource<SecurityGroupSchema>)[],
 ): EcsService {
   return new EcsService(
-    'ecs-service-backend',
     {
       ...ACCOUNT,
       assignPublicIp: 'ENABLED',

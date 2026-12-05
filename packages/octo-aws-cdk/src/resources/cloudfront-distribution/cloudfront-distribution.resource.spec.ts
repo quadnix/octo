@@ -67,28 +67,27 @@ function properties(overrides: Partial<Properties> = {}): Properties {
 }
 
 function createDistribution(overrides: Partial<Properties> = {}): CloudFrontDistribution {
-  return new CloudFrontDistribution('cloudfront-test-distribution', properties(overrides));
+  return new CloudFrontDistribution(properties(overrides));
 }
 
 /**
  * A function serving behind a URL, with the role and image it needs, for a `lambda` origin to name.
  */
 function createLambdaFunction({ timeoutInSeconds = 30 }: { timeoutInSeconds?: number } = {}): LambdaFunction {
-  const iamRole = new IamRole('iam-role-ExecutionRole-backend', {
+  const iamRole = new IamRole({
     awsAccountId: '123',
     policies: [
       { policy: 'lambda.amazonaws.com', policyId: 'LambdaAssumeRolePolicy', policyType: 'assume-role-policy' },
     ],
     rolename: 'ExecutionRole-backend',
   });
-  const ecrImage = new EcrImage('ecr-us-east-1-family/image', {
+  const ecrImage = new EcrImage({
     awsAccountId: '123',
     awsRegionId: 'us-east-1',
     imageId: 'family/image',
     imageTagsToKeep: 5,
   });
   const ecrImageTag = new EcrImageTag(
-    'ecr-image-tag-us-east-1-family/image-0-0-1',
     {
       architecture: 'arm64',
       awsAccountId: '123',
@@ -102,14 +101,13 @@ function createLambdaFunction({ timeoutInSeconds = 30 }: { timeoutInSeconds?: nu
     },
     [new MatchingResource(ecrImage)],
   );
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-backend', {
+  const logGroup = new CloudWatchLogGroup({
     awsAccountId: '123',
     awsRegionId: 'us-east-1',
     logGroupName: '/aws/lambda/backend',
     retentionInDays: 30,
   });
   return new LambdaFunction(
-    'lambda-function-backend',
     {
       architecture: 'arm64',
       awsAccountId: '123',
@@ -132,7 +130,6 @@ function createLambdaFunction({ timeoutInSeconds = 30 }: { timeoutInSeconds?: nu
  */
 function createLambdaDistribution(): CloudFrontDistribution {
   return new CloudFrontDistribution(
-    'cloudfront-test-distribution',
     properties({
       behaviors: [{ ...properties().behaviors[0], targetOriginId: 'api' }],
       origins: [
@@ -155,7 +152,7 @@ function createLambdaDistribution(): CloudFrontDistribution {
  */
 function createAlb(): Alb {
   const vpc = new MatchingResource(
-    new Vpc('vpc-test', {
+    new Vpc({
       awsAccountId: '123',
       awsAvailabilityZones: ['us-east-1a'],
       awsRegionId: 'us-east-1',
@@ -165,7 +162,6 @@ function createAlb(): Alb {
   );
   const alb = new MatchingResource(
     new Alb(
-      'alb-test',
       {
         awsAccountId: '123',
         awsRegionId: 'us-east-1',
@@ -176,18 +172,11 @@ function createAlb(): Alb {
       },
       [
         new MatchingResource(
-          new InternetGateway(
-            'igw-test',
-            { awsAccountId: '123', awsRegionId: 'us-east-1', internetGatewayName: 'test' },
-            [vpc],
-          ),
+          new InternetGateway({ awsAccountId: '123', awsRegionId: 'us-east-1', internetGatewayName: 'test' }, [vpc]),
         ),
-        new MatchingResource(
-          new SecurityGroup('sec-grp-test', { awsAccountId: '123', awsRegionId: 'us-east-1', rules: [] }, [vpc]),
-        ),
+        new MatchingResource(new SecurityGroup({ awsAccountId: '123', awsRegionId: 'us-east-1', rules: [] }, [vpc])),
         new MatchingResource(
           new Subnet(
-            'subnet-test',
             {
               AvailabilityZone: 'us-east-1a',
               awsAccountId: '123',
@@ -209,7 +198,6 @@ function createAlb(): Alb {
  */
 function createAlbDistribution(): CloudFrontDistribution {
   return new CloudFrontDistribution(
-    'cloudfront-test-distribution',
     properties({
       behaviors: [{ ...properties().behaviors[0], targetOriginId: 'web' }],
       origins: [
@@ -485,12 +473,13 @@ describe('CloudFrontDistribution UT', () => {
   describe('addLambdaOrigin()', () => {
     it('should make the function a parent of the distribution', () => {
       const distribution = createLambdaDistribution();
-      distribution.addLambdaOrigin('api', new MatchingResource(createLambdaFunction()));
+      const lambdaFunction = createLambdaFunction();
+      distribution.addLambdaOrigin('api', new MatchingResource(lambdaFunction));
 
-      expect(distribution.parents.map((p) => p.getActual().resourceId)).toEqual(['lambda-function-backend']);
+      expect(distribution.parents.map((p) => p.getActual().resourceId)).toEqual([lambdaFunction.resourceId]);
       expect(distribution.properties.origins[0].kind).toEqual({
         kind: 'lambda',
-        resourceId: 'lambda-function-backend',
+        resourceId: lambdaFunction.resourceId,
       });
     });
 
@@ -531,10 +520,11 @@ describe('CloudFrontDistribution UT', () => {
   describe('addAlbOrigin()', () => {
     it('should make the ALB a parent of the distribution', () => {
       const distribution = createAlbDistribution();
-      distribution.addAlbOrigin('web', new MatchingResource(createAlb()));
+      const alb = createAlb();
+      distribution.addAlbOrigin('web', new MatchingResource(alb));
 
-      expect(distribution.parents.map((p) => p.getActual().resourceId)).toEqual(['alb-test']);
-      expect(distribution.properties.origins[0].kind).toEqual({ kind: 'alb', resourceId: 'alb-test' });
+      expect(distribution.parents.map((p) => p.getActual().resourceId)).toEqual([alb.resourceId]);
+      expect(distribution.properties.origins[0].kind).toEqual({ kind: 'alb', resourceId: alb.resourceId });
     });
 
     it('should reject an origin that is not an ALB origin', () => {
@@ -666,9 +656,9 @@ describe('CloudFrontDistribution UT', () => {
 
       expect(emitted.map((e) => `${e.type} ${e.name}`)).toMatchInlineSnapshot(`
        [
-         "data aws_cloudfront_cache_policy cloudfront-test-distribution_managed_cache_ManagedCachingOptimized",
-         "resource aws_cloudfront_origin_access_control cloudfront-test-distribution_origin_access_control_website",
-         "resource aws_cloudfront_distribution cloudfront-test-distribution_distribution",
+         "data aws_cloudfront_cache_policy cloudfront-distribution-26f8b28c_managed_cache_ManagedCachingOptimized",
+         "resource aws_cloudfront_origin_access_control cloudfront-distribution-26f8b28c_origin_access_control_website",
+         "resource aws_cloudfront_distribution cloudfront-distribution-26f8b28c_distribution",
        ]
       `);
       expect(Object.keys(outputs).sort()).toMatchInlineSnapshot(`
@@ -713,7 +703,6 @@ describe('CloudFrontDistribution UT', () => {
     it('should keep an origin access control name within what AWS accepts', async () => {
       const longOriginId = 'a-very-long-origin-name-that-nobody-would-shorten-on-purpose';
       const distribution = new CloudFrontDistribution(
-        'cloudfront-a-distribution-with-a-long-name-of-its-own',
         properties({
           behaviors: [{ ...properties().behaviors[0], targetOriginId: longOriginId }],
           origins: [{ ...properties().origins[0], originId: longOriginId }],
@@ -728,7 +717,7 @@ describe('CloudFrontDistribution UT', () => {
       expect(originAccessControl.name.length).toBeLessThanOrEqual(64);
       // The tail is a digest of the whole name, so two long names that differ anywhere still differ
       // here, and the same name always renders the same way.
-      expect(originAccessControl.name).toMatch(/^cloudfront-a-distribution-with-a-long-name-.*-[0-9a-f]{8}$/);
+      expect(originAccessControl.name).toMatch(/^cloudfront-test-distribution-a-very-long-origin-name-.*-[0-9a-f]{8}$/);
     });
 
     it("should write an S3 origin's hostname down rather than reference it", async () => {
@@ -741,7 +730,8 @@ describe('CloudFrontDistribution UT', () => {
 
     it('should reach an ALB origin through its DNS name, over HTTP', async () => {
       const distribution = createAlbDistribution();
-      distribution.addAlbOrigin('web', new MatchingResource(createAlb()));
+      const alb = createAlb();
+      distribution.addAlbOrigin('web', new MatchingResource(alb));
 
       const { emitted, terraform } = createRecordingScope();
       await distribution.toHCL(terraform);
@@ -759,7 +749,7 @@ describe('CloudFrontDistribution UT', () => {
           origin_read_timeout: 30,
           origin_ssl_protocols: ['TLSv1.2'],
         },
-        domain_name: 'ref(alb-test.DNSName)',
+        domain_name: `ref(${alb.resourceId}.DNSName)`,
         origin_id: 'web',
       });
     });
@@ -788,8 +778,8 @@ describe('CloudFrontDistribution UT', () => {
              "TLSv1.2",
            ],
          },
-         "domain_name": "ref(lambda-function-backend.FunctionUrlDomainName)",
-         "origin_access_control_id": "aws_cloudfront_origin_access_control.cloudfront-test-distribution_origin_access_control_api.id",
+         "domain_name": "ref(lambda-function-0c9c8b83.FunctionUrlDomainName)",
+         "origin_access_control_id": "aws_cloudfront_origin_access_control.cloudfront-distribution-26f8b28c_origin_access_control_api.id",
          "origin_id": "api",
        }
       `);
@@ -904,7 +894,7 @@ describe('CloudFrontDistribution UT', () => {
       });
       distribution.addCloudFrontFunction(
         new MatchingResource(
-          new CloudFrontFunction('cloudfront-function-rewrite', {
+          new CloudFrontFunction({
             awsAccountId: '123456789012',
             code: 'function handler(event) { return event.request; }',
             name: 'rewrite',

@@ -159,7 +159,7 @@ async function setup(testModuleContainer: TestModuleContainer): Promise<void> {
   await testModuleContainer.createResources(
     'tableModule',
     [
-      new DynamoDB('dynamodb-accounts', {
+      new DynamoDB({
         AttributeDefinitions: [{ AttributeName: 'AccountId', AttributeType: 'S' }],
         awsAccountId: AWS_ACCOUNT_ID,
         awsRegionId: AWS_REGION_ID,

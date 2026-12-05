@@ -11,6 +11,7 @@ import {
   hasNodeName,
 } from '@quadnix/octo';
 import type { CloudFrontDistribution } from '../../../../../../resources/cloudfront-distribution/index.js';
+import { CloudFrontDistributionSchema } from '../../../../../../resources/cloudfront-distribution/index.schema.js';
 import { LambdaFunctionSchema } from '../../../../../../resources/lambda-function/index.schema.js';
 import { LambdaFunctionCloudFrontPermission } from '../../../../../../resources/lambda-function-cloudfront-permission/index.js';
 import type { AwsCloudFrontServiceModule } from '../../../aws-cloudfront-service.module.js';
@@ -43,10 +44,14 @@ export class AddAwsCloudFrontLambdaOriginOverlayAction implements IModelAction<A
   ): Promise<ActionOutputs> {
     const { originId } = diff.node.properties;
     const { distributionName } = actionInputs.inputs;
-    const [, matchingLambdaFunctionAnchor] = diff.node.anchors;
+    const [matchingCloudFrontAnchor, matchingLambdaFunctionAnchor] = diff.node.anchors;
     const { functionName } = matchingLambdaFunctionAnchor.getSchemaInstance().properties;
 
-    const cloudFrontDistribution = actionInputs.resources[`cloudfront-${distributionName}`] as CloudFrontDistribution;
+    // Find the distribution through the distribution anchor this overlay joins.
+    const [matchingDistribution] = await matchingCloudFrontAnchor
+      .getParent()
+      .getResourcesMatchingSchema(CloudFrontDistributionSchema, [], [], { searchBoundaryMembers: false });
+    const cloudFrontDistribution = matchingDistribution.getActual() as CloudFrontDistribution;
 
     // Find the function this overlay serves, through the function anchor it joins.
     const [matchingLambdaFunction] = await matchingLambdaFunctionAnchor
@@ -70,7 +75,6 @@ export class AddAwsCloudFrontLambdaOriginOverlayAction implements IModelAction<A
     // Admit the distribution to the function, in the function's account.
     const { awsAccountId, awsRegionId } = matchingLambdaFunction.getSchemaInstance().properties;
     const permission = new LambdaFunctionCloudFrontPermission(
-      `lambda-function-cloudfront-permission-${distributionName}-${originId}`,
       { awsAccountId, awsRegionId, distributionName, functionName },
       [new MatchingResource(cloudFrontDistribution), matchingLambdaFunction],
     );

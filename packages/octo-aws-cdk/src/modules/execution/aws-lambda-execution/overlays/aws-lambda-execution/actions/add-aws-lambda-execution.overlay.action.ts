@@ -93,7 +93,7 @@ export class AddAwsLambdaExecutionOverlayAction implements IModelAction<AwsLambd
     }
 
     // Create the log group the function writes to, under the name Lambda gives a function's log group.
-    const logGroup = new CloudWatchLogGroup(`cloudwatch-log-group-${lambdaExecutionAnchorProperties.functionName}`, {
+    const logGroup = new CloudWatchLogGroup({
       awsAccountId,
       awsRegionId,
       logGroupName: `/aws/lambda/${lambdaExecutionAnchorProperties.functionName}`,
@@ -101,7 +101,7 @@ export class AddAwsLambdaExecutionOverlayAction implements IModelAction<AwsLambd
     });
 
     // Create IAM Role. It may write to the log group, and create none of its own.
-    const iamRole = new IamRole(`iam-role-${properties.iamRoleName}`, {
+    const iamRole = new IamRole({
       awsAccountId,
       policies: [
         {
@@ -219,7 +219,6 @@ export class AddAwsLambdaExecutionOverlayAction implements IModelAction<AwsLambd
       lambdaFunctions.push(matchingLambdaFunctionResource);
 
       const lambdaFunctionPermission = new LambdaFunctionPermission(
-        `lambda-function-permission-${properties.executionId}-${grant.functionName}`,
         {
           awsAccountId: grant.awsAccountId,
           awsRegionId: grant.awsRegionId,
@@ -236,7 +235,6 @@ export class AddAwsLambdaExecutionOverlayAction implements IModelAction<AwsLambd
 
     // Create Lambda Function.
     const lambdaFunction = new LambdaFunction(
-      `lambda-function-${lambdaExecutionAnchorProperties.functionName}`,
       {
         architecture: matchingEcrImageTagResource.getSchemaInstance().properties.architecture,
         awsAccountId,

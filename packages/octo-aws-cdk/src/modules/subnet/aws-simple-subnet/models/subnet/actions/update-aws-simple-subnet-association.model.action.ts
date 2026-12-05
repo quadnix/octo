@@ -10,9 +10,10 @@ import {
   hasNodeName,
 } from '@quadnix/octo';
 import { NatGatewaySchema } from '../../../../../../resources/nat-gateway/index.schema.js';
-import type { NetworkAcl } from '../../../../../../resources/network-acl/index.js';
+import { NetworkAcl } from '../../../../../../resources/network-acl/index.js';
 import { NetworkAclSchema } from '../../../../../../resources/network-acl/index.schema.js';
 import { RouteTable } from '../../../../../../resources/route-table/index.js';
+import { RouteTableSchema } from '../../../../../../resources/route-table/index.schema.js';
 import { SubnetSchema } from '../../../../../../resources/subnet/index.schema.js';
 import type { AwsSimpleSubnetModule } from '../../../aws-simple-subnet.module.js';
 import { AwsSimpleSubnet } from '../aws-simple-subnet.model.js';
@@ -43,12 +44,17 @@ export class UpdateAwsSimpleSubnetAssociationModelAction implements IModelAction
     actionOutputs: ActionOutputs,
   ): Promise<ActionOutputs> {
     const subnet = diff.node;
-    const subnetRouteTable = actionInputs.resources[`rt-${subnet.subnetId}`] as RouteTable;
-    const subnetNAcl = actionInputs.resources[`nacl-${subnet.subnetId}`] as NetworkAcl;
+    // A network ACL also reads as a route table, so each is told apart by its class.
+    const subnetResources = [
+      ...(await subnet.getResourcesMatchingSchema(RouteTableSchema, [], [], { searchBoundaryMembers: false })),
+      ...(await subnet.getResourcesMatchingSchema(NetworkAclSchema, [], [], { searchBoundaryMembers: false })),
+    ].map((r) => r.getActual());
+    const subnetRouteTable = subnetResources.find((r) => r instanceof RouteTable) as RouteTable;
+    const subnetNAcl = subnetResources.find((r) => r instanceof NetworkAcl) as NetworkAcl;
 
     const siblingSubnet = diff.value;
     const siblingSubnetInputs = actionInputs.inputs.subnetSiblings || [];
-    const siblingSubnetInput = siblingSubnetInputs.find((s) => s.subnet.subnetId === siblingSubnet.subnetId)!;
+    const siblingSubnetInput = siblingSubnetInputs.find((s) => s.subnet.getContext() === siblingSubnet.getContext())!;
     const [matchingSiblingSubnetNatGateway] = await siblingSubnet.getResourcesMatchingSchema(NatGatewaySchema, [], [], {
       searchBoundaryMembers: false,
     });

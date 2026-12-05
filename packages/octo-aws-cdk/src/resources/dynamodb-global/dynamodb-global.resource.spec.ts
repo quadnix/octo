@@ -5,7 +5,7 @@ import { DynamoDBGlobal } from './dynamodb-global.resource.js';
 import type { DynamoDBGlobalSchema } from './index.schema.js';
 
 function createDynamoDB(): DynamoDB {
-  return new DynamoDB('dynamodb-accounts', {
+  return new DynamoDB({
     AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
@@ -21,11 +21,9 @@ describe('DynamoDBGlobal UT', () => {
   describe('constructor()', () => {
     it('should order itself against the table it replicates', () => {
       const dynamoDB = createDynamoDB();
-      const dynamoDBGlobal = new DynamoDBGlobal(
-        'dynamodb-global-accounts',
-        { replicas: [] } as unknown as DynamoDBGlobalSchema['properties'],
-        [new MatchingResource<DynamoDBSchema>(dynamoDB)],
-      );
+      const dynamoDBGlobal = new DynamoDBGlobal({ replicas: [] } as unknown as DynamoDBGlobalSchema['properties'], [
+        new MatchingResource<DynamoDBSchema>(dynamoDB),
+      ]);
 
       const globalToTable = dynamoDBGlobal.getDependency(dynamoDB, DependencyRelationship.CHILD)!;
       const tableToGlobal = dynamoDB.getDependency(dynamoDBGlobal, DependencyRelationship.PARENT)!;

@@ -6,11 +6,13 @@ import {
   type EnhancedModuleSchema,
   Factory,
   type IModelAction,
+  MatchingAnchor,
   MatchingResource,
   OverlayActionExceptionTransactionError,
   hasNodeName,
 } from '@quadnix/octo';
 import { Alb } from '../../../../../../resources/alb/index.js';
+import { AlbSchema } from '../../../../../../resources/alb/index.schema.js';
 import { AlbListener } from '../../../../../../resources/alb-listener/index.js';
 import { AlbTargetGroup } from '../../../../../../resources/alb-target-group/index.js';
 import type { AlbTargetGroupSchema } from '../../../../../../resources/alb-target-group/index.schema.js';
@@ -55,7 +57,6 @@ export class AddAwsEcsAlbServiceOverlayAction implements IModelAction<AwsEcsAlbS
     const albTargetGroups: AlbTargetGroup[] = [];
     for (const target of actionInputs.inputs.targets!) {
       const albTargetGroup = new AlbTargetGroup(
-        `alb-target-group-${actionInputs.inputs.albName}-${target.execution.executionId}`,
         {
           awsAccountId,
           awsRegionId,
@@ -75,11 +76,17 @@ export class AddAwsEcsAlbServiceOverlayAction implements IModelAction<AwsEcsAlbS
       albTargetGroups.push(albTargetGroup);
     }
 
-    for (const listener of actionInputs.inputs.listeners) {
-      const alb = actionInputs.resources[`alb-${actionInputs.inputs.albName}`] as Alb;
+    // Get the ALB through the ALB anchor this overlay joins.
+    const [matchingAlbAnchor] = diff.node.anchors;
+    const [matchingAlb] = await (
+      matchingAlbAnchor instanceof MatchingAnchor ? matchingAlbAnchor.getActual() : matchingAlbAnchor
+    )
+      .getParent()
+      .getResourcesMatchingSchema(AlbSchema, [], [], { searchBoundaryMembers: false });
+    const alb = matchingAlb.getActual() as Alb;
 
+    for (const listener of actionInputs.inputs.listeners) {
       const albListener = new AlbListener(
-        `alb-listener-${actionInputs.inputs.albName}-${listener.Port}`,
         {
           awsAccountId,
           awsRegionId,

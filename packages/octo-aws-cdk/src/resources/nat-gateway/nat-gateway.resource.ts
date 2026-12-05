@@ -14,7 +14,9 @@ import { NatGatewaySchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<NatGateway>('@octo', 'nat-gateway', NatGatewaySchema)
+@Resource<NatGateway>('@octo', 'nat-gateway', NatGatewaySchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class NatGateway extends ATerraformResource<NatGatewaySchema, NatGateway> {
   declare parents: [MatchingResource<InternetGatewaySchema>, MatchingResource<SubnetSchema>];
   declare properties: NatGatewaySchema['properties'];
@@ -24,11 +26,10 @@ export class NatGateway extends ATerraformResource<NatGatewaySchema, NatGateway>
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: NatGatewaySchema['properties'],
     parents: [MatchingResource<InternetGatewaySchema>, MatchingResource<SubnetSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -56,7 +57,6 @@ export class NatGateway extends ATerraformResource<NatGatewaySchema, NatGateway>
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
     const natGatewayOctoResource = terraform.addOctoTerraformResource(this as NatGateway, {
       explicitParents: [this.parents[0]],
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
     });
 
     const eipTFResource = natGatewayOctoResource.addTerraformResource('aws_eip', `${this.resourceId}_eip`, {

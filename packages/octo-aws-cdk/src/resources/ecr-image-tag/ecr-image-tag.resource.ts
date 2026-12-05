@@ -17,7 +17,8 @@ import { EcrImageTagSchema } from './index.schema.js';
  * @internal
  */
 @Resource<EcrImageTag>('@octo', 'ecr-image-tag', EcrImageTagSchema, {
-  uniqueProperties: [{ path: 'imageTag', within: ['awsAccountId', 'awsRegionId', 'imageId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: [{ parent: 'ecr-image' }, 'imageTag'],
 })
 export class EcrImageTag extends AResource<EcrImageTagSchema, EcrImageTag> {
   declare parents: [MatchingResource<EcrImageSchema>];
@@ -27,12 +28,8 @@ export class EcrImageTag extends AResource<EcrImageTagSchema, EcrImageTag> {
   /**
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: EcrImageTagSchema['properties'],
-    parents: [MatchingResource<EcrImageSchema>],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: EcrImageTagSchema['properties'], parents: [MatchingResource<EcrImageSchema>]) {
+    super(properties, parents);
   }
 
   /**

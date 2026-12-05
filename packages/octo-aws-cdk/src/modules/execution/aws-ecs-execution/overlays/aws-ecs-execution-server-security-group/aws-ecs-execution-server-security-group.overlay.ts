@@ -19,18 +19,17 @@ export class AwsEcsExecutionServerSecurityGroupOverlay extends AOverlay<
   declare properties: AwsEcsExecutionServerSecurityGroupOverlaySchema['properties'];
 
   /**
+   * @param properties The properties of the overlay.
+   * @param anchors The anchor this overlay is. The anchors it joins are added with `addAnchor`, in the
+   * order `anchors` declares.
+   *
    * @internal
    */
   constructor(
-    overlayId: string,
     properties: AwsEcsExecutionServerSecurityGroupOverlaySchema['properties'],
-    anchors: [
-      AwsSecurityGroupAnchor,
-      MatchingAnchor<AwsSecurityGroupAnchorSchema>,
-      ...MatchingAnchor<AwsSecurityGroupAnchorSchema>[],
-    ],
+    anchors: [AwsSecurityGroupAnchor],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   /**

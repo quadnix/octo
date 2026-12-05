@@ -6,7 +6,7 @@ import { S3Storage } from '../s3-storage/s3-storage.resource.js';
 import { IamUser } from './iam-user.resource.js';
 
 function createBucket(awsAccountId: string): MatchingResource<S3StorageSchema> {
-  const bucket = new S3Storage('bucket-receipts', {
+  const bucket = new S3Storage({
     awsAccountId,
     awsRegionId: 'us-east-1',
     blockPublicAccess: true,
@@ -19,7 +19,7 @@ function createBucket(awsAccountId: string): MatchingResource<S3StorageSchema> {
 }
 
 function createTable(awsAccountId: string, awsRegionId = 'us-east-1'): MatchingResource<DynamoDBSchema> {
-  const table = new DynamoDB('dynamodb-accounts', {
+  const table = new DynamoDB({
     AttributeDefinitions: [{ AttributeName: 'id', AttributeType: 'S' }],
     awsAccountId,
     awsRegionId,
@@ -36,7 +36,7 @@ function createTable(awsAccountId: string, awsRegionId = 'us-east-1'): MatchingR
 }
 
 function createIamUser(): IamUser {
-  return new IamUser('iam-user-test-user', { awsAccountId: '123456789012', policies: [], username: 'test-user' });
+  return new IamUser({ awsAccountId: '123456789012', policies: [], username: 'test-user' });
 }
 
 /**
@@ -108,9 +108,9 @@ describe('IamUser UT', () => {
       await iamUser.toHCL(terraform);
 
       expect(emitted.map((e) => `${e.type} ${e.name}`)).toEqual([
-        'aws_iam_user iam-user-test-user',
-        'aws_iam_policy iam-user-test-user_accounts-access',
-        'aws_iam_user_policy_attachment iam-user-test-user_accounts-access_attach',
+        `aws_iam_user ${iamUser.resourceId}`,
+        `aws_iam_policy ${iamUser.resourceId}_accounts-access`,
+        `aws_iam_user_policy_attachment ${iamUser.resourceId}_accounts-access_attach`,
       ]);
       const statements = emitted.find((e) => e.type === 'aws_iam_policy')!.spec.policy.Statement;
       expect(statements.map((s: any) => s.Resource)).toEqual([
@@ -125,7 +125,7 @@ describe('IamUser UT', () => {
 
   describe('addS3BucketPolicy()', () => {
     it('should grant a bucket in its own account by the bucket name', () => {
-      const iamUser = new IamUser('iam-user-test-user', {
+      const iamUser = new IamUser({
         awsAccountId: '123456789012',
         policies: [],
         username: 'test-user',
@@ -145,7 +145,7 @@ describe('IamUser UT', () => {
     });
 
     it('should refuse a bucket in another account', () => {
-      const iamUser = new IamUser('iam-user-test-user', {
+      const iamUser = new IamUser({
         awsAccountId: '123456789012',
         policies: [],
         username: 'test-user',

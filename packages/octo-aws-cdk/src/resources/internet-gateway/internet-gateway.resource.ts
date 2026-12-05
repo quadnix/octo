@@ -13,7 +13,9 @@ import { InternetGatewaySchema } from './index.schema.js';
 /**
  * @internal
  */
-@Resource<InternetGateway>('@octo', 'internet-gateway', InternetGatewaySchema)
+@Resource<InternetGateway>('@octo', 'internet-gateway', InternetGatewaySchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+})
 export class InternetGateway extends ATerraformResource<InternetGatewaySchema, InternetGateway> {
   declare parents: [MatchingResource<VpcSchema>];
   declare properties: InternetGatewaySchema['properties'];
@@ -22,12 +24,8 @@ export class InternetGateway extends ATerraformResource<InternetGatewaySchema, I
   /**
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: InternetGatewaySchema['properties'],
-    parents: [MatchingResource<VpcSchema>],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: InternetGatewaySchema['properties'], parents: [MatchingResource<VpcSchema>]) {
+    super(properties, parents);
   }
 
   /**
@@ -53,9 +51,7 @@ export class InternetGateway extends ATerraformResource<InternetGatewaySchema, I
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const igwOctoResource = terraform.addOctoTerraformResource(this as InternetGateway, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const igwOctoResource = terraform.addOctoTerraformResource(this as InternetGateway);
 
     const igwTFResource = igwOctoResource.addTerraformResource('aws_internet_gateway', this.resourceId, {
       vpc_id: terraform.getRef(this.parents[0], 'VpcId'),

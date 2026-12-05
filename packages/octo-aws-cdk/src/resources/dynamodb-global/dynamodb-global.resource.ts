@@ -40,12 +40,8 @@ export class DynamoDBGlobal extends ATerraformResource<DynamoDBGlobalSchema, Dyn
   /**
    * @internal
    */
-  constructor(
-    resourceId: string,
-    properties: DynamoDBGlobalSchema['properties'],
-    parents: [MatchingResource<DynamoDBSchema>],
-  ) {
-    super(resourceId, properties, parents);
+  constructor(properties: DynamoDBGlobalSchema['properties'], parents: [MatchingResource<DynamoDBSchema>]) {
+    super(properties, parents);
 
     this.updateDynamoDBGlobalDynamoDB(parents[0].getActual());
   }

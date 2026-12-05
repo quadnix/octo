@@ -7,7 +7,6 @@ import {
   ModuleError,
   type Region,
   type Server,
-  StringUtility,
 } from '@quadnix/octo';
 import { AwsDeploymentAnchorSchema } from '../../../anchors/aws-deployment/aws-deployment.anchor.schema.js';
 import { AwsDynamoDBAnchorSchema } from '../../../anchors/aws-dynamodb/aws-dynamodb.anchor.schema.js';
@@ -384,10 +383,7 @@ export class AwsEcsExecutionModule extends AModule<AwsEcsExecutionModuleSchema, 
     }
 
     // Add aws-ecs-execution overlay for container lifecycle.
-    const executionOverlayIdSuffix = StringUtility.deterministicHash([region.regionId, execution.executionId]);
-    const executionOverlayId = `aws-ecs-execution-overlay-${executionOverlayIdSuffix.substring(0, 12)}`;
     const executionOverlay = new AwsEcsExecutionOverlay(
-      executionOverlayId,
       {
         deploymentContainerProperties: {
           cpu,
@@ -406,27 +402,28 @@ export class AwsEcsExecutionModule extends AModule<AwsEcsExecutionModuleSchema, 
         subnetId: subnet.subnetId,
         subnetType: subnet.subnetType,
       },
-      [
-        ecsExecutionAnchor,
-        matchingEcsClusterAnchor,
-        securityGroupAnchor,
-        ...matchingSubnetLocalFilesystemMountAnchors,
-        ...grantAnchors,
-        ...imageAnchors,
-      ],
+      [ecsExecutionAnchor],
     );
+    // The execution's overlay is the execution's; what it runs on and reaches joins it, so that can
+    // change without changing its id.
+    for (const anchor of [
+      matchingEcsClusterAnchor,
+      securityGroupAnchor,
+      ...matchingSubnetLocalFilesystemMountAnchors,
+      ...grantAnchors,
+      ...imageAnchors,
+    ]) {
+      executionOverlay.addAnchor(anchor);
+    }
     execution.addAnchor(
       new AwsEcsServiceAnchor('AwsEcsServiceAnchor', { executionId: execution.executionId }, executionOverlay),
     );
     models.push(executionOverlay);
 
-    // Add SecurityGroupOverlay for security group lifecycle.
-    const securityGroupOverlayIdSuffix = StringUtility.deterministicHash([region.regionId, execution.executionId]);
-    const securityGroupOverlay = new AwsEcsExecutionServerSecurityGroupOverlay(
-      `aws-ecs-execution-server-security-group-overlay-${securityGroupOverlayIdSuffix.substring(0, 12)}`,
-      {},
-      [securityGroupAnchor, matchingMainSecurityGroupAnchor, ...matchingSidecarSecurityGroupAnchors],
-    );
+    const securityGroupOverlay = new AwsEcsExecutionServerSecurityGroupOverlay({}, [securityGroupAnchor]);
+    for (const anchor of [matchingMainSecurityGroupAnchor, ...matchingSidecarSecurityGroupAnchors]) {
+      securityGroupOverlay.addAnchor(anchor);
+    }
     models.push(securityGroupOverlay);
 
     // Enforce relationship between security-group overlay and execution,

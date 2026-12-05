@@ -42,11 +42,7 @@ export class AddAwsEfsFilesystemModelAction implements IModelAction<AwsEfsFilesy
     const { awsAccountId, awsRegionId } = actionInputs.metadata;
 
     // Create EFS.
-    const efs = new Efs(
-      `efs-${filesystem.filesystemName}`,
-      { awsAccountId, awsRegionId, filesystemName: filesystem.filesystemName },
-      [],
-    );
+    const efs = new Efs({ awsAccountId, awsRegionId, filesystemName: filesystem.filesystemName }, []);
 
     actionOutputs[efs.resourceId] = efs;
 

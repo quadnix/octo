@@ -18,7 +18,8 @@ import { AlbSchema } from './index.schema.js';
  * @internal
  */
 @Resource<Alb>('@octo', 'alb', AlbSchema, {
-  uniqueProperties: [{ path: 'Name', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['Name'],
 })
 export class Alb extends ATerraformResource<AlbSchema, Alb> {
   declare parents: [
@@ -33,7 +34,6 @@ export class Alb extends ATerraformResource<AlbSchema, Alb> {
    * @internal
    */
   constructor(
-    resourceId: string,
     properties: AlbSchema['properties'],
     parents: [
       MatchingResource<InternetGatewaySchema>,
@@ -41,7 +41,7 @@ export class Alb extends ATerraformResource<AlbSchema, Alb> {
       ...MatchingResource<SubnetSchema>[],
     ],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 
   /**
@@ -102,7 +102,6 @@ export class Alb extends ATerraformResource<AlbSchema, Alb> {
 
     const albOctoResource = terraform.addOctoTerraformResource(this as Alb, {
       explicitParents: [this.parents[0]],
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
     });
 
     const albTFResource = albOctoResource.addTerraformResource('aws_lb', this.resourceId, {

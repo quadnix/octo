@@ -1,4 +1,4 @@
-import { AModule, type Account, Module, ModuleError, StringUtility } from '@quadnix/octo';
+import { AModule, Module, ModuleError } from '@quadnix/octo';
 import { AwsEcrImageAnchorSchema } from '../../../anchors/aws-ecr/aws-ecr-image.anchor.schema.js';
 import { AwsEcrImageTagModuleSchema } from './index.schema.js';
 import { AwsEcrImageTagOverlay } from './overlays/aws-ecr-image-tag/index.js';
@@ -75,13 +75,8 @@ export class AwsEcrImageTagModule extends AModule<AwsEcrImageTagModuleSchema, Aw
 
     // Publish a new version of the image. The tag is part of the overlay's id, so another tag is
     // another overlay, and editing this one is the old version leaving and the new one arriving.
-    // An overlay id is unique across the app, and an image only within its account, so the hash
-    // takes the account too.
-    const account = image.getParents()['account'][0].to as Account;
-    const overlayIdSuffix = StringUtility.deterministicHash([account.accountId, image.imageId, inputs.imageTag]);
 
     return new AwsEcrImageTagOverlay(
-      `aws-ecr-image-tag-overlay-${overlayIdSuffix.substring(0, 12)}`,
       {
         architecture: inputs.architecture,
         buildArguments: inputs.buildArguments!,

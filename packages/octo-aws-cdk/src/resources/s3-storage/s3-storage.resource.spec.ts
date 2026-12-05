@@ -4,7 +4,7 @@ import type { PrincipalResourceSchema, S3StorageSchema } from './index.schema.js
 import { S3Storage } from './s3-storage.resource.js';
 
 function createS3Storage(): S3Storage {
-  return new S3Storage('bucket-receipts', {
+  return new S3Storage({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     Bucket: 'receipts',
@@ -13,7 +13,7 @@ function createS3Storage(): S3Storage {
 }
 
 function createIamRole(): IamRole {
-  return new IamRole('iam-role-ServerRole-backend', {
+  return new IamRole({
     awsAccountId: '123456789012',
     policies: [{ policy: 'ecs-tasks.amazonaws.com', policyId: 'assume-role', policyType: 'assume-role-policy' }],
     rolename: 'ServerRole-backend',

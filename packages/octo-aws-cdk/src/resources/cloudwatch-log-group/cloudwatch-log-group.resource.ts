@@ -6,7 +6,8 @@ import { CloudWatchLogGroupSchema } from './index.schema.js';
  */
 @Resource<CloudWatchLogGroup>('@octo', 'cloudwatch-log-group', CloudWatchLogGroupSchema, {
   destroyLosesData: ['aws_cloudwatch_log_group'],
-  uniqueProperties: [{ path: 'logGroupName', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['logGroupName'],
 })
 export class CloudWatchLogGroup extends ATerraformResource<CloudWatchLogGroupSchema, CloudWatchLogGroup> {
   declare parents: [];
@@ -16,8 +17,8 @@ export class CloudWatchLogGroup extends ATerraformResource<CloudWatchLogGroupSch
   /**
    * @internal
    */
-  constructor(resourceId: string, properties: CloudWatchLogGroupSchema['properties']) {
-    super(resourceId, properties, []);
+  constructor(properties: CloudWatchLogGroupSchema['properties']) {
+    super(properties, []);
   }
 
   /**
@@ -50,9 +51,7 @@ export class CloudWatchLogGroup extends ATerraformResource<CloudWatchLogGroupSch
    * @internal
    */
   override async toHCL(terraform: TerraformModuleScope): Promise<void> {
-    const logGroupOctoResource = terraform.addOctoTerraformResource(this as CloudWatchLogGroup, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const logGroupOctoResource = terraform.addOctoTerraformResource(this as CloudWatchLogGroup);
 
     const logGroupTFResource = logGroupOctoResource.addTerraformResource('aws_cloudwatch_log_group', this.resourceId, {
       name: this.properties.logGroupName,

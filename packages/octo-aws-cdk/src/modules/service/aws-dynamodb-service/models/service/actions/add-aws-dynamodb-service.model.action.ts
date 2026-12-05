@@ -41,7 +41,7 @@ export class AddAwsDynamoDBServiceModelAction implements IModelAction<AwsDynamoD
     const { awsAccountId, awsRegionId } = actionInputs.metadata;
     const inputs = actionInputs.inputs;
 
-    const dynamoDb = new DynamoDB(`dynamodb-${tableName}`, {
+    const dynamoDb = new DynamoDB({
       AttributeDefinitions: inputs.AttributeDefinitions,
       awsAccountId,
       awsRegionId,

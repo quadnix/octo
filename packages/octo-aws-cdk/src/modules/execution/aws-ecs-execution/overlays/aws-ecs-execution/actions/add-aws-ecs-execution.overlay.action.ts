@@ -92,7 +92,7 @@ export class AddAwsEcsExecutionOverlayAction implements IModelAction<AwsEcsExecu
 
     // Create the log group the containers write to. The role's AmazonECSTaskExecutionRolePolicy lets ECS
     // write to it, and create none of its own.
-    const logGroup = new CloudWatchLogGroup(`cloudwatch-log-group-${properties.executionId}`, {
+    const logGroup = new CloudWatchLogGroup({
       awsAccountId,
       awsRegionId,
       logGroupName: `/ecs/${properties.executionId}`,
@@ -100,7 +100,7 @@ export class AddAwsEcsExecutionOverlayAction implements IModelAction<AwsEcsExecu
     });
 
     // Create IAM Role.
-    const iamRole = new IamRole(`iam-role-${properties.iamRoleName}`, {
+    const iamRole = new IamRole({
       awsAccountId,
       policies: [
         {
@@ -222,7 +222,6 @@ export class AddAwsEcsExecutionOverlayAction implements IModelAction<AwsEcsExecu
       lambdaFunctions.push(matchingLambdaFunctionResource);
 
       const lambdaFunctionPermission = new LambdaFunctionPermission(
-        `lambda-function-permission-${properties.executionId}-${grant.functionName}`,
         {
           awsAccountId: grant.awsAccountId,
           awsRegionId: grant.awsRegionId,
@@ -317,7 +316,6 @@ export class AddAwsEcsExecutionOverlayAction implements IModelAction<AwsEcsExecu
 
     // Create ECS Task Definition.
     const ecsTaskDefinition = new EcsTaskDefinition(
-      `ecs-task-definition-${properties.executionId}`,
       {
         architecture: architectures[0] ?? 'x86_64',
         awsAccountId,
@@ -372,7 +370,6 @@ export class AddAwsEcsExecutionOverlayAction implements IModelAction<AwsEcsExecu
 
     // Create ECS Service.
     const ecsService = new EcsService(
-      `ecs-service-${properties.executionId}`,
       {
         assignPublicIp: properties.subnetType === SubnetType.PUBLIC ? 'ENABLED' : 'DISABLED',
         awsAccountId,

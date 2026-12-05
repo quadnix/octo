@@ -127,7 +127,7 @@ export class AddAwsCloudFrontServiceModelAction implements IModelAction<AwsCloud
 
     // Create CloudFront Distribution.
     const aliases = [...(inputs.aliases || [])];
-    const cloudFrontDistribution = new CloudFrontDistribution(`cloudfront-${distributionName}`, {
+    const cloudFrontDistribution = new CloudFrontDistribution({
       aliases,
       awsAccountId,
       behaviors,
@@ -168,7 +168,7 @@ export class AddAwsCloudFrontServiceModelAction implements IModelAction<AwsCloud
       ...indexFunctions,
     ];
     for (const { code, name } of functions) {
-      const cloudFrontFunction = new CloudFrontFunction(`cloudfront-function-${name}`, {
+      const cloudFrontFunction = new CloudFrontFunction({
         awsAccountId,
         code,
         name,

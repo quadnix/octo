@@ -1,4 +1,4 @@
-import { DependencyRelationship, DiffAction, MatchingResource } from '@quadnix/octo';
+import { AResource, DependencyRelationship, DiffAction, MatchingResource } from '@quadnix/octo';
 import { CloudWatchLogGroup } from '../cloudwatch-log-group/cloudwatch-log-group.resource.js';
 import type { CloudWatchLogGroupSchema } from '../cloudwatch-log-group/index.schema.js';
 import { EcrImage } from '../ecr/ecr-image.resource.js';
@@ -30,21 +30,22 @@ function properties(overrides: Partial<Properties> = {}): Properties {
 function createParents(
   imageTag = '0.0.1',
 ): [MatchingResource<IamRoleSchema>, MatchingResource<EcrImageTagSchema>, MatchingResource<CloudWatchLogGroupSchema>] {
-  const iamRole = new IamRole('iam-role-ExecutionRole-backend', {
+  const iamRole = new IamRole({
     awsAccountId: '123456789012',
     policies: [
       { policy: 'lambda.amazonaws.com', policyId: 'LambdaAssumeRolePolicy', policyType: 'assume-role-policy' },
     ],
     rolename: 'ExecutionRole-backend',
   });
-  const ecrImage = new EcrImage('ecr-us-east-1-family/image', {
+  const ecrImage = new EcrImage({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     imageId: 'family/image',
     imageTagsToKeep: 5,
   });
+  // Each tag is published by an overlay of its own, so each has an id of its own.
+  AResource.withIdentity(`ecr-image-tag-${imageTag}`);
   const ecrImageTag = new EcrImageTag(
-    `ecr-image-tag-us-east-1-family/image-${imageTag.replace(/[^\w-]/g, '-')}`,
     {
       architecture: 'arm64',
       awsAccountId: '123456789012',
@@ -59,7 +60,7 @@ function createParents(
     [new MatchingResource(ecrImage)],
   );
 
-  const logGroup = new CloudWatchLogGroup('cloudwatch-log-group-backend', {
+  const logGroup = new CloudWatchLogGroup({
     awsAccountId: '123456789012',
     awsRegionId: 'us-east-1',
     logGroupName: '/aws/lambda/backend',
@@ -70,7 +71,7 @@ function createParents(
 }
 
 function createLambdaFunction(overrides: Partial<Properties> = {}, imageTag?: string): LambdaFunction {
-  return new LambdaFunction('lambda-function-backend', properties(overrides), createParents(imageTag));
+  return new LambdaFunction(properties(overrides), createParents(imageTag));
 }
 
 /**
@@ -205,29 +206,29 @@ describe('LambdaFunction UT', () => {
       expect(emitted).toMatchInlineSnapshot(`
        [
          {
-           "name": "lambda-function-backend",
+           "name": "lambda-function-e6553866",
            "spec": {
              "architectures": [
                "arm64",
              ],
              "function_name": "backend",
-             "image_uri": "ref(ecr-image-tag-us-east-1-family/image-0-0-1.imageUri)",
+             "image_uri": "ref(ecr-image-tag-0.0.1.imageUri)",
              "logging_config": {
                "log_format": "Text",
-               "log_group": "ref(cloudwatch-log-group-backend.LogGroupName)",
+               "log_group": "ref(cloudwatch-log-group-738197fe.LogGroupName)",
              },
              "memory_size": 512,
              "package_type": "Image",
-             "role": "ref(iam-role-ExecutionRole-backend.Arn)",
+             "role": "ref(iam-role-589a4529.Arn)",
              "timeout": 30,
            },
            "type": "aws_lambda_function",
          },
          {
-           "name": "lambda-function-backend_url",
+           "name": "lambda-function-e6553866_url",
            "spec": {
              "authorization_type": "AWS_IAM",
-             "function_name": "aws_lambda_function.lambda-function-backend.function_name",
+             "function_name": "aws_lambda_function.lambda-function-e6553866.function_name",
            },
            "type": "aws_lambda_function_url",
          },
@@ -235,10 +236,10 @@ describe('LambdaFunction UT', () => {
       `);
       expect(outputs).toMatchInlineSnapshot(`
        {
-         "Arn": "aws_lambda_function.lambda-function-backend.arn",
-         "FunctionName": "aws_lambda_function.lambda-function-backend.function_name",
-         "FunctionUrl": "aws_lambda_function_url.lambda-function-backend_url.function_url",
-         "FunctionUrlDomainName": "trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-backend_url.function_url, "https://"), "/")",
+         "Arn": "aws_lambda_function.lambda-function-e6553866.arn",
+         "FunctionName": "aws_lambda_function.lambda-function-e6553866.function_name",
+         "FunctionUrl": "aws_lambda_function_url.lambda-function-e6553866_url.function_url",
+         "FunctionUrlDomainName": "trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-e6553866_url.function_url, "https://"), "/")",
        }
       `);
     });
@@ -253,10 +254,10 @@ describe('LambdaFunction UT', () => {
       expect(emitted.slice(1)).toMatchInlineSnapshot(`
        [
          {
-           "name": "lambda-function-backend_url",
+           "name": "lambda-function-e6553866_url",
            "spec": {
              "authorization_type": "AWS_IAM",
-             "function_name": "aws_lambda_function.lambda-function-backend.function_name",
+             "function_name": "aws_lambda_function.lambda-function-e6553866.function_name",
            },
            "type": "aws_lambda_function_url",
          },
@@ -264,7 +265,7 @@ describe('LambdaFunction UT', () => {
       `);
       expect(emitted[0].spec.environment).toEqual({ variables: { NODE_ENV: 'qa' } });
       expect(emitted[0].spec.image_config).toEqual({ command: ['node', 'main.js'] });
-      expect(outputs.FunctionUrl).toBe('aws_lambda_function_url.lambda-function-backend_url.function_url');
+      expect(outputs.FunctionUrl).toBe('aws_lambda_function_url.lambda-function-e6553866_url.function_url');
     });
 
     it('should admit no caller itself, and name the host of its URL', async () => {
@@ -273,7 +274,7 @@ describe('LambdaFunction UT', () => {
 
       expect(emitted.filter((e) => e.type === 'aws_lambda_permission')).toEqual([]);
       expect(outputs.FunctionUrlDomainName).toBe(
-        'trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-backend_url.function_url, "https://"), "/")',
+        'trimsuffix(trimprefix(aws_lambda_function_url.lambda-function-e6553866_url.function_url, "https://"), "/")',
       );
     });
   });
