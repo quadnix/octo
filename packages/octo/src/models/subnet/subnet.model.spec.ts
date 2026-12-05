@@ -21,7 +21,7 @@ describe('Subnet UT', () => {
     } = TestModels.create({ account: ['aws,account'], app: ['test'], region: ['region'], subnet: ['public'] });
     subnet.subnetType = SubnetType.PUBLIC;
 
-    expect(subnet.subnetId).toBe('region-public');
+    expect(subnet.subnetId).toBe('public');
     expect(subnet.disableSubnetIntraNetwork).toBeFalsy();
     expect(subnet.subnetType).toBe(SubnetType.PUBLIC);
   });

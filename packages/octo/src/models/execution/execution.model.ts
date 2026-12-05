@@ -18,7 +18,7 @@ import { ExecutionSchema } from './execution.schema.js';
  * ```ts
  * const deployment = new Deployment('v1');
  * const environment = new Environment('staging');
- * const subnet = new Subnet(region, 'private');
+ * const subnet = new Subnet('private');
  * const execution = new Execution(deployment, environment, subnet);
  * ```
  *

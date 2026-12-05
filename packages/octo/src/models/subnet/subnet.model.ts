@@ -1,3 +1,4 @@
+import { strict as assert } from 'assert';
 import type { UnknownModel } from '../../app.type.js';
 import { Model } from '../../decorators/model.decorator.js';
 import { DiffAction } from '../../functions/diff/diff.js';
@@ -12,7 +13,8 @@ import { SubnetSchema, SubnetType } from './subnet.schema.js';
  *
  * @example
  * ```ts
- * const subnet = new Subnet(region, 'my-subnet');
+ * const subnet = new Subnet('my-subnet');
+ * region.addSubnet(subnet);
  * subnet.subnetType = SubnetType.PUBLIC;
  * ```
  *
@@ -23,7 +25,7 @@ import { SubnetSchema, SubnetType } from './subnet.schema.js';
 @Model<Subnet>('@octo', 'subnet', SubnetSchema)
 export class Subnet extends AModel<SubnetSchema, Subnet> {
   /**
-   * The subnet's id, `<regionId>-<subnetName>`, unique in its account.
+   * The subnet's id: its name as given, unique in its region.
    */
   readonly subnetId: string;
 
@@ -73,12 +75,11 @@ export class Subnet extends AModel<SubnetSchema, Subnet> {
   };
 
   /**
-   * @param region The region this subnet belongs to.
-   * @param name The name of the subnet. The subnet's ID is derived from the region and this name.
+   * @param name The name of the subnet, unique in its region. It is also the subnet's id.
    */
-  constructor(region: Region, name: string) {
+  constructor(name: string) {
     super();
-    this.subnetId = region.regionId + '-' + name;
+    this.subnetId = name;
     this.subnetName = name;
   }
 
@@ -89,8 +90,9 @@ export class Subnet extends AModel<SubnetSchema, Subnet> {
     subnet: SubnetSchema,
     deReferenceContext: (context: string) => Promise<UnknownModel>,
   ): Promise<Subnet> {
-    const region = (await deReferenceContext(subnet.region.context)) as Region;
-    const newSubnet = new Subnet(region, subnet.subnetName);
+    assert(!!deReferenceContext);
+
+    const newSubnet = new Subnet(subnet.subnetName);
 
     newSubnet.disableSubnetIntraNetwork = subnet.options.disableSubnetIntraNetwork;
     newSubnet.subnetType = subnet.options.subnetType;
@@ -139,11 +141,11 @@ export class Subnet extends AModel<SubnetSchema, Subnet> {
     if (!siblingDependencies['subnet']) siblingDependencies['subnet'] = [];
     const subnets = siblingDependencies['subnet'].map((d) => d.to);
 
-    if (allowConnections && !subnets.find((s: Subnet) => s.subnetId === subnet.subnetId)) {
+    if (allowConnections && !subnets.find((s: Subnet) => s.getContext() === subnet.getContext())) {
       const { thisToThatDependency } = this.addRelationship(subnet);
       thisToThatDependency.addBehavior('sibling', DiffAction.ADD, 'subnetId', DiffAction.ADD);
       thisToThatDependency.addBehavior('sibling', DiffAction.ADD, 'subnetId', DiffAction.UPDATE);
-    } else if (!allowConnections && subnets.find((s: Subnet) => s.subnetId === subnet.subnetId)) {
+    } else if (!allowConnections && subnets.find((s: Subnet) => s.getContext() === subnet.getContext())) {
       this.removeRelationship(subnet);
     }
   }

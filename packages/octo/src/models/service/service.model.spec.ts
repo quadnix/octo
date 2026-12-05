@@ -103,8 +103,8 @@ describe('Service UT', () => {
       expect(service.getContext()).toBe(
         [
           'service=alb',
-          'subnet=region-public-1,region=region,account=account,app=test',
-          'subnet=region-public-2,region=region,account=account,app=test',
+          'subnet=public-1,region=region,account=account,app=test',
+          'subnet=public-2,region=region,account=account,app=test',
         ].join(','),
       );
     });
@@ -158,8 +158,8 @@ describe('Service UT', () => {
 
       const service = new Service('alb', [subnet1, subnet2], ServiceType.OTHER, 'test');
 
-      expect(service.getContext()).toContain('subnet=region-public-1');
-      expect(service.getContext()).toContain('subnet=region-public-2');
+      expect(service.getContext()).toContain('subnet=public-1');
+      expect(service.getContext()).toContain('subnet=public-2');
     });
   });
 
@@ -178,8 +178,8 @@ describe('Service UT', () => {
       expect(service.synth()).toEqual({
         label: 'alb',
         parents: [
-          { context: 'subnet=region-public-1,region=region,account=account,app=test' },
-          { context: 'subnet=region-public-2,region=region,account=account,app=test' },
+          { context: 'subnet=public-1,region=region,account=account,app=test' },
+          { context: 'subnet=public-2,region=region,account=account,app=test' },
         ],
         serviceId: 'alb',
         type: 'load-balancer',

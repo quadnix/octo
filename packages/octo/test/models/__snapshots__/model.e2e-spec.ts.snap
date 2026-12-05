@@ -22,9 +22,9 @@ exports[`Model E2E Test common functions Test common functions Test Account getB
   "account=account,app=test",
   "app=test",
   "region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
   "deployment=v1,server=backend,app=test",
   "server=backend,app=test",
@@ -69,9 +69,9 @@ exports[`Model E2E Test common functions Test common functions Test App getBound
   "service=service,app=test",
   "server=backend,app=test",
   "deployment=v1,server=backend,app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
@@ -114,9 +114,9 @@ exports[`Model E2E Test common functions Test common functions Test Deployment g
   "deployment=v1,server=backend,app=test",
   "server=backend,app=test",
   "app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
@@ -160,9 +160,9 @@ exports[`Model E2E Test common functions Test common functions Test Environment 
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "deployment=v1,server=backend,app=test",
   "server=backend,app=test",
 ]
@@ -193,9 +193,9 @@ exports[`Model E2E Test common functions Test common functions Test Environment 
 
 exports[`Model E2E Test common functions Test common functions Test Execution getAncestors() 1`] = `
 [
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
@@ -207,9 +207,9 @@ exports[`Model E2E Test common functions Test common functions Test Execution ge
 
 exports[`Model E2E Test common functions Test common functions Test Execution getBoundaryMembers() 1`] = `
 [
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
@@ -221,7 +221,7 @@ exports[`Model E2E Test common functions Test common functions Test Execution ge
 
 exports[`Model E2E Test common functions Test common functions Test Execution getChildren() 1`] = `[]`;
 
-exports[`Model E2E Test common functions Test common functions Test Execution getContext() 1`] = `"execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test"`;
+exports[`Model E2E Test common functions Test common functions Test Execution getContext() 1`] = `"execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test"`;
 
 exports[`Model E2E Test common functions Test common functions Test Execution getParents() 1`] = `
 [
@@ -243,7 +243,7 @@ exports[`Model E2E Test common functions Test common functions Test Execution sy
   },
   "environmentVariables": {},
   "subnet": {
-    "context": "subnet=region-public,region=region,account=account,app=test",
+    "context": "subnet=public,region=region,account=account,app=test",
   },
 }
 `;
@@ -366,9 +366,9 @@ exports[`Model E2E Test common functions Test common functions Test Region getBo
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
-  "subnet=region-private,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
   "deployment=v1,server=backend,app=test",
   "server=backend,app=test",
@@ -412,9 +412,9 @@ exports[`Model E2E Test common functions Test common functions Test Server getBo
   "server=backend,app=test",
   "app=test",
   "deployment=v1,server=backend,app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
@@ -445,8 +445,8 @@ exports[`Model E2E Test common functions Test common functions Test Server synth
 
 exports[`Model E2E Test common functions Test common functions Test Subnet getAncestors() 1`] = `
 [
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
@@ -455,12 +455,12 @@ exports[`Model E2E Test common functions Test common functions Test Subnet getAn
 
 exports[`Model E2E Test common functions Test common functions Test Subnet getBoundaryMembers() 1`] = `
 [
-  "subnet=region-public,region=region,account=account,app=test",
-  "subnet=region-private,region=region,account=account,app=test",
+  "subnet=public,region=region,account=account,app=test",
+  "subnet=private,region=region,account=account,app=test",
   "region=region,account=account,app=test",
   "account=account,app=test",
   "app=test",
-  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=region-public,region=region,account=account,app=test",
+  "execution=backend-v1-region-qa-public,deployment=v1,server=backend,app=test,environment=qa,region=region,account=account,app=test,subnet=public,region=region,account=account,app=test",
   "environment=qa,region=region,account=account,app=test",
   "deployment=v1,server=backend,app=test",
   "server=backend,app=test",
@@ -473,7 +473,7 @@ exports[`Model E2E Test common functions Test common functions Test Subnet getCh
 ]
 `;
 
-exports[`Model E2E Test common functions Test common functions Test Subnet getContext() 1`] = `"subnet=region-public,region=region,account=account,app=test"`;
+exports[`Model E2E Test common functions Test common functions Test Subnet getContext() 1`] = `"subnet=public,region=region,account=account,app=test"`;
 
 exports[`Model E2E Test common functions Test common functions Test Subnet getParents() 1`] = `
 [
@@ -496,7 +496,7 @@ exports[`Model E2E Test common functions Test common functions Test Subnet synth
   "region": {
     "context": "region=region,account=account,app=test",
   },
-  "subnetId": "region-public",
+  "subnetId": "public",
   "subnetName": "public",
 }
 `;
@@ -596,8 +596,8 @@ exports[`Model E2E Test getBoundaryMembers() should include models in boundary a
   "region=region,account=account,app=test-app",
   "account=account,app=test-app",
   "app=test-app",
-  "subnet=region-subnet,region=region,account=account,app=test-app",
-  "execution=server-deployment-region-qa-subnet,deployment=deployment,server=server,app=test-app,environment=qa,region=region,account=account,app=test-app,subnet=region-subnet,region=region,account=account,app=test-app",
+  "subnet=subnet,region=region,account=account,app=test-app",
+  "execution=server-deployment-region-qa-subnet,deployment=deployment,server=server,app=test-app,environment=qa,region=region,account=account,app=test-app,subnet=subnet,region=region,account=account,app=test-app",
   "environment=qa,region=region,account=account,app=test-app",
   "deployment=deployment,server=server,app=test-app",
   "server=server,app=test-app",
@@ -609,8 +609,8 @@ exports[`Model E2E Test getBoundaryMembers() should include models in boundary a
   "server=server,app=test-app",
   "app=test-app",
   "deployment=deployment,server=server,app=test-app",
-  "execution=server-deployment-region-qa-subnet,deployment=deployment,server=server,app=test-app,environment=qa,region=region,account=account,app=test-app,subnet=region-subnet,region=region,account=account,app=test-app",
-  "subnet=region-subnet,region=region,account=account,app=test-app",
+  "execution=server-deployment-region-qa-subnet,deployment=deployment,server=server,app=test-app,environment=qa,region=region,account=account,app=test-app,subnet=subnet,region=region,account=account,app=test-app",
+  "subnet=subnet,region=region,account=account,app=test-app",
   "region=region,account=account,app=test-app",
   "account=account,app=test-app",
   "environment=qa,region=region,account=account,app=test-app",

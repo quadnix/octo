@@ -269,7 +269,7 @@ describe('Node UT', () => {
          "account=account,app=app",
          "app=app",
          "region=region-b,account=account,app=app",
-         "subnet=region-b-subnet-b,region=region-b,account=account,app=app",
+         "subnet=subnet-b,region=region-b,account=account,app=app",
        ]
       `);
     });
@@ -285,10 +285,10 @@ describe('Node UT', () => {
          "app=app",
          "deployment=v1,server=backend,app=app",
          "environment=qa,region=region-a,account=account,app=app",
-         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=region-a-subnet-a,region=region-a,account=account,app=app",
+         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=subnet-a,region=region-a,account=account,app=app",
          "region=region-a,account=account,app=app",
          "server=backend,app=app",
-         "subnet=region-a-subnet-a,region=region-a,account=account,app=app",
+         "subnet=subnet-a,region=region-a,account=account,app=app",
        ]
       `);
     });
@@ -303,7 +303,7 @@ describe('Node UT', () => {
          "account=account,app=app",
          "app=app",
          "region=region-b,account=account,app=app",
-         "subnet=region-b-subnet-b,region=region-b,account=account,app=app",
+         "subnet=subnet-b,region=region-b,account=account,app=app",
        ]
       `);
     });
@@ -322,12 +322,12 @@ describe('Node UT', () => {
          "app=app",
          "deployment=v1,server=backend,app=app",
          "environment=qa,region=region-a,account=account,app=app",
-         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=region-a-subnet-a,region=region-a,account=account,app=app",
+         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=subnet-a,region=region-a,account=account,app=app",
          "region=region-a,account=account,app=app",
          "region=region-b,account=account,app=app",
          "server=backend,app=app",
-         "subnet=region-a-subnet-a,region=region-a,account=account,app=app",
-         "subnet=region-b-subnet-b,region=region-b,account=account,app=app",
+         "subnet=subnet-a,region=region-a,account=account,app=app",
+         "subnet=subnet-b,region=region-b,account=account,app=app",
        ]
       `);
     });
@@ -348,11 +348,11 @@ describe('Node UT', () => {
          "app=app",
          "deployment=v1,server=backend,app=app",
          "environment=qa,region=region-a,account=account,app=app",
-         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=region-a-subnet-a,region=region-a,account=account,app=app",
+         "execution=backend-v1-region-a-qa-subnet-a,deployment=v1,server=backend,app=app,environment=qa,region=region-a,account=account,app=app,subnet=subnet-a,region=region-a,account=account,app=app",
          "region=region-a,account=account,app=app",
          "region=region-b,account=account,app=app",
          "server=backend,app=app",
-         "subnet=region-a-subnet-a,region=region-a,account=account,app=app",
+         "subnet=subnet-a,region=region-a,account=account,app=app",
        ]
       `);
       expect(contextsOf(overlay)).toMatchInlineSnapshot(`
@@ -392,7 +392,7 @@ describe('Node UT', () => {
         'region=region-a,account=account,app=app',
         'region=region-b,account=account,app=app',
         'service=service,region=region-a,account=account,app=app',
-        'subnet=region-a-subnet-a,region=region-a,account=account,app=app',
+        'subnet=subnet-a,region=region-a,account=account,app=app',
       ]);
     });
 
@@ -450,8 +450,8 @@ describe('Node UT', () => {
         'region=region-b,account=account,app=app',
         'service=service-a,region=region-a,account=account,app=app',
         'service=service-b,region=region-b,account=account,app=app',
-        'subnet=region-a-subnet-a,region=region-a,account=account,app=app',
-        'subnet=region-b-subnet-b,region=region-b,account=account,app=app',
+        'subnet=subnet-a,region=region-a,account=account,app=app',
+        'subnet=subnet-b,region=region-b,account=account,app=app',
       ]);
     });
   });

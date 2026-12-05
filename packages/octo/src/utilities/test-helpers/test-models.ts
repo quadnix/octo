@@ -231,7 +231,7 @@ export class TestModels {
       const [id, i] = TestModels.splitEntry(entry, index);
 
       const region = result.region[i];
-      const subnet = new Subnet(region, id);
+      const subnet = new Subnet(id);
       region.addSubnet(subnet);
 
       getSchemaInstance(SubnetSchema, subnet.synth());
