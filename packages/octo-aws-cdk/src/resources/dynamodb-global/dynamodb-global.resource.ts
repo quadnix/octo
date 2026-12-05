@@ -184,7 +184,7 @@ export class DynamoDBGlobal extends ATerraformResource<DynamoDBGlobalSchema, Dyn
     for (const replica of this.properties.replicas) {
       const replicaTFResource = dynamoDBGlobalOctoResource.addTerraformResource(
         'aws_dynamodb_table_replica',
-        `${this.resourceId}_${replica.awsRegionId}`,
+        `${this.resourceId}_${replica.awsAccountId}_${replica.awsRegionId}`,
         {
           deletion_protection_enabled: this.properties.DeletionProtectionEnabled,
           global_table_arn: terraform.getRef(dynamoDBParent, 'TableArn'),

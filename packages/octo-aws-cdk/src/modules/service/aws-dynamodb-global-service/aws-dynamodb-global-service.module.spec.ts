@@ -220,7 +220,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
        allowed_account_ids = ["123"]
      }
 
-     resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2" {
+     resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_123_us-west-2" {
        deletion_protection_enabled = false
        global_table_arn = var.dynamodb_test_table_TableArn
        point_in_time_recovery = false
@@ -232,7 +232,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
 
      # global-dynamodb-module/outputs.tf
      output "dynamodb-global-0454ba85-123_us-west-2_TableArn" {
-       value = aws_dynamodb_table_replica.dynamodb-global-0454ba85_us-west-2.arn
+       value = aws_dynamodb_table_replica.dynamodb-global-0454ba85_123_us-west-2.arn
      }
 
      # global-dynamodb-module/terragrunt.hcl
@@ -748,7 +748,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       `);
       expect(result.hclRender.match(/resource "aws_dynamodb_table_replica" "[^"]+"/g)).toMatchInlineSnapshot(`
        [
-         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2"",
+         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_123_us-west-2"",
        ]
       `);
     });
@@ -789,7 +789,7 @@ describe('AwsDynamoDBGlobalServiceModule UT', () => {
       `);
       expect(result.hclRender.match(/resource "aws_dynamodb_table_replica" "[^"]+"/g)).toMatchInlineSnapshot(`
        [
-         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_us-west-2"",
+         "resource "aws_dynamodb_table_replica" "dynamodb-global-0454ba85_123_us-west-2"",
        ]
       `);
     });
