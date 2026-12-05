@@ -161,32 +161,32 @@ Octo runs Terraform's plan and then reports it against what changed in your inte
 shop — octo validate — changes (approximate)
 2026-11-26 16:36:35 UTC · 9ms octo · 22.6s terraform
 
-You added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 (+3 other changes). That creates 12 new things.
+You added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69 (+3 other changes). That creates 12 new things.
 - 0 destroy   ± 0 replace   + 12 create   ~ 0 update
 
 WHAT WILL CHANGE
-  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 | checkout-execution-module | +8]
-      + cloudwatch-log-group-shop-checkout-5cca84
-          + aws_cloudwatch_log_group.cloudwatch-log-group-shop-checkout-5cca84
-      + iam-role-ExecutionRole-shop-checkout-5cca84
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b_attach
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs_attach
-          + aws_iam_role.iam-role-ExecutionRole-shop-checkout-5cca84
-      + lambda-function-shop-checkout-5cca84
-          + aws_lambda_function_url.lambda-function-shop-checkout-5cca84_url
-          + aws_lambda_function.lambda-function-shop-checkout-5cca84
+  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69 | checkout-execution-module | +8]
+      + cloudwatch-log-group-58b3b32a
+          + aws_cloudwatch_log_group.cloudwatch-log-group-58b3b32a
+      + iam-role-d7352ba4
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b_attach
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs_attach
+          + aws_iam_role.iam-role-d7352ba4
+      + lambda-function-0342b672
+          + aws_lambda_function_url.lambda-function-0342b672_url
+          + aws_lambda_function.lambda-function-0342b672
   + added image=shop/checkout  [image=shop/checkout,account=123456789012,app=shop | image-module | +2]
-      + ecr-eu-west-1-shop/checkout-f38b9d
-          + aws_ecr_lifecycle_policy.ecr-eu-west-1-shop_checkout-f38b9d-lifecycle-policy
-          + aws_ecr_repository.ecr-eu-west-1-shop_checkout-f38b9d
+      + ecr-image-4a456289
+          + aws_ecr_lifecycle_policy.ecr-image-4a456289-lifecycle-policy
+          + aws_ecr_repository.ecr-image-4a456289
   ~ changed service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      ~ bucket-shop-receipts-914372
-          + aws_s3_bucket_policy.bucket-shop-receipts-914372-policy
-  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f | image-tag-module | +1]
-      + ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d
-          + null_resource.ecr-image-tag-eu-west-1-shop_checkout-0-0-1-f38b9d
+      ~ s3-storage-e34435a3
+          + aws_s3_bucket_policy.s3-storage-e34435a3-policy
+  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a | image-tag-module | +1]
+      + ecr-image-tag-2f6c8668
+          + null_resource.ecr-image-tag-2f6c8668
 ```
 
 Every line is at a level somebody can check. The first card says checkout's execution was added, and

@@ -119,26 +119,37 @@ produce the same message naming one resource twice.
 
 **`Resource "..." already exists, and action "..." created it again!`**
 
-Two actions built a resource with the same ID in the same place in the graph. Octo refuses rather
-than merging the two. The usual cause is a module loaded twice whose resource ID is not built from
-its inputs, so both instances name their resource alike; build the ID from the input that tells the
-instances apart. An action that wants to change a resource another module created calls a method
-on that resource instead of constructing a second one.
+One action built two resources of one class that Octo cannot tell apart, so both got one resource
+ID. Octo refuses rather than merging the two. The usual cause is a class whose action makes several
+of it without declaring what is unique about each; the module author names that property, or the
+parent each one is made for, in the class's
+[`uniqueBy`](/docs/building-modules/create-a-terraform-resource#the-resource-id). An action
+that wants to change a resource another module created calls a method on that resource instead of
+constructing a second one.
 
-**`Resource "..." of module "..." takes a name of "..." of module "...", and terraform cannot move infrastructure between module folders!`**
+**`Resource property "..." its identity names holds no plain value!`**
 
-A resource is gone and a new one of its kind holds its name, so Octo would hand the old one's
-Terraform state to the new one, but the two live in different module folders and Terraform moves
-state only within one. Applied as it is, the new resource would be created while the old one still
-held the name, and the provider would refuse it. Remove the old resource in one apply and add the
-new one in the next.
+A resource class names a property in `uniqueBy` or `provider` that holds an object, an array
+or nothing. Octo builds the resource ID from those values, so each has to be a string, a number or a
+boolean. **`Resource must have exactly one "..." parent its identity names!`** is the same check on
+a `{ parent: ... }` entry: the resource was built with none or several parents of that kind. Both
+are mistakes in the resource class, for its author to fix. An overlay's `distinguishedBy` gives
+**`Overlay property "..." its identity names holds no plain value!`**.
 
-**`Resource "..." takes the names of both "..." and "...", and can take over only one of them!`**
+**`Rename one node of a kind at a time: "..." became "..."!`**
 
-A new resource holds names that two deleted resources held, and Octo can move only one of them into
-it. **`Resources "..." and "..." both take a name of "...", and only one can take it over!`** is the
-same problem the other way round. Change the names so each new resource takes over at most one
-deleted resource, or remove the old ones in one apply and add the new ones in the next.
+The definition file renamed more than one node of one kind under the same parents, or renamed one
+while adding or removing another of its kind there, and Octo cannot tell which old name became which
+new one. Renaming both of the shop's regions in one commit stops `generate` with:
+
+```text
+Rename one node of a kind at a time: "region=eu-west-1,account=123456789012,app=shop", "region=eu-west-1-functions,account=123456789012,app=shop" became "region=eu-west,account=123456789012,app=shop", "region=functions,account=123456789012,app=shop"!
+```
+
+Nothing has been written when it stops. Put all but one of the names back, and generate, apply and
+commit that one rename; then do the next. One `${env.KEY}` used in several names renames all of
+them at once, and is refused the same way.
+[Resources](/docs/fundamentals/resources#renaming) covers what a rename does.
 
 **`No matching action given for diff!`**
 

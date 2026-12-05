@@ -1,6 +1,6 @@
 ---
 title: Create an Overlay
-description: "Writing an overlay that joins two anchors, its schema, its action, which side it may write on, and when not to write one."
+description: "Writing an overlay that joins two anchors, its schema, how Octo builds its overlay ID, addAnchor and distinguishedBy, its action, which side it may write on, and when not to write one."
 ---
 
 The shop wants checkout to publish onto the order queue. That fact is about two models, and it sits
@@ -47,11 +47,10 @@ export class AwsCloudFrontLambdaOriginOverlay extends AOverlay<
   declare properties: AwsCloudFrontLambdaOriginOverlaySchema['properties'];
 
   constructor (
-    overlayId: string,
     properties: AwsCloudFrontLambdaOriginOverlaySchema['properties'],
     anchors: [AwsCloudFrontAnchor, MatchingAnchor<AwsLambdaFunctionAnchorSchema>],
   ) {
-    super(overlayId, properties, anchors);
+    super(properties, anchors);
   }
 
   override async diffAnchors (): Promise<Diff[]> {
@@ -72,11 +71,9 @@ that anchor. The other is a `MatchingAnchor<...Schema>`, because it came from so
 found by matching a shape. That is the difference in a nutshell: use the class when you built it,
 and the schema when somebody else did.
 
-The resources an overlay's action creates sit where the models your own module created sit, and
-their resource IDs carry a hash of that place. Models the overlay borrows from other modules, like
-the function here, are what it joins and not where it is, so joining one more, such as granting a
-function a table in another region, changes no ID. An overlay that joins only borrowed models sits
-where all of them sit.
+The resources an overlay's action creates are made by the overlay, so their
+[resource IDs](/docs/building-modules/create-a-terraform-resource#the-resource-id) are built from the
+overlay's own identity, the same way a model's resources are built from the model's.
 
 ## Building it
 
@@ -90,21 +87,27 @@ const [matchingLambdaFunctionAnchor] = await origin.source.getAnchorsMatchingSch
 );
 
 overlays.push(
-  new AwsCloudFrontLambdaOriginOverlay(
-    `aws-cloudfront-lambda-origin-overlay-${inputs.distributionName}-${origin.originId}`,
-    { originId: origin.originId },
-    [cloudFrontAnchor, matchingLambdaFunctionAnchor],
-  ),
+  new AwsCloudFrontLambdaOriginOverlay({ originId: origin.originId }, [
+    cloudFrontAnchor,
+    matchingLambdaFunctionAnchor,
+  ]),
 );
 ```
 
 Then return it from `onInit` along with everything else the module built.
 
-The overlay ID has to be the same on every run for the same relationship, so it is built from the
-two things that define this one: the distribution's name and the origin's ID, which the user chose
-and which is unique within the distribution. Serve the same origin from the same distribution next
-week and the ID comes out identical. The function's name would not do: two regions may each run a
-function of one name, and one distribution may serve both.
+The constructor takes no overlay ID. Octo builds one from the overlay's kind and the models behind
+the anchors it is constructed with, here the distribution's service and the function's execution, so
+the same relationship gets the same ID on every run, and a rename of either model moves the
+overlay's resources along with it. A second overlay of one class joining the same models needs
+something to tell the two apart: name the properties that do in the `distinguishedBy` option of
+`@Overlay`, as the S3 access overlay names its `accessPrefix` for each directory one server reaches
+in one bucket. This one needs none, because the module refuses a function served by two origins of
+one distribution.
+
+An anchor joined after construction, with `overlay.addAnchor(anchor)`, is no part of the ID. Join
+that way what the overlay can gain or lose over time, such as the targets a load balancer serves, so
+that adding one changes the overlay rather than replacing it.
 
 Adding the anchors also creates the [dependency](/docs/fundamentals/dependencies) edges, so the
 overlay depends on both parent models and disappears when either does. An overlay cannot hold an
@@ -129,11 +132,13 @@ export class AddAwsCloudFrontLambdaOriginOverlayAction implements IModelAction<A
   async handle (diff, actionInputs, actionOutputs): Promise<ActionOutputs> {
     const { originId } = diff.node.properties;
     const { distributionName } = actionInputs.inputs;
-    const [, matchingLambdaFunctionAnchor] = diff.node.anchors;
+    const [matchingCloudFrontAnchor, matchingLambdaFunctionAnchor] = diff.node.anchors;
     const { functionName } = matchingLambdaFunctionAnchor.getSchemaInstance().properties;
 
-    const cloudFrontDistribution =
-      actionInputs.resources[`cloudfront-${distributionName}`] as CloudFrontDistribution;
+    const [matchingDistribution] = await matchingCloudFrontAnchor
+      .getParent()
+      .getResourcesMatchingSchema(CloudFrontDistributionSchema, [], [], { searchBoundaryMembers: false });
+    const cloudFrontDistribution = matchingDistribution.getActual() as CloudFrontDistribution;
 
     const [matchingLambdaFunction] = await matchingLambdaFunctionAnchor
       .getActual()
@@ -152,7 +157,6 @@ export class AddAwsCloudFrontLambdaOriginOverlayAction implements IModelAction<A
 
     const { awsAccountId, awsRegionId } = matchingLambdaFunction.getSchemaInstance().properties;
     const permission = new LambdaFunctionCloudFrontPermission(
-      `lambda-function-cloudfront-permission-${distributionName}-${originId}`,
       { awsAccountId, awsRegionId, distributionName, functionName },
       [new MatchingResource(cloudFrontDistribution), matchingLambdaFunction],
     );
@@ -162,13 +166,12 @@ export class AddAwsCloudFrontLambdaOriginOverlayAction implements IModelAction<A
 }
 ```
 
-Note the two ways it reaches a resource. The distribution came from the same module, so it is in
-`actionInputs.resources` under the ID the module's own model action gave it. The function came from
-a different module, so the overlay goes through the function's anchor to the node that anchor belongs
-to, and asks that node, and only that node, for a resource matching `LambdaFunctionSchema`. That
-second path is how one module changes another module's resource without importing its classes.
-Searching the whole boundary by name instead would find the wrong function as soon as another
-region runs one of the same name.
+Note how it reaches both resources: through an anchor it joins, to the node that anchor belongs to,
+asking that node, and only that node, for a resource matching a schema. The distribution belongs to
+the module's own service. The function belongs to a different module, and this path is how one
+module changes another module's resource without importing its classes. Searching the whole
+boundary by name instead would find the wrong function as soon as another region runs one of the
+same name.
 
 Both resources go into `actionOutputs`, and both land in the distribution's folder: the changed
 distribution, and a permission it creates in the function's account, naming that one distribution.

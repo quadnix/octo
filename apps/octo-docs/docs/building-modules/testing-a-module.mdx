@@ -150,7 +150,7 @@ provider "aws" {
   allowed_account_ids = ["123"]
 }
 
-resource "aws_sqs_queue" "queue-shop-orders-86a33f" {
+resource "aws_sqs_queue" "shop-queue-9ad8f273" {
   provider = aws._123-us-east-1
   fifo_queue = false
   message_retention_seconds = 345600
@@ -158,12 +158,12 @@ resource "aws_sqs_queue" "queue-shop-orders-86a33f" {
 }
 
 # orders-queue-module/outputs.tf
-output "queue-shop-orders-86a33f-Arn" {
-  value = aws_sqs_queue.queue-shop-orders-86a33f.arn
+output "shop-queue-9ad8f273-Arn" {
+  value = aws_sqs_queue.shop-queue-9ad8f273.arn
 }
 
-output "queue-shop-orders-86a33f-Url" {
-  value = aws_sqs_queue.queue-shop-orders-86a33f.url
+output "shop-queue-9ad8f273-Url" {
+  value = aws_sqs_queue.shop-queue-9ad8f273.url
 }
 
 # orders-queue-module/terragrunt.hcl
@@ -205,7 +205,7 @@ infrastructure:
 ```typescript
 expect(testModuleContainer.digestDiffs(resourceDiffs)).toMatchInlineSnapshot(`
 [
-  "+ @shop/shop-queue=queue-shop-orders-86a33f",
+  "+ @shop/shop-queue=shop-queue-9ad8f273",
 ]
 `);
 ```

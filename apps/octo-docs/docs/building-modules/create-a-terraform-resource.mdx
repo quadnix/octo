@@ -1,6 +1,6 @@
 ---
 title: Create a Terraform Resource
-description: "Writing a Terraform resource class, its schema, what a change replaces, unique names that let it move, data a destroy loses, parents, references and ordering."
+description: "Writing a Terraform resource class, its schema, how Octo builds its resource ID from provider and uniqueBy, what a change replaces, unique names, data a destroy loses, parents, references and ordering."
 ---
 
 Modules, models, and anchors are all descriptions of intent, and intent is forgiving: a name that
@@ -79,19 +79,20 @@ whose argument must parse as an ARN fails to plan.
 
 ```typescript title="src/resources/shop-queue/shop-queue.resource.ts"
 
-@Resource<ShopQueue>('@shop', 'shop-queue', ShopQueueSchema)
+@Resource<ShopQueue>('@shop', 'shop-queue', ShopQueueSchema, {
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['queueName'],
+})
 export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
   declare properties: ShopQueueSchema['properties'];
   declare response: ShopQueueSchema['response'];
 
-  constructor (localResourceId: string, properties: ShopQueueSchema['properties']) {
-    super(localResourceId, properties, []);
+  constructor (properties: ShopQueueSchema['properties']) {
+    super(properties, []);
   }
 
   override async toHCL (terraform: TerraformModuleScope): Promise<void> {
-    const octoResource = terraform.addOctoTerraformResource(this as ShopQueue, {
-      provider: { accountId: this.properties.awsAccountId, regionId: this.properties.awsRegionId },
-    });
+    const octoResource = terraform.addOctoTerraformResource(this as ShopQueue);
 
     const queue = octoResource.addTerraformResource('aws_sqs_queue', this.resourceId, {
       fifo_queue: this.properties.fifoQueue,
@@ -114,7 +115,7 @@ export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
 Which produces exactly this:
 
 ```hcl title=".octo-tf/orders-queue-module/main.tf"
-resource "aws_sqs_queue" "queue-shop-orders-137f16" {
+resource "aws_sqs_queue" "shop-queue-ee46b46d" {
   provider = aws._123456789012-eu-west-1
   fifo_queue = false
   message_retention_seconds = 86400
@@ -123,12 +124,12 @@ resource "aws_sqs_queue" "queue-shop-orders-137f16" {
 ```
 
 ```hcl title=".octo-tf/orders-queue-module/outputs.tf"
-output "queue-shop-orders-137f16-Arn" {
-  value = aws_sqs_queue.queue-shop-orders-137f16.arn
+output "shop-queue-ee46b46d-Arn" {
+  value = aws_sqs_queue.shop-queue-ee46b46d.arn
 }
 
-output "queue-shop-orders-137f16-Url" {
-  value = aws_sqs_queue.queue-shop-orders-137f16.url
+output "shop-queue-ee46b46d-Url" {
+  value = aws_sqs_queue.shop-queue-ee46b46d.url
 }
 ```
 
@@ -139,13 +140,44 @@ stops typechecking.
 `addOctoTerraformResource` can be called once, and `addTerraformResource` as many times as the
 resource needs; several calls chain with `depends_on` in call order, which is how one Octo resource
 becomes a role plus two policy attachments. Name every block after the resource ID, as
-`this.resourceId` or `` `${this.resourceId}_policy` ``. When a resource's ID changes but the name
-it reaches AWS under stays, Octo moves each of its blocks to the block of the same suffix, and it
-recognizes a block only by that prefix. A block emitted once per item, like a file upload, passes
+`this.resourceId` or `` `${this.resourceId}_policy` ``. When a rename gives the resource a new ID,
+Octo moves each of its blocks to the block of the same suffix under the new one, and it recognizes a
+block only by that prefix. A block emitted once per item, like a file upload, passes
 `{ chain: false }` as the fourth argument to stay out of the chain, so the items are created in
 parallel. The last two lines are how a resource opts in to
 [tagging](/docs/using-octo/tagging-resources), and every Terraform resource in
 `@quadnix/octo-aws-cdk` has them.
+
+## The resource ID
+
+The constructor takes no ID. Octo builds `shop-queue-ee46b46d` itself, from the resource's name,
+`shop-queue`, and a hash of what the queue is: its kind, the order queue service whose action
+created it with everything that service sits under, the values `uniqueBy` lists, and the account and
+region `provider` names. Two queue services make two IDs, and the same service makes the same ID on
+every run.
+
+`provider` names the properties holding the account and the region the provider keeps the resource
+in. A Terraform resource is bound to the provider registered for those values, and
+`addOctoTerraformResource` reads them from the class. A change of one is a new queue there and a
+delete here, never a move, because the provider cannot carry a queue from one region to another. A
+resource in no account or region, such as an entry in a catalog, declares no `provider`.
+
+`uniqueBy` lists what makes one queue different from every other queue of its class. Three rules
+decide what goes in it:
+
+1. List only what the provider's documentation says is unique for this kind of resource. SQS keeps a
+   queue name unique within an account and region, so the list is `queueName`.
+2. For each value, ask whether the user could have typed it exactly as it is. A value the user chose,
+   such as a port or a bucket name, is a property path, with `[]` after a key holding an array, as
+   `aliases[]`. A value built by Octo or by another resource, such as a name containing a model's
+   name, an ARN or an ID, is the resource it came from, written `{ parent: 'lambda-function' }` for the
+   one parent of that kind. Otherwise a rename of what it was built from is refused.
+3. Never list the account or region. `provider` supplies them.
+
+A load balancer action makes a listener per port, so a listener lists `[{ parent: 'alb' }, 'Port']`.
+A change of a listed value moves the resource to a new ID; it is not a replacement by itself.
+
+[Resources](/docs/fundamentals/resources#renaming) covers what a rename does with these IDs.
 
 ## Saying what a change costs
 
@@ -180,7 +212,7 @@ one destroys it; changing the retention does not. Saying which is which is the w
 method, and the reason string is what a reviewer reads:
 
 ```text
-      ± vpc-eu-west-1-f38b9d
+      ± vpc-d1ac66c4
           why: cidr_block is force-new on aws_vpc; a change recreates the VPC
 ```
 
@@ -188,11 +220,10 @@ Go through the provider documentation for your resource type and list its force-
 is tedious and it is the single most valuable thing in the class.
 
 One of them will not belong here. `name` is force-new on `aws_sqs_queue` too, and comparing it in
-this method would be dead code: the resource ID is derived from the queue name, so a rename produces
-a different resource ID, and Octo reads that as one resource destroyed and another created without
-ever calling `diffProperties`. A force-new argument that the resource ID is derived from is already
-handled, and [Resources](/docs/fundamentals/resources) covers what that destroy costs. Compare the
-force-new arguments the ID does not carry.
+this method would be dead code. The queue's name is the order queue service's name, so changing it
+renames the service, the queue gets a new resource ID, and Octo moves the old queue's state to it
+without ever calling `diffProperties`. Terraform then plans the replace that `name` forces on its own.
+Compare the force-new arguments that do not rename a model.
 
 ## Unique names
 
@@ -201,31 +232,19 @@ resources apart by their IDs, and two queue modules loaded into two Octo regions
 `eu-west-1` produce two IDs and one name. Nothing about the name is wrong on its own, so the clash
 would surface part way through `octo apply`, after the first queue was created.
 
-Say which name the provider keeps unique, and within what, in the `uniqueProperties` option of
-`@Resource`:
-
-```typescript title="src/resources/shop-queue/shop-queue.resource.ts"
-@Resource<ShopQueue>('@shop', 'shop-queue', ShopQueueSchema, {
-  uniqueProperties: [{ path: 'queueName', within: ['awsAccountId', 'awsRegionId'] }],
-})
-export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
-  // ... the class body is unchanged
-}
-```
-
-`path` is the property holding the name, and `within` lists the properties that together form the
-space it must be unique in. `octo generate` then refuses two queues that share all
-three values, and still accepts `shop-orders` in `eu-west-1` and in `us-east-1`, which SQS allows.
-IAM role names are unique per account, so a role lists only `awsAccountId`; S3 bucket names are
-unique across all of AWS, so a bucket lists nothing.
+The `uniqueBy` option of `@Resource` is where that is said, and `octo generate` refuses two queues of
+one class that share every value in it together with the same account and region. It still accepts
+`shop-orders` in `eu-west-1` and in `us-east-1`, which SQS allows. IAM role names are unique per
+account, so a role lists the name and its `provider` holds only the account; S3 bucket names are
+unique across all of AWS, so a bucket lists its name alone.
 
 A name nested in an array is written with `[]`, as `cachePolicies[].name`, and two entries inside
 one resource are compared with each other as well. A path or a property the schema does not have is
-a compile error. A resource with several such names lists one entry per name.
+a compile error. A resource with several such names lists each.
 
 The check compares resources of one class with each other, and nothing else:
 
-- A resource that lists no names is not checked, and Octo does not warn.
+- A resource that lists nothing is made once per node and provider, and Octo refuses a second one.
 - Two classes that create the same kind of thing in AWS are not compared with each other. Two
   bucket resources of two libraries can still pick one name.
 - A name already taken outside the app, such as a bucket name somebody else owns, still fails at
@@ -240,7 +259,8 @@ that hold the data:
 ```typescript title="src/resources/shop-queue/shop-queue.resource.ts"
 @Resource<ShopQueue>('@shop', 'shop-queue', ShopQueueSchema, {
   destroyLosesData: ['aws_sqs_queue'],
-  uniqueProperties: [{ path: 'queueName', within: ['awsAccountId', 'awsRegionId'] }],
+  provider: { accountId: 'awsAccountId', regionId: 'awsRegionId' },
+  uniqueBy: ['queueName'],
 })
 export class ShopQueue extends ATerraformResource<ShopQueueSchema, ShopQueue> {
   // ... the class body is unchanged

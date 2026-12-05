@@ -21,19 +21,42 @@ configuration Octo asked for, what the provider answered with once it existed, a
 resource was created for. Here is the receipts bucket after an apply and a commit, abridged:
 
 ```json
-"@octo/s3-storage=bucket-shop-receipts-914372": {
+"@octo/s3-storage=s3-storage-e34435a3": {
   "className": "@octo/S3Storage",
   "createdBy": "service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop",
   "kind": "terraform",
   "moduleId": "receipts-module",
   "resource": {
-    "localResourceId": "bucket-shop-receipts",
+    "identity": {
+      "kind": "@octo/s3-storage",
+      "label": "",
+      "location": "[\"123456789012\",\"eu-west-1\"]",
+      "parents": [
+        {
+          "kind": "service",
+          "label": "shop-receipts-s3-storage",
+          "parents": [
+            {
+              "kind": "region",
+              "label": "eu-west-1",
+              "parents": [
+                {
+                  "kind": "account",
+                  "label": "123456789012",
+                  "parents": [{ "kind": "app", "label": "shop", "parents": [] }]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "properties": {
       "awsAccountId": "123456789012",
       "awsRegionId": "eu-west-1",
       "Bucket": "shop-receipts"
     },
-    "resourceId": "bucket-shop-receipts-914372",
+    "resourceId": "s3-storage-e34435a3",
     "response": {
       "Arn": "arn:aws:s3:::shop-receipts"
     }
@@ -42,13 +65,15 @@ resource was created for. Here is the receipts bucket after an apply and a commi
 ```
 
 `createdBy` is the receipts service in your intent, and `response` holds the ARN AWS assigned.
-`resourceId` is the name the module gave the bucket, `localResourceId`, followed by a short hash of
-where the receipts service sits. Before the first commit there is no bucket, so `response` holds
-only the placeholder the resource declares. Afterwards it is what any other resource reads when it
-has to point at this bucket.
+`identity` is what the bucket is: its kind, the service it was created for with everything that
+service sits under, and the account and region it lives in. `resourceId` is the resource's name
+followed by a hash of that identity, and comparing identities between two runs is how Octo tells a
+[rename](/docs/fundamentals/resources#renaming) from a new bucket. Before the first commit there is
+no bucket, so `response` holds only the placeholder the resource declares. Afterwards it is what any
+other resource reads when it has to point at this bucket.
 
 The same file records which Terraform addresses each resource wrote. That mapping is how a report
-can put `aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access` under the
+can put `aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access` under the
 receipts service, and how it
 spots drift: a change to an address nobody's resource wrote came from outside Octo.
 

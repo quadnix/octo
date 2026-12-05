@@ -298,15 +298,17 @@ rather than a list.
 | Form                                    | Resolves to                                                       |
 |-----------------------------------------|-------------------------------------------------------------------|
 | `${{<moduleId>.model.<key>}}`           | A model the module produced. `${{region-module.model.region}}`.   |
-| `${{<moduleId>.overlay.<overlayId>}}`   | An overlay the module produced, by its overlay ID.                |
-| `${{<moduleId>.resource.<resourceId>}}` | A resource the module produced, by its resource ID.               |
+| `${{<moduleId>.overlay.<overlayId>}}`   | An overlay the module produced, by the overlay ID Octo built.     |
+| `${{<moduleId>.resource.<resourceId>}}` | A resource the module produced, by the resource ID Octo built.    |
 | `${{<moduleId>.input.<key>}}`           | An input that module was given, so two modules can share a value. |
 | `${{<moduleId>.metadata.<key>}}`        | Something the module's `registerMetadata()` worked out.           |
 
 The `<key>` is what the module registered its output under, and it is normally the model's node
 name: `model.app`, `model.account`, `model.region`, `model.subnet`, `model.service`. A dotted path
 digs into the value, so `${{region-module.model.region.regionId}}` is the string rather than the
-node.
+node. An overlay or resource ID is the one reports print, such as
+`aws-server-s3-access-overlay-d976a1a7` or `s3-storage-e34435a3`, and a
+[rename](/docs/fundamentals/resources#renaming) of a model above it changes it.
 
 Hand over the node wherever you can. `${{region-module.model.region}}` gives the storage module a
 region it can query for anchors; `${{region-module.model.region.regionId}}` gives it a string it can

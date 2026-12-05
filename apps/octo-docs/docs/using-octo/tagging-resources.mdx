@@ -58,7 +58,7 @@ Octo resolves the tags for every resource before the Terraform is written, so th
 reach the shop's VPC as one map:
 
 ```hcl title=".octo-tf/region-module/main.tf"
-resource "aws_vpc" "vpc-eu-west-1-f38b9d" {
+resource "aws_vpc" "vpc-d1ac66c4" {
   provider = aws._123456789012-eu-west-1
   cidr_block = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -75,7 +75,7 @@ resource "aws_vpc" "vpc-eu-west-1-f38b9d" {
 The receipts bucket sits in a different module, so it carries the two global tags and not `Tier`:
 
 ```hcl title=".octo-tf/receipts-module/main.tf"
-resource "aws_s3_bucket" "bucket-shop-receipts-914372" {
+resource "aws_s3_bucket" "s3-storage-e34435a3" {
   provider = aws._123456789012-eu-west-1
   bucket = "shop-receipts"
   tags = {

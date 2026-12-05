@@ -99,7 +99,8 @@ does not move.
 
 A model's identity is its path back to the app, `region=eu-west-1,account=123456789012,app=shop`,
 rather than a name somebody assigned it. So a model that moves to a different parent is read as one
-thing removed and another added, the same way a renamed resource is.
+thing removed and another added. A model renamed under the same parent is read as a
+[rename](/docs/fundamentals/resources#renaming), and its resources move with it.
 
 What a model tells other modules about itself is separate from its position, and deliberately so.
 That is an [anchor](/docs/fundamentals/anchors).

@@ -1,9 +1,9 @@
 ---
 title: Resources
-description: "What a resource is, the cloud object Octo renders to Terraform, how it is ordered, and why renaming one replaces it."
+description: "What a resource is, the cloud object Octo renders to Terraform, how Octo names it, how it is ordered, and what renaming the app, a region or a service does to it."
 ---
 
-A Terraform plan tells you that `aws_s3_bucket_policy.bucket-shop-receipts-914372-policy` will be
+A Terraform plan tells you that `aws_s3_bucket_policy.s3-storage-e34435a3-policy` will be
 created. It cannot tell you which request that policy answers, because by the time Terraform sees it
 the request is gone: somebody translated "checkout needs the receipts" into HCL months ago, and the
 translation is all that survived.
@@ -30,14 +30,14 @@ graph LR
 
     subgraph derived["resources, derived by Octo"]
         direction TB;
-        vpc["Vpc<br/>vpc-eu-west-1-f38b9d"];
-        igw["InternetGateway<br/>igw-eu-west-1-f38b9d"];
-        bucket["S3Storage<br/>bucket-shop-receipts-914372"];
-        ecr["EcrImage<br/>ecr-eu-west-1-shop/checkout-f38b9d"];
-        ecrtag["EcrImageTag<br/>ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d"];
-        role["IamRole<br/>iam-role-ExecutionRole-shop-checkout-5cca84"];
-        logs["CloudWatchLogGroup<br/>cloudwatch-log-group-shop-checkout-5cca84"];
-        lambda["LambdaFunction<br/>lambda-function-shop-checkout-5cca84"];
+        vpc["Vpc<br/>vpc-d1ac66c4"];
+        igw["InternetGateway<br/>internet-gateway-75fae848"];
+        bucket["S3Storage<br/>s3-storage-e34435a3"];
+        ecr["EcrImage<br/>ecr-image-4a456289"];
+        ecrtag["EcrImageTag<br/>ecr-image-tag-2f6c8668"];
+        role["IamRole<br/>iam-role-d7352ba4"];
+        logs["CloudWatchLogGroup<br/>cloudwatch-log-group-58b3b32a"];
+        lambda["LambdaFunction<br/>lambda-function-0342b672"];
     end
 
     region ==> vpc;
@@ -51,25 +51,31 @@ graph LR
 ```
 
 The double arrows are the record Octo keeps. Ask what the receipts service is made of and the answer
-is one bucket; ask what `bucket-shop-receipts-914372` is for and the answer is the receipts service.
+is one bucket; ask what `s3-storage-e34435a3` is for and the answer is the receipts service.
 Neither question can be asked of a Terraform state file. The server and the deployment are in no
 arrow, because they create nothing: the execution that runs them is what creates the role.
 
 ## What a resource holds
 
-|              |                                                                                                                                             |
-|--------------|---------------------------------------------------------------------------------------------------------------------------------------------|
-| `resourceId` | Its name, unique across your infrastructure: the name its module gives it, followed by a short hash of where the model that caused it sits. |
-| `properties` | The configuration you asked for. This is what becomes Terraform.                                                                            |
-| `response`   | What the provider gave back: ARNs, generated IDs, endpoints.                                                                                |
-| `parents`    | The resources this one is built on.                                                                                                         |
+|              |                                                                                          |
+|--------------|------------------------------------------------------------------------------------------|
+| `resourceId` | Its name, unique across your infrastructure: its kind, followed by a hash of what it is. |
+| `properties` | The configuration you asked for. This is what becomes Terraform.                         |
+| `response`   | What the provider gave back: ARNs, generated IDs, endpoints.                             |
+| `parents`    | The resources this one is built on.                                                      |
 
 `response` is the half that only exists once infrastructure does. Before the first apply,
-`bucket-shop-receipts-914372` has no ARN, because there is no bucket yet. `octo commit` is what
+`s3-storage-e34435a3` has no ARN, because there is no bucket yet. `octo commit` is what
 fills it in, and from then on it is what another resource reads when it needs to point at this one.
 
 Those four are what shows up in a report and in state. Everything else a resource can do is for
 whoever writes one, and lives on [`AResource`](/sdk/octo/class/AResource).
+
+Octo builds the `resourceId` itself, and nobody types one. What the bucket is, for that hash, is its
+kind, the receipts service it was created for, everything that service sits under up to the
+app, and the account and region where AWS keeps it. A second bucket made by another service gets
+another ID; the same bucket gets the same ID on every run, which is what lets Terraform find it
+again.
 
 ## Terraform's, or Octo's
 
@@ -97,12 +103,33 @@ first and tears it down last, without anybody stating an order.
 
 ## Renaming
 
-A resource's ID is derived from the model that caused it. Change the bucket name in `octo.yaml` and
-the ID changes with it, so Octo sees one bucket gone and a different one arrived. That is a destroy
-and a create, and for a bucket it means the objects inside it. `octo apply` refuses until you
-approve that destroy, and marks it as one that loses data.
+Every label in that chain is a name you chose: the app `shop`, the region `eu-west-1`, the service
+named after its bucket. Rename the app and every resource's ID changes, because each one sits under
+the app. Octo does not read that as eight resources gone and eight new ones. It compares what it
+committed last with what this run builds, from the app down, and where one node of a kind is gone
+and one is new under the same parents, it reads a rename. Each resource under the renamed node then
+takes over the Terraform state of the one it replaces, through a `moved` block, so Terraform updates
+it in place, and renaming the app destroys nothing.
 
-Where the provider would refuse a second resource under a name the first still holds, Octo writes a
-Terraform `moved` block instead, so the infrastructure is updated in place rather than duplicated.
+What happens next is up to the provider. The VPC under a renamed region carries no name of yours,
+so nothing about it changes. The bucket's name is the bucket's identity in S3, so changing the
+bucket name in `octo.yaml` renames the receipts service, Octo moves the bucket's state to the new
+ID, and Terraform plans a replace, because S3 cannot rename a bucket in place. That replace takes
+the objects inside it, and `octo apply` refuses until you approve it and marks it as one that loses
+data.
+
+A rename never crosses a location. Point a region at another AWS region or account and each of its
+resources is a delete where it was and a create where it now is, because the provider cannot carry
+a VPC between them.
+
+Octo refuses a commit it cannot read with certainty: two nodes of one kind renamed under the same
+parents, or one renamed while another of its kind is added or removed there. Several renames under
+one parent could each be the other, so rename one per commit; the message is in
+[Troubleshooting](/docs/using-octo/troubleshooting#while-terraform-is-generated). Two labels
+swapped in one commit, or a label renamed and the old label given to a new node, cannot say what
+you meant either, and Octo follows the labels rather than guess. A node
+deleted and another of its kind added in its place in one commit is a rename too, so to start a
+resource fresh, delete it in one commit and add it in the next.
+
 Renaming a module moves nothing at all: the resource IDs come from the models, so they stay the
 same, and Octo carries their Terraform state into the module's new folder.

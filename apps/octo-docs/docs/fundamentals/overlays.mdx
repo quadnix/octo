@@ -56,17 +56,23 @@ edits that have to agree.
 
 ## Its name is derived from the relationship
 
-An overlay's name has to come out the same on every run for the same relationship, so it is derived
-from the things that define it. The shop's grant is `aws-server-s3-access-overlay-b5676e8a4df1`,
-derived from the server key, the bucket and the directory. The IAM policy that carries the grant in
-the generated Terraform, `ExecutionRole-shop-checkout-e1c99648347b`, is derived the same way, from
-the bucket and the directory.
+An overlay's name has to come out the same on every run for the same relationship, so Octo derives
+it from the things that define it: the kind of overlay, the models it joins, and whatever tells two
+overlays of one kind between the same models apart. The shop's grant is
+`aws-server-s3-access-overlay-d976a1a7`, derived from the checkout server, the receipts service and
+the `uploads` directory. The IAM policy that carries the grant in the generated Terraform,
+`ExecutionRole-shop-checkout-e1c99648347b`, is derived from the bucket and the directory.
 
 Change the directory and the names change, because it is one of the things they are derived from.
 That is deliberate: a grant to a different directory becomes a new policy and the old one is
 removed, rather than a policy quietly changing meaning under a name that stayed the same. Narrow the
 access from read-write to read and nothing is renamed: the access level is a property of the grant,
-so the same policy loses its write statement in place.
+so the same policy loses its write statement in place. Rename the server, and the overlay's name
+changes with it, the way a resource's does on a [rename](/docs/fundamentals/resources#renaming).
+
+Some of what an overlay joins comes and goes, as the targets a load balancer serves do. A model it
+gains or loses that way is no part of its name, so adding one changes the overlay rather than
+replacing it.
 
 ## When something is an overlay
 

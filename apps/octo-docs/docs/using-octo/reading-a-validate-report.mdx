@@ -62,28 +62,28 @@ This is the report the shop produced when checkout was added with access to the 
 
 ```text
 WHAT WILL CHANGE
-  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 | checkout-execution-module | +8]
-      + cloudwatch-log-group-shop-checkout-5cca84
-          + aws_cloudwatch_log_group.cloudwatch-log-group-shop-checkout-5cca84
-      + iam-role-ExecutionRole-shop-checkout-5cca84
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b_attach
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs_attach
-          + aws_iam_role.iam-role-ExecutionRole-shop-checkout-5cca84
-      + lambda-function-shop-checkout-5cca84
-          + aws_lambda_function_url.lambda-function-shop-checkout-5cca84_url
-          + aws_lambda_function.lambda-function-shop-checkout-5cca84
+  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69 | checkout-execution-module | +8]
+      + cloudwatch-log-group-58b3b32a
+          + aws_cloudwatch_log_group.cloudwatch-log-group-58b3b32a
+      + iam-role-d7352ba4
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b_attach
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs_attach
+          + aws_iam_role.iam-role-d7352ba4
+      + lambda-function-0342b672
+          + aws_lambda_function_url.lambda-function-0342b672_url
+          + aws_lambda_function.lambda-function-0342b672
   + added image=shop/checkout  [image=shop/checkout,account=123456789012,app=shop | image-module | +2]
-      + ecr-eu-west-1-shop/checkout-f38b9d
-          + aws_ecr_lifecycle_policy.ecr-eu-west-1-shop_checkout-f38b9d-lifecycle-policy
-          + aws_ecr_repository.ecr-eu-west-1-shop_checkout-f38b9d
+      + ecr-image-4a456289
+          + aws_ecr_lifecycle_policy.ecr-image-4a456289-lifecycle-policy
+          + aws_ecr_repository.ecr-image-4a456289
   ~ changed service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      ~ bucket-shop-receipts-914372
-          + aws_s3_bucket_policy.bucket-shop-receipts-914372-policy
-  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f | image-tag-module | +1]
-      + ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d
-          + null_resource.ecr-image-tag-eu-west-1-shop_checkout-0-0-1-f38b9d
+      ~ s3-storage-e34435a3
+          + aws_s3_bucket_policy.s3-storage-e34435a3-policy
+  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a | image-tag-module | +1]
+      + ecr-image-tag-2f6c8668
+          + null_resource.ecr-image-tag-2f6c8668
 ```
 
 Three levels, and each is one of Octo's three vocabularies.
@@ -92,7 +92,7 @@ The **card heading** is a piece of your intent, with its full context, the modul
 a tally of the Terraform changes underneath. Cards are ordered by how destructive they are, so
 anything being destroyed is at the top.
 
-The **middle line** is an Octo resource. `bucket-shop-receipts-914372` is the record Octo keeps of
+The **middle line** is an Octo resource. `s3-storage-e34435a3` is the record Octo keeps of
 that bucket, and `~` or `+` next to it says what is happening to the resource as a whole.
 
 The **indented lines** are Terraform addresses, which is what you would have read in a plan. Their
@@ -118,9 +118,9 @@ You changed region=eu-west-1. That destroys or replaces 1 thing — check those 
 
 WHAT WILL CHANGE
   ~ changed region=eu-west-1  [region=eu-west-1,account=123456789012,app=shop | region-module | ±1 ~1]
-      ± vpc-eu-west-1-f38b9d
+      ± vpc-d1ac66c4
           why: cidr_block is force-new on aws_vpc; a change recreates the VPC
-          ± aws_vpc.vpc-eu-west-1-f38b9d
+          ± aws_vpc.vpc-d1ac66c4
               arn: arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0123456789abcdef0 → (known after apply)
               assign_generated_ipv6_cidr_block: false → (none)
               cidr_block: 10.0.0.0/16 → 10.1.0.0/16
@@ -134,8 +134,8 @@ WHAT WILL CHANGE
               ipv6_cidr_block:  → (known after apply)
               ipv6_cidr_block_network_border_group:  → (known after apply)
               ... 7 more field(s) changed
-      ~ igw-eu-west-1-f38b9d
-          ~ aws_internet_gateway.igw-eu-west-1-f38b9d
+      ~ internet-gateway-75fae848
+          ~ aws_internet_gateway.internet-gateway-75fae848
               vpc_id: vpc-0123456789abcdef0 → (known after apply)
 ```
 
@@ -200,7 +200,7 @@ checkout's role exists, it plans against a placeholder:
 
 ```hcl
 mock_outputs = {
-  "iam-role-ExecutionRole-shop-checkout-5cca84-Arn" = "arn:aws:iam::000000000000:role/mock-role"
+  "iam-role-d7352ba4-Arn" = "arn:aws:iam::000000000000:role/mock-role"
 }
 ```
 
@@ -226,7 +226,7 @@ WHAT WILL CHANGE
   nothing
 
 DRIFT — nothing in your intent explains this
-  ~ aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access  [receipts-module]
+  ~ aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access  [receipts-module]
   Your infrastructure no longer matches your intent, and nothing you changed explains it.
     → run apply to bring it back in line with your intent, or
     → change intent to accept reality, then generate + apply

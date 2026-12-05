@@ -150,26 +150,27 @@ bucket. The app and the account create nothing in AWS, so they have no folder. T
 is ordinary, and it is committed with the change so a reviewer sees what the YAML turned into:
 
 ```hcl title=".octo-tf/receipts-module/main.tf"
-resource "aws_s3_bucket" "bucket-shop-receipts-914372" {
+resource "aws_s3_bucket" "s3-storage-e34435a3" {
   provider = aws._123456789012-eu-west-1
   bucket = "shop-receipts"
 }
 
-resource "aws_s3_bucket_public_access_block" "bucket-shop-receipts-914372-public-access" {
+resource "aws_s3_bucket_public_access_block" "s3-storage-e34435a3-public-access" {
   provider = aws._123456789012-eu-west-1
   block_public_acls = true
   block_public_policy = true
-  bucket = aws_s3_bucket.bucket-shop-receipts-914372.id
+  bucket = aws_s3_bucket.s3-storage-e34435a3.id
   ignore_public_acls = true
   restrict_public_buckets = true
 
-  depends_on = [aws_s3_bucket.bucket-shop-receipts-914372]
+  depends_on = [aws_s3_bucket.s3-storage-e34435a3]
 }
 ```
 
 The bucket is not the only thing the module wrote: the receipts module also closes the bucket to the
-public, and the six-character suffix on each name is a hash of where in the graph the bucket sits,
-which keeps two buckets of one name apart.
+public. Each block is named after the bucket's resource ID, `s3-storage-e34435a3`, which Octo builds
+from the kind of resource and a hash of what it is: the receipts service, everything above it, and
+the account and region it lives in.
 
 `validate` plans both folders and reports the plans against what you asked for:
 
@@ -186,14 +187,14 @@ report can both understate what apply will do and overstate drift.
 
 WHAT WILL CHANGE
   + added region=eu-west-1  [region=eu-west-1,account=123456789012,app=shop | region-module | +2]
-      + vpc-eu-west-1-f38b9d
-          + aws_vpc.vpc-eu-west-1-f38b9d
-      + igw-eu-west-1-f38b9d
-          + aws_internet_gateway.igw-eu-west-1-f38b9d
+      + vpc-d1ac66c4
+          + aws_vpc.vpc-d1ac66c4
+      + internet-gateway-75fae848
+          + aws_internet_gateway.internet-gateway-75fae848
   + added service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +2]
-      + bucket-shop-receipts-914372
-          + aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
-          + aws_s3_bucket.bucket-shop-receipts-914372
+      + s3-storage-e34435a3
+          + aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access
+          + aws_s3_bucket.s3-storage-e34435a3
 ```
 
 Each card starts at something you asked for, a region or a receipts service, and goes down to the
@@ -214,14 +215,14 @@ records the values only AWS could know:
 
 ```text
 WHAT OCTO RECORDED — values that moved
-  @octo/vpc=vpc-eu-west-1-f38b9d VpcArn: - → arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0123456789abcdef0
-  @octo/vpc=vpc-eu-west-1-f38b9d VpcId: - → vpc-0123456789abcdef0
-  @octo/internet-gateway=igw-eu-west-1-f38b9d InternetGatewayArn: - → arn:aws:ec2:eu-west-1:123456789012:internet-gateway/igw-0123456789abcdef0
-  @octo/internet-gateway=igw-eu-west-1-f38b9d InternetGatewayId: - → igw-0123456789abcdef0
-  @octo/s3-storage=bucket-shop-receipts-914372 Arn: - → arn:aws:s3:::shop-receipts
-  @octo/s3-storage=bucket-shop-receipts-914372 awsRegionId: - → eu-west-1
-  @octo/s3-storage=bucket-shop-receipts-914372 Bucket: - → shop-receipts
-  @octo/s3-storage=bucket-shop-receipts-914372 RegionalDomainName: - → shop-receipts.s3.eu-west-1.amazonaws.com
+  @octo/vpc=vpc-d1ac66c4 VpcArn: - → arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0123456789abcdef0
+  @octo/vpc=vpc-d1ac66c4 VpcId: - → vpc-0123456789abcdef0
+  @octo/internet-gateway=internet-gateway-75fae848 InternetGatewayArn: - → arn:aws:ec2:eu-west-1:123456789012:internet-gateway/igw-0123456789abcdef0
+  @octo/internet-gateway=internet-gateway-75fae848 InternetGatewayId: - → igw-0123456789abcdef0
+  @octo/s3-storage=s3-storage-e34435a3 Arn: - → arn:aws:s3:::shop-receipts
+  @octo/s3-storage=s3-storage-e34435a3 awsRegionId: - → eu-west-1
+  @octo/s3-storage=s3-storage-e34435a3 Bucket: - → shop-receipts
+  @octo/s3-storage=s3-storage-e34435a3 RegionalDomainName: - → shop-receipts.s3.eu-west-1.amazonaws.com
 ```
 
 From now on, anything that needs to point at the bucket or the VPC reads these values from Octo's
@@ -332,32 +333,32 @@ There is no policy document in there, and no ARN. The server is handed the recei
 and asks for `READ_WRITE` on one folder of it. Run `generate` and `validate` again:
 
 ```text
-You added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 (+3 other changes). That creates 12 new things.
+You added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69 (+3 other changes). That creates 12 new things.
 - 0 destroy   ± 0 replace   + 12 create   ~ 0 update
 
 WHAT WILL CHANGE
-  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-5c2221a926e9 | checkout-execution-module | +8]
-      + cloudwatch-log-group-shop-checkout-5cca84
-          + aws_cloudwatch_log_group.cloudwatch-log-group-shop-checkout-5cca84
-      + iam-role-ExecutionRole-shop-checkout-5cca84
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b
-          + aws_iam_policy.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-e1c99648347b_attach
-          + aws_iam_role_policy_attachment.iam-role-ExecutionRole-shop-checkout-5cca84_ExecutionRole-shop-checkout-logs_attach
-          + aws_iam_role.iam-role-ExecutionRole-shop-checkout-5cca84
-      + lambda-function-shop-checkout-5cca84
-          + aws_lambda_function_url.lambda-function-shop-checkout-5cca84_url
-          + aws_lambda_function.lambda-function-shop-checkout-5cca84
+  + added @octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69  [@octo/aws-lambda-execution-overlay=aws-lambda-execution-overlay-f244dc69 | checkout-execution-module | +8]
+      + cloudwatch-log-group-58b3b32a
+          + aws_cloudwatch_log_group.cloudwatch-log-group-58b3b32a
+      + iam-role-d7352ba4
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b
+          + aws_iam_policy.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-e1c99648347b_attach
+          + aws_iam_role_policy_attachment.iam-role-d7352ba4_ExecutionRole-shop-checkout-logs_attach
+          + aws_iam_role.iam-role-d7352ba4
+      + lambda-function-0342b672
+          + aws_lambda_function_url.lambda-function-0342b672_url
+          + aws_lambda_function.lambda-function-0342b672
   + added image=shop/checkout  [image=shop/checkout,account=123456789012,app=shop | image-module | +2]
-      + ecr-eu-west-1-shop/checkout-f38b9d
-          + aws_ecr_lifecycle_policy.ecr-eu-west-1-shop_checkout-f38b9d-lifecycle-policy
-          + aws_ecr_repository.ecr-eu-west-1-shop_checkout-f38b9d
+      + ecr-image-4a456289
+          + aws_ecr_lifecycle_policy.ecr-image-4a456289-lifecycle-policy
+          + aws_ecr_repository.ecr-image-4a456289
   ~ changed service=shop-receipts-s3-storage  [service=shop-receipts-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +1]
-      ~ bucket-shop-receipts-914372
-          + aws_s3_bucket_policy.bucket-shop-receipts-914372-policy
-  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-348f8211579f | image-tag-module | +1]
-      + ecr-image-tag-eu-west-1-shop/checkout-0-0-1-f38b9d
-          + null_resource.ecr-image-tag-eu-west-1-shop_checkout-0-0-1-f38b9d
+      ~ s3-storage-e34435a3
+          + aws_s3_bucket_policy.s3-storage-e34435a3-policy
+  + added @octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a  [@octo/aws-ecr-image-tag-overlay=aws-ecr-image-tag-overlay-a14a9b5a | image-tag-module | +1]
+      + ecr-image-tag-2f6c8668
+          + null_resource.ecr-image-tag-2f6c8668
 ```
 
 The server and the deployment are not in the report, because they create nothing. The execution
@@ -377,7 +378,7 @@ dependency "checkout-execution-module" {
   config_path = "../checkout-execution-module"
 
   mock_outputs = {
-    "iam-role-ExecutionRole-shop-checkout-5cca84-Arn" = "arn:aws:iam::000000000000:role/mock-role"
+    "iam-role-d7352ba4-Arn" = "arn:aws:iam::000000000000:role/mock-role"
   }
   mock_outputs_allowed_terraform_commands = ["init", "plan", "show", "validate"]
   mock_outputs_merge_strategy_with_state = "shallow"

@@ -30,17 +30,18 @@ export class ShopCatalogEntry extends AResource<ShopCatalogEntrySchema, ShopCata
   declare response: ShopCatalogEntrySchema['response'];
 
   constructor (
-    resourceId: string,
     properties: ShopCatalogEntrySchema['properties'],
     parents: [MatchingResource<ShopQueueSchema>],
   ) {
-    super(resourceId, properties, parents);
+    super(properties, parents);
   }
 }
 ```
 
 The only structural difference from a Terraform resource is the base class: `AResource` instead of
-`ATerraformResource`, and no `toHCL()`. The lifecycle lives in actions instead.
+`ATerraformResource`, and no `toHCL()`. The lifecycle lives in actions instead. Octo builds its
+[resource ID](/docs/building-modules/create-a-terraform-resource#the-resource-id) the same way, and
+the catalog entry declares no `provider`, because the catalog is in no AWS account or region.
 
 The parent matters more here than usual. The catalog entry is a child of the queue, so the queue is
 created first, and the queue's outputs are handed to the action as inputs.
@@ -104,26 +105,26 @@ and into the properties hash the generated Terraform commits.
 An external resource still appears in the Terraform folder, wrapped:
 
 ```hcl title=".octo-tf/orders-queue-module/main.tf"
-data "external" "catalog-entry-shop-orders-137f16" {
-  program = ["octo", "get-response", "--resourceId=catalog-entry-shop-orders-137f16"]
-  depends_on = [null_resource.catalog-entry-shop-orders-137f16]
+data "external" "shop-catalog-entry-41d66940" {
+  program = ["octo", "get-response", "--resourceId=shop-catalog-entry-41d66940"]
+  depends_on = [null_resource.shop-catalog-entry-41d66940]
 }
 
-resource "null_resource" "catalog-entry-shop-orders-137f16" {
+resource "null_resource" "shop-catalog-entry-41d66940" {
   triggers = {
     octo_properties_hash = "a90f887a956c788d"
-    input_queue_shop_orders_137f16_Arn = "${aws_sqs_queue.queue-shop-orders-137f16.arn}"
-    input_queue_shop_orders_137f16_Url = "${aws_sqs_queue.queue-shop-orders-137f16.url}"
+    input_shop_queue_ee46b46d_Arn = "${aws_sqs_queue.shop-queue-ee46b46d.arn}"
+    input_shop_queue_ee46b46d_Url = "${aws_sqs_queue.shop-queue-ee46b46d.url}"
   }
   provisioner "local-exec" {
-    command = "octo run-action --resourceId=catalog-entry-shop-orders-137f16 --input queue-shop-orders-137f16.Arn=${aws_sqs_queue.queue-shop-orders-137f16.arn} --input queue-shop-orders-137f16.Url=${aws_sqs_queue.queue-shop-orders-137f16.url}"
+    command = "octo run-action --resourceId=shop-catalog-entry-41d66940 --input shop-queue-ee46b46d.Arn=${aws_sqs_queue.shop-queue-ee46b46d.arn} --input shop-queue-ee46b46d.Url=${aws_sqs_queue.shop-queue-ee46b46d.url}"
   }
   provisioner "local-exec" {
     when = destroy
-    command = "octo run-action --resourceId=catalog-entry-shop-orders-137f16 --input queue-shop-orders-137f16.Arn=${self.triggers.input_queue_shop_orders_137f16_Arn} --input queue-shop-orders-137f16.Url=${self.triggers.input_queue_shop_orders_137f16_Url}"
+    command = "octo run-action --resourceId=shop-catalog-entry-41d66940 --input shop-queue-ee46b46d.Arn=${self.triggers.input_shop_queue_ee46b46d_Arn} --input shop-queue-ee46b46d.Url=${self.triggers.input_shop_queue_ee46b46d_Url}"
   }
 
-  depends_on = [aws_sqs_queue.queue-shop-orders-137f16]
+  depends_on = [aws_sqs_queue.shop-queue-ee46b46d]
 }
 ```
 
@@ -154,8 +155,8 @@ whichever of the two holds it. Note that it is one output for the whole resource
 response key:
 
 ```hcl title=".octo-tf/orders-queue-module/outputs.tf"
-output "catalog-entry-shop-orders-137f16" {
-  value = data.external.catalog-entry-shop-orders-137f16.result
+output "shop-catalog-entry-41d66940" {
+  value = data.external.shop-catalog-entry-41d66940.result
 }
 ```
 

@@ -82,8 +82,8 @@ The string in every decorator is your package name inside Octo:
 ```
 
 Use one for the whole library, and pick it once. It appears in every resource context your library
-produces, so `@octo/s3-storage=bucket-shop-receipts-914372` would become
-`@shop/shop-queue=queue-shop-orders-137f16` for yours. Those strings are in your users' state files,
+produces, so `@octo/s3-storage=s3-storage-e34435a3` would become
+`@shop/shop-queue=shop-queue-ee46b46d` for yours. Those strings are in your users' state files,
 and changing the package name later invalidates every one of them.
 
 The npm package name and the Octo package name are independent, and there is no need for them to
@@ -115,10 +115,12 @@ Adding a property is safe. When you have to change one, publish the
 old and the new side by side for a release, as
 [Schema](/docs/techniques/schema#when-a-shape-has-to-change) describes.
 
-**A resource ID.** This one does not look like an API and is the most expensive. Resource IDs derive
-from module inputs, and Octo uses them as identity, so changing how one is built means every
-existing user's next run destroys and recreates that infrastructure. Treat the derivation as frozen
-from the first release.
+**A resource's identity.** This one does not look like an API and is the most expensive. Octo builds
+every resource ID from the resource's package and name, the model or overlay whose action creates
+it, and what its class is `uniqueBy` and its `provider` names, and uses it as identity. Change the
+package or the name `@Resource` gives it, or create it from another model's action, and every
+existing user's next run reads a different resource: it destroys and recreates that infrastructure.
+Treat all of it as frozen from the first release.
 
 ## Documenting it
 

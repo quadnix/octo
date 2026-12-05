@@ -85,7 +85,7 @@ still held. Read [Destroying Infrastructure](/docs/using-octo/destroying-infrast
 surprised you, then either go ahead with the same lock, approving each destroy it listed:
 
 ```bash
-npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts-914372'
+npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.s3-storage-e34435a3'
 npm run octo:commit
 ```
 
@@ -194,9 +194,9 @@ before step 4, from the dead run's log. Terraform prints a line when it starts c
 and another ending in the object's ID when it has:
 
 ```text
-[receipts-module] terraform: aws_s3_bucket.bucket-shop-receipts-914372: Creation complete after 1s [id=shop-receipts]
-[region-module] terraform: aws_vpc.vpc-eu-west-1-f38b9d: Creation complete after 1s [id=vpc-0123456789abcdef0]
-[region-module] terraform: aws_internet_gateway.igw-eu-west-1-f38b9d: Creating...
+[receipts-module] terraform: aws_s3_bucket.s3-storage-e34435a3: Creation complete after 1s [id=shop-receipts]
+[region-module] terraform: aws_vpc.vpc-d1ac66c4: Creation complete after 1s [id=vpc-0123456789abcdef0]
+[region-module] terraform: aws_internet_gateway.internet-gateway-75fae848: Creating...
 ```
 
 After step 3, every module folder holds the newest record Octo has, so an object whose address and
@@ -212,8 +212,8 @@ done
 ```
 
 ```text
-unrecorded: aws_s3_bucket.bucket-shop-receipts-914372 shop-receipts
-unrecorded: aws_vpc.vpc-eu-west-1-f38b9d vpc-0123456789abcdef0
+unrecorded: aws_s3_bucket.s3-storage-e34435a3 shop-receipts
+unrecorded: aws_vpc.vpc-d1ac66c4 vpc-0123456789abcdef0
 ```
 
 That misses the last line of the log. An object the run was still creating when it died has no ID
@@ -230,7 +230,7 @@ covers the command, and the address is the part of the log line before the colon
 
 ```bash
 cd .octo-tf/receipts-module
-terragrunt import aws_s3_bucket.bucket-shop-receipts-914372 shop-receipts
+terragrunt import aws_s3_bucket.s3-storage-e34435a3 shop-receipts
 ```
 
 A folder whose Terraform reads files from your project also needs `TF_VAR_OCTO_PROJECT_ROOT` set to

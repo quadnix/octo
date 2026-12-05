@@ -1,6 +1,6 @@
 ---
 title: Destroying Infrastructure
-description: "Removing one module or everything, reading what will be deleted, approving each destroy with --allowDestroy, committing the removal, and why a rename deletes."
+description: "Removing one module or everything, reading what will be deleted, approving each destroy with --allowDestroy, committing the removal, and when a rename destroys."
 ---
 
 Removing infrastructure is the operation nobody rehearses. The command is easy enough, and the
@@ -57,12 +57,12 @@ You removed receipts-module. That destroys or replaces 2 things — check those 
 
 WHAT WILL CHANGE
   - removed receipts-module  [receipts-module | grouped by module | -2]
-      - bucket-shop-receipts-914372
-          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
-          - aws_s3_bucket.bucket-shop-receipts-914372
+      - s3-storage-e34435a3
+          - aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access
+          - aws_s3_bucket.s3-storage-e34435a3
 
 DATA LOSS — destroying these loses the data they hold
-  [receipts-module] Terraform plans to destroy "aws_s3_bucket.bucket-shop-receipts-914372", and the data resource "bucket-shop-receipts-914372" holds is lost with it.
+  [receipts-module] Terraform plans to destroy "aws_s3_bucket.s3-storage-e34435a3", and the data resource "s3-storage-e34435a3" holds is lost with it.
 ```
 
 Destroys sort to the top of the report, and the counters lead with them. A removal card is headed by
@@ -81,12 +81,12 @@ npm run octo:apply
 
 ```text
 This apply would DESTROY:
-  [receipts-module] aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access (delete)
-  [receipts-module] aws_s3_bucket.bucket-shop-receipts-914372 (delete) - the data it holds is lost with it
+  [receipts-module] aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access (delete)
+  [receipts-module] aws_s3_bucket.s3-storage-e34435a3 (delete) - the data it holds is lost with it
 
 To approve exactly these, re-run with:
-  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access'
-  --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts-914372'
+  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access'
+  --allowDestroy 'receipts-module/aws_s3_bucket.s3-storage-e34435a3'
 
 Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!
 ```
@@ -96,7 +96,7 @@ check is what stands in for one: `octo apply` plans first, and refuses if anythi
 destroyed. A destroy that takes data with it, like the bucket's objects, says so on its line.
 
 ```bash
-npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.bucket-shop-receipts-914372'
+npm run octo:apply -- --allowDestroy 'receipts-module/aws_s3_bucket.s3-storage-e34435a3'
 ```
 
 Each `--allowDestroy` says you have read that one line. A destroy you did not name is still
@@ -104,10 +104,10 @@ refused, so one that appears after you read the list cannot ride along:
 
 ```text
 This apply would DESTROY:
-  [receipts-module] aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access (delete)
+  [receipts-module] aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access (delete)
 
 To approve exactly these, re-run with:
-  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access'
+  --allowDestroy 'receipts-module/aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access'
 
 Error: Refusing to apply. Run "octo validate" to see why each of these is being destroyed, then re-run with --allowDestroy for each one you mean, or --auto-approve for all of them!
 ```
@@ -127,9 +127,9 @@ npm run octo:commit
 ```text
 WHAT CHANGED
   - removed receipts-module  [receipts-module | grouped by module | -2]
-      - bucket-shop-receipts-914372
-          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
-          - aws_s3_bucket.bucket-shop-receipts-914372
+      - s3-storage-e34435a3
+          - aws_s3_bucket_public_access_block.s3-storage-e34435a3-public-access
+          - aws_s3_bucket.s3-storage-e34435a3
 
 MODULES THAT NO LONGER RENDER ANYTHING
   receipts-module
@@ -149,24 +149,13 @@ A folder whose destroy did not finish, after a failed apply, keeps its state and
 
 ## Deleting is not renaming
 
-The one case worth being careful about. Change the bucket name in the shop's definition file and the
-report says:
-
-```text
-WHAT WILL CHANGE
-  + added service=shop-receipts-v2-s3-storage  [service=shop-receipts-v2-s3-storage,region=eu-west-1,account=123456789012,app=shop | receipts-module | +2]
-      + bucket-shop-receipts-v2-914372
-          + aws_s3_bucket_public_access_block.bucket-shop-receipts-v2-914372-public-access
-          + aws_s3_bucket.bucket-shop-receipts-v2-914372
-  - removed receipts-module  [receipts-module | grouped by module | -2]
-      - bucket-shop-receipts-914372
-          - aws_s3_bucket_public_access_block.bucket-shop-receipts-914372-public-access
-          - aws_s3_bucket.bucket-shop-receipts-914372
-```
-
-A rename is a destroy and a create, because a resource's identity is derived from what you wrote.
-For a bucket that means the objects inside it. The report tells you before it happens, and the apply
-refuses until you approve that destroy, but nothing will stop you if you insist.
+The one case worth being careful about. Renaming something in the definition file, the app, a region
+or a service, keeps its resources: Octo moves each one's Terraform state to its new ID, and
+[Resources](/docs/fundamentals/resources#renaming) explains how it tells a rename from a delete.
+What the move cannot keep is a name the provider treats as the thing itself. Change the bucket name
+in the shop's definition file and the bucket's state moves, but S3 cannot rename a bucket, so
+Terraform plans a replace. The report lists that destroy in its data loss section, and the apply
+refuses until you approve it. For a bucket it means the objects inside.
 
 A `moduleId` is different. Rename `receipts-module` and the bucket keeps its resource ID, because
 the ID comes from the models, not from the module; only its folder changes. Octo moves the bucket's

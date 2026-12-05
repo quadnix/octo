@@ -132,8 +132,10 @@ on it.
 
 `@replaces` is the one to get right, because it separates an edit somebody can make at any time
 from one that loses what the resource held. Read it off the `diffProperties` of every resource the
-module creates, and add every input the resource ID is built from, since a new ID is a replacement
-too. That is why `queueName` is on the list above although `diffProperties` never compares it.
+module creates, then add every input that renames a model whose resource the provider cannot
+rename, and every input that moves one to another account or region. Octo moves a renamed resource
+to its new ID, and Terraform still replaces it. That is why `queueName` is on the list above
+although `diffProperties` never compares it.
 
 The modules of our AWS library state the same five on their API pages, such as
 [AwsS3StorageServiceModule](/sdk/octo-aws-cdk/class/AwsS3StorageServiceModule).
