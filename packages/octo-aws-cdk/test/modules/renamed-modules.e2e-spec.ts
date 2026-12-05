@@ -32,6 +32,22 @@ function renameModule(
   }));
 }
 
+/**
+ * Every action terraform planned in a run's validate report.
+ */
+function plannedActions(
+  validateReport: NonNullable<
+    NonNullable<Awaited<ReturnType<ReturnType<TestModuleContainer['runModules']>['next']>>['value']>['validateReport']
+  >,
+): string[] {
+  return [
+    ...validateReport.intentChanges.flatMap((change) => change.terraformChanges),
+    ...validateReport.attributedChanges,
+    ...validateReport.drift,
+    ...validateReport.uncertain,
+  ].flatMap((change) => change.tfActions);
+}
+
 /*
  * A stack applied, then applied again with one region's module and one execution's module renamed.
  * Each renamed module's terraform state moves into its new folder, so terraform destroys nothing.
@@ -91,15 +107,42 @@ describe('Renamed modules E2E', () => {
       `execution-backend-v1-qa-${name} -> execution-backend-v1-qa-${name}-renamed`,
       `region-${name} -> region-${name}-renamed`,
     ]);
-    const plannedActions = [
-      ...validateReport!.intentChanges.flatMap((change) => change.terraformChanges),
-      ...validateReport!.attributedChanges,
-      ...validateReport!.drift,
-      ...validateReport!.uncertain,
-    ].flatMap((change) => change.tfActions);
-    expect(plannedActions).not.toContain('delete');
+    expect(plannedActions(validateReport!)).not.toContain('delete');
 
     // Every resource id is unchanged.
     expect(Object.keys(secondResponses).sort()).toEqual(Object.keys(firstResponses).sort());
+  }, 3_600_000);
+
+  it('should keep every resource when the app, then a region, is renamed', async () => {
+    const { name } = ECS_US_EAST_1;
+    const modules = [
+      ...appModules('renamed-nodes'),
+      ...ecsRegionModules(ECS_US_EAST_1),
+      ecsPrivateSubnetModule(ECS_US_EAST_1),
+    ];
+
+    await testModuleContainer.runModules(modules, { outputDir: OUTPUT_DIR, terraformTarget: 'apply' }).next();
+
+    // Rename the app: every resource moves, and terraform creates and destroys nothing.
+    await testModuleContainer.reset();
+    const appRenamed = [...appModules('renamed-nodes-app'), ...modules.slice(2)];
+    const { validateReport: appReport } = (
+      await testModuleContainer.runModules(appRenamed, { outputDir: OUTPUT_DIR, terraformTarget: 'apply' }).next()
+    ).value!;
+    expect(plannedActions(appReport!)).not.toContain('create');
+    expect(plannedActions(appReport!)).not.toContain('delete');
+
+    // Rename the region: everything under it moves, and terraform creates and destroys nothing.
+    await testModuleContainer.reset();
+    const regionRenamed = appRenamed.map((module) =>
+      module.moduleId === `region-${name}`
+        ? { ...module, inputs: { ...module.inputs, name: `${name}-renamed` } }
+        : module,
+    );
+    const { validateReport: regionReport } = (
+      await testModuleContainer.runModules(regionRenamed, { outputDir: OUTPUT_DIR, terraformTarget: 'apply' }).next()
+    ).value!;
+    expect(plannedActions(regionReport!)).not.toContain('create');
+    expect(plannedActions(regionReport!)).not.toContain('delete');
   }, 3_600_000);
 });
