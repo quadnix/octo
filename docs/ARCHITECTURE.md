@@ -69,8 +69,12 @@ The model side is **pure ADD**: every run restates the whole desired graph as ad
 every run. Comparison — and so UPDATE, REPLACE and DELETE — happens only in the resource graph, between what the model
 actions declared now and what was recorded.
 
-A resource's `resourceId` is its author's `localResourceId` plus a hash of its **scope**, where its creating model sits
-in the graph (`packages/octo/README.md`).
+Octo builds every `resourceId` and `overlayId` from the node's **identity**: its kind, the identity of the node whose
+action created it, what its class declares it unique by (`uniqueBy`) and where it lives (`provider`). A model's
+identity is its key under its parents'.
+A rename changes the ids below it, and octo pairs each committed resource with the new one that took its place, settling
+renamed nodes from the root down and refusing more than one rename of a kind under the same parents in one run
+(`packages/octo/README.md`).
 
 ---
 
@@ -133,8 +137,8 @@ about rules is saved in state.
   dependency cycle between folders is refused at generate.
 - **A removed module's folder is emptied**: provider blocks only, so the next apply destroys what it held. The commit
   after it deletes the folder once its terraform state holds nothing.
-- **A renamed resource or folder moves its state.** When a `uniqueProperties` name survives an id change, generate
-  writes `moved` blocks, and a folder change moves state between folders before Terraform runs.
+- **A renamed resource or folder moves its state.** When a resource takes a committed one's place, generate writes
+  `moved` blocks, and a folder change moves state between folders before Terraform runs.
 - **Generated Terraform is committed** and must name nothing machine-specific.
 
 ---

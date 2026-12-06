@@ -53,8 +53,11 @@ Prefer a class. A bare function only where a class cannot work: decorators and t
   need. A marker telling two anchor schemas apart (`serverless: true`) needs neither.
 - Type an overlay's anchors to the anchors it takes: each position names its anchor or
   `MatchingAnchor<Schema>`, never `AAnchor<BaseAnchorSchema, any>`.
-- Build an overlay's id from keys that differ wherever the overlay can repeat; overlays get no
-  scope, so a regional name carries its region.
+- Construct an overlay with the anchors of what it is, and join with `addAnchor` what it can gain or
+  lose, such as an ALB's targets. Declare `distinguishedBy` only where several overlays of one class
+  join the same models.
+- A model's key is the user's name as given. Never build it from a parent's name: its context
+  already holds the parent's.
 - Two modules implementing the same model shape their inputs and overlays alike. Compare with the
   sibling before adding a field.
 - To touch another module family's resources, join its model's anchor with an overlay of your own.
@@ -78,9 +81,12 @@ Prefer a class. A bare function only where a class cannot work: decorators and t
 
 ### Naming a resource
 
-- `localResourceId` is a kind prefix, the creating node's key as is, then whatever the action fans
-  out over that the graph does not show (a region, an account). Add nothing the scope already says:
-  `alb-<albName>`, not `alb-<regionId>-<albName>`.
+- Octo builds every id; never write one. Declare `provider` with the properties naming the account
+  and region a resource lives in, external resources included.
+- Declare `uniqueBy` with what the provider's documentation says is unique for the kind, never the
+  account or region. A value the user could have typed as it is (`Port`) is a property; one built by
+  octo or another resource (a name holding a model's name, an ARN) is `{ parent: '<kind>' }`.
+- Pass nodes, never their names: a resource reached by building its id or context breaks on rename.
 - Octo never derives a provider's name for a thing; the user names it.
 - What names the thing goes in the id; what does not is not a diff. Changing an identity input is an
   add and a delete. A write-once resource reports nothing for inputs that only describe how it was
@@ -105,7 +111,7 @@ the resource that reads them (`IamRole.addS3BucketPolicy`). A parent is never a 
   (`EcsService.addAlbTargetGroup`). An action never calls `addChild` for a resource. `declare parents`
   lists every kind; the constructor's `parents` lists only those passed at construction.
 - Reach another module's resource through the node that owns it, with `searchBoundaryMembers: false`.
-  A boundary search only when it filters on a `uniqueProperties` key.
+  A boundary search only when it filters on a `uniqueBy` key.
 
 ### Behaviors
 
