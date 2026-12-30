@@ -5,6 +5,7 @@ import {
   DiffAction,
   type MatchingResource,
   Resource,
+  ResourceError,
   type TerraformModuleScope,
 } from '@quadnix/octo';
 import type { DynamoDBSchema } from '../dynamodb/index.schema.js';
@@ -39,6 +40,8 @@ export class DynamoDBGlobal extends ATerraformResource<DynamoDBGlobalSchema, Dyn
 
   /**
    * @internal
+   *
+   * @throws When two replicas share the same AWS account and region.
    */
   constructor(
     resourceId: string,
@@ -47,6 +50,13 @@ export class DynamoDBGlobal extends ATerraformResource<DynamoDBGlobalSchema, Dyn
   ) {
     super(resourceId, properties, parents);
 
+    // Each account and region pair identifies one replica.
+    const replicaKeys = new Set(properties.replicas.map((replica) => `${replica.awsAccountId}:${replica.awsRegionId}`));
+    if (replicaKeys.size !== properties.replicas.length) {
+      throw new ResourceError('Use a unique account and region pair for each replica!', this);
+    }
+
+    // Order replica changes against the parent table.
     this.updateDynamoDBGlobalDynamoDB(parents[0].getActual());
   }
 

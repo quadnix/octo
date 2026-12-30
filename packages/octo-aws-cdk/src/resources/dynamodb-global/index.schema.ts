@@ -44,7 +44,7 @@ export class DynamoDBGlobalSchema extends BaseResourceSchema {
    * Input properties.
    * * `properties.DeletionProtectionEnabled` - Flag to enable delete protection on every replica.
    * * `properties.PointInTimeRecoveryEnabled` - Flag to enable point-in-time recovery on every replica.
-   * * `properties.replicas` - List of replicas for the DynamoDB table.
+   * * `properties.replicas` - List of replicas, each with a unique combination of `awsAccountId` and `awsRegionId`.
    */
   @Validate<unknown>([
     {

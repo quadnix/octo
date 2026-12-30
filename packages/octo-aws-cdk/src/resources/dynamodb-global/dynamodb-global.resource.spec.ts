@@ -1,4 +1,4 @@
-import { DependencyRelationship, DiffAction, MatchingResource } from '@quadnix/octo';
+import { DependencyRelationship, DiffAction, MatchingResource, ResourceError } from '@quadnix/octo';
 import { DynamoDB } from '../dynamodb/dynamodb.resource.js';
 import type { DynamoDBSchema } from '../dynamodb/index.schema.js';
 import { DynamoDBGlobal } from './dynamodb-global.resource.js';
@@ -19,6 +19,38 @@ function createDynamoDB(): DynamoDB {
 
 describe('DynamoDBGlobal UT', () => {
   describe('constructor()', () => {
+    it('should reject duplicate account and region pairs even when tags differ', () => {
+      const replica = { awsAccountId: '123456789012', awsRegionId: 'us-west-2' };
+
+      expect(
+        () =>
+          new DynamoDBGlobal(
+            'dynamodb-global-accounts',
+            {
+              DeletionProtectionEnabled: false,
+              PointInTimeRecoveryEnabled: false,
+              replicas: [replica, { ...replica, tags: { environment: 'test' } }],
+            },
+            [new MatchingResource<DynamoDBSchema>(createDynamoDB())],
+          ),
+      ).toThrow(ResourceError);
+    });
+
+    it('should allow replicas that share only an account or a region', () => {
+      const replicas = [
+        { awsAccountId: '123456789012', awsRegionId: 'us-west-2' },
+        { awsAccountId: '123456789012', awsRegionId: 'eu-west-1' },
+        { awsAccountId: '210987654321', awsRegionId: 'us-west-2' },
+      ];
+      const dynamoDBGlobal = new DynamoDBGlobal(
+        'dynamodb-global-accounts',
+        { DeletionProtectionEnabled: false, PointInTimeRecoveryEnabled: false, replicas },
+        [new MatchingResource<DynamoDBSchema>(createDynamoDB())],
+      );
+
+      expect(dynamoDBGlobal.properties.replicas).toEqual(replicas);
+    });
+
     it('should order itself against the table it replicates', () => {
       const dynamoDB = createDynamoDB();
       const dynamoDBGlobal = new DynamoDBGlobal(
